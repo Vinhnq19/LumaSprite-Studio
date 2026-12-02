@@ -25,6 +25,14 @@ import { buildStarterAsset, buildStarterDocument, type StarterKitId } from '../s
 import { Img, toHex } from '../studio/raster.ts';
 import type { Point } from '../studio/pixel/tools.ts';
 import { validateMetadata } from '../studio/validation.ts';
+import { ensureMannequinLayers, generateRigCycle, renderRigPoseIntoAssetFrame } from '../rig/animator.ts';
+import {
+  HAND_GRIP_POSES,
+  MANNEQUIN_DIRECTIONS,
+  type HandGripPose,
+  type RigDirection,
+} from '../rig/mannequin.ts';
+import { bakeBlenderActionToAsset, type BlenderActionPreset } from './blender-bridge.ts';
 import {
   opaqueBoundingBox,
   renderCoordinateCrop,
@@ -402,6 +410,63 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         selected: { type: 'array', items: { type: 'string' } },
       },
       required: ['projectId', 'format', 'outFile'],
+    },
+  },
+  {
+    name: 'rig_pose',
+    description: 'Dựng 1 frame Mannequin 2D theo 4 hướng, 6 dáng cầm tay (Hand Grip), IK chân và RotSprite.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        frame: { type: ['string', 'integer'] },
+        dir: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] },
+        handGrip: { type: 'string', enum: [...HAND_GRIP_POSES] },
+        bobY: { type: 'number' },
+        stridePhase: { type: 'number', minimum: 0, maximum: 1 },
+        armSwingDeg: { type: 'number' },
+        weaponAngleDeg: { type: 'number' },
+        secondaryLagX: { type: 'number' },
+        secondaryLagY: { type: 'number' },
+        binaryShadow: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'rig_generate_cycle',
+    description: 'Sinh chuỗi animation Idle (4f) hoặc Walk (8f) 4 hướng cho Mannequin 2D có IK khóa sàn và secondary motion.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        cycle: { type: 'string', enum: ['idle', 'walk', 'all'] },
+        directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
+        handGrip: { type: 'string', enum: [...HAND_GRIP_POSES] },
+        replaceFrames: { type: 'boolean' },
+        binaryShadow: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'blender_bake',
+    description: 'Chạy Blender 5.3 headless trên base-humanoid-rig.blend, tách pass Beauty + Part-ID thành frame đa lớp chuẩn alpha 0/255.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle'] },
+        directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
+        frameCount: { type: 'integer', minimum: 1, maximum: 64 },
+        durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
+        replaceFrames: { type: 'boolean' },
+        rebuildRig: { type: 'boolean' },
+      },
+      required: ['projectId'],
     },
   },
 ];
@@ -1150,6 +1215,133 @@ export class WorkbenchEngine {
           mimeType: exported.mime,
           byteLength: exported.data.length,
           outFile: resolvedOut,
+        },
+      };
+    }
+
+    if (op === 'rig_pose') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const frame = this.resolveFrame(asset, args.frame);
+      const layersByName = ensureMannequinLayers(asset);
+      const dir = (MANNEQUIN_DIRECTIONS.includes(String(args.dir) as RigDirection)
+        ? String(args.dir)
+        : 'down') as RigDirection;
+      const handGrip = (HAND_GRIP_POSES.includes(String(args.handGrip) as HandGripPose)
+        ? String(args.handGrip)
+        : 'idle') as HandGripPose;
+
+      renderRigPoseIntoAssetFrame(asset, layersByName, frame.id, {
+        dir,
+        handGrip,
+        bobY: typeof args.bobY === 'number' ? args.bobY : 0,
+        stridePhase: typeof args.stridePhase === 'number' ? args.stridePhase : undefined,
+        armSwingDeg: typeof args.armSwingDeg === 'number' ? args.armSwingDeg : undefined,
+        weaponAngleDeg: typeof args.weaponAngleDeg === 'number' ? args.weaponAngleDeg : undefined,
+        secondaryLagX: typeof args.secondaryLagX === 'number' ? args.secondaryLagX : undefined,
+        secondaryLagY: typeof args.secondaryLagY === 'number' ? args.secondaryLagY : undefined,
+        binaryShadow: args.binaryShadow === undefined ? true : Boolean(args.binaryShadow),
+      });
+
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, `Rig pose ${dir} (${handGrip})`);
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({
+        type: 'workbench-op',
+        op,
+        projectId: saved.id,
+        revision: saved.revision,
+        assetId: asset.id,
+        frameId: frame.id,
+      });
+      return {
+        data: {
+          projectId: saved.id,
+          revision: saved.revision,
+          assetId: asset.id,
+          frameId: frame.id,
+          dir,
+          handGrip,
+        },
+      };
+    }
+
+    if (op === 'rig_generate_cycle') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const cycle = (['idle', 'walk', 'all'].includes(String(args.cycle))
+        ? String(args.cycle)
+        : 'walk') as 'idle' | 'walk' | 'all';
+      const directions = Array.isArray(args.directions)
+        ? (args.directions.filter(d => MANNEQUIN_DIRECTIONS.includes(String(d) as RigDirection)) as RigDirection[])
+        : undefined;
+      const handGrip = (HAND_GRIP_POSES.includes(String(args.handGrip) as HandGripPose)
+        ? String(args.handGrip)
+        : 'idle') as HandGripPose;
+
+      const generated = generateRigCycle(asset, {
+        cycle,
+        directions,
+        handGrip,
+        replaceFrames: Boolean(args.replaceFrames),
+        binaryShadow: args.binaryShadow === undefined ? true : Boolean(args.binaryShadow),
+      });
+
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, `Rig cycle ${cycle}`);
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({
+        type: 'workbench-op',
+        op,
+        projectId: saved.id,
+        revision: saved.revision,
+        assetId: asset.id,
+      });
+      return {
+        data: {
+          projectId: saved.id,
+          revision: saved.revision,
+          assetId: asset.id,
+          ...generated,
+        },
+      };
+    }
+
+    if (op === 'blender_bake') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const action = (['slash', 'thrust', 'spin', 'cast', 'idle'].includes(String(args.action))
+        ? String(args.action)
+        : 'slash') as BlenderActionPreset;
+      const directions = Array.isArray(args.directions)
+        ? (args.directions.filter(d => MANNEQUIN_DIRECTIONS.includes(String(d) as RigDirection)) as RigDirection[])
+        : undefined;
+
+      const baked = await bakeBlenderActionToAsset(asset, {
+        action,
+        directions,
+        frameCount: typeof args.frameCount === 'number' ? Math.round(args.frameCount) : undefined,
+        durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
+        replaceFrames: Boolean(args.replaceFrames),
+        rebuildRig: Boolean(args.rebuildRig),
+      });
+
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, `Blender bake ${action}`);
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({
+        type: 'workbench-op',
+        op,
+        projectId: saved.id,
+        revision: saved.revision,
+        assetId: asset.id,
+      });
+      return {
+        data: {
+          projectId: saved.id,
+          revision: saved.revision,
+          assetId: asset.id,
+          ...baked,
         },
       };
     }
