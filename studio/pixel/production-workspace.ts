@@ -302,9 +302,7 @@ export class ProductionWorkspace {
     this.el('asset-info').textContent = `v${lib.version} · ${a.w}×${a.h} · ${a.frames.length} frame · ${statuses[state]}${prof ? ` · ${prof.name}` : ''}`;
     const scenes = this.data.scenes.filter(s => s.placements.some(p => p.assetId === a.id)).map(s => s.name);
     const sets = Object.values(this.doc.studio?.tilesets ?? {}).filter(t => t.assetId === a.id);
-    const characters = new Set(Object.values(this.doc.studio?.characters ?? {}).filter(profile => profile.source.assetId === a.id).map(profile => profile.id));
-    const clips = Object.values(this.doc.studio?.clips ?? {}).filter(clip => characters.has(clip.characterId)).map(clip => clip.name);
-    const usedBy = [...scenes, ...clips, ...Object.values(this.doc.studio?.mapIndex ?? {}).filter(m => m.layers.some(l => sets.some(t => t.id === l.tilesetId))).map(m => m.name)];
+    const usedBy = [...scenes, ...Object.values(this.doc.studio?.mapIndex ?? {}).filter(m => m.layers.some(l => sets.some(t => t.id === l.tilesetId))).map(m => m.name)];
     this.el('asset-refs').textContent = [usedBy.length ? `Đang dùng trong ${usedBy.join(', ')}` : '', a.tags.length ? `Tags: ${a.tags.map(t => t.name).join(', ')}` : '',
       a.metadata.pivot && `Pivot ${a.metadata.pivot.x},${a.metadata.pivot.y}`, a.metadata.hitbox && 'Có hitbox'].filter(Boolean).join(' · ');
     this.select('kind', productionKinds.map(k => [k, labels[k]]), 'Chọn loại', productionKind(this.doc, a.id));

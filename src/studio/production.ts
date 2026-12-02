@@ -1,7 +1,7 @@
 import { validateArtDirection, type ArtDirection } from './art-direction.ts';
 import { getAssetLibraryInfo } from './asset-library.ts';
 import { MAX_NATIVE_SCENES, validateNativeSceneRecord, type NativeSceneRecord } from './native-scene.ts';
-import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject, dataUnique } from './quality/data.ts';
+import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject, dataUnique } from './util/data.ts';
 import type { PixelDocument } from './pixel/model.ts';
 
 export const productionKinds = ['character', 'prop', 'item', 'tileset', 'animation', 'ui', 'vfx'] as const;

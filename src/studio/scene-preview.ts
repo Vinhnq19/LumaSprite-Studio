@@ -1,6 +1,6 @@
 import { Img } from './raster.ts';
 import { over } from './pixel/model.ts';
-import { sampleMotionPlayback } from './quality/playback.ts';
+import { sampleMotionPlayback } from './util/playback.ts';
 
 export interface ScenePreview {
   width: number;

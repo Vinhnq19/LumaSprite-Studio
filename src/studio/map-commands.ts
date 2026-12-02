@@ -50,8 +50,6 @@ export function createMap(doc: PixelDocument, tilesetId: string, name: string, w
 function referencedResources(doc: PixelDocument): Set<string> {
   const used = new Set<string>();
   for (const map of Object.values(doc.studio?.mapIndex ?? {})) for (const layer of map.layers) for (const ref of Object.values(layer.chunks)) used.add(ref);
-  for (const p of Object.values(doc.studio?.characters ?? {})) { used.add(p.source.rgbaResourceId); for (const part of Object.values(p.parts)) used.add(part.maskResourceId); }
-  for (const clip of Object.values(doc.studio?.clips ?? {})) { if (clip.movementMaskResourceId) used.add(clip.movementMaskResourceId); for (const slot of clip.slots) used.add(slot.rgbaResourceId); }
   return used;
 }
 function pruneChunks(doc: PixelDocument, ids: string[]): void {

@@ -182,7 +182,7 @@ export class Session {
     if (!this.doc) return;
     validateResourceId(id);
     validateResource(resource);
-    if (this.doc.studio?.version !== undefined && ![1, 2].includes(this.doc.studio.version)) {
+    if (this.doc.studio?.version !== undefined && this.doc.studio.version !== 1) {
       throw new Error(`Phiên bản extension không hợp lệ: ${this.doc.studio.version}`);
     }
     if (!this.doc.studio) {
@@ -197,7 +197,7 @@ export class Session {
   changeResource(id: string, nextData: Uint32Array, label = 'Sửa dữ liệu tài nguyên'): void {
     if (!this.doc) return;
     validateResourceId(id);
-    if (this.doc.studio?.version !== undefined && ![1, 2].includes(this.doc.studio.version)) {
+    if (this.doc.studio?.version !== undefined && this.doc.studio.version !== 1) {
       throw new Error(`Phiên bản extension không hợp lệ: ${this.doc.studio.version}`);
     }
     if (!this.doc.studio?.resources || !Object.hasOwn(this.doc.studio.resources, id)) {
@@ -266,12 +266,11 @@ export class Session {
   }
   rollback(before?: PixelDocument): void { if (before) { if (this.doc?.id === before.id) before.revision = this.doc.revision; this.doc = before; } this.normalize(); this.onchange(); }
   private undoEntry(redo: boolean): boolean {
-    const previous = this.doc!.studio, version = previous?.version, quality = previous?.quality;
-    const containers = (['resources', 'characters', 'clips', 'tilesets', 'mapIndex', 'rigDrafts'] as const).filter(key => previous?.[key] !== undefined);
+    const previous = this.doc!.studio, version = previous?.version;
+    const containers = (['resources', 'tilesets', 'mapIndex'] as const).filter(key => previous?.[key] !== undefined);
     if (!this.history.undo(this.doc, redo)) return false;
-    if (version === 1 || version === 2) {
+    if (version === 1) {
       const studio = this.doc!.studio ??= { version };
-      if (version === 2) { studio.version = 2; studio.quality = quality; }
       for (const key of containers) if (studio[key] === undefined) Object.assign(studio, { [key]: {} });
     }
     return true;

@@ -92,32 +92,32 @@ test('Session resource verification: concurrent consumers of one pending read bo
   } finally { env.restore(); }
 });
 
-test('Session undo preserves the v2 server extension boundary while older pixel/resource history remains undoable and redoable', async () => {
+test('Session undo preserves the studio extension container boundary while pixel/resource history remains undoable and redoable', async () => {
   const env = environment();
   try {
     const s = env.session();
-    s.change('Tạo tài nguyên trước khi có rig', () => { s.doc.studio = { version: 1, resources: {} }; });
+    s.change('Tạo tài nguyên', () => { s.doc.studio = { version: 1, resources: {} }; });
     const before = snapshot(s.doc), saved = snapshot(s.doc);
-    before.studio = { ...before.studio, version: 2, quality: { version: 1, approvals: {} }, rigDrafts: {} };
-    saved.studio = snapshot(before.studio); saved.assets.push(newAsset('Nguồn rig', 18, 18));
-    s.history.commit(before, saved, 'Tạo nguồn rig'); s.doc = saved;
+    before.studio = { ...before.studio, version: 1, tilesets: {}, mapIndex: {} };
+    saved.studio = snapshot(before.studio); saved.assets.push(newAsset('Asset mở rộng', 18, 18));
+    s.history.commit(before, saved, 'Thêm asset mở rộng'); s.doc = saved;
     await s.undo(); assert.equal(s.doc.assets.length, 1); validateDocument(s.doc);
-    await s.undo(); assert.equal(s.doc.studio.version, 2); assert.deepEqual(s.doc.studio.resources, {}); assert.deepEqual(s.doc.studio.rigDrafts, {}); assert.deepEqual(s.doc.studio.quality.approvals, {}); validateDocument(s.doc);
-    await s.undo(true); validateDocument(s.doc); assert.equal(s.doc.studio.version, 2);
+    await s.undo(); assert.equal(s.doc.studio.version, 1); assert.deepEqual(s.doc.studio.resources, {}); assert.deepEqual(s.doc.studio.tilesets, {}); assert.deepEqual(s.doc.studio.mapIndex, {}); validateDocument(s.doc);
+    await s.undo(true); validateDocument(s.doc); assert.equal(s.doc.studio.version, 1);
     await s.undo(true); validateDocument(s.doc); assert.equal(s.doc.assets.length, 2);
   } finally { env.restore(); }
 });
 
-test('Session resources stay editable with undo after quality upgrades the document to studio v2', async () => {
+test('Session resources stay editable with undo and reject unsupported studio versions', async () => {
   const env = environment();
   try {
-    const d = newDocument('Đã có nguồn chất lượng'); d.studio = { version: 2, quality: { version: 1, approvals: {} }, rigDrafts: {} };
+    const d = newDocument('Đã có tài nguyên'); d.studio = { version: 1, resources: {} };
     const s = env.session(d); s.setResource('body', mask());
     s.changeResource('body', Uint32Array.from([1, 1, 0, 1, 1, 0]));
     await s.undo(); assert.deepEqual(s.doc.studio.resources.body.data, mask().data);
     await s.undo(true); assert.equal(s.doc.studio.resources.body.data[0], 1);
-    assert.equal(s.doc.studio.version, 2); assert.deepEqual(s.doc.studio.quality.approvals, {}); assert.deepEqual(s.doc.studio.rigDrafts, {});
-    s.doc.studio.version = 99; assert.throws(() => s.setResource('bad', mask()), /Phiên bản/);
+    assert.equal(s.doc.studio.version, 1);
+    (s.doc.studio as any).version = 99; assert.throws(() => s.setResource('bad', mask()), /Phiên bản/);
   } finally { env.restore(); }
 });
 

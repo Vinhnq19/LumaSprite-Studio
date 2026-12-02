@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { serveStudio } from '../src/node/studio/server.ts';
@@ -19,8 +19,8 @@ import { emptyProduction } from '../src/studio/production.ts';
 import { wireParse, wireStringify, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { unzipTestStored } from './fixtures/image-assertions.ts';
 
-const ENGINE_E8_ROOT = 'D:\\LumaSprite-Engine\\.cache\\e8-adapter-1';
-const ENGINE_E76R_ROOT = 'D:\\LumaSprite-Engine\\benchmarks\\results\\e76r';
+const ENGINE_E8_ROOT = resolve(import.meta.dirname, 'fixtures/native-scene-e8');
+const ENGINE_E76R_ROOT = resolve(import.meta.dirname, 'fixtures/native-scene-e76r');
 const SCENES = ['mistfen-ferry-landing', 'floodgate-maintenance-yard', 'canal-intake-service-platform'] as const;
 const LIGHTS = ['day', 'night'] as const;
 

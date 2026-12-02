@@ -5,7 +5,7 @@ import { getAssetLibraryInfo } from '../../studio/asset-library.ts';
 import { mapPixelSize } from '../../studio/tilemap-render.ts';
 import { newAsset, celFor, playback, validateDocument, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { emptyProduction, productionKind, productionLimits, sceneSourceIssues, type ProductionScene } from '../../studio/production.ts';
-import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from '../../studio/quality/data.ts';
+import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from '../../studio/util/data.ts';
 import { ExternalEngineTransport } from './external-engine-transport.ts';
 import { PixelStore } from './pixel-store.ts';
 import { productionCatalog, productionPackagePlan } from './production-worker.ts';

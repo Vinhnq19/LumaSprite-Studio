@@ -1,4 +1,4 @@
-import { sampleMotionPlayback } from '../quality/playback.ts';
+import { sampleMotionPlayback } from '../util/playback.ts';
 import type {
   AnimationTag,
   PlaybackDirection,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleMotionPlayback as sample } from '../src/studio/quality/playback.ts';
+import { sampleMotionPlayback as sample } from '../src/studio/util/playback.ts';
 const frames = [100, 137, 80].map(durationMs => ({ durationMs }));
 
 test('Playback: unequal durations, exact boundaries and late callbacks sample actual elapsed time', () => {

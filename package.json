@@ -29,7 +29,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "prepare": "node scripts/build.js",
-    "test": "node --experimental-strip-types --test --test-concurrency=4 --disable-warning=ExperimentalWarning \"test/**/!(quality-static-source).test.ts\"",
+    "test": "node --experimental-strip-types --test --test-concurrency=4 --disable-warning=ExperimentalWarning \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "check": "npm run typecheck && npm test",
     "studio": "node bin/lumasprite.js studio",

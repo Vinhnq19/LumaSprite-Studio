@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const ENGINE_RESULTS = 'D:\\LumaSprite-Engine\\benchmarks\\results';
+const ENGINE_RESULTS = resolve(import.meta.dirname, '../../test/fixtures/art-review-assets');
 const HAS_ENGINE_ASSETS = existsSync(join(ENGINE_RESULTS, 'e54', 'packages', 'surveyor', 'walk', 'timing.json'));
 
 async function openWorkbench(page: Page): Promise<void> {

@@ -62,10 +62,29 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
       if (url.pathname === '/api/studio/events') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' }); res.write('data: {"type":"connected"}\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return;
       }
+      if (url.pathname === '/api/studio/workbench-event') {
+        if (req.method !== 'POST') throw new StudioError('Method không được phép.', 405);
+        const payload = await body(req);
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+            (payload.type !== 'pixel-saved' && payload.type !== 'workbench-op')) {
+          throw new StudioError('Sự kiện workbench không hợp lệ.', 400);
+        }
+        emit(payload);
+        json(res, { ok: true, clients: clients.size });
+        return;
+      }
       if (url.pathname.startsWith('/api/')) throw new StudioError('Không tìm thấy API.', 404);
       const path = safePath(uiDir, decodeURIComponent(url.pathname === '/' ? 'index.html' : '.' + url.pathname));
       if (!existsSync(path)) throw new StudioError('Giao diện chưa được build. Chạy npm run build.', 404);
-      const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+      const types: Record<string, string> = {
+        '.html': 'text/html; charset=utf-8',
+        '.js': 'text/javascript',
+        '.css': 'text/css',
+        '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+        '.woff2': 'font/woff2',
+        '.json': 'application/json; charset=utf-8',
+      };
       res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(readFileSync(path));
     } catch (e) {
       if (res.headersSent) { res.end(); return; }

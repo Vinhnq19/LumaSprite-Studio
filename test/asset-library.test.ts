@@ -148,7 +148,7 @@ test('Asset Library: validateBatchProvenance enforces exact nested keys, types, 
   assert.equal(valid.provider, 'codex');
 });
 
-test('Native resize regression: resizing asset does not invalidate historical manifest suggestions', () => {
+test('Native resize regression: resizing asset does not invalidate historical target-scoped regionEdit provenance', () => {
   const doc = newDocument('Hero', 32, 32);
   const asset = doc.assets[0];
   asset.provenance = {
@@ -158,11 +158,13 @@ test('Native resize regression: resizing asset does not invalidate historical ma
       provider: 'codex',
       prompt: 'A 32x32 character',
       config: {
+        operation: 'region-edit',
         target: { w: 32, h: 32, name: 'Hero' },
-      },
-      manifest: {
-        version: 1,
-        parts: [{ name: 'core', box: { x: 8, y: 8, w: 16, h: 16 } }],
+        regionEdit: {
+          frameId: asset.frames[0].id,
+          duration: 100,
+          anchor: { x: 24, y: 24 },
+        },
       },
     },
   };
@@ -175,7 +177,7 @@ test('Native resize regression: resizing asset does not invalidate historical ma
   assert.equal(asset.w, 18);
   assert.equal(asset.h, 18);
 
-  // Must not throw despite part core box extending beyond 18x18, because historical manifest refers to captured target 32x32
+  // Must not throw despite regionEdit anchor (24,24) extending beyond 18x18, because historical target is 32x32
   validateDocument(doc);
 });
 

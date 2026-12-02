@@ -1,11 +1,7 @@
 import type { PixelDocument } from './pixel/model.ts';
 import { type LibraryEntry, validateLibrary } from './asset-library.ts';
 import { type StudioResource, validateResourceMap, cloneResourceMap } from './resources.ts';
-import { type CharacterProfile, validateCharacterMap, cloneCharacterMap } from './characters.ts';
-import { type CharacterClip, validateClipMap, cloneClipMap } from './clips.ts';
 import { type TerrainTileset, type TileMap, validateTilesets, validateMapIndex } from './tilemaps.ts';
-import { type QualityProject, validateQualityProject } from './quality/project.ts';
-import { type RigDraft, validateRigDraftMap } from './quality/rig-draft.ts';
 import { type Production, validateProduction } from './production.ts';
 
 export interface ArtDirectionReference {
@@ -24,16 +20,12 @@ export interface ArtDirection {
 }
 
 export interface StudioExtension {
-  version: 1 | 2;
+  version: 1;
   artDirection?: ArtDirection;
   library?: Record<string, LibraryEntry>;
   resources?: Record<string, StudioResource>;
-  characters?: Record<string, CharacterProfile>;
-  clips?: Record<string, CharacterClip>;
   tilesets?: Record<string, TerrainTileset>;
   mapIndex?: Record<string, TileMap>;
-  quality?: QualityProject;
-  rigDrafts?: Record<string, RigDraft>;
   production?: Production;
 }
 
@@ -140,17 +132,15 @@ export function validateStudioExtension(value: unknown, doc?: PixelDocument): St
     throw new Error('Extension studio phải là một object.');
   }
   const v = value as Record<string, unknown>;
-  if (v.version !== 1 && v.version !== 2) {
+  if (v.version !== 1) {
     throw new Error('Phiên bản extension studio không được hỗ trợ.');
   }
-  const allowed = ['version', 'artDirection', 'library', 'resources', 'characters', 'clips', 'tilesets', 'mapIndex', 'quality', 'rigDrafts', 'production'];
+  const allowed = ['version', 'artDirection', 'library', 'resources', 'tilesets', 'mapIndex', 'production'];
   for (const k of Object.keys(v)) {
     if (!allowed.includes(k)) throw new Error(`Thuộc tính extension studio '${k}' không được hỗ trợ.`);
   }
 
-  if ((v.version === 1 && v.quality !== undefined) || (v.version === 2 && v.quality === undefined)) throw new Error('Dữ liệu duyệt chất lượng cần extension studio phiên bản 2.');
-  if (v.rigDrafts !== undefined && v.version !== 2) throw new Error('Nháp rig cần extension studio phiên bản 2.');
-  const out: StudioExtension = { version: v.version as 1 | 2 };
+  const out: StudioExtension = { version: 1 };
   if (v.artDirection !== undefined) {
     out.artDirection = validateArtDirection(v.artDirection, doc);
   }
@@ -161,21 +151,8 @@ export function validateStudioExtension(value: unknown, doc?: PixelDocument): St
     validateResourceMap(v.resources);
     out.resources = cloneResourceMap(v.resources as Record<string, StudioResource>);
   }
-  if (v.characters !== undefined) {
-    out.characters = validateCharacterMap(v.characters, doc);
-  }
-  if (v.clips !== undefined) {
-    out.clips = validateClipMap(
-      v.clips,
-      doc,
-      v.characters as Record<string, CharacterProfile> | undefined,
-      v.resources as Record<string, StudioResource> | undefined
-    );
-  }
   if (v.tilesets !== undefined) out.tilesets = validateTilesets(v.tilesets, doc);
   if (v.mapIndex !== undefined) out.mapIndex = validateMapIndex(v.mapIndex, out.tilesets, out.resources);
-  if (v.quality !== undefined) out.quality = validateQualityProject(v.quality, out.resources);
-  if (v.rigDrafts !== undefined) out.rigDrafts = validateRigDraftMap(v.rigDrafts, out.resources);
   if (v.production !== undefined) out.production = validateProduction(v.production, doc, out.mapIndex);
   return out;
 }

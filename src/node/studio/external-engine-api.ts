@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { applyLibraryVersion } from '../../studio/asset-library.ts';
 import { materializeEngineResultV1, negotiateEngineV1, type EngineAssetType, type EngineJobV1, type EngineRequestV1 } from '../../studio/engine-adapter.ts';
 import { celFor, composite, isLocked, wireParse, wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
-import { dataId, dataNumber, dataObject } from '../../studio/quality/data.ts';
+import { dataId, dataNumber, dataObject } from '../../studio/util/data.ts';
 import { ExternalEngineTransport, externalDigest } from './external-engine-transport.ts';
 import type { PixelStore } from './pixel-store.ts';
 import { StudioError } from './store.ts';

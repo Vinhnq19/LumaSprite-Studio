@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { EngineAdapterV1, EngineAssetType, EngineCapabilities, EngineFeature, EngineJobV1, EngineRequestV1 } from '../../studio/engine-adapter.ts';
-import { dataArray, dataId, dataName, dataNumber, dataObject, dataUnique } from '../../studio/quality/data.ts';
+import { dataArray, dataId, dataName, dataNumber, dataObject, dataUnique } from '../../studio/util/data.ts';
 import { StudioError } from './store.ts';
 
 const assetTypes: EngineAssetType[] = ['character', 'prop', 'icon'];

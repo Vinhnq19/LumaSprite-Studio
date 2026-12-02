@@ -410,19 +410,14 @@ export class PixelStore {
   }
 
   save(id: string, revision: number, document: PixelDocument, label?: string): PixelDocument {
-    return this.saveDocument(id, revision, document, label, false, false);
-  }
-  /** Server-owned human approval endpoint only; never a flag accepted from HTTP. */
-  saveQuality(id: string, revision: number, document: PixelDocument, label: string): PixelDocument {
-    return this.saveDocument(id, revision, document, label, true, false);
+    return this.saveDocument(id, revision, document, label, false);
   }
   /** Server-owned native Engine scene import/re-import endpoint only. */
   saveNativeScene(id: string, revision: number, document: PixelDocument, label: string): PixelDocument {
-    return this.saveDocument(id, revision, document, label, false, true);
+    return this.saveDocument(id, revision, document, label, true);
   }
-  private saveDocument(id: string, revision: number, document: PixelDocument, label: string | undefined, qualityMutation: boolean, nativeSceneImport: boolean): PixelDocument {
+  private saveDocument(id: string, revision: number, document: PixelDocument, label: string | undefined, nativeSceneImport: boolean): PixelDocument {
     const current = this.load(id); if (current.revision !== revision) throw new StudioError('Dự án đã đổi ở tab khác hoặc ngoài app. Bản nháp được giữ.', 409, 'STALE_REVISION');
-    if (!qualityMutation && !isDeepStrictEqual(current.studio?.quality, document.studio?.quality)) throw new StudioError('Nguồn chất lượng chỉ được duyệt qua lệnh Duyệt nguồn; không nhận receipt từ tài liệu gửi lên.', 409);
     const curNative = current.studio?.production?.nativeScenes ?? [];
     const nextNative = document.studio?.production?.nativeScenes ?? [];
     if (curNative.length > 0 && document.studio?.production && document.studio.production.nativeScenes === undefined) {
@@ -441,23 +436,12 @@ export class PixelStore {
       }
     }
     if (current.studio && !document.studio) throw new StudioError('Không được xóa extension studio đã tồn tại.', 400);
-    if (current.studio && ![1, 2].includes(current.studio.version)) throw new StudioError('Không được ghi đè extension studio không rõ phiên bản.', 400);
-    if (document.studio && ![1, 2].includes(document.studio.version)) throw new StudioError('Phiên bản extension studio không được hỗ trợ.', 400);
-    if (current.studio?.version === 2 && document.studio?.version !== 2) throw new StudioError('Không được hạ phiên bản extension studio đã có nguồn chất lượng.', 400);
+    if (current.studio && current.studio.version !== 1) throw new StudioError('Không được ghi đè extension studio không rõ phiên bản.', 400);
+    if (document.studio && document.studio.version !== 1) throw new StudioError('Phiên bản extension studio không được hỗ trợ.', 400);
     if (current.studio?.resources !== undefined && document.studio?.resources === undefined) {
       throw new StudioError('Không được xóa trường tài nguyên đã tồn tại.', 400);
     }
-    if (current.studio?.characters !== undefined && document.studio?.characters === undefined) {
-      throw new StudioError('Không được xóa trường nhân vật đã tồn tại.', 400);
-    }
-    if (
-      current.studio?.clips !== undefined &&
-      Object.keys(current.studio.clips).length > 0 &&
-      document.studio?.clips === undefined
-    ) {
-      throw new StudioError('Không được xóa trường clip đã tồn tại khi có clip.', 400);
-    }
-    for (const field of ['tilesets', 'mapIndex', 'rigDrafts'] as const) {
+    for (const field of ['tilesets', 'mapIndex'] as const) {
       if (current.studio?.[field] !== undefined && document.studio?.[field] === undefined) {
         throw new StudioError(`Không được bỏ trường ${field} của dự án đã có dữ liệu.`, 400);
       }

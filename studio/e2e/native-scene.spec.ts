@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { wireParse, wireStringify, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import { unzipTestStored } from '../../test/fixtures/image-assertions.ts';
 
-const ENGINE_E8_ROOT = 'D:\\LumaSprite-Engine\\.cache\\e8-adapter-1';
+const ENGINE_E8_ROOT = resolve(import.meta.dirname, '../../test/fixtures/native-scene-e8');
 const CAPTURE_DIR = process.env.E84_CAPTURE_DIR;
 
 function hasFixtures() {

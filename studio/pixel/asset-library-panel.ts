@@ -1,4 +1,5 @@
 import type { PixelDocument, PixelAsset } from '../../src/studio/pixel/model.ts';
+import { iconElement } from './icons.ts';
 import {
   type LibraryKind,
   type GroupedAsset,
@@ -103,7 +104,7 @@ export function renderAssetLibraryPanel(
 
           const remove = document.createElement('button');
           remove.className = 'asset-delete';
-          remove.textContent = '×';
+          remove.append(iconElement('close', 12));
           remove.title = `Xóa ${asset.name} · Ctrl+Z để khôi phục${
             doc.assets.length === 1 ? ' · Tạo canvas trống cùng kích thước' : ''
           }`;

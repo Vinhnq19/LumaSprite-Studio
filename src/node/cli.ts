@@ -1,15 +1,23 @@
+import { existsSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { agentCli } from './agent-cli.ts';
+import { mcpCli } from './mcp-server.ts';
+import { workbenchCli } from './workbench-cli.ts';
 
 const help = `LumaSprite Studio
   lumasprite studio [--root DIR] [--port 4321]
   lumasprite agent --help
+  lumasprite workbench --help
+  lumasprite mcp [--root DIR] [--studio-port 4321]
 `;
 
 export async function main(args: string[]): Promise<number> {
   const [command, ...flags] = args;
   if (command === 'agent') return agentCli(flags);
+  if (command === 'workbench') return workbenchCli(flags);
+  if (command === 'mcp') return mcpCli(flags);
   if (!command || command === '--help' || command === '-h' || (command === 'studio' && flags.length === 1 && ['-h', '--help'].includes(flags[0]))) {
     console.log(help);
     return 0;
@@ -39,4 +47,12 @@ export async function main(args: string[]): Promise<number> {
     console.error(error instanceof Error ? error.message : String(error));
     return 1;
   }
+}
+
+if (
+  process.argv[1] &&
+  existsSync(resolve(process.argv[1])) &&
+  realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  process.exitCode = await main(process.argv.slice(2));
 }

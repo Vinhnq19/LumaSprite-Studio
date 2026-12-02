@@ -4,9 +4,8 @@ import type { AssetMetadata } from '../types.ts';
 import { validateMetadata } from '../validation.ts';
 import { defaultPalette } from './palette.ts';
 import { type StudioExtension, validateStudioExtension } from '../art-direction.ts';
-import { type DesignManifest, validateDesignManifest } from '../design-manifest.ts';
-import { type ClipGenerationContext, validateClipGenerationContext } from '../clip-generation.ts';
-import type { RecordedAiProvider } from '../ai-providers.ts';
+
+export type RecordedProvenanceProvider = 'codex' | 'deepseek' | 'antigravity' | 'workbench';
 
 export interface BatchProvenanceConfig {
   target?: {
@@ -15,13 +14,12 @@ export interface BatchProvenanceConfig {
     name?: string;
     assetId?: string;
   };
-  operation?: 'region-edit' | 'clip-regenerate';
+  operation?: 'region-edit';
   regionEdit?: {
     frameId?: string;
     duration?: number;
     anchor?: { x?: number; y?: number };
   };
-  clip?: ClipGenerationContext;
   options?: {
     style?: string;
     view?: string;
@@ -42,13 +40,12 @@ export interface BatchProvenanceConfig {
 export interface BatchProvenance {
   batchId?: string;
   candidateId?: string;
-  provider?: RecordedAiProvider;
+  provider?: RecordedProvenanceProvider;
   transport?: 'cli' | 'http';
   model?: string;
   usage?: { input?: number; output?: number; cached?: number; unavailable?: boolean };
   prompt?: string;
   config?: BatchProvenanceConfig;
-  manifest?: DesignManifest;
 }
 
 export interface Cel { id: string; data?: Uint32Array; blob?: string }
@@ -214,7 +211,7 @@ export function validateBatchProvenance(value: unknown, canvasW?: number, canvas
     throw new Error('Batch provenance phải là một object.');
   }
   const v = value as Record<string, unknown>;
-  const allowed = ['batchId', 'candidateId', 'provider', 'transport', 'model', 'usage', 'prompt', 'config', 'manifest'];
+  const allowed = ['batchId', 'candidateId', 'provider', 'transport', 'model', 'usage', 'prompt', 'config'];
   for (const k of Object.keys(v)) {
     if (!allowed.includes(k) || ['__proto__', 'prototype', 'constructor'].includes(k)) {
       throw new Error(`Thuộc tính batch provenance '${k}' không được hỗ trợ.`);
@@ -226,7 +223,7 @@ export function validateBatchProvenance(value: unknown, canvasW?: number, canvas
   if (v.candidateId !== undefined && (!idOK(v.candidateId) || typeof v.candidateId !== 'string')) {
     throw new Error('Mã candidateId trong provenance không hợp lệ.');
   }
-  if (v.provider !== undefined && !['codex', 'deepseek', 'antigravity'].includes(v.provider as string)) {
+  if (v.provider !== undefined && !['codex', 'deepseek', 'antigravity', 'workbench'].includes(v.provider as string)) {
     throw new Error('Provider trong provenance không hợp lệ.');
   }
   if (v.transport !== undefined && v.transport !== 'cli' && v.transport !== 'http') {
@@ -267,40 +264,19 @@ export function validateBatchProvenance(value: unknown, canvasW?: number, canvas
       throw new Error('Cấu hình batch provenance phải là một object.');
     }
     const cfg = v.config as Record<string, unknown>;
-    const allowedConfigKeys = ['target', 'options', 'artDirection', 'operation', 'regionEdit', 'clip'];
+    const allowedConfigKeys = ['target', 'options', 'artDirection', 'operation', 'regionEdit'];
     for (const k of Object.keys(cfg)) {
       if (!allowedConfigKeys.includes(k) || ['__proto__', 'prototype', 'constructor'].includes(k)) {
         throw new Error(`Thuộc tính cấu hình batch provenance '${k}' không được hỗ trợ.`);
       }
     }
 
-    if (cfg.operation !== undefined && cfg.operation !== 'region-edit' && cfg.operation !== 'clip-regenerate') {
+    if (cfg.operation !== undefined && cfg.operation !== 'region-edit') {
       throw new Error('operation trong cấu hình provenance không hợp lệ.');
     }
 
     if (cfg.operation === 'region-edit' && cfg.regionEdit === undefined) {
       throw new Error('Cấu hình provenance cho region-edit cần có regionEdit.');
-    }
-
-    if (cfg.operation === 'region-edit' && cfg.clip !== undefined) {
-      throw new Error('Cấu hình provenance cho region-edit không thể có clip.');
-    }
-
-    if (cfg.operation === 'clip-regenerate') {
-      if (cfg.clip === undefined) {
-        throw new Error('Cấu hình provenance cho clip-regenerate cần có clip.');
-      }
-      if (cfg.regionEdit !== undefined) {
-        throw new Error('Cấu hình provenance cho clip-regenerate không thể có regionEdit.');
-      }
-    }
-
-    if (cfg.clip !== undefined) {
-      try {
-        validateClipGenerationContext(cfg.clip);
-      } catch (err) {
-        throw new Error(`clip trong provenance không hợp lệ: ${(err as Error).message}`);
-      }
     }
 
     if (cfg.regionEdit !== undefined) {
@@ -445,12 +421,6 @@ export function validateBatchProvenance(value: unknown, canvasW?: number, canvas
           }
         }
       }
-    }
-  }
-  if (v.manifest !== undefined) {
-    const res = validateDesignManifest(v.manifest, canvasW, canvasH);
-    if (!res.valid) {
-      throw new Error(`Design manifest trong provenance không hợp lệ: ${res.errors.join('; ')}`);
     }
   }
   return v as BatchProvenance;

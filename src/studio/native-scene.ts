@@ -1,6 +1,6 @@
 import { validateResourceId, type StudioResource } from './resources.ts';
 import type { PixelDocument } from './pixel/model.ts';
-import { dataId, dataName, dataNumber, dataUnique } from './quality/data.ts';
+import { dataId, dataName, dataNumber, dataUnique } from './util/data.ts';
 
 export type NativeScenePackageFormat = 'e8-runtime' | 'e76r-b2';
 export type NativeSceneApprovalStatus = 'UNREVIEWED' | 'APPROVED' | 'STALE';

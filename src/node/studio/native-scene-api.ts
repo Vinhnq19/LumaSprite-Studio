@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { canonicalJson, defaultStudioState, validateNativeSceneRecord, type NativeSceneApprovalStatus, type NativeSceneRecord } from '../../studio/native-scene.ts';
 import { emptyProduction } from '../../studio/production.ts';
 import { wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
-import { dataId } from '../../studio/quality/data.ts';
+import { dataId } from '../../studio/util/data.ts';
 import {
   exportNativeScenePackage,
   importNativeSceneFromDirectory,

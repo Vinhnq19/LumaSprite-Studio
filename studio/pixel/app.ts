@@ -1,8 +1,13 @@
 import './style.css';
 import logo from '../../docs/brand/lumasprite.png';
-import { sampleMotionPlayback } from '../../src/studio/quality/playback.ts';
+import { sampleMotionPlayback } from '../../src/studio/util/playback.ts';
 import { setupAppearance } from './appearance.ts';
 import { setupLayout } from './layout.ts';
+import { setupThemeControls } from './theme.ts';
+import { icon } from './icons.ts';
+import { ProjectHub, buildStarterDocument } from './ui/project-hub.ts';
+import { buildStarterAsset, type StarterKitId } from '../../src/studio/pixel/starter-kits.ts';
+import type { CraftLintSummary } from '../../src/studio/pixel/craft-linter.ts';
 import { defaultPalette } from '../../src/studio/pixel/palette.ts';
 import { Session, api } from './session.ts';
 import { PixelCanvas, type Tool } from './canvas.ts';
@@ -21,20 +26,21 @@ import { ExternalEnginePanel } from './external-engine-panel.ts';
 import { ArtReviewWorkbench } from './art-review/workbench.ts';
 
 document.querySelector('#app')!.innerHTML = `
-<header><a class="brand" href="/" aria-label="LumaSprite Studio"><img alt="" src="${logo}">LumaSprite <span>STUDIO</span></a><span class="badge">PIXEL EDITOR</span><span id="project-title">Xưởng pixel của bạn</span><span class="grow"></span><span id="save-status" role="status">Chọn hoặc tạo dự án</span><button data-command="file.save">Lưu</button><button id="command-search">Tìm lệnh /</button><button id="shortcuts">Phím tắt</button></header>
+<header><a class="brand" href="/" aria-label="LumaSprite Studio"><img alt="" src="${logo}">LumaSprite <span>STUDIO</span></a><span class="badge">PIXEL CRAFT</span><div class="view-tabs" role="group" aria-label="Chuyển không gian làm việc"><button id="view-hub" type="button" class="view-tab" aria-pressed="false">${icon('hub', 14)}<span>Sảnh Dự Án</span></button><button id="view-editor" type="button" class="view-tab active" aria-pressed="true">${icon('editor', 14)}<span>Xưởng Vẽ</span></button></div><span id="project-title">Xưởng pixel của bạn</span><span class="grow"></span><span id="save-status" role="status">Chọn hoặc tạo dự án</span><div class="theme-switcher" role="group" aria-label="Giao diện màu"><button type="button" data-theme-choice="obsidian" title="Luma Obsidian (tối chuẩn màu)" aria-label="Theme Luma Obsidian" aria-pressed="true">${icon('obsidian', 14)}</button><button type="button" data-theme-choice="dusk" title="Aseprite Dusk (tím than)" aria-label="Theme Aseprite Dusk" aria-pressed="false">${icon('dusk', 14)}</button><button type="button" data-theme-choice="daylight" title="Parchment Daylight (sáng ấm)" aria-label="Theme Parchment Daylight" aria-pressed="false">${icon('daylight', 14)}</button></div><button data-command="file.save">${icon('save', 14)}<span>Lưu</span></button><button id="command-search">${icon('search', 14)}<span>Tìm lệnh /</span></button><button id="shortcuts">${icon('keyboard', 14)}<span>Phím tắt</span></button></header>
 <nav><button id="new-project" class="primary">+ Dự án pixel</button><select id="projects" aria-label="Dự án"><option value="">Chọn dự án…</option></select><button id="new-asset">+ Asset</button><button id="rename-asset">Đổi tên asset</button><button id="delete-asset">Xóa asset</button><button id="ai-workspace-open">External Engine</button><label class="button">Nhập PNG<input id="png-input" type="file" accept="image/png" hidden></label><label class="button">Mở sao lưu<input id="project-import" type="file" webkitdirectory multiple hidden></label><button id="history">Lịch sử</button><button id="backup">Sao lưu ZIP</button><button id="copy-project">Lưu bản sao</button><button id="draft">Khôi phục bản nháp</button><button id="reload">Tải lại</button></nav>
 <div id="notice" role="alert" hidden></div>
-<div class="workspace"><aside class="tools-panel"><div id="tools" role="group" aria-label="Dụng cụ pixel"></div><hr><button data-command="edit.undo" aria-label="Hoàn tác">↶</button><button data-command="edit.redo" aria-label="Làm lại">↷</button><hr><div class="asset-list-header"><h2>Asset</h2><button id="asset-add" title="Thêm asset" aria-label="Thêm asset">+</button></div><div id="asset-list"></div><small id="asset-status" role="status"></small></aside>
-<main><div class="canvas-toolbar"><div class="canvas-context"><strong id="asset-info">Bắt đầu bằng canvas 18×18, 64×64 hoặc kích thước bất kỳ</strong><span id="edit-target"></span></div><span class="grow"></span><button id="canvas-resize">Canvas…</button><button id="image-scale">Co giãn ảnh…</button><button id="zoom-out" aria-label="Thu nhỏ" title="Ctrl + cuộn để thu hoặc phóng">−</button><span id="zoom-value">800%</span><button id="zoom-in" aria-label="Phóng to" title="Ctrl + cuộn để thu hoặc phóng">+</button><button id="fit">Vừa khung</button><button id="actual" aria-label="Xem 100%">100%</button><label><input id="grid" type="checkbox" checked>Lưới</label><label>Ô <input id="cell-grid" type="number" min="0" max="4096" value="0"></label><button id="inspector-toggle" type="button" aria-controls="properties" aria-expanded="true">Bảng chỉnh sửa</button></div>
-<div id="stage"><div id="stage-inner"><div id="empty"><span class="pixel-mark">▦</span><h1>Vẽ từng pixel.<br>Tạo cả thế giới.</h1><p>Canvas tùy chỉnh · Layer · Animation · Asset game</p><button id="start-create" class="primary">Tạo dự án đầu tiên</button><small>Kéo PNG vào đây để nhập ảnh</small></div><canvas id="canvas" aria-label="Canvas vẽ pixel" tabindex="0" hidden></canvas></div></div>
-<div id="timeline-splitter" class="splitter horizontal-splitter" role="separator" aria-label="Đổi chiều cao canvas và timeline" aria-orientation="horizontal" aria-controls="stage timeline" tabindex="0" title="Kéo để đổi chiều cao canvas / timeline · Nhấp đúp để đặt lại"></div><div class="timeline-toolbar"><button data-command="animation.play" id="play">▶ Phát</button><select id="play-tag" aria-label="Tag phát"><option value="">Tất cả frame</option></select><button id="tag-edit">Tag…</button><button data-command="frame.add">+ Frame</button><button id="frame-copy">Nhân bản</button><button id="frame-link">Nhân bản liên kết</button><button id="frame-delete">Xóa frame</button><label>ms <input id="duration" type="number" min="1" max="60000" value="100"></label><button id="cel-unlink">Tách liên kết</button><button id="cel-delete">Xóa cel</button><span class="grow"></span><label><input id="onion" type="checkbox">Onion-skin</label><button id="onion-options">⚙</button></div><div id="timeline" tabindex="0"></div>
+<section id="project-hub" class="project-hub" aria-label="Sảnh dự án và kệ Base Kit" hidden></section>
+<div class="workspace"><aside class="tools-panel"><div id="tools" role="group" aria-label="Dụng cụ pixel"></div><hr><div class="tools-history-row"><button data-command="edit.undo" aria-label="Hoàn tác">${icon('undo', 15)}</button><button data-command="edit.redo" aria-label="Làm lại">${icon('redo', 15)}</button></div><hr><div class="asset-list-header"><h2>Asset</h2><button id="asset-add" title="Thêm asset" aria-label="Thêm asset">${icon('plus', 14)}</button></div><div id="asset-list"></div><small id="asset-status" role="status"></small></aside>
+<main><div class="canvas-toolbar"><div class="canvas-context"><strong id="asset-info">Bắt đầu bằng canvas 18×18, 64×64 hoặc kích thước bất kỳ</strong><span id="edit-target"></span></div><span class="grow"></span><button id="canvas-resize">Canvas…</button><button id="image-scale">Co giãn ảnh…</button><button id="zoom-out" aria-label="Thu nhỏ" title="Ctrl + cuộn để thu hoặc phóng">${icon('minus', 14)}</button><span id="zoom-value">800%</span><button id="zoom-in" aria-label="Phóng to" title="Ctrl + cuộn để thu hoặc phóng">${icon('plus', 14)}</button><button id="fit">Vừa khung</button><button id="actual" aria-label="Xem 100%">100%</button><label><input id="grid" type="checkbox" checked>Lưới</label><label>Ô <input id="cell-grid" type="number" min="0" max="4096" value="0"></label><button id="linter-toggle" type="button" aria-pressed="false" title="Kiểm tra lỗi nét pixel trên canvas (không sửa ảnh)">${icon('linter', 14)}<span>Linter</span><span id="linter-badge" class="linter-badge" hidden>0</span></button><button id="inspector-toggle" type="button" aria-controls="properties" aria-expanded="true">Bảng chỉnh sửa</button></div>
+<div id="stage"><div id="stage-inner"><div id="empty"><span class="pixel-mark">${icon('emblem', 56)}</span><h1>Vẽ từng pixel.<br>Tạo cả thế giới.</h1><p>Canvas tùy chỉnh · Layer · Animation · Asset game</p><button id="start-create" class="primary">Tạo dự án đầu tiên</button><small>Kéo PNG vào đây để nhập ảnh</small></div><canvas id="canvas" aria-label="Canvas vẽ pixel" tabindex="0" hidden></canvas></div></div>
+<div id="timeline-splitter" class="splitter horizontal-splitter" role="separator" aria-label="Đổi chiều cao canvas và timeline" aria-orientation="horizontal" aria-controls="stage timeline" tabindex="0" title="Kéo để đổi chiều cao canvas / timeline · Nhấp đúp để đặt lại"></div><div class="timeline-toolbar"><button data-command="animation.play" id="play">${icon('play', 14)}<span>Phát</span></button><select id="play-tag" aria-label="Tag phát"><option value="">Tất cả frame</option></select><button id="tag-edit">Tag…</button><button data-command="frame.add">+ Frame</button><button id="frame-copy">Nhân bản</button><button id="frame-link">Nhân bản liên kết</button><button id="frame-delete">Xóa frame</button><label>ms <input id="duration" type="number" min="1" max="60000" value="100"></label><button id="cel-unlink">Tách liên kết</button><button id="cel-delete">Xóa cel</button><span class="grow"></span><label><input id="onion" type="checkbox">Onion-skin</label><button id="onion-options" aria-label="Tùy chọn Onion-skin" title="Tùy chọn Onion-skin">${icon('sliders', 14)}</button></div><div id="timeline" tabindex="0"></div>
 <footer><span id="cursor">—</span><span id="tool-hint">P bút · Alt lấy màu · Space kéo canvas · Ctrl+S lưu</span><span class="grow"></span><span id="performance"></span></footer></main>
 <div id="sidebar-splitter" class="splitter vertical-splitter" role="separator" aria-label="Đổi độ rộng thanh bên phải" aria-orientation="vertical" aria-controls="properties" tabindex="0" title="Kéo để đổi độ rộng thanh bên · Nhấp đúp để đặt lại"></div><aside class="properties" id="properties">
-<section><h2>Màu & palette</h2><div class="row"><input id="color" type="color" value="#70c989" aria-label="Màu trước"><input id="back-color" type="color" value="#ffffff" aria-label="Màu sau"><button data-command="color.swap">⇄ X</button></div><div class="row"><input id="hex" aria-label="Màu RGBA" value="#70c989ff"><label>A <input id="alpha" type="number" min="0" max="255" value="255"></label></div><div id="palette"></div><div class="row wrap"><button id="palette-add">+ Màu</button><button id="palette-delete">Xóa màu</button><button id="palette-image">Từ ảnh</button><button id="palette-default" title="Bổ sung 32 màu mẫu, giữ các màu đang có">+ Bảng màu mặc định</button></div></section>
-<section><details id="appearance-panel"><summary>Hiển thị vùng vẽ</summary><label>Nền vùng làm việc <input id="workspace-color" type="color" aria-label="Nền vùng làm việc" value="#454b56"></label><label>Nền trong suốt<select id="checker-theme" aria-label="Nền trong suốt"><option value="neutral">Xám trung tính</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label><label>Độ rộng thanh bên <output id="sidebar-width-value">360 px</output><input id="sidebar-width" type="range" min="280" max="520" step="10" value="360" aria-label="Độ rộng thanh bên"></label><button id="appearance-reset">Mặc định hiển thị</button><p class="hint">Chỉ đổi cách xem, không đổi nền ảnh khi xuất. Lưu riêng trên máy này.</p></details></section>
+<section><h2>Màu & palette</h2><div class="row"><input id="color" type="color" value="#70c989" aria-label="Màu trước"><input id="back-color" type="color" value="#ffffff" aria-label="Màu sau"><button data-command="color.swap" aria-label="Đổi màu trước và sau">${icon('swap', 14)}<span>X</span></button></div><div class="row"><input id="hex" aria-label="Màu RGBA" value="#70c989ff"><label>A <input id="alpha" type="number" min="0" max="255" value="255"></label></div><div id="palette"></div><div class="row wrap"><button id="palette-add">+ Màu</button><button id="palette-delete">Xóa màu</button><button id="palette-image">Từ ảnh</button><button id="palette-default" title="Bổ sung 32 màu mẫu, giữ các màu đang có">+ Bảng màu mặc định</button></div></section>
+<section><details id="appearance-panel"><summary>Hiển thị vùng vẽ</summary><label>Theme giao diện<select id="ui-theme" aria-label="Theme giao diện"><option value="obsidian">Luma Obsidian</option><option value="dusk">Aseprite Dusk</option><option value="daylight">Parchment Daylight</option></select></label><label>Nền vùng làm việc <input id="workspace-color" type="color" aria-label="Nền vùng làm việc" value="#454b56"></label><label>Nền trong suốt<select id="checker-theme" aria-label="Nền trong suốt"><option value="neutral">Xám trung tính</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label><label>Độ rộng thanh bên <output id="sidebar-width-value">360 px</output><input id="sidebar-width" type="range" min="280" max="520" step="10" value="360" aria-label="Độ rộng thanh bên"></label><button id="appearance-reset">Mặc định hiển thị</button><p class="hint">Chỉ đổi cách xem, không đổi nền ảnh khi xuất. Lưu riêng trên máy này.</p></details></section>
 <section><h2>Layer hiện tại</h2><div class="row wrap"><button data-command="layer.add">+ Layer</button><button id="layer-group">+ Nhóm</button><button id="layer-copy">Nhân bản</button><button id="layer-delete">Xóa</button></div><label>Tên<input id="layer-name" maxlength="100"></label><label>Độ đục <input id="layer-opacity" type="range" min="0" max="255" value="255"></label><label>Nhóm cha<select id="layer-parent"><option value="">Không có</option></select></label><div class="row"><button id="layer-up">Lên</button><button id="layer-down">Xuống</button><button id="layer-merge">Gộp xuống</button></div></section>
 <section><h2>Nét vẽ</h2><div class="row"><label>Cỡ <input id="brush-size" type="number" min="1" max="64" value="1"></label><select id="brush-shape" aria-label="Đầu bút"><option value="square">Vuông</option><option value="round">Tròn</option></select></div><label><input id="pixel-perfect" type="checkbox" checked>Pixel-perfect (bút 1px)</label><div class="row"><label><input id="mirror-x" type="checkbox">Đối xứng X</label><label><input id="mirror-y" type="checkbox">Y</label></div><label><input id="filled" type="checkbox">Hình đặc</label><details><summary>Tô vùng / đũa thần</summary><label><input id="contiguous" type="checkbox" checked>Liền nhau</label><label>Sai số <input id="tolerance" type="number" min="0" max="255" value="0"></label><label><input id="sample-all" type="checkbox">Lấy mẫu ảnh tổng hợp</label></details></section>
-<section><h2>Vùng chọn</h2><div class="row wrap"><button data-command="edit.cut">Cắt</button><button data-command="edit.copy">Copy</button><button data-command="edit.paste">Dán</button><button data-command="selection.all">Chọn hết</button><button data-command="selection.clear">Bỏ chọn</button><button id="flip-x">Lật X</button><button id="flip-y">Lật Y</button><button id="rotate">Xoay 90°</button><button id="confirm-float">Áp dụng Enter</button><button id="cancel-float">Hủy Esc</button></div></section>
+<section><h2>Vùng chọn</h2><div class="row wrap"><button data-command="edit.cut">Cắt</button><button data-command="edit.copy">Copy</button><button data-command="edit.paste">Dán</button><button data-command="selection.all">Chọn hết</button><button data-command="selection.clear">Bỏ chọn</button><button id="flip-x">${icon('flip-x', 14)}<span>Lật X</span></button><button id="flip-y">${icon('flip-y', 14)}<span>Lật Y</span></button><button id="rotate">${icon('rotate', 14)}<span>Xoay 90°</span></button><button id="confirm-float">Áp dụng Enter</button><button id="cancel-float">Hủy Esc</button></div></section>
 <section><h2>Xuất asset</h2><div class="row wrap"><button data-export="png">PNG</button><button data-export="gif">GIF</button><button data-export="strip">Strip + JSON</button><button data-export="atlas">Atlas + JSON</button><button data-export="zip">ZIP asset đã chọn</button><button id="atlas-preview">Xem atlas</button></div><small>Chọn checkbox cạnh asset để xuất nhiều. GIF/strip dùng tag đang chọn.</small></section>
 <section><details><summary>Thuộc tính game</summary><textarea id="metadata" rows="5" aria-label="Metadata game"></textarea><button id="metadata-save">Lưu pivot / hitbox / event</button></details></section>
 <section><button id="ai-open" class="primary" type="button" style="width:100%">External Engine…</button></section></aside></div>
@@ -57,6 +63,7 @@ const input = (id: string) => $<HTMLInputElement>(id), select = (id: string) => 
 const session = new Session(), painter = new PixelCanvas($('canvas'), $('stage'), session), timeline = new Timeline($('timeline'), session), commands = new Commands();
 setupAppearance(painter);
 setupLayout();
+setupThemeControls();
 
 function error(e: unknown): void { $('notice').textContent = e instanceof Error ? e.message : String(e); $('notice').hidden = false; }
 function safe<T extends unknown[]>(fn: (...args: T) => unknown | Promise<unknown>): (...args: T) => void {
@@ -71,6 +78,54 @@ function safe<T extends unknown[]>(fn: (...args: T) => unknown | Promise<unknown
 function show(id: string): void { $<HTMLDialogElement>(id).showModal(); }
 function close(id: string): void { $<HTMLDialogElement>(id).close(); }
 function bind(id: string, fn: () => unknown | Promise<unknown>): void { $(id).onclick = safe(fn); }
+
+let activeView: 'hub' | 'editor' = 'editor';
+const hub = new ProjectHub({
+  root: $('project-hub'),
+  hasOpenProject: () => !!session.doc,
+  onOpenProject: id => openProject(id),
+  onCreateBlank: () => openCreate(),
+  onImportPng: () => $('png-input').click(),
+  onCreateFromKit: async (kitId: StarterKitId) => {
+    await session.flush();
+    const doc = buildStarterDocument(kitId);
+    const created = await api('projects', 'POST', { name: doc.name, document: doc });
+    await openProject(created.id);
+  },
+  onAddKitAsset: async (kitId: StarterKitId) => {
+    if (!session.doc) return;
+    painter.confirm();
+    const asset = buildStarterAsset(kitId);
+    session.change(`Thêm Base Kit ${asset.name}`, () => {
+      session.doc!.assets.push(asset);
+    });
+    await openAssetFrame(asset.id, asset.frames[0].id);
+    setActiveView('editor');
+  },
+  onDropPngFile: file => readPng(file),
+  onError: error,
+});
+
+function setActiveView(view: 'hub' | 'editor'): void {
+  activeView = view;
+  $('project-hub').hidden = view !== 'hub';
+  document.querySelector<HTMLElement>('.workspace')!.hidden = view !== 'editor';
+  $('view-hub').classList.toggle('active', view === 'hub');
+  $('view-hub').setAttribute('aria-pressed', String(view === 'hub'));
+  $('view-editor').classList.toggle('active', view === 'editor');
+  $('view-editor').setAttribute('aria-pressed', String(view === 'editor'));
+  if (view === 'hub') {
+    stop();
+    hub.syncOpenProjectState();
+    void hub.refresh().catch(error);
+  } else {
+    hub.stopAnimations();
+    painter.draw();
+  }
+}
+
+bind('view-hub', () => setActiveView('hub'));
+bind('view-editor', () => setActiveView('editor'));
 
 let projectLocks = 0;
 function projectLock(enter: boolean): void {
@@ -175,7 +230,7 @@ function download(blob: Blob, name: string): void { const a = document.createEle
 function colors(): void { input('color').value = toHex(painter.color).slice(0, 7); input('hex').value = '#' + painter.color.toString(16).padStart(8, '0'); input('alpha').value = String(painter.color & 255); input('back-color').value = toHex(painter.background).slice(0, 7); renderTools(); }
 function command(id: string, title: string, keys: string[], fn: () => unknown | Promise<unknown>, enabled = () => !!session.doc): void { commands.add({ id, title, keys, run: safe(fn), enabled }); }
 const tools: [Tool, string, string][] = [['pen', 'Bút', 'p'], ['erase', 'Tẩy', 'e'], ['fill', 'Tô vùng', 'g'], ['pick', 'Lấy màu', 'i'], ['line', 'Đường', 'l'], ['rect', 'Chữ nhật', 'u'], ['ellipse', 'Ellipse', 'o'], ['select', 'Chọn vùng', 'm'], ['wand', 'Đũa thần', 'w'], ['move', 'Di chuyển', 'v'], ['hand', 'Kéo canvas', 'h']];
-for (const [tool, name, key] of tools) { command(`tool.${tool}`, name, [key], () => { stop(); painter.setTool(tool); renderTools(); }); const b = document.createElement('button'); b.dataset.command = `tool.${tool}`; b.dataset.tool = tool; b.textContent = name; $('tools').append(b); }
+for (const [tool, name, key] of tools) { command(`tool.${tool}`, name, [key], () => { stop(); painter.setTool(tool); renderTools(); }); const b = document.createElement('button'); b.dataset.command = `tool.${tool}`; b.dataset.tool = tool; b.innerHTML = `${icon(tool, 15)}<span>${name}</span>`; $('tools').append(b); }
 command('file.save', 'Lưu phiên bản', ['Ctrl+s'], async () => { painter.confirm(); await session.flush(true); });
 function undoEdit(redo = false): Promise<void> | void {
   stop();
@@ -197,6 +252,7 @@ command('terrain.open', 'Tileset từ vật liệu', [], () => terrainEditor.ope
 command('map.open', 'Bản đồ platformer', [], () => mapEditor.open());
 command('art-review.open', 'Mở Art Review Workbench', [], () => { stop(); artReview.open(); }, () => true);
 command('view.fit', 'Vừa khung', [], () => painter.fit()); command('view.actual', 'Xem 100%', [], () => painter.setZoom(1));
+command('view.linter', 'Bật/tắt Linter Gizmo', ['Alt+l'], () => $('linter-toggle').click());
 for (const [key, dx, dy] of [['ArrowLeft', -1, 0], ['ArrowRight', 1, 0], ['ArrowUp', 0, -1], ['ArrowDown', 0, 1]] as [string, number, number][]) command(`move.${key}`, `Dịch vùng ${key}`, [key], async () => { if (painter.floating) painter.nudge(dx, dy); else if (dx) { stop(); const a = session.asset!, i = a.frames.findIndex(f => f.id === session.frameId); painter.cancel(); await session.selectFrame(a.frames[Math.max(0, Math.min(a.frames.length - 1, i + dx))].id); } });
 const temporaryTools = new Map<string, Tool>();
 for (const [id, title, key, tool] of [['quick.pick', 'Giữ để lấy màu', 'Alt', 'pick'], ['quick.hand', 'Giữ để kéo canvas', 'Space', 'hand']] as const) commands.add({ id, title, keys: [key], temporary: true, run: () => { if (tool === 'pick' && ['select', 'wand'].includes(painter.tool)) return; temporaryTools.set(id, tool); painter.temporary = [...temporaryTools.values()].at(-1); painter.draw(); renderTools(); }, release: () => { temporaryTools.delete(id); painter.temporary = [...temporaryTools.values()].at(-1); painter.draw(); renderTools(); }, enabled: () => !!session.doc });
@@ -258,7 +314,7 @@ function render(): void {
   $('asset-info').textContent = a ? `${a.name} · ${a.w} × ${a.h} · ${a.layers.filter(l => l.type === 'image').length} layer · ${a.frames.length} frame` : 'Canvas tùy chỉnh · Nhiều layer · Animation';
   $('zoom-value').textContent = `${Math.round(painter.zoom * 100)}%`;
   renderEditTarget();
-  for (const id of ['canvas-resize', 'image-scale', 'zoom-in', 'zoom-out', 'fit', 'actual', 'play', 'grid', 'cell-grid']) $<HTMLButtonElement>(id).disabled = !a;
+  for (const id of ['canvas-resize', 'image-scale', 'zoom-in', 'zoom-out', 'fit', 'actual', 'play', 'grid', 'cell-grid', 'linter-toggle']) $<HTMLButtonElement>(id).disabled = !a;
   if (session.doc) {
     renderAssetLibraryPanel($('asset-list'), {
       doc: session.doc,
@@ -288,13 +344,44 @@ function render(): void {
   for (const group of a?.layers.filter(g => g.type === 'group' && g.id !== l?.id) ?? []) select('layer-parent').append(option(group.id, group.name)); select('layer-parent').value = l?.parent ?? '';
   input('duration').value = String(session.frame?.duration ?? 100); $('metadata').textContent = JSON.stringify(a?.metadata ?? {}, null, 2); $<HTMLTextAreaElement>('metadata').value = JSON.stringify(a?.metadata ?? {}, null, 2);
   const selectedTag = select('play-tag').value; select('play-tag').replaceChildren(option('', 'Tất cả frame')); for (const t of a?.tags ?? []) select('play-tag').append(option(t.id, `${t.name} · ${t.direction}${t.loop ? '' : ' · 1 lần'}`)); select('play-tag').value = a?.tags.some(t => t.id === selectedTag) ? selectedTag : '';
-  renderPalette(); renderTools(); timeline.render(); painter.draw();
+  renderPalette(); renderTools(); timeline.render(); painter.draw(); hub.syncOpenProjectState();
 }
 function renderPalette(): void {
   $('palette').replaceChildren(); const a = session.asset;
   (a?.palette ?? defaultPalette).forEach((color, i) => { const b = document.createElement('button'); b.style.background = toHex(color); b.title = `${toHex(color)} · kéo để sắp xếp`; b.classList.toggle('chosen', painter.color === color); b.onclick = () => { painter.color = color; colors(); renderPalette(); }; b.draggable = !!a; b.ondragstart = e => e.dataTransfer!.setData('application/pxl-color', String(i)); b.ondragover = e => e.preventDefault(); b.ondrop = e => { e.preventDefault(); const index = Number(e.dataTransfer!.getData('application/pxl-color')); if (a && Number.isInteger(index) && index >= 0 && index < a.palette.length) session.change('Sắp xếp palette', () => { const c = a.palette.splice(index, 1)[0]; a.palette.splice(i, 0, c); }); }; $('palette').append(b); });
 }
-session.onchange = () => { for (const id of ['ai-open', 'ai-workspace-open', 'terrain-editor-open', 'map-editor-open', 'production-open']) $<HTMLButtonElement>(id).disabled = !session.doc; render(); terrainEditor.gate(); mapEditor.update(); }; session.onstatus = text => { $('save-status').textContent = text; queueMicrotask(() => { engine.refresh(); terrainEditor.gate(); mapEditor.gate(); }); }; session.onerror = error; painter.onerror = error; painter.onchange = () => { renderTools(); $('zoom-value').textContent = `${Math.round(painter.zoom * 100)}%`; }; painter.onpick = () => { colors(); renderPalette(); }; painter.oncursor = p => $('cursor').textContent = `${p.x}, ${p.y}`;
+session.onchange = () => { for (const id of ['ai-open', 'ai-workspace-open', 'terrain-editor-open', 'map-editor-open', 'production-open']) $<HTMLButtonElement>(id).disabled = !session.doc; render(); terrainEditor.gate(); mapEditor.update(); }; session.onstatus = text => { $('save-status').textContent = text; queueMicrotask(() => { engine.refresh(); terrainEditor.gate(); mapEditor.gate(); }); }; session.onerror = error; painter.onerror = error; painter.onchange = () => { renderTools(); $('zoom-value').textContent = `${Math.round(painter.zoom * 100)}%`; }; painter.onpick = () => { colors(); renderPalette(); };
+const updateLintBadge = (summary?: CraftLintSummary) => {
+  const badge = $('linter-badge');
+  if (!painter.linter || !summary) {
+    badge.hidden = true;
+    badge.textContent = '0';
+    badge.dataset.hasIssues = 'false';
+    return;
+  }
+  badge.hidden = false;
+  badge.textContent = String(summary.total);
+  badge.dataset.hasIssues = String(summary.total > 0);
+};
+painter.onlint = updateLintBadge;
+painter.oncursor = p => {
+  if (painter.linter && painter.lastLint) {
+    const hit = painter.lastLint.issues.find(item => item.x === p.x && item.y === p.y);
+    if (hit) {
+      $('cursor').textContent = `${p.x}, ${p.y} · ⚠ ${hit.kind}: ${hit.message}`;
+      return;
+    }
+  }
+  $('cursor').textContent = `${p.x}, ${p.y}`;
+};
+bind('linter-toggle', () => {
+  painter.linter = !painter.linter;
+  const btn = $('linter-toggle');
+  btn.classList.toggle('active', painter.linter);
+  btn.setAttribute('aria-pressed', String(painter.linter));
+  painter.draw();
+  if (!painter.linter) updateLintBadge(undefined);
+});
 timeline.onerror = error; timeline.beforeSelect = () => { stop(); painter.confirm(); painter.cancel(); }; timeline.onselect = () => { render(); void loadCurrent().catch(error); };
 session.onframe = () => { renderEditTarget(); painter.draw(); };
 painter.beforeEdit = stop;
@@ -315,7 +402,7 @@ async function listProjects(selected = session.doc?.id): Promise<void> { project
 async function openProject(id: string): Promise<void> {
   stop(); painter.confirm(); if (engineDialog.open) engineDialog.close(); engine.hide(); terrainEditor.reset(); mapEditor.reset(); production.resetProject(); if(session.doc&&session.doc.id!==id){await session.flush();await api(`${session.path}/close`,'POST',{});} painter.reset(); timeline.clear(); selectedAssets.clear();
   projectLock(true);
-  try { await session.open(id); await listProjects(id); render(); painter.fit(true); }
+  try { await session.open(id); await listProjects(id); render(); setActiveView('editor'); painter.fit(true); }
   finally { projectLock(false); }
 }
 function openCreate(asset = false): void { creatingAsset = asset; $('create-title').textContent = asset ? 'Thêm asset pixel' : 'Tạo dự án pixel'; input('new-name').value = asset ? `Sprite ${(session.doc?.assets.length ?? 0) + 1}` : 'Dự án pixel'; show('create-dialog'); }
@@ -328,7 +415,7 @@ function lockSize(w: string, h: string, lock: string, changed: () => void): void
 lockSize('new-width', 'new-height', 'size-lock', () => select('size-preset').value = 'custom');
 $('create-form').onsubmit = e => { e.preventDefault(); safe(async () => {
   const name = input('new-name').value.trim(), w = number('new-width'), h = number('new-height'), bg = checked('transparent') ? 0 : parseHex(input('new-background').value)!;
-  if (creatingAsset && session.doc) { painter.confirm(); session.change('Thêm asset', () => { const a = newAsset(name, w, h, bg); session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); close('create-dialog'); painter.fit(true); }
+  if (creatingAsset && session.doc) { painter.confirm(); session.change('Thêm asset', () => { const a = newAsset(name, w, h, bg); session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); close('create-dialog'); setActiveView('editor'); painter.fit(true); }
   else { await session.flush(); const d = await api('projects', 'POST', { name, document: newDocument(name, w, h, bg) }); close('create-dialog'); await openProject(d.id); }
 })(); };
 select('projects').onchange = safe(async () => { const id = select('projects').value; if (id) await openProject(id); });
@@ -391,14 +478,14 @@ input('layer-name').onchange = safe(() => session.change('Đổi tên layer', ()
 for (const [id, delta] of [['layer-up', 1], ['layer-down', -1]] as const) bind(id, () => { const a = session.asset, l = session.layer; if (!a || !l) return; session.change('Di chuyển layer', () => { const siblings = a.layers.filter(k => k.parent === l.parent), i = siblings.indexOf(l), other = siblings[i + delta]; if (other) { const x = a.layers.indexOf(l), y = a.layers.indexOf(other); [a.layers[x], a.layers[y]] = [a.layers[y], a.layers[x]]; } }); });
 bind('frame-copy', () => timeline.addFrame('copy')); bind('frame-link', () => timeline.addFrame('linked')); bind('frame-delete', () => timeline.deleteFrames()); bind('cel-unlink', () => timeline.unlink()); bind('cel-delete', () => timeline.deleteCells());
 input('duration').onchange = safe(() => { const duration = number('duration'); session.change('Timing frame', () => { for (const f of session.asset?.frames ?? []) if (timeline.selectedFrames.size ? timeline.selectedFrames.has(f.id) : f.id === session.frameId) f.duration = duration; }); });
-function stop(): void { playing = false; ++playTicket; clearTimeout(playTimer); $('play').textContent = '▶ Phát'; }
+function stop(): void { playing = false; ++playTicket; clearTimeout(playTimer); $('play').innerHTML = `${icon('play', 14)}<span>Phát</span>`; }
 async function play(): Promise<void> {
   if (playing) { stop(); return; } const a = session.asset, doc = session.doc; if (!a) return;
   const ticket = ++playTicket; painter.confirm(); await session.loadAll();
   if (ticket !== playTicket || session.asset !== a || session.doc !== doc) return;
   const sequence = playback(a, select('play-tag').value), loop = playbackTag(a,select('play-tag').value)?.loop ?? true;
   const frames = sequence.map(s => ({ durationMs: s.frame.duration })), started = performance.now();
-  playing = true; $('play').textContent = '❚❚ Dừng';
+  playing = true; $('play').innerHTML = `${icon('pause', 14)}<span>Dừng</span>`;
   const next = () => {
     if (!playing || ticket !== playTicket) return;
     if (session.asset !== a || session.doc !== doc) { stop(); return; }
@@ -455,7 +542,7 @@ $('import-form').onsubmit = e => { e.preventDefault(); safe(async () => {
   if (!positions.length || positions.length > 600 || positions.length * w * h > 32_000_000) throw new Error('Sheet cần 1–600 ô vừa ảnh và tối đa 32 triệu pixel cel.');
   if (sheet && select('import-order').value === 'columns') positions.sort((a, b) => a.x - b.x || a.y - b.y);
   a.frames = positions.map(p => { const frame = { id: uid(), duration: 100 }, id = uid(), data = new Uint32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] = src.data[(p.y + y) * src.w + p.x + x]; a.cels[id] = { id, data }; a.layers[0].cels[frame.id] = id; return frame; });
-  a.palette = [...new Set(src.data)].slice(0, 4096); if (session.doc) { painter.confirm(); session.change('Nhập PNG/sprite sheet', () => { session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); }
+  a.palette = [...new Set(src.data)].slice(0, 4096); if (session.doc) { painter.confirm(); session.change('Nhập PNG/sprite sheet', () => { session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); setActiveView('editor'); }
   else { const doc = newDocument(a.name); doc.assets = [a]; const d = await api('projects', 'POST', { name: a.name, document: doc }); await openProject(d.id); }
   imported = undefined; close('import-dialog'); painter.fit(true);
 })(); };
@@ -517,4 +604,4 @@ events.onerror = () => $('save-status').textContent = 'Đang nối lại máy ch
 window.addEventListener('beforeunload', e => { if (session.dirty || session.saving || painter.floating || terrainEditor.hasGesture || mapEditor.hasGesture || engineClose.disabled) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('resize', () => painter.draw());
 (window as any).pxlDiagnostics = () => ({ visibility: document.visibilityState, focused: document.hasFocus(), samples: [...painter.latencies], width: session.asset?.w, height: session.asset?.h, layers: session.asset?.layers.length, frames: session.asset?.frames.length, ready: painter.ready, pendingFrame: (painter as any).raf, pendingLoads: (session as any).loading.size, rect: $('canvas').getBoundingClientRect().toJSON() });
-void (async () => { await listProjects(); const last = localStorage.getItem('pxl.pixel.last'); if (last && projectList.some(p => p.id === last)) await openProject(last); else { $('ai-open').setAttribute('disabled', ''); $('ai-workspace-open').setAttribute('disabled', ''); render(); } if (new URLSearchParams(location.search).get('workbench') === 'art-review' || location.hash === '#art-review') artReview.open(); })().catch(error);
+void (async () => { await listProjects(); const last = localStorage.getItem('pxl.pixel.last'); if (last && projectList.some(p => p.id === last)) await openProject(last); else { $('ai-open').setAttribute('disabled', ''); $('ai-workspace-open').setAttribute('disabled', ''); render(); setActiveView('hub'); } if (new URLSearchParams(location.search).get('workbench') === 'art-review' || location.hash === '#art-review') artReview.open(); })().catch(error);

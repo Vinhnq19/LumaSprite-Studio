@@ -1,4 +1,5 @@
 import { Session } from './session.ts';
+import { lintPixelCraft, type CraftIssueKind, type CraftLintSummary } from '../../src/studio/pixel/craft-linter.ts';
 import { celFor, composite, isLocked, over, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import { brush, line, shape, region, rectangle, combineSelection, copySelection, transformClipboard, type Brush, type Point, type Clipboard } from '../../src/studio/pixel/tools.ts';
 import { Img } from '../../src/studio/raster.ts';
@@ -11,11 +12,13 @@ export class PixelCanvas {
   contiguous = true; tolerance = 0; sampleAll = false; zoom = 8; grid = true; cellGrid = 0;
   checker: readonly [string, string] = ['#929aa7', '#b8bec8'];
   onion = false; onionBefore = 1; onionAfter = 1; onionOpacity = .25; onionPreviousColor = '#ff6677'; onionNextColor = '#66bbff';
+  linter = false; lastLint?: CraftLintSummary;
   selection?: Uint8Array; floating?: Clipboard; clipboard?: Clipboard; private cutFloating = false;
   private floatTarget?: { asset: string; layer: string; frame: string; mask?: Uint8Array };
   private gesture?: { pointerId: number; button: number; ink: number; start: Point; last: Point; before?: PixelDocument; data?: Uint32Array; tool: Tool; points: Point[]; scrollX: number; scrollY: number; mouseX: number; mouseY: number; float?: Clipboard; floatX?: number; floatY?: number; selection?: Uint8Array };
   private cursor?: Point; private raf = 0; private inputTime = 0; latencies: number[] = [];
   onerror: (e: unknown) => void = () => {}; onchange: () => void = () => {}; onpick: (c: number) => void = () => {}; oncursor: (p: Point) => void = () => {};
+  onlint: (summary?: CraftLintSummary) => void = () => {};
   beforeEdit: () => void = () => {};
   get hasGesture(): boolean { return !!this.gesture; }
   readonly canvas: HTMLCanvasElement; readonly stage: HTMLElement; readonly session: Session;
@@ -257,6 +260,33 @@ export class PixelCanvas {
       }
     }
     ctx.drawImage(this.image(img), 0, 0, width, height);
+    if (this.linter) {
+      const lint = lintPixelCraft(img.data, a.w, a.h);
+      this.lastLint = lint;
+      this.onlint(lint);
+      const colors: Record<CraftIssueKind, string> = {
+        jaggy: '#fbbf24',
+        banding: '#f472b6',
+        orphan: '#38bdf8',
+        'double-outline': '#fb923c',
+        'night-contrast': '#fb7185',
+      };
+      const lineW = Math.max(1, Math.min(2, Math.floor(this.zoom / 4)));
+      ctx.save();
+      ctx.lineWidth = lineW;
+      for (const issue of lint.issues) {
+        const px = issue.x * this.zoom;
+        const py = issue.y * this.zoom;
+        ctx.fillStyle = `${colors[issue.kind]}33`;
+        ctx.fillRect(px, py, this.zoom, this.zoom);
+        ctx.strokeStyle = colors[issue.kind];
+        ctx.strokeRect(px + 0.5, py + 0.5, Math.max(1, this.zoom - 1), Math.max(1, this.zoom - 1));
+      }
+      ctx.restore();
+    } else if (this.lastLint) {
+      this.lastLint = undefined;
+      this.onlint(undefined);
+    }
     if (this.grid && this.zoom >= 4 || this.cellGrid > 0) { ctx.lineWidth = 1; ctx.strokeStyle = '#00000055'; ctx.beginPath(); const step = this.cellGrid > 0 ? this.cellGrid : 1; for (let x = 0; x <= a.w; x += step) { ctx.moveTo(x * this.zoom + .5, 0); ctx.lineTo(x * this.zoom + .5, height); } for (let y = 0; y <= a.h; y += step) { ctx.moveTo(0, y * this.zoom + .5); ctx.lineTo(width, y * this.zoom + .5); } ctx.stroke(); }
     if (this.selection) { ctx.fillStyle = '#5acff333'; for (let i = 0; i < this.selection.length; i++) if (this.selection[i]) ctx.fillRect(i % a.w * this.zoom, Math.floor(i / a.w) * this.zoom, this.zoom, this.zoom); }
     if (this.floating) { const f = this.floating; ctx.strokeStyle = '#f0cc72'; ctx.setLineDash([4, 4]); ctx.strokeRect(f.x * this.zoom + .5, f.y * this.zoom + .5, f.w * this.zoom, f.h * this.zoom); ctx.setLineDash([]); }

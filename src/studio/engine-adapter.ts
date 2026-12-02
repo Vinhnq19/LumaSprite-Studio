@@ -1,6 +1,6 @@
 import type { ArtDirection } from './art-direction.ts';
 import { celFor, newAsset, uid, validateAsset, type PixelAsset } from './pixel/model.ts';
-import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from './quality/data.ts';
+import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from './util/data.ts';
 
 export type EngineAssetType = 'character' | 'prop' | 'tileset' | 'tilemap' | 'environment' | 'icon' | 'animation' | 'vfx';
 export type EngineFeature = 'references' | 'progress' | 'previews' | 'layers' | 'masks' | 'metadata' | 'usage';

@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { watchFile, unwatchFile } from 'node:fs';
+import { existsSync, statSync, watchFile, unwatchFile } from 'node:fs';
 import { join } from 'node:path';
-import { playback, wireParse, wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
-import { dataId } from '../../studio/quality/data.ts';
+import { composite, playback, wireParse, wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
+import { dataId } from '../../studio/util/data.ts';
 import { validateResourceId, validateResourceRef } from '../../studio/resources.ts';
 import { ExternalEngineApi } from './external-engine-api.ts';
 import { NativeSceneApi } from './native-scene-api.ts';
@@ -47,6 +47,75 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
   async function route(req: IncomingMessage, res: ServerResponse, url: URL, b: () => Promise<any>): Promise<boolean> {
     if (!url.pathname.startsWith('/api/pixel/')) return false;
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    if (parts[2] === 'hub' && !parts[3]) {
+      if (req.method !== 'GET') throw new StudioError('Method không được phép.', 405);
+      const blenderPaths = [
+        process.env.BLENDER_BIN,
+        'C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe',
+        'C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe',
+      ].filter((p): p is string => !!p);
+      const blenderPath = blenderPaths.find(p => existsSync(p));
+      const blender = {
+        ready: !!blenderPath,
+        label: blenderPath ? (blenderPath.includes('5.3') ? 'Blender 5.3 sẵn sàng' : 'Blender sẵn sàng') : 'Chưa phát hiện Blender',
+      };
+      const projects = store.list()
+        .map(p => {
+          let updatedAt = 0;
+          try { updatedAt = Math.round(statSync(join(store.dir(p.id), 'pxl.project.json')).mtimeMs); } catch { /* Optional timestamp. */ }
+          return { ...p, updatedAt };
+        })
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, 24)
+        .map(p => {
+          const d = store.load(p.id, false, false);
+          const asset = d.assets[0];
+          let primaryAsset: {
+            name: string;
+            w: number;
+            h: number;
+            frameCount: number;
+            tagCount: number;
+            frames: { duration: number; rgba: Uint32Array }[];
+          } | undefined;
+          if (asset) {
+            const previewFrames = asset.frames.slice(0, 4);
+            let frames: { duration: number; rgba: Uint32Array }[] = [];
+            if (asset.w * asset.h <= 128 * 128 && previewFrames.length) {
+              const previewIds = new Set(previewFrames.map(f => f.id));
+              store.hydrate(d, (a, frameId) => a.id === asset.id && previewIds.has(frameId));
+              frames = previewFrames.map(f => ({ duration: f.duration, rgba: composite(asset, f.id).data }));
+            }
+            primaryAsset = {
+              name: asset.name,
+              w: asset.w,
+              h: asset.h,
+              frameCount: asset.frames.length,
+              tagCount: asset.tags.length,
+              frames,
+            };
+          }
+          return {
+            id: d.id,
+            name: d.name,
+            revision: d.revision,
+            updatedAt: p.updatedAt,
+            assetCount: d.assets.length,
+            primaryAsset,
+          };
+        });
+      json(res, {
+        capabilities: {
+          studioCore: true,
+          sseLive: true,
+          agentHttp: true,
+          mcpStatus: 'MCP stdio sẵn sàng (lumasprite mcp)',
+          blender,
+        },
+        projects,
+      });
+      return true;
+    }
     if (parts[2] === 'projects' && !parts[3]) {
       if (req.method === 'GET') json(res, store.list());
       else if (req.method === 'POST') {

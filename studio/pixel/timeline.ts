@@ -1,4 +1,5 @@
 import { Session } from './session.ts';
+import { iconElement } from './icons.ts';
 import { assertAtlasMutationAllowed } from '../../src/studio/tilemaps.ts';
 import { celFor, uid, newLayer, collectCels, duplicateFrame, deleteFrames, unlinkCel, isLocked, type PixelAsset } from '../../src/studio/pixel/model.ts';
 
@@ -23,7 +24,12 @@ export class Timeline {
     const walk = (parent?: string, depth = 0) => { for (const l of [...a.layers].reverse().filter(l => l.parent === parent)) { ordered.push({ id: l.id, depth }); walk(l.id, depth + 1); } }; walk();
     for (const item of ordered) {
       const layer = a.layers.find(l => l.id === item.id)!, row = body.insertRow(), label = document.createElement('th'); label.style.paddingLeft = `${item.depth * 12 + 4}px`;
-      const eye = document.createElement('button'), lock = document.createElement('button'), name = document.createElement('button'); eye.textContent = layer.visible ? '◉' : '○'; eye.title = 'Ẩn/hiện layer'; lock.textContent = layer.locked ? '🔒' : '◇'; lock.title = 'Khóa/mở layer'; name.textContent = `${layer.type === 'group' ? '▣ ' : ''}${layer.name}`; name.classList.toggle('selected', layer.id === this.session.layerId);
+      const eye = document.createElement('button'), lock = document.createElement('button'), name = document.createElement('button');
+      eye.className = 'tl-icon-btn'; eye.append(iconElement(layer.visible ? 'eye' : 'eye-off', 14)); eye.title = 'Ẩn/hiện layer'; eye.setAttribute('aria-label', 'Ẩn/hiện layer'); eye.setAttribute('aria-pressed', String(layer.visible));
+      lock.className = 'tl-icon-btn'; lock.append(iconElement(layer.locked ? 'lock' : 'unlock', 14)); lock.title = 'Khóa/mở layer'; lock.setAttribute('aria-label', 'Khóa/mở layer'); lock.setAttribute('aria-pressed', String(!!layer.locked));
+      if (layer.type === 'group') name.append(iconElement('folder', 14), document.createTextNode(' ' + layer.name));
+      else name.textContent = layer.name;
+      name.classList.toggle('selected', layer.id === this.session.layerId);
       eye.onclick = () => this.safe(() => this.session.change('Ẩn/hiện layer', () => { layer.visible = !layer.visible; })); lock.onclick = () => this.safe(() => this.session.change('Khóa layer', () => { layer.locked = !layer.locked; }));
       name.onclick = () => this.safe(() => { this.beforeSelect(); this.session.layerId = layer.id; this.onselect(); });
       name.draggable = true; name.ondragstart = e => e.dataTransfer!.setData('application/pxl-layer', layer.id); name.ondragover = e => e.preventDefault(); name.ondrop = e => { e.preventDefault(); const id = e.dataTransfer!.getData('application/pxl-layer'); if (id) this.safe(() => this.session.change('Sắp xếp layer', () => { const l = a.layers.find(k => k.id === id)!; if (l.parent !== layer.parent) throw new Error('Dùng Nhóm cha để chuyển nhóm.'); a.layers.splice(a.layers.indexOf(l), 1); a.layers.splice(a.layers.indexOf(layer), 0, l); })); };
@@ -32,7 +38,7 @@ export class Timeline {
         const cell = row.insertCell(), key = `${layer.id}/${f.id}`, b = document.createElement('button'); b.className = 'cel'; b.classList.toggle('selected', this.selectedCells.has(key) || layer.id === this.session.layerId && f.id === this.session.frameId); b.dataset.layer = layer.id; b.dataset.frame = f.id;
         const cel = celFor(a, layer.id, f.id), links = cel ? a.layers.reduce((n, l) => n + Object.values(l.cels).filter(id => id === cel.id).length, 0) : 0;
         b.title = cel ? `${links > 1 ? 'Cel liên kết' : 'Cel độc lập'} · Ctrl/Shift chọn nhiều` : 'Cel trống';
-        const thumb = document.createElement('canvas'); thumb.width = 24; thumb.height = 24; thumb.dataset.layer = layer.id; thumb.dataset.frame = f.id; b.append(thumb); if (links > 1) { const link = document.createElement('span'); link.textContent = '↔'; b.append(link); }
+        const thumb = document.createElement('canvas'); thumb.width = 24; thumb.height = 24; thumb.dataset.layer = layer.id; thumb.dataset.frame = f.id; b.append(thumb); if (links > 1) { const link = document.createElement('span'); link.className = 'cel-link'; link.setAttribute('aria-hidden', 'true'); link.append(iconElement('link', 10)); b.append(link); }
         b.onclick = e => this.safe(() => { this.beforeSelect(); const li = a.layers.indexOf(layer), fi = a.frames.indexOf(f); if (e.shiftKey && this.anchor) { for (let l = Math.min(li, this.anchor.l); l <= Math.max(li, this.anchor.l); l++) for (let j = Math.min(fi, this.anchor.f); j <= Math.max(fi, this.anchor.f); j++) this.selectedCells.add(`${a.layers[l].id}/${a.frames[j].id}`); } else { if (!e.ctrlKey && !e.metaKey) this.selectedCells.clear(); if (this.selectedCells.has(key)) this.selectedCells.delete(key); else this.selectedCells.add(key); this.anchor = { l: li, f: fi }; } this.selectedFrames.clear(); this.session.layerId = layer.id; this.session.frameId = f.id; this.onselect(); });
         b.draggable = true; b.ondragstart = e => { e.dataTransfer!.setData('application/pxl-cel', key); }; b.ondragover = e => e.preventDefault(); b.ondrop = e => { e.preventDefault(); const from = e.dataTransfer!.getData('application/pxl-cel'); if (from) this.moveCells(from, key, e.ctrlKey); };
         cell.append(b); if (cel) this.observer.observe(thumb);
