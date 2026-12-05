@@ -19,7 +19,7 @@ test('Phase 2: Project Hub boot, Base Kit creation, view switching, 3 themes & C
   await page.locator('[data-kit-create="mannequin-64-4dir"]').click();
   await expect(page.locator('#canvas')).toBeVisible();
   await expect(page.locator('#project-hub')).toBeHidden();
-  await expect(page.locator('#asset-info')).toContainText('64 × 64 · 8 layer · 4 frame');
+  await expect(page.locator('#asset-info')).toContainText('64 × 64 · 10 layer · 4 frame');
   const createdId = await page.locator('#projects').inputValue();
 
   // 3. Switch back to Hub -> see newly created project card -> reopen it

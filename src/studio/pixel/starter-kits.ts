@@ -1,5 +1,6 @@
 import { renderRigPoseIntoAssetFrame } from '../../rig/animator.ts';
-import { MANNEQUIN_LAYERS, type RigDirection } from '../../rig/mannequin.ts';
+import { MANNEQUIN_LAYERS, rigGroundYForHeight, type RigDirection } from '../../rig/mannequin.ts';
+import { KNIGHT_20_PALETTE } from '../../workbench/palette-snapper.ts';
 import {
   celFor,
   newLayer,
@@ -34,27 +35,27 @@ export interface StarterKitMeta {
 export const STARTER_KITS: readonly StarterKitMeta[] = [
   {
     id: 'mannequin-64-4dir',
-    title: 'Khuôn Nhân Vật 3/4 · 64×64',
-    subtitle: '4 hướng · 8 layer tách khớp',
+    title: 'Hiệp Sĩ Chuẩn 3/4 · 64×64',
+    subtitle: '4 hướng · 10 layer tách khớp',
     category: 'character',
     w: 64,
     h: 64,
     frameCount: 4,
-    layerCount: 8,
+    layerCount: 10,
     badge: '64×64 · 4 hướng',
-    description: 'Mannequin chuẩn top-down 3/4 tách sẵn đầu, thân, tay gần/xa, chân và socket vũ khí.',
+    description: 'Khuôn Hiệp Sĩ chuẩn top-down 3/4 (42px + khoảng trống smear), tách sẵn áo choàng, giáp, khiên, vũ khí & layer polish.',
   },
   {
     id: 'hero-48-4dir',
-    title: 'Khuôn Nhân Vật Gọn · 48×48',
-    subtitle: '4 hướng · 8 layer tách khớp',
+    title: 'Hiệp Sĩ Gọn · 48×48',
+    subtitle: '4 hướng · 10 layer tách khớp',
     category: 'character',
     w: 48,
     h: 48,
     frameCount: 4,
-    layerCount: 8,
+    layerCount: 10,
     badge: '48×48 · 4 hướng',
-    description: 'Tỉ lệ gọn nhẹ cho NPC hoặc RPG cổ điển, giữ đầy đủ cấu trúc bóng đổ và tay cầm.',
+    description: 'Tỉ lệ gọn 31px cho NPC hoặc RPG cổ điển, giữ đầy đủ giáp vai, khiên và đường nếp 1px.',
   },
   {
     id: 'prop-lantern-32',
@@ -194,7 +195,7 @@ function createLayeredAsset(
     name,
     w,
     h,
-    palette: [...new Set([...LUMASPRITE_KIT_PALETTE, ...defaultPalette])].slice(0, 256),
+    palette: [...new Set([...KNIGHT_20_PALETTE, ...LUMASPRITE_KIT_PALETTE, ...defaultPalette])].slice(0, 256),
     layers,
     frames,
     cels: {},
@@ -280,7 +281,7 @@ function buildTilesetPatchAsset(): PixelAsset {
 export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
   if (kitId === 'mannequin-64-4dir' || kitId === 'hero-48-4dir') {
     const size = kitId === 'mannequin-64-4dir' ? 64 : 48;
-    const pivotY = kitId === 'mannequin-64-4dir' ? 58 : 44;
+    const pivotY = rigGroundYForHeight(size);
     const dirs: { dir: RigDirection; tag: string }[] = [
       { dir: 'down', tag: 'idle-down' },
       { dir: 'up', tag: 'idle-up' },

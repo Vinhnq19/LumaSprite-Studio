@@ -5,11 +5,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { decodePng } from '../node/studio/png.ts';
-import { ensureMannequinLayers } from '../rig/animator.ts';
+import { ensureMannequinLayers, restorePolishCel, snapshotPolishLayer } from '../rig/animator.ts';
 import {
   DEFAULT_MANNEQUIN_PALETTE,
+  drawCrescentSmear,
   MANNEQUIN_DIRECTIONS,
   MANNEQUIN_LAYERS,
+  rigGroundYForHeight,
   type MannequinLayerName,
   type RampColors,
   type RigDirection,
@@ -34,6 +36,7 @@ export interface BlenderBakeOptions {
   durationMs?: number;
   replaceFrames?: boolean;
   rebuildRig?: boolean;
+  clearPolish?: boolean;
   rigPath?: string;
   blenderBin?: string;
   customKeyframes?: Record<string, [number, number, number]>[];
@@ -64,8 +67,11 @@ interface BakeManifest {
   frames: Array<{
     direction: RigDirection;
     frameIndex: number;
+    durationMs?: number;
     beauty: string;
     partId: string;
+    weaponTrack?: { hilt: [number, number]; tip: [number, number] };
+    chestCenter?: [number, number];
   }>;
 }
 
@@ -150,26 +156,34 @@ function pickRampForPartPixel(partKey: string, beautyPx: number): RampColors {
   const [r, g, b] = channels(beautyPx);
   const pal = DEFAULT_MANNEQUIN_PALETTE;
   if (partKey === 'head') {
-    if (b >= r * 0.92 && r < 170) return pal.hood;
-    return pal.skin;
+    // Distinguish Knight warm skin face from steel Sallet helm
+    if (r > b * 1.15 && r > 120) return pal.skin;
+    return pal.armor;
+  }
+  if (partKey === 'cape') {
+    return pal.cape;
   }
   if (partKey === 'torso') {
-    if (r > g * 1.15 && r > 90) return pal.scarf;
-    return pal.tunic;
+    if (r > g * 1.15 && r > 90) return pal.cape;
+    return pal.armor;
   }
   if (partKey === 'leg_l' || partKey === 'leg_r') {
-    if (r > g && b < r * 0.72) return pal.boots;
-    return pal.tunic;
+    if (r > g * 1.15 && b < r * 0.72) return pal.boots;
+    return pal.armor;
   }
-  if (partKey === 'arm_l' || partKey === 'arm_r') {
-    if (Math.abs(r - b) < 35 && luma8(beautyPx) > 135) return pal.steel;
-    if (g > r * 1.05) return pal.tunic;
-    return pal.skin;
+  if (partKey === 'arm_l') {
+    // Sapphire blue heater shield field vs steel pauldron/rim
+    if (b > r * 1.18 && b > 95) return pal.sapphire;
+    return pal.armor;
+  }
+  if (partKey === 'arm_r') {
+    return pal.armor;
   }
   if (partKey === 'weapon') {
-    return pal.steel;
+    if (r > b * 1.2 && g > b * 1.05) return pal.gold;
+    return pal.armor;
   }
-  return pal.tunic;
+  return pal.armor;
 }
 
 function quantizePartPixel(
@@ -180,11 +194,17 @@ function quantizePartPixel(
   w: number,
   h: number,
 ): number {
+  const pal = DEFAULT_MANNEQUIN_PALETTE;
   const ramp = pickRampForPartPixel(partKey, beautyPx);
   const luma = luma8(beautyPx) / 255;
   const upperLeftBias = ((1 - x / Math.max(1, w)) * 0.5 + (1 - y / Math.max(1, h)) * 0.5) * 0.14;
   const score = Math.max(0, Math.min(1, luma * 0.92 + upperLeftBias));
-  const idx = score >= 0.72 ? 3 : score >= 0.45 ? 2 : score >= 0.24 ? 1 : 0;
+
+  // Crisp 2-4px steel specular glints matching Warrior-V1.3 metallic planes
+  if ((partKey === 'head' || partKey === 'torso' || partKey === 'weapon' || partKey === 'arm_r' || partKey === 'arm_l') && ramp === pal.armor && score >= 0.80) {
+    return pal.armorSpec;
+  }
+  const idx = score >= 0.68 ? 3 : score >= 0.44 ? 2 : score >= 0.22 ? 1 : 0;
   return ramp[idx] | 0xff;
 }
 
@@ -192,16 +212,19 @@ const LAYER_OUTLINE_PRIORITY: readonly MannequinLayerName[] = [
   'head',
   'weapon-socket',
   'near-arm',
-  'torso',
-  'far-arm',
   'near-leg',
+  'torso',
   'far-leg',
+  'far-arm',
+  'cape-back',
 ];
 
-function addSilhouetteContour(
+function applyPartAwareOutlinesAndCreases(
   layerBufs: Record<MannequinLayerName, Uint32Array>,
+  partMap: string[],
   w: number,
   h: number,
+  fxMask: Uint8Array,
 ): void {
   const pal = DEFAULT_MANNEQUIN_PALETTE;
   const filledMask = new Uint8Array(w * h);
@@ -211,17 +234,38 @@ function addSilhouetteContour(
     const name = LAYER_OUTLINE_PRIORITY[li];
     const buf = layerBufs[name];
     for (let i = 0; i < buf.length; i++) {
-      if ((buf[i] & 255) > 0) {
+      if ((buf[i] & 255) > 0 && !fxMask[i]) {
         filledMask[i] = 1;
         ownerMap[i] = li;
       }
     }
   }
 
+  // Pass 1: 1px internal occlusion crease wherever a higher-priority part overlaps another body part
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      const topLi = ownerMap[idx];
+      if (topLi < 0) continue;
+      const myPart = partMap[idx];
+      if (!myPart || myPart === 'shadow') continue;
+
+      const belowIdx = (y + 1) * w + x;
+      const rightIdx = y * w + (x + 1);
+      const belowDifferent = ownerMap[belowIdx] > topLi && partMap[belowIdx] !== myPart;
+      const rightDifferent = ownerMap[rightIdx] > topLi && partMap[rightIdx] !== myPart;
+      if (belowDifferent || rightDifferent) {
+        const ownerName = LAYER_OUTLINE_PRIORITY[topLi];
+        layerBufs[ownerName][idx] = pal.crease;
+      }
+    }
+  }
+
+  // Pass 2: Unified 1px selective exterior outline (#320632 top-left, #120022 bottom-right)
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const idx = y * w + x;
-      if (filledMask[idx]) continue;
+      if (filledMask[idx] || fxMask[idx]) continue;
 
       let bestLayerIndex = Infinity;
       const neighbors: Array<[number, number]> = [
@@ -235,30 +279,103 @@ function addSilhouetteContour(
         const nIdx = ny * w + nx;
         if (!filledMask[nIdx]) continue;
         const li = ownerMap[nIdx];
-        if (li >= 0 && li < bestLayerIndex) {
-          bestLayerIndex = li;
-        }
+        if (li >= 0 && li < bestLayerIndex) bestLayerIndex = li;
       }
       if (!Number.isFinite(bestLayerIndex)) continue;
 
       const owner = LAYER_OUTLINE_PRIORITY[bestLayerIndex];
-      // Subtle upper-left selout shading along top/left edges of silhouette
       const hasRightOrBottom =
         (x + 1 < w && filledMask[y * w + (x + 1)]) || (y + 1 < h && filledMask[(y + 1) * w + x]);
-      layerBufs[owner][idx] = hasRightOrBottom ? 0x1e293bff : pal.outline;
+      layerBufs[owner][idx] = hasRightOrBottom ? pal.outlineLit : pal.outline;
     }
   }
 }
 
+export function computeBlenderSmearCenterDeg(
+  dir: RigDirection,
+  tipAngleDeg?: number,
+): number {
+  const dirDefaultCenter =
+    dir === 'right' ? -30 : dir === 'left' ? -150 : dir === 'down' ? 85 : -85;
+  if (tipAngleDeg === undefined || !Number.isFinite(tipAngleDeg)) return dirDefaultCenter;
+  const deltaRad = ((tipAngleDeg - dirDefaultCenter) * Math.PI) / 180;
+  // C-infinity smooth periodic steering across the full circle (zero discontinuity at ±180° antipode).
+  return dirDefaultCenter + Math.sin(deltaRad) * 18;
+}
+
+function addBlenderSmearArc(
+  wsBuf: Uint32Array,
+  shadowBuf: Uint32Array,
+  w: number,
+  h: number,
+  dir: RigDirection,
+  frameIndex: number,
+  frameCount: number,
+  entry: BakeManifest['frames'][number],
+  fxMask: Uint8Array,
+): void {
+  const pal = DEFAULT_MANNEQUIN_PALETTE;
+  const peakIdx = Math.min(frameCount - 1, 2);
+  const followIdx = Math.min(frameCount - 1, 3);
+  if (frameIndex !== peakIdx && frameIndex !== followIdx) return;
+
+  const isPeak = frameIndex === peakIdx;
+  const scale = h / 64;
+  const s = (n: number) => Math.round(n * scale);
+  const cx = Math.round(entry.chestCenter?.[0] ?? w * 0.5);
+  const cy = Math.round(entry.chestCenter?.[1] ?? h * 0.52);
+
+  // Use weaponTrack tip angle to aim crescent center cleanly forward along the cleave sweep
+  let tipAngle = 0;
+  if (entry.weaponTrack) {
+    tipAngle = Math.atan2(
+      entry.weaponTrack.tip[1] - cy,
+      entry.weaponTrack.tip[0] - cx,
+    ) * (180 / Math.PI);
+  }
+  const baseSweepDeg = 165;
+  const centerAngle = computeBlenderSmearCenterDeg(dir, entry.weaponTrack ? tipAngle : undefined);
+  const startDeg = dir === 'left' ? centerAngle + baseSweepDeg * 0.5 : centerAngle - baseSweepDeg * 0.5;
+  const endDeg = dir === 'left' ? centerAngle - baseSweepDeg * 0.5 : centerAngle + baseSweepDeg * 0.5;
+  const rOuter = (isPeak ? 21 : 17) * scale;
+  const thick = (isPeak ? 7 : 4) * scale;
+  const anchorX = dir === 'right' ? cx + s(2) : dir === 'left' ? cx - s(2) : cx;
+  const anchorY = dir === 'down' ? cy + s(3) : dir === 'up' ? cy - s(4) : cy;
+
+  drawCrescentSmear(
+    wsBuf,
+    w,
+    h,
+    { center: { x: anchorX, y: anchorY }, startDeg, endDeg, outerRadius: rOuter, thickness: thick },
+    pal.smearOuter,
+    pal.smearInner,
+    fxMask,
+  );
+
+  // Subtle heel dust puff on lunge frame
+  if (isPeak) {
+    const groundY = rigGroundYForHeight(h);
+    const dustX = Math.max(3, Math.min(w - 5, dir === 'right' ? cx - s(5) : cx + s(5)));
+    shadowBuf[groundY * w + dustX] = pal.dust;
+    shadowBuf[Math.max(0, groundY - 1) * w + dustX] = pal.armor[2];
+  }
+}
+
 /**
- * Invokes headless Blender 5.3 on base-humanoid-rig.blend, decodes zero-AA Beauty + Part-ID passes,
- * quantizes to crisp 100% binary-alpha layered cels, and populates AnimationTags inside a PixelAsset.
+ * Invokes headless Blender 5.3 on base-humanoid-rig.blend, decodes Beauty + Part-ID passes,
+ * quantizes to Knight-20 hue-shifted palette with 1px internal creases + 2-tone slash smears.
  */
 export async function bakeBlenderActionToAsset(
   asset: PixelAsset,
   options: BlenderBakeOptions,
 ): Promise<BlenderBakeResult> {
   const startedAt = Date.now();
+  const shouldRestorePolish = Boolean(options.replaceFrames && !options.clearPolish);
+  // Snapshot & validate duplicate same-name tags BEFORE spawning Blender or mutating the asset.
+  const preservedPolish = shouldRestorePolish
+    ? snapshotPolishLayer(asset, undefined, { rejectDuplicateTagsWithPolish: true })
+    : new Map<string, Uint32Array>();
+
   const blender = findBlenderBinary(options.blenderBin);
   if (!blender) {
     throw new Error('Không tìm thấy Blender 5.3 trên máy. Đặt BLENDER_BIN hoặc cài Blender 5.3.');
@@ -334,6 +451,7 @@ export async function bakeBlenderActionToAsset(
     let totalFramesAdded = 0;
 
     for (const dir of manifest.directions) {
+      const tagName = `${manifest.action}-${dir}`;
       const dirFrames = manifest.frames
         .filter(f => f.direction === dir)
         .sort((a, b) => a.frameIndex - b.frameIndex);
@@ -347,18 +465,20 @@ export async function bakeBlenderActionToAsset(
         for (const name of MANNEQUIN_LAYERS) {
           layerBufs[name] = new Uint32Array(asset.w * asset.h);
         }
+        const partMap = new Array<string>(asset.w * asset.h).fill('');
+        const fxMask = new Uint8Array(asset.w * asset.h);
 
         const count = asset.w * asset.h;
         for (let idx = 0; idx < count; idx++) {
           const partPx = partPng.data[idx] >>> 0;
           const beautyPx = beautyPng.data[idx] >>> 0;
           const rawAlpha = Math.max(partPx & 255, beautyPx & 255);
-          // Strict binary alpha snapping (0 or 255).
           if (rawAlpha < 128) continue;
 
           const x = idx % asset.w;
           const y = Math.floor(idx / asset.w);
           const partKey = classifyPart(partPx, partEntries);
+          partMap[idx] = partKey;
           const layerName = manifest.directionLayerMap[dir]?.[partKey] ?? 'torso';
 
           if (partKey === 'shadow') {
@@ -370,14 +490,40 @@ export async function bakeBlenderActionToAsset(
           }
         }
 
-        addSilhouetteContour(layerBufs, asset.w, asset.h);
+        if (manifest.action === 'slash') {
+          addBlenderSmearArc(
+            layerBufs['weapon-socket'],
+            layerBufs.shadow,
+            asset.w,
+            asset.h,
+            dir,
+            entry.frameIndex,
+            dirFrames.length,
+            entry,
+            fxMask,
+          );
+        }
 
-        const frame: PixelFrame = { id: uid(), duration: manifest.frameDurationMs };
+        applyPartAwareOutlinesAndCreases(layerBufs, partMap, asset.w, asset.h, fxMask);
+
+        const frame: PixelFrame = {
+          id: uid(),
+          duration: entry.durationMs ?? manifest.frameDurationMs,
+        };
+        const globalFrameIdx = asset.frames.length;
         asset.frames.push(frame);
         createdFrames.push(frame);
         totalFramesAdded++;
 
         for (const layerName of MANNEQUIN_LAYERS) {
+          if (layerName === 'polish') {
+            if (shouldRestorePolish && restorePolishCel(asset, layersByName.polish, frame.id, tagName, entry.frameIndex, globalFrameIdx, preservedPolish)) {
+              populatedLayerSet.add('polish');
+            } else {
+              celFor(asset, layersByName.polish.id, frame.id, true);
+            }
+            continue;
+          }
           const buf = layerBufs[layerName];
           let hasOpaque = false;
           for (let i = 0; i < buf.length; i++) {
@@ -387,7 +533,10 @@ export async function bakeBlenderActionToAsset(
           }
           if (hasOpaque) populatedLayerSet.add(layerName);
           const cel = celFor(asset, layersByName[layerName].id, frame.id, true);
-          if (cel) cel.data = buf;
+          if (cel) {
+            cel.data = buf;
+            delete cel.blob;
+          }
         }
       }
 
@@ -406,10 +555,10 @@ export async function bakeBlenderActionToAsset(
       }
     }
 
-    const pivotY = asset.h === 48 ? 44 : Math.round((58 / 64) * asset.h);
+    const groundY = rigGroundYForHeight(asset.h);
     asset.metadata = {
       ...asset.metadata,
-      pivot: { x: 0.5, y: pivotY / asset.h },
+      pivot: { x: 0.5, y: groundY / asset.h },
     };
 
     return {

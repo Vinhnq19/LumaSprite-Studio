@@ -1,54 +1,57 @@
 {
-  "version": 1,
+  "version": 2,
   "targetSize": 64,
-  "headProportions": 3.6,
+  "bodyHeightTargetPx": 42,
+  "headProportions": 3.3,
   "pivotPx": {
     "x": 32,
-    "y": 58
+    "y": 51
   },
-  "groundY": 58,
+  "groundY": 51,
   "limbs": {
-    "thighLen": 7.5,
-    "shinLen": 7.5,
-    "upperArmLen": 6.5,
-    "forearmLen": 6,
-    "walkStridePx": 11,
-    "walkLiftPx": 4
+    "thighLen": 5.8,
+    "shinLen": 5.8,
+    "upperArmLen": 5.5,
+    "forearmLen": 5,
+    "walkStridePx": 9,
+    "walkLiftPx": 3.5
   },
   "layers": [
     "shadow",
-    "far-leg",
-    "near-leg",
-    "torso",
+    "cape-back",
     "far-arm",
+    "far-leg",
+    "torso",
+    "near-leg",
     "head",
     "near-arm",
-    "weapon-socket"
+    "weapon-socket",
+    "polish"
   ],
   "grips": {
     "idle": {
       "id": "idle",
-      "label": "Thả lỏng / Kiếm hạ",
-      "nearArmAngleDeg": 10,
-      "farArmAngleDeg": -8,
-      "weaponAngleDeg": 18,
+      "label": "Thả lỏng / Kiếm sẵn sàng",
+      "nearArmAngleDeg": 14,
+      "farArmAngleDeg": -10,
+      "weaponAngleDeg": 28,
       "socketOffsetSide": {
         "x": 3,
-        "y": 9
+        "y": 7
       },
       "socketOffsetFront": {
         "x": 1,
-        "y": 10
+        "y": 8
       }
     },
     "grip-rod": {
       "id": "grip-rod",
-      "label": "Cầm trượng / Giáo thẳng",
-      "nearArmAngleDeg": -22,
+      "label": "Cầm giáo / Trượng thẳng",
+      "nearArmAngleDeg": -20,
       "farArmAngleDeg": -6,
-      "weaponAngleDeg": -4,
+      "weaponAngleDeg": -2,
       "socketOffsetSide": {
-        "x": 6,
+        "x": 5,
         "y": 2
       },
       "socketOffsetFront": {
@@ -58,9 +61,9 @@
     },
     "grip-angled": {
       "id": "grip-angled",
-      "label": "Thủ kiếm nghiêng 40°",
-      "nearArmAngleDeg": -32,
-      "farArmAngleDeg": 18,
+      "label": "Thủ kiếm hiệp sĩ 40°",
+      "nearArmAngleDeg": -28,
+      "farArmAngleDeg": 14,
       "weaponAngleDeg": -42,
       "socketOffsetSide": {
         "x": 5,
@@ -73,13 +76,13 @@
     },
     "carry": {
       "id": "carry",
-      "label": "Bưng hòm / Đèn lồng",
-      "nearArmAngleDeg": -62,
-      "farArmAngleDeg": -58,
+      "label": "Bưng hòm tiếp tế",
+      "nearArmAngleDeg": -60,
+      "farArmAngleDeg": -56,
       "weaponAngleDeg": 0,
       "socketOffsetSide": {
         "x": 5,
-        "y": 6
+        "y": 5
       },
       "socketOffsetFront": {
         "x": 0,
@@ -88,12 +91,12 @@
     },
     "cast": {
       "id": "cast",
-      "label": "Thi triển phép",
-      "nearArmAngleDeg": -95,
-      "farArmAngleDeg": 22,
-      "weaponAngleDeg": -25,
+      "label": "Thi triển ấn phép",
+      "nearArmAngleDeg": -92,
+      "farArmAngleDeg": 18,
+      "weaponAngleDeg": -20,
       "socketOffsetSide": {
-        "x": 3,
+        "x": 4,
         "y": 2
       },
       "socketOffsetFront": {
@@ -103,17 +106,17 @@
     },
     "guard": {
       "id": "guard",
-      "label": "Khiên phòng thủ",
-      "nearArmAngleDeg": -55,
-      "farArmAngleDeg": -42,
-      "weaponAngleDeg": -68,
+      "label": "Khiên thủ giáp",
+      "nearArmAngleDeg": -52,
+      "farArmAngleDeg": -38,
+      "weaponAngleDeg": -64,
       "socketOffsetSide": {
         "x": 2,
-        "y": 1
+        "y": 2
       },
       "socketOffsetFront": {
-        "x": 3,
-        "y": 2
+        "x": 2,
+        "y": 3
       }
     }
   }

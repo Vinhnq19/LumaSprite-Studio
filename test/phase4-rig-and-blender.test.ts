@@ -49,7 +49,7 @@ test('Base Kit Artifacts: mannequin-64-topdown-4dir.pxl and mannequin-rig.json a
     [...MANNEQUIN_LAYERS],
   );
   assert.equal(hero.metadata.pivot?.x, 0.5);
-  assert.ok(Math.abs((hero.metadata.pivot?.y ?? 0) - 58 / 64) < 1e-4);
+  assert.ok(Math.abs((hero.metadata.pivot?.y ?? 0) - 51 / 64) < 1e-4);
 
   const grips = doc.assets[1];
   assert.equal(grips.frames.length, 6);
@@ -224,13 +224,14 @@ test('Workbench rig_generate_cycle produces 4-dir Idle (4f) & Walk (8f) cycles c
     handGrip: 'grip-angled',
     replaceFrames: true,
   });
-  assert.equal(res.data.frameCount, (4 + 8) * 4);
-  assert.equal((res.data.tagsCreated as string[]).length, 8);
+  assert.equal(res.data.frameCount, (4 + 8 + 6) * 4);
+  assert.equal((res.data.tagsCreated as string[]).length, 12);
 
   const loaded = await engine.execute('get_project', { projectId });
   const primary = (loaded.data.assets as any[])[0];
-  assert.equal(primary.frames.length, 48);
+  assert.equal(primary.frames.length, 72);
   assert.ok(primary.tags.some((t: any) => t.name === 'walk-right'));
+  assert.ok(primary.tags.some((t: any) => t.name === 'slash-down'));
   assert.ok(primary.tags.some((t: any) => t.name === 'idle-left'));
 });
 

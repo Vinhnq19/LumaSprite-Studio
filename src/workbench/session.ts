@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { exportPixel } from '../node/studio/pixel-render.ts';
 import { PixelStore } from '../node/studio/pixel-store.ts';
+import { decodePng, encodePng } from '../node/studio/png.ts';
 import { lintPixelCraft } from '../studio/pixel/craft-linter.ts';
 import {
   celFor,
@@ -33,6 +34,16 @@ import {
   type RigDirection,
 } from '../rig/mannequin.ts';
 import { bakeBlenderActionToAsset, type BlenderActionPreset } from './blender-bridge.ts';
+import { generateNormalMapFromLayers } from './normal-map.ts';
+import {
+  cleanMixels,
+  extractPaletteFromBuffer,
+  KNIGHT_20_PALETTE,
+  PALETTE_PRESETS,
+  parsePaletteText,
+  snapPalette,
+} from './palette-snapper.ts';
+import { snapPixelGrid } from './pixel-snapper.ts';
 import {
   opaqueBoundingBox,
   renderCoordinateCrop,
@@ -430,23 +441,25 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         secondaryLagX: { type: 'number' },
         secondaryLagY: { type: 'number' },
         binaryShadow: { type: 'boolean' },
+        clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
     },
   },
   {
     name: 'rig_generate_cycle',
-    description: 'Sinh chuỗi animation Idle (4f) hoặc Walk (8f) 4 hướng cho Mannequin 2D có IK khóa sàn và secondary motion.',
+    description: 'Sinh chuỗi animation Idle (4f), Walk (8f) hoặc Slash (6f) 4 hướng cho Knight 2D có IK khóa sàn và 2-tone smear.',
     inputSchema: {
       type: 'object',
       properties: {
         projectId: { type: 'string' },
         asset: { type: ['string', 'integer'] },
-        cycle: { type: 'string', enum: ['idle', 'walk', 'all'] },
+        cycle: { type: 'string', enum: ['idle', 'walk', 'slash', 'all'] },
         directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
         handGrip: { type: 'string', enum: [...HAND_GRIP_POSES] },
         replaceFrames: { type: 'boolean' },
         binaryShadow: { type: 'boolean' },
+        clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
     },
@@ -465,6 +478,85 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
         replaceFrames: { type: 'boolean' },
         rebuildRig: { type: 'boolean' },
+        clearPolish: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'snap_palette',
+    description: 'Ánh xạ màu bằng OKLab / thứ bậc độ sáng về bảng màu chuẩn (knight-20, pico8, gameboy, .hex Lospec hoặc asset mẫu).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        layer: { type: ['string', 'integer'] },
+        frame: { type: ['string', 'integer'] },
+        allFrames: { type: 'boolean' },
+        preset: { type: 'string', enum: ['knight-20', 'pico8', 'gameboy'] },
+        palette: { type: 'array', items: { type: ['string', 'number'] } },
+        paletteFile: { type: 'string' },
+        mode: { type: 'string', enum: ['nearest-oklab', 'ramp-lightness'] },
+        dither: { type: 'string', enum: ['none', 'bayer2x2'] },
+        cleanMixels: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'clean_mixels',
+    description: 'Khử nhiễu pixel đơn lẻ độ tương phản thấp mà vẫn bảo vệ viền tối và điểm lóe sáng.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        layer: { type: ['string', 'integer'] },
+        frame: { type: ['string', 'integer'] },
+        allFrames: { type: 'boolean' },
+        maxContrastOklab: { type: 'number', minimum: 0.01, maximum: 1 },
+        passes: { type: 'integer', minimum: 1, maximum: 6 },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'snap_pixel_grid',
+    description: 'Phát hiện lưới pixel bị kéo nhòe hoặc nhập file PNG ngoài, căn chỉnh về lưới nguyên + alpha nhị phân 0/255.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        layer: { type: ['string', 'integer'] },
+        frame: { type: ['string', 'integer'] },
+        inputFile: { type: 'string' },
+        targetW: { type: 'integer', minimum: 1, maximum: 512 },
+        targetH: { type: 'integer', minimum: 1, maximum: 512 },
+        preset: { type: 'string', enum: ['knight-20', 'pico8', 'gameboy'] },
+        palette: { type: 'array', items: { type: ['string', 'number'] } },
+        paletteMode: { type: 'string', enum: ['nearest-oklab', 'ramp-lightness'] },
+        cleanMixels: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'generate_normal_map',
+    description: 'Sinh ảnh Normal Map OpenGL/DirectX (_n.png) từ các layer riêng biệt của asset cho đèn động 2D Unity URP / Godot.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        frame: { type: ['string', 'integer'] },
+        mode: { type: 'string', enum: ['frame', 'strip'] },
+        strength: { type: 'number', minimum: 0.1, maximum: 8 },
+        reliefWeight: { type: 'number', minimum: 0, maximum: 2 },
+        convention: { type: 'string', enum: ['opengl', 'directx'] },
+        outFile: { type: 'string' },
+        includeBase64: { type: 'boolean' },
       },
       required: ['projectId'],
     },
@@ -1241,6 +1333,7 @@ export class WorkbenchEngine {
         secondaryLagX: typeof args.secondaryLagX === 'number' ? args.secondaryLagX : undefined,
         secondaryLagY: typeof args.secondaryLagY === 'number' ? args.secondaryLagY : undefined,
         binaryShadow: args.binaryShadow === undefined ? true : Boolean(args.binaryShadow),
+        clearPolish: Boolean(args.clearPolish),
       });
 
       validateDocument(doc);
@@ -1269,15 +1362,15 @@ export class WorkbenchEngine {
     if (op === 'rig_generate_cycle') {
       const doc = this.store.load(projectId, true);
       const asset = this.resolveAsset(doc, args.asset);
-      const cycle = (['idle', 'walk', 'all'].includes(String(args.cycle))
+      const cycle = (['idle', 'walk', 'slash', 'all'].includes(String(args.cycle))
         ? String(args.cycle)
-        : 'walk') as 'idle' | 'walk' | 'all';
+        : 'walk') as 'idle' | 'walk' | 'slash' | 'all';
       const directions = Array.isArray(args.directions)
         ? (args.directions.filter(d => MANNEQUIN_DIRECTIONS.includes(String(d) as RigDirection)) as RigDirection[])
         : undefined;
       const handGrip = (HAND_GRIP_POSES.includes(String(args.handGrip) as HandGripPose)
         ? String(args.handGrip)
-        : 'idle') as HandGripPose;
+        : 'grip-angled') as HandGripPose;
 
       const generated = generateRigCycle(asset, {
         cycle,
@@ -1285,6 +1378,7 @@ export class WorkbenchEngine {
         handGrip,
         replaceFrames: Boolean(args.replaceFrames),
         binaryShadow: args.binaryShadow === undefined ? true : Boolean(args.binaryShadow),
+        clearPolish: Boolean(args.clearPolish),
       });
 
       validateDocument(doc);
@@ -1324,6 +1418,7 @@ export class WorkbenchEngine {
         durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
         replaceFrames: Boolean(args.replaceFrames),
         rebuildRig: Boolean(args.rebuildRig),
+        clearPolish: Boolean(args.clearPolish),
       });
 
       validateDocument(doc);
@@ -1343,6 +1438,234 @@ export class WorkbenchEngine {
           assetId: asset.id,
           ...baked,
         },
+      };
+    }
+
+    if (op === 'snap_palette') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      let targetPalette: number[];
+      if (Array.isArray(args.palette) && args.palette.length) {
+        targetPalette = args.palette.map(c => resolveColor(c as string | number));
+      } else if (typeof args.paletteFile === 'string' && args.paletteFile.trim()) {
+        const pPath = resolve(args.paletteFile.trim());
+        if (!existsSync(pPath)) throw new Error(`Không tìm thấy file bảng màu: ${pPath}`);
+        if (pPath.toLowerCase().endsWith('.png')) {
+          const img = decodePng(readFileSync(pPath));
+          targetPalette = extractPaletteFromBuffer(img.data, 256);
+        } else {
+          targetPalette = parsePaletteText(readFileSync(pPath, 'utf8'));
+        }
+      } else {
+        const presetKey = String(args.preset ?? 'knight-20') as keyof typeof PALETTE_PRESETS;
+        targetPalette = [...(PALETTE_PRESETS[presetKey] ?? KNIGHT_20_PALETTE)];
+      }
+
+      const mode = args.mode === 'ramp-lightness' ? 'ramp-lightness' : 'nearest-oklab';
+      const dither = args.dither === 'bayer2x2' ? 'bayer2x2' : 'none';
+      const targetFrames = args.allFrames ? asset.frames : [this.resolveFrame(asset, args.frame)];
+      const targetLayers =
+        args.layer !== undefined
+          ? [this.resolveLayer(asset, args.layer, true)]
+          : asset.layers.filter(l => l.type === 'image');
+
+      let cellsProcessed = 0;
+      let uniqueColorsAfter = 0;
+      let cleanedMixelsTotal = 0;
+      for (const frame of targetFrames) {
+        for (const layer of targetLayers) {
+          const cel = celFor(asset, layer.id, frame.id);
+          if (!cel?.data) continue;
+          const res = snapPalette(cel.data, asset.w, asset.h, targetPalette, { mode, dither });
+          let buf = res.data;
+          if (args.cleanMixels) {
+            const cm = cleanMixels(buf, asset.w, asset.h);
+            buf = cm.data;
+            cleanedMixelsTotal += cm.cleanedPixels;
+          }
+          cel.data = buf;
+          delete cel.blob;
+          cellsProcessed++;
+          if (res.uniqueColorsAfter > uniqueColorsAfter) uniqueColorsAfter = res.uniqueColorsAfter;
+        }
+      }
+      asset.palette = [...new Set([...targetPalette, ...asset.palette])].slice(0, 256);
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, `Snap palette (${targetPalette.length} colors)`);
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({ type: 'workbench-op', op, projectId: saved.id, revision: saved.revision, assetId: asset.id });
+      return {
+        data: {
+          projectId: saved.id,
+          revision: saved.revision,
+          assetId: asset.id,
+          cellsProcessed,
+          paletteSize: targetPalette.length,
+          uniqueColorsAfter,
+          cleanedMixels: cleanedMixelsTotal,
+        },
+      };
+    }
+
+    if (op === 'clean_mixels') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const targetFrames = args.allFrames ? asset.frames : [this.resolveFrame(asset, args.frame)];
+      const targetLayers =
+        args.layer !== undefined
+          ? [this.resolveLayer(asset, args.layer, true)]
+          : asset.layers.filter(l => l.type === 'image');
+
+      let cleanedPixels = 0;
+      for (const frame of targetFrames) {
+        for (const layer of targetLayers) {
+          const cel = celFor(asset, layer.id, frame.id);
+          if (!cel?.data) continue;
+          const res = cleanMixels(cel.data, asset.w, asset.h, {
+            maxContrastOklab: typeof args.maxContrastOklab === 'number' ? args.maxContrastOklab : undefined,
+            passes: typeof args.passes === 'number' ? args.passes : undefined,
+          });
+          cel.data = res.data;
+          delete cel.blob;
+          cleanedPixels += res.cleanedPixels;
+        }
+      }
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, `Clean mixels (${cleanedPixels} px)`);
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({ type: 'workbench-op', op, projectId: saved.id, revision: saved.revision, assetId: asset.id });
+      return {
+        data: { projectId: saved.id, revision: saved.revision, assetId: asset.id, cleanedPixels },
+      };
+    }
+
+    if (op === 'snap_pixel_grid') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const layer = this.resolveLayer(asset, args.layer, true);
+      const frame = this.resolveFrame(asset, args.frame);
+
+      let srcData: Uint32Array;
+      let srcW: number;
+      let srcH: number;
+      if (typeof args.inputFile === 'string' && args.inputFile.trim()) {
+        const png = decodePng(readFileSync(resolve(args.inputFile.trim())));
+        srcData = png.data;
+        srcW = png.w;
+        srcH = png.h;
+      } else {
+        const cel = celFor(asset, layer.id, frame.id, true)!;
+        srcData = cel.data ?? new Uint32Array(asset.w * asset.h);
+        srcW = asset.w;
+        srcH = asset.h;
+      }
+
+      let palette: number[] | undefined;
+      if (Array.isArray(args.palette) && args.palette.length) {
+        palette = args.palette.map(c => resolveColor(c as string | number));
+      } else if (typeof args.preset === 'string') {
+        const presetKey = String(args.preset) as keyof typeof PALETTE_PRESETS;
+        if (PALETTE_PRESETS[presetKey]) palette = [...PALETTE_PRESETS[presetKey]];
+      }
+
+      const res = snapPixelGrid(srcData, srcW, srcH, {
+        targetW: typeof args.targetW === 'number' ? Math.round(args.targetW) : asset.w,
+        targetH: typeof args.targetH === 'number' ? Math.round(args.targetH) : asset.h,
+        palette,
+        paletteMode: args.paletteMode === 'ramp-lightness' ? 'ramp-lightness' : 'nearest-oklab',
+        cleanMixels: args.cleanMixels !== false,
+      });
+
+      const cel = celFor(asset, layer.id, frame.id, true)!;
+      cel.data = res.data;
+      delete cel.blob;
+      validateDocument(doc);
+      const saved = this.store.save(doc.id, doc.revision, doc, 'Snap pixel grid');
+      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+      await this.notifyStudio({ type: 'workbench-op', op, projectId: saved.id, revision: saved.revision, assetId: asset.id, frameId: frame.id });
+      return {
+        data: {
+          projectId: saved.id,
+          revision: saved.revision,
+          assetId: asset.id,
+          frameId: frame.id,
+          detectedCellSize: res.detectedCellSize,
+          snapped: res.snapped,
+          w: res.w,
+          h: res.h,
+        },
+      };
+    }
+
+    if (op === 'generate_normal_map') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const mode = args.mode === 'strip' ? 'strip' : 'frame';
+      const strength = typeof args.strength === 'number' ? args.strength : 1.5;
+      const reliefWeight = typeof args.reliefWeight === 'number' ? args.reliefWeight : 0.35;
+      const convention = args.convention === 'directx' ? 'directx' : 'opengl';
+
+      const framesToProcess = mode === 'strip' ? asset.frames : [this.resolveFrame(asset, args.frame)];
+      const sheetW = asset.w * framesToProcess.length;
+      const sheet = new Img(sheetW, asset.h);
+
+      const isEffectivelyVisible = (layer: PixelLayer): boolean => {
+        let cur: PixelLayer | undefined = layer;
+        while (cur) {
+          if (!cur.visible || cur.opacity <= 0) return false;
+          cur = cur.parent ? asset.layers.find(p => p.id === cur!.parent) : undefined;
+        }
+        return true;
+      };
+
+      for (let fi = 0; fi < framesToProcess.length; fi++) {
+        const f = framesToProcess[fi];
+        const visibleLayers = asset.layers
+          .filter(l => l.type === 'image' && l.name !== 'shadow' && isEffectivelyVisible(l))
+          .map(l => celFor(asset, l.id, f.id)?.data)
+          .filter((d): d is Uint32Array => Boolean(d));
+        const normalBuf = generateNormalMapFromLayers(visibleLayers, asset.w, asset.h, {
+          strength,
+          reliefWeight,
+          convention,
+        });
+        for (let y = 0; y < asset.h; y++) {
+          for (let x = 0; x < asset.w; x++) {
+            const px = normalBuf[y * asset.w + x];
+            if ((px & 255) > 0) sheet.set(fi * asset.w + x, y, px);
+          }
+        }
+      }
+
+      const pngBytes = Buffer.from(encodePng(sheet));
+      let outFile: string | undefined;
+      if (typeof args.outFile === 'string' && args.outFile.trim()) {
+        outFile = resolve(args.outFile.trim());
+        mkdirSync(dirname(outFile), { recursive: true });
+        writeFileSync(outFile, pngBytes);
+      }
+
+      const includeBase64 = args.includeBase64 === undefined ? true : Boolean(args.includeBase64);
+      return {
+        data: {
+          projectId: doc.id,
+          revision: doc.revision,
+          assetId: asset.id,
+          mode,
+          convention,
+          w: sheetW,
+          h: asset.h,
+          frameCount: framesToProcess.length,
+          ...(outFile ? { outFile } : {}),
+        },
+        images: [
+          {
+            label: `normal-map-${convention}`,
+            mimeType: 'image/png',
+            dataBase64: includeBase64 ? pngBytes.toString('base64') : '',
+            ...(outFile ? { filePath: outFile } : {}),
+          },
+        ],
       };
     }
 
