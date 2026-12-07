@@ -16,12 +16,8 @@
     "scripts/launch-studio.js",
     "scripts/mock-external-engine.mjs",
     "start-studio.bat",
-    "ARCHITECTURE.md",
-    "DEVELOPMENT.md",
-    "SECURITY.md",
     "THIRD_PARTY_NOTICES.md",
-    "docs/brand/lumasprite.png",
-    "docs/STUDIO.md"
+    "docs/brand/lumasprite.png"
   ],
   "engines": {
     "node": ">=22.18"

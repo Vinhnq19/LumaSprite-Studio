@@ -332,7 +332,9 @@ export class PixelStore {
   }
 
   load(id: string, hydrate = false, verifyBlobs = true): PixelDocument {
-    const path = safePath(this.dir(id), 'pxl.project.json'); if (!existsSync(path)) throw new StudioError('Không tìm thấy dự án pixel.', 404);
+    const dir = this.dir(id);
+    if (!existsSync(dir)) throw new StudioError('Không tìm thấy dự án pixel.', 404);
+    const path = safePath(dir, 'pxl.project.json'); if (!existsSync(path)) throw new StudioError('Không tìm thấy dự án pixel.', 404);
     const raw = readFileSync(path, 'utf8'), envelope = JSON.parse(raw);
     const d: PixelDocument = envelope.document;
     if (!d || d.id !== id) throw new StudioError('Không phải dự án pixel v2.', 404);
