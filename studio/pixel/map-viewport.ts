@@ -154,7 +154,7 @@ export class MapViewport {
     let rect = { x, y, w: Math.min(map.w, Math.ceil((w - this.camera.x) / size)) - x, h: Math.min(map.h, Math.ceil((h - this.camera.y) / size)) - y };
     const view = `${doc.id}:${version}:${doc.revision}:${id}:${layerId}:${w}:${h}:${size}:${this.camera.x}:${this.camera.y}:${this.grid}:${this.collision}:${JSON.stringify(this.selection)}`;
     const dirty = this.gesture?.stroke?.takePaintRect();
-    const partial = !!this.gesture?.stroke && this.ready && this.paintedView === view;
+    const partial = !!this.gesture?.stroke && this.ready && this.paintedView === view && size >= 1;
     if (rect.w < 1 || rect.h < 1) { ctx.clearRect(0, 0, w, h); this.ready = true; this.canvas.dataset.ready = 'true'; this.paintedView = view; return; }
     if (partial) {
       if (!dirty) { this.canvas.dataset.paintKind = 'unchanged'; this.canvas.dataset.paintSequence = String(Number(this.canvas.dataset.paintSequence ?? 0) + 1); return; }
@@ -179,7 +179,7 @@ export class MapViewport {
     const tileSize = size / this.zoom, step = Math.floor(1024 / tileSize);
     const buffer = document.createElement('canvas');
     for (let dy = 0; dy < rect.h; dy += step) for (let dx = 0; dx < rect.w; dx += step) {
-      const image = renderMapCells(current, id, { x: rect.x + dx, y: rect.y + dy, w: Math.min(step, rect.w - dx), h: Math.min(step, rect.h - dy) }, this.images);
+      const image = renderMapCells(current, id, { x: rect.x + dx, y: rect.y + dy, w: Math.min(step, rect.w - dx), h: Math.min(step, rect.h - dy) }, this.images, { sortByDrawClass: true });
       const pixels = new Uint8ClampedArray(image.data.length * 4);
       image.data.forEach((c, i) => { pixels[i * 4] = c >>> 24; pixels[i * 4 + 1] = c >>> 16 & 255; pixels[i * 4 + 2] = c >>> 8 & 255; pixels[i * 4 + 3] = c & 255; });
       buffer.width = image.w; buffer.height = image.h;
@@ -196,10 +196,11 @@ export class MapViewport {
       for (let i = 0; i <= rect.w; i++) { ctx.moveTo(ox + i * size + .5, oy); ctx.lineTo(ox + i * size + .5, oy + rect.h * size); }
       for (let i = 0; i <= rect.h; i++) { ctx.moveTo(ox, oy + i * size + .5); ctx.lineTo(ox + rect.w * size, oy + i * size + .5); } ctx.stroke();
     }
-    if (this.collision) for (const layer of map.layers.filter(l => l.visible)) {
+    if (this.collision) for (const layer of map.layers.filter(l => l.visible && l.collision !== false)) {
       const set = current.studio!.tilesets![layer.tilesetId], reader = new MapStroke(current, id, layer.id, true);
       for (let dy = 0; dy < rect.h; dy++) for (let dx = 0; dx < rect.w; dx++) {
-        const tile = set.tiles.find(t => t.id === reader.get(rect.x + dx, rect.y + dy));
+        const id = reader.get(rect.x + dx, rect.y + dy);
+        const tile = id && set.tiles.find(t => t.id === id);
         if (tile && tile.collision !== 'empty') { ctx.fillStyle = tile.collision === 'solid' ? '#ff668844' : '#ffd166aa'; ctx.fillRect(ox + dx * size, oy + dy * size, size, tile.collision === 'solid' ? size : 3); }
       } reader.cancel();
     }

@@ -1,7 +1,10 @@
-import { validateDocument, uid, type PixelDocument } from './pixel/model.ts';
+import { validateDocument, uid } from './pixel/model.ts';
+import type { PixelDocument } from './pixel/model.ts';
 import { snapshot } from './pixel/history.ts';
-import { MAX_MAP_LAYERS, MAX_MAPS, MAX_TILESETS, mapId, mapName, validateMapChunk, type TileMap, type MapLayer, type TerrainTileset, type TileCollision } from './tilemaps.ts';
-import { ATLAS_COLUMNS, CANONICAL_MASKS, terrainSlot, type TileSize } from './terrain.ts';
+import { MAX_MAP_LAYERS, MAX_MAPS, MAX_TILESETS, mapId, mapName, tileDrawMargins, validateMapChunk, validateTileAttributes, validateTileDrawOffset, validateTileVariants } from './tilemaps.ts';
+import type { TileMap, MapLayer, TerrainTileset, TileCollision, TileAttributes, TileDrawClass, TileStamp, TileVariantRef } from './tilemaps.ts';
+import { ATLAS_COLUMNS, CANONICAL_MASKS, terrainSlot } from './terrain.ts';
+import type { TileSize } from './terrain.ts';
 
 /** Stage structure and copy-on-write buffers before publishing any mutation.
  * Session wraps this in its existing single-action history/autosave boundary. */
@@ -26,15 +29,25 @@ export function getMapLayer(map: TileMap, id: string): MapLayer {
   mapId(id); const layer = map.layers.find(l => l.id === id);
   if (!layer) throw new Error('Không tìm thấy layer bản đồ.'); return layer;
 }
-export function registerTileset(doc: PixelDocument, assetId: string, frameId: string, size: TileSize, name: string, id: string = uid()): string {
+type LayerOptions = Pick<MapLayer, 'mode' | 'collision' | 'drawClass' | 'seed'>;
+const layerOptionKeys = ['mode', 'collision', 'drawClass', 'seed'];
+function checkFields(value: object, keys: readonly string[]): void {
+  if (!value || ![null, Object.prototype].includes(Object.getPrototypeOf(value)) || Object.keys(value).some(k => !keys.includes(k))) throw new Error('Thuộc tính không hỗ trợ.');
+}
+export function registerTileset(doc: PixelDocument, assetId: string, frameId: string, size: TileSize, name: string, id: string = uid(), options: Pick<TerrainTileset, 'group' | 'frameDurationMs' | 'lapPx'> = {}): string {
+  checkFields(options, ['group', 'frameDurationMs', 'lapPx']);
   return edit(doc, next => {
     mapId(id);
     if (Object.hasOwn(next.studio!.tilesets!, id)) throw new Error('ID tileset đã tồn tại.');
     if (Object.keys(next.studio!.tilesets!).length >= MAX_TILESETS) throw new Error(`Tối đa ${MAX_TILESETS} tileset.`);
-    next.studio!.tilesets![id] = {
+    const set: TerrainTileset = {
       version: 1, id, name: mapName(name), assetId, frameId, tileSize: size,
       tiles: Array.from({ length: 48 }, (_, slot) => ({ id: slot + 1, mask: CANONICAL_MASKS[slot] ?? null, x: slot % ATLAS_COLUMNS * size, y: Math.floor(slot / ATLAS_COLUMNS) * size, collision: slot === 47 ? 'empty' : 'solid' })),
     };
+    if (options.group !== undefined) set.group = options.group;
+    if (options.frameDurationMs !== undefined) set.frameDurationMs = options.frameDurationMs;
+    if (options.lapPx !== undefined) set.lapPx = options.lapPx;
+    next.studio!.tilesets![id] = set;
     return id;
   });
 }
@@ -96,16 +109,25 @@ export function resizeMap(doc: PixelDocument, mapId: string, w: number, h: numbe
     map.w = w; map.h = h; pruneChunks(next, previous);
   });
 }
-export function addMapLayer(doc: PixelDocument, mapId: string, tilesetId: string, name: string): string {
+export function addMapLayer(doc: PixelDocument, mapId: string, tilesetId: string, name: string, options: LayerOptions = {}): string {
+  checkFields(options, layerOptionKeys);
   return edit(doc, next => {
     const map = getMap(next, mapId); own(next.studio!.tilesets, tilesetId, 'tileset');
     if (map.layers.length >= MAX_MAP_LAYERS) throw new Error(`Tối đa ${MAX_MAP_LAYERS} layer bản đồ.`);
-    const id = uid(); map.layers.push({ id, name: mapName(name), visible: true, locked: false, opacity: 255, tilesetId, chunks: {} }); return id;
+    const id = uid(), layer: MapLayer = { id, name: mapName(name), visible: true, locked: false, opacity: 255, tilesetId, chunks: {} };
+    for (const [key, value] of Object.entries(options)) if (value !== undefined) Object.assign(layer, { [key]: value });
+    map.layers.push(layer); return id;
   });
 }
-export function updateMapLayer(doc: PixelDocument, mapId: string, layerId: string, patch: Partial<Pick<MapLayer, 'name' | 'visible' | 'locked' | 'opacity'>>): void {
-  if (Object.keys(patch).some(k => !['name', 'visible', 'locked', 'opacity'].includes(k))) throw new Error('Thuộc tính layer không hỗ trợ.');
-  edit(doc, next => { const layer = getMapLayer(getMap(next, mapId), layerId); Object.assign(layer, patch); });
+export function updateMapLayer(doc: PixelDocument, mapId: string, layerId: string, patch: Partial<Pick<MapLayer, 'name' | 'visible' | 'locked' | 'opacity'>> & LayerOptions): void {
+  checkFields(patch, ['name', 'visible', 'locked', 'opacity', ...layerOptionKeys]);
+  edit(doc, next => {
+    const layer = getMapLayer(getMap(next, mapId), layerId);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined && layerOptionKeys.includes(key)) continue;
+      Object.assign(layer, { [key]: value });
+    }
+  });
 }
 export function reorderMapLayer(doc: PixelDocument, mapId: string, layerId: string, index: number): void {
   edit(doc, next => {
@@ -121,11 +143,64 @@ export function removeMapLayer(doc: PixelDocument, mapId: string, layerId: strin
     map.layers.splice(map.layers.indexOf(layer), 1); pruneChunks(next, Object.values(layer.chunks));
   });
 }
+function getTile(doc: PixelDocument, tilesetId: string, tileId: number) {
+  const tile = own(doc.studio?.tilesets, tilesetId, 'tileset').tiles.find(t => t.id === tileId);
+  if (!tile) throw new Error('Không tìm thấy ô tileset.');
+  return tile;
+}
 export function setTileCollision(doc: PixelDocument, tilesetId: string, tileId: number, collision: TileCollision): void {
+  edit(doc, next => { getTile(next, tilesetId, tileId).collision = collision; });
+}
+export function setTileAttributes(doc: PixelDocument, tilesetId: string, tileId: number, attributes: TileAttributes): void {
   edit(doc, next => {
-    const tile = own(next.studio!.tilesets, tilesetId, 'tileset').tiles.find(t => t.id === tileId);
-    if (!tile) throw new Error('Không tìm thấy ô tileset.'); tile.collision = collision;
+    const tile = getTile(next, tilesetId, tileId), values = validateTileAttributes(attributes);
+    if (Object.keys(values).length) tile.attributes = values;
+    else delete tile.attributes;
   });
+}
+export function setTileDisplay(doc: PixelDocument, tilesetId: string, tileId: number, patch: {
+  drawClass?: TileDrawClass; drawOffset?: { x: number; y: number } | null; variants?: TileVariantRef[] | null; frameIds?: string[] | null;
+}): void {
+  const keys = ['drawClass', 'drawOffset', 'variants', 'frameIds'] as const;
+  checkFields(patch, keys);
+  edit(doc, next => {
+    const tile = getTile(next, tilesetId, tileId);
+    for (const key of keys) if (patch[key] === null) delete tile[key];
+    if (patch.drawClass != null) tile.drawClass = patch.drawClass;
+    if (patch.drawOffset != null) tile.drawOffset = validateTileDrawOffset(patch.drawOffset);
+    if (patch.variants != null) tile.variants = validateTileVariants(patch.variants);
+    if (patch.frameIds != null) tile.frameIds = structuredClone(patch.frameIds);
+  });
+}
+export function saveMapStamp(doc: PixelDocument, mapId: string, stamp: Omit<TileStamp, 'id'> & { id?: string }): string {
+  checkFields(stamp, ['id', 'name', 'tilesetId', 'w', 'h', 'tiles', 'attributes']);
+  return edit(doc, next => {
+    const map = getMap(next, mapId), id = stamp.id === undefined ? uid() : stamp.id;
+    const saved: TileStamp = { id, name: mapName(stamp.name), tilesetId: stamp.tilesetId, w: stamp.w, h: stamp.h, tiles: structuredClone(stamp.tiles) };
+    if (stamp.attributes !== undefined) saved.attributes = validateTileAttributes(stamp.attributes);
+    const stamps = map.stamps ??= [];
+    const index = stamps.findIndex(s => s.id === id);
+    if (index === -1) stamps.push(saved); else stamps[index] = saved;
+    return id;
+  });
+}
+export function removeMapStamp(doc: PixelDocument, mapId: string, stampId: string): void {
+  edit(doc, next => {
+    const map = getMap(next, mapId);
+    if (!map.stamps) return;
+    map.stamps = map.stamps.filter(stamp => stamp.id !== stampId);
+    if (!map.stamps.length) delete map.stamps;
+  });
+}
+export function placeMapStamp(doc: PixelDocument, mapId: string, layerId: string, x: number, y: number, stampId: string, options: { skipEmpty?: boolean } = {}): boolean {
+  const map = getMap(doc, mapId), stamp = map.stamps?.find(s => s.id === stampId);
+  if (!stamp || stamp.tilesetId !== getMapLayer(map, layerId).tilesetId) throw new Error('Chọn stamp cùng tileset với layer.');
+  if (!inMap(map, x, y) || !inMap(map, x + stamp.w - 1, y + stamp.h - 1)) throw new Error('Stamp vượt mép bản đồ.');
+  const stroke = new MapStroke(doc, mapId, layerId);
+  stamp.tiles.forEach((id, i) => {
+    if (id || options.skipEmpty === false) stroke.set(x + i % stamp.w, y + Math.floor(i / stamp.w), id, false);
+  });
+  return stroke.commit();
 }
 /** Explicit, destructive unlink. A caller must present the affected maps first.
  * Tile IDs cannot be reinterpreted across materials: linked layers are cleared. */
@@ -136,6 +211,10 @@ export function unlinkTileset(doc: PixelDocument, tilesetId: string, replacement
     if (replacementId) own(next.studio!.tilesets, replacementId, 'tileset thay thế');
     const refs: string[] = [];
     for (const map of Object.values(next.studio!.mapIndex!)) {
+      if (map.stamps?.some(s => s.tilesetId === tilesetId)) {
+        map.stamps = map.stamps.filter(s => s.tilesetId !== tilesetId);
+        if (!map.stamps.length) delete map.stamps;
+      }
       const affected = map.layers.filter(l => l.tilesetId === tilesetId);
       if (!affected.length) continue;
       if (!replacementId) throw new Error(`Tileset còn được bản đồ “${map.name}” sử dụng. Chọn tileset thay thế hoặc xóa bản đồ trước.`);
@@ -154,6 +233,11 @@ export function readMapCell(doc: PixelDocument, map: TileMap, layer: MapLayer, x
   validateMapChunk(map, key, resource, own(doc.studio?.tilesets, layer.tilesetId, 'tileset'), true);
   return resource.data![offset];
 }
+export function effectiveCellCollision(doc: PixelDocument, map: TileMap, layer: MapLayer, x: number, y: number): TileCollision {
+  if (layer.collision === false) return 'empty';
+  const id = readMapCell(doc, map, layer, x, y);
+  return id ? getTile(doc, layer.tilesetId, id).collision : 'empty';
+}
 
 /** A gesture owns private chunk buffers, never document buffers. Cancel is free;
  * commit publishes once and refuses a changed document/revision. */
@@ -171,6 +255,10 @@ export class MapStroke {
   private readonly readOnly: boolean;
   private readonly tileIds: Set<number>;
   private readonly terrainIds: Set<number>;
+  private readonly siblings: {
+    layer: MapLayer; tileset: TerrainTileset; terrainIds: Set<number>;
+    loaded: Map<string, Uint32Array>; chunks: Map<string, Uint32Array>; previewIds: Map<string, string>;
+  }[] = [];
   private readonly previewIds = new Map<string, string>();
   private dirty?: { x: number; y: number; w: number; h: number };
   private done = false;
@@ -182,48 +270,104 @@ export class MapStroke {
     this.tileset = own(doc.studio?.tilesets, this.layer.tilesetId, 'tileset');
     this.tileIds = new Set(this.tileset.tiles.map(t => t.id));
     this.terrainIds = new Set(this.tileset.tiles.filter(t => t.mask !== null).map(t => t.id));
+    if (!readOnly && this.layer.mode !== 'regular' && this.tileset.group !== undefined) for (const layer of this.map.layers) {
+      const set = doc.studio!.tilesets![layer.tilesetId];
+      if (layer !== this.layer && layer.mode !== 'regular' && set.group === this.tileset.group) {
+        this.siblings.push({ layer, tileset: set, terrainIds: new Set(set.tiles.filter(t => t.mask !== null).map(t => t.id)),
+          loaded: new Map(), chunks: new Map(), previewIds: new Map() });
+      }
+    }
   }
   private check(): void {
     if (this.done || this.doc.studio !== this.owner || this.doc.revision !== this.revision) throw new Error('Bản đồ đã thay đổi. Hủy nét cũ và thử lại.');
     if (this.layer.locked && !this.readOnly) throw new Error('Layer bản đồ đang khóa.');
   }
-  private buffer(key: string): Uint32Array {
-    const changed = this.chunks.get(key); if (changed) return changed;
-    const loaded = this.loaded.get(key); if (loaded) return loaded;
-    const ref = this.layer.chunks[key];
-    if (!ref) { const empty = new Uint32Array(1024); this.loaded.set(key, empty); return empty; }
-    const r = own(this.doc.studio?.resources, ref, 'khối bản đồ'); validateMapChunk(this.map, key, r, this.tileset, true);
-    this.loaded.set(key, r.data!); return r.data!;
+  private loadLayerBuffer(layer: MapLayer, tileset: TerrainTileset, chunks: Map<string, Uint32Array>, loaded: Map<string, Uint32Array>, key: string): Uint32Array {
+    const changed = chunks.get(key); if (changed) return changed;
+    const cached = loaded.get(key); if (cached) return cached;
+    const ref = layer.chunks[key];
+    if (!ref) { const empty = new Uint32Array(1024); loaded.set(key, empty); return empty; }
+    const r = own(this.doc.studio?.resources, ref, 'khối bản đồ'); validateMapChunk(this.map, key, r, tileset, true);
+    loaded.set(key, r.data!); return r.data!;
+  }
+  private buffer(key: string): Uint32Array { return this.loadLayerBuffer(this.layer, this.tileset, this.chunks, this.loaded, key); }
+  private markDirty(x: number, y: number): void {
+    const d = this.dirty;
+    if (!d) this.dirty = { x, y, w: 1, h: 1 };
+    else { const right = Math.max(d.x + d.w, x + 1), bottom = Math.max(d.y + d.h, y + 1); d.x = Math.min(d.x, x); d.y = Math.min(d.y, y); d.w = right - d.x; d.h = bottom - d.y; }
   }
   get(x: number, y: number): number { this.check(); if (!inMap(this.map, x, y)) return 0; const [key, offset] = address(x, y); return this.buffer(key)[offset]; }
   private put(x: number, y: number, value: number): void {
     const [key, offset] = address(x, y); if (this.get(x, y) === value) return;
     if (!this.chunks.has(key)) this.chunks.set(key, this.buffer(key).slice());
     this.chunks.get(key)![offset] = value;
-    const d = this.dirty;
-    if (!d) this.dirty = { x, y, w: 1, h: 1 };
-    else { const right = Math.max(d.x + d.w, x + 1), bottom = Math.max(d.y + d.h, y + 1); d.x = Math.min(d.x, x); d.y = Math.min(d.y, y); d.w = right - d.x; d.h = bottom - d.y; }
+    this.markDirty(x, y);
+  }
+  private siblingGet(sib: MapStroke['siblings'][number], x: number, y: number): number {
+    if (!inMap(this.map, x, y)) return 0;
+    const [key, offset] = address(x, y);
+    return this.loadLayerBuffer(sib.layer, sib.tileset, sib.chunks, sib.loaded, key)[offset];
+  }
+  private siblingPut(sib: MapStroke['siblings'][number], x: number, y: number, value: number): void {
+    const [key, offset] = address(x, y);
+    const current = this.loadLayerBuffer(sib.layer, sib.tileset, sib.chunks, sib.loaded, key);
+    if (current[offset] === value) return;
+    if (!sib.chunks.has(key)) sib.chunks.set(key, current.slice());
+    sib.chunks.get(key)![offset] = value;
+    this.markDirty(x, y);
   }
   /** All changed cells since the last paint, including autotile neighbors. */
   takePaintRect(): { x: number; y: number; w: number; h: number } | undefined {
-    this.check(); const rect = this.dirty; this.dirty = undefined; return rect;
+    this.check(); const rect = this.dirty; this.dirty = undefined;
+    if (!rect) return;
+    const margins = { ...tileDrawMargins(this.tileset) };
+    for (const sib of this.siblings) {
+      if (!sib.chunks.size) continue;
+      const m = tileDrawMargins(sib.tileset);
+      margins.left = Math.max(margins.left, m.left); margins.right = Math.max(margins.right, m.right);
+      margins.top = Math.max(margins.top, m.top); margins.bottom = Math.max(margins.bottom, m.bottom);
+    }
+    const x = Math.max(0, rect.x - margins.left), y = Math.max(0, rect.y - margins.top);
+    return { x, y, w: Math.min(this.map.w, rect.x + rect.w + margins.right) - x,
+      h: Math.min(this.map.h, rect.y + rect.h + margins.bottom) - y };
   }
   private terrain(x: number, y: number): boolean { return this.terrainIds.has(this.get(x, y)); }
-  set(x: number, y: number, value: number, autotile = true): void {
+  private hasNeighbor(x: number, y: number): boolean {
+    if (this.terrain(x, y)) return true;
+    return this.siblings.some(sib => sib.terrainIds.has(this.siblingGet(sib, x, y)));
+  }
+  private ensureHaloLoaded(x: number, y: number): void {
+    const keys = new Set<string>();
+    for (let cy = Math.max(0, y - 2); cy <= Math.min(this.map.h - 1, y + 2); cy++) {
+      for (let cx = Math.max(0, x - 2); cx <= Math.min(this.map.w - 1, x + 2); cx++) keys.add(address(cx, cy)[0]);
+    }
+    for (const key of keys) {
+      this.buffer(key);
+      for (const sib of this.siblings) this.loadLayerBuffer(sib.layer, sib.tileset, sib.chunks, sib.loaded, key);
+    }
+  }
+  set(x: number, y: number, value: number, autotile = this.layer.mode !== 'regular'): void {
     this.check();
     if (this.readOnly) throw new Error('Không được sửa bằng bộ đọc bản đồ.');
     if (!inMap(this.map, x, y)) throw new Error('Ô vẽ nằm ngoài bản đồ.');
     if (!Number.isInteger(value) || value < 0 || (value !== 0 && !this.tileIds.has(value))) throw new Error('ID ô không thuộc tileset của layer.');
+    const useAutotile = autotile && this.layer.mode !== 'regular';
+    if (useAutotile && this.siblings.length) this.ensureHaloLoaded(x, y);
     this.put(x, y, value);
-    if (!autotile) return;
+    if (!useAutotile) return;
     const neighbors = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
     for (let sy = y - 1; sy <= y + 1; sy++) for (let sx = x - 1; sx <= x + 1; sx++) {
-      if (!this.terrain(sx, sy)) continue;
-      let mask = 0; for (const [dx, dy, bit] of neighbors) if (this.terrain(sx + dx, sy + dy)) mask |= bit;
-      this.put(sx, sy, this.tileset.tiles[terrainSlot(mask)].id);
+      if (!inMap(this.map, sx, sy)) continue;
+      const updatePrimary = this.terrain(sx, sy);
+      const activeSiblings = this.siblings.filter(sib => !sib.layer.locked && sib.layer.mode !== 'regular' && sib.terrainIds.has(this.siblingGet(sib, sx, sy)));
+      if (!updatePrimary && !activeSiblings.length) continue;
+      let mask = 0; for (const [dx, dy, bit] of neighbors) if (this.hasNeighbor(sx + dx, sy + dy)) mask |= bit;
+      const slot = terrainSlot(mask);
+      if (updatePrimary) this.put(sx, sy, this.tileset.tiles[slot].id);
+      for (const sib of activeSiblings) this.siblingPut(sib, sx, sy, sib.tileset.tiles[slot].id);
     }
   }
-  fill(x: number, y: number, value: number, autotile = true): void {
+  fill(x: number, y: number, value: number, autotile = this.layer.mode !== 'regular'): void {
     this.check(); if (!inMap(this.map, x, y)) throw new Error('Điểm tô nằm ngoài bản đồ.');
     const target = this.get(x, y); if (target === value) return;
     // Collect before painting: autotile changes must not change fill connectivity.
@@ -237,41 +381,75 @@ export class MapStroke {
         if (!seen[next]) { seen[next] = 1; queue[tail++] = next; }
       }
     }
+    if (autotile && this.layer.mode !== 'regular' && this.siblings.length) {
+      const keys = new Set<string>();
+      for (const at of cells) {
+        const cx = at % this.map.w, cy = Math.floor(at / this.map.w);
+        for (let hy = Math.max(0, cy - 2); hy <= Math.min(this.map.h - 1, cy + 2); hy++) {
+          for (let hx = Math.max(0, cx - 2); hx <= Math.min(this.map.w - 1, cx + 2); hx++) keys.add(address(hx, hy)[0]);
+        }
+      }
+      for (const key of keys) {
+        this.buffer(key);
+        for (const sib of this.siblings) this.loadLayerBuffer(sib.layer, sib.tileset, sib.chunks, sib.loaded, key);
+      }
+    }
     for (const at of cells) this.set(at % this.map.w, Math.floor(at / this.map.w), value, autotile);
   }
   commit(): boolean {
     this.check();
     if (this.readOnly) throw new Error('Không được sửa bằng bộ đọc bản đồ.');
-    const changed = [...this.chunks].filter(([key, data]) => data.some((v, i) => v !== this.loaded.get(key)![i]));
-    if (!changed.length) { this.done = true; return false; }
+    const layerChanges: { layerId: string; changed: [string, Uint32Array][] }[] = [];
+    const primaryChanged = [...this.chunks].filter(([key, data]) => data.some((v, i) => v !== this.loaded.get(key)![i]));
+    if (primaryChanged.length) layerChanges.push({ layerId: this.layerId, changed: primaryChanged });
+    for (const sib of this.siblings) {
+      const sibChanged = [...sib.chunks].filter(([key, data]) => data.some((v, i) => v !== sib.loaded.get(key)![i]));
+      if (sibChanged.length) layerChanges.push({ layerId: sib.layer.id, changed: sibChanged });
+    }
+    if (!layerChanges.length) { this.done = true; return false; }
     edit(this.doc, next => {
-      const layer = getMapLayer(getMap(next, this.mapId), this.layerId), previous: string[] = [];
-      for (const [key, data] of changed) {
-        if (layer.chunks[key]) previous.push(layer.chunks[key]);
-        if (!data.some(v => v !== 0)) { delete layer.chunks[key]; continue; }
-        const id = `mapchunk_${uid()}`;
-        next.studio!.resources![id] = { version: 1, kind: 'tile-index', w: 32, h: 32, data };
-        layer.chunks[key] = id;
+      const map = getMap(next, this.mapId), previous: string[] = [];
+      for (const entry of layerChanges) {
+        const layer = getMapLayer(map, entry.layerId);
+        for (const [key, data] of entry.changed) {
+          if (layer.chunks[key]) previous.push(layer.chunks[key]);
+          if (!data.some(v => v !== 0)) { delete layer.chunks[key]; continue; }
+          const id = `mapchunk_${uid()}`;
+          next.studio!.resources![id] = { version: 1, kind: 'tile-index', w: 32, h: 32, data };
+          layer.chunks[key] = id;
+        }
       }
       pruneChunks(next, previous);
     });
     this.done = true; return true;
   }
-  cancel(): void { this.done = true; this.chunks.clear(); this.loaded.clear(); this.previewIds.clear(); this.dirty = undefined; }
+  cancel(): void {
+    this.done = true; this.chunks.clear(); this.loaded.clear(); this.previewIds.clear();
+    for (const sib of this.siblings) { sib.chunks.clear(); sib.loaded.clear(); sib.previewIds.clear(); }
+    this.dirty = undefined;
+  }
   /** Read-only structure for live preview; staged buffers remain owned by this
    * gesture and are never written into the project's resource map. */
   preview(): PixelDocument {
     this.check();
-    const resources = { ...this.doc.studio!.resources }, chunks = { ...this.layer.chunks };
-    for (const [key, data] of this.chunks) {
-      let ref = this.previewIds.get(key);
-      if (!ref) {
-        do { ref = `map_preview_${uid()}`; } while (Object.hasOwn(resources, ref));
-        this.previewIds.set(key, ref);
+    const resources = { ...this.doc.studio!.resources };
+    const overlay = new Map<MapLayer, Record<string, string>>();
+    const stage = (layer: MapLayer, staged: Map<string, Uint32Array>, ids: Map<string, string>) => {
+      if (!staged.size) return;
+      const chunks = { ...layer.chunks };
+      for (const [key, data] of staged) {
+        let ref = ids.get(key);
+        if (!ref) {
+          do { ref = `map_preview_${uid()}`; } while (Object.hasOwn(resources, ref));
+          ids.set(key, ref);
+        }
+        resources[ref] = { version: 1, kind: 'tile-index', w: 32, h: 32, data }; chunks[key] = ref;
       }
-      resources[ref] = { version: 1, kind: 'tile-index', w: 32, h: 32, data }; chunks[key] = ref;
-    }
-    const map = { ...this.map, layers: this.map.layers.map(l => l === this.layer ? { ...l, chunks } : l) };
+      overlay.set(layer, chunks);
+    };
+    stage(this.layer, this.chunks, this.previewIds);
+    for (const sib of this.siblings) stage(sib.layer, sib.chunks, sib.previewIds);
+    const map = { ...this.map, layers: this.map.layers.map(l => overlay.has(l) ? { ...l, chunks: overlay.get(l)! } : l) };
     return { ...this.doc, studio: { ...this.doc.studio!, resources, mapIndex: { ...this.doc.studio!.mapIndex, [this.mapId]: map } } };
   }
 }

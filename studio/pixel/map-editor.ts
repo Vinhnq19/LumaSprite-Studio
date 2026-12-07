@@ -1,12 +1,33 @@
-import { api, type Session } from './session.ts';
-import { MapViewport, type CellRect, type MapTool } from './map-viewport.ts';
-import { createMap, getMap, getMapLayer, addMapLayer, updateMapLayer, removeMapLayer, reorderMapLayer, removeMap, renameMap, mapResizeLoss, resizeMap, MapStroke, copyMapRect, pasteMapRect, setTileCollision, unlinkTileset, type MapClipboard } from '../../src/studio/map-commands.ts';
-import { atlasImage } from '../../src/studio/tilemap-render.ts';
+import type { Session } from './session.ts';
+import { MapViewport } from './map-viewport.ts';
+import type { CellRect, MapTool } from './map-viewport.ts';
+import { createMap, getMap, getMapLayer, addMapLayer, updateMapLayer, removeMapLayer, reorderMapLayer, removeMap, renameMap, mapResizeLoss, resizeMap, MapStroke, copyMapRect, pasteMapRect, setTileCollision, setTileAttributes, saveMapStamp, removeMapStamp, placeMapStamp, unlinkTileset } from '../../src/studio/map-commands.ts';
+import type { MapClipboard } from '../../src/studio/map-commands.ts';
+import { atlasImage, mapReadBounds } from '../../src/studio/tilemap-render.ts';
 import type { PixelDocument } from '../../src/studio/pixel/model.ts';
-import type { TileCollision } from '../../src/studio/tilemaps.ts';
+import { validateTileAttributes } from '../../src/studio/tilemaps.ts';
+import type { TileAttributes, TileCollision } from '../../src/studio/tilemaps.ts';
 
 interface Options { session: Session; prepare: () => Promise<void>; error: (error: unknown) => void }
 const option = (value: string, label: string) => { const o = document.createElement('option'); o.value = value; o.textContent = label; return o; };
+function parseAttributes(input: string): TileAttributes {
+  if (input.trimStart().startsWith('{')) return validateTileAttributes(JSON.parse(input));
+  const entries = input.split(';').filter(pair => pair.trim()).map(pair => {
+    const at = pair.indexOf('=');
+    if (at < 0) throw new Error('Nhập thuộc tính theo dạng tên=giá trị.');
+    const key = pair.slice(0, at).trim(), raw = pair.slice(at + 1).trim();
+    const numeric = raw !== '' && Number.isFinite(Number(raw));
+    return [key, raw === 'true' ? true : raw === 'false' ? false : numeric ? Number(raw) : raw];
+  });
+  return validateTileAttributes(Object.fromEntries(entries));
+}
+function formatAttributes(attributes: TileAttributes): string {
+  const input = Object.entries(attributes).map(([key, value]) => `${key}=${value}`).join('; ');
+  // Preserve strings like "true" and embedded separators when editing imported metadata.
+  const json = JSON.stringify(attributes);
+  try { if (JSON.stringify(parseAttributes(input)) === json) return input; } catch { /* Use JSON for literal keys/values. */ }
+  return json;
+}
 export class MapEditorController {
   readonly dialog: HTMLDialogElement;
   private options: Options;
@@ -28,18 +49,25 @@ export class MapEditorController {
 <details id="map-create-details" open><summary>+ Tạo bản đồ</summary><form id="map-create"><label>Tên<input id="map-new-name" value="Bản đồ mới" maxlength="100" required></label><label>Tileset<select id="map-new-tileset"></select></label><div class="row"><label>Rộng (ô)<input id="map-new-width" type="number" min="1" max="256" value="64" required></label><label>Cao (ô)<input id="map-new-height" type="number" min="1" max="256" value="32" required></label></div><button id="map-create-submit" type="submit" class="primary">Tạo bản đồ</button></form></details>
 <section id="map-properties"><label>Tên bản đồ<input id="map-name" maxlength="100"></label><button id="map-rename">Lưu tên</button><div class="row"><label>Rộng<input id="map-width" type="number" min="1" max="256"></label><label>Cao<input id="map-height" type="number" min="1" max="256"></label></div><button id="map-resize">Đổi kích thước…</button><button id="map-delete">Xóa bản đồ…</button>
 <h3>Layer</h3><label>Layer hiện tại<select id="map-layer"></select></label><label>Tileset cho layer mới<select id="map-layer-tileset"></select></label><div class="row wrap"><button id="map-layer-add">+ Layer</button><button id="map-layer-delete">Xóa layer</button><button id="map-layer-up">↑</button><button id="map-layer-down">↓</button></div><label>Tên layer<input id="map-layer-name" maxlength="100"></label><button id="map-layer-rename">Lưu tên layer</button><div class="row wrap"><label><input id="map-layer-visible" type="checkbox">Hiện</label><label><input id="map-layer-locked" type="checkbox">Khóa</label></div><label>Độ đục<input id="map-layer-opacity" type="range" min="0" max="255" value="255"></label>
-<h3>Ô tileset</h3><canvas id="map-tile-palette" aria-label="Chọn ô tileset" width="256" height="192"></canvas><p id="map-tile-info" class="hint"></p><label>Va chạm ô<select id="map-tile-collision"><option value="empty">Trống</option><option value="solid">Đặc</option><option value="one-way">Một chiều</option></select></label><button id="map-unlink-tileset">Gỡ / thay tileset…</button><small>Gỡ atlas đang dùng cần chọn vật liệu thay thế; các ô cũ sẽ được xóa sau khi xác nhận. Undo khôi phục cả liên kết và ô.</small></section></aside>
+<label>Chế độ<select id="map-layer-mode"><option value="autotile">Autotile</option><option value="regular">Regular (đặt tay)</option></select></label>
+<label><input id="map-layer-collision" type="checkbox">Va chạm layer</label>
+<label>Lớp vẽ<select id="map-layer-draw-class"><option value="floor">Nền (floor)</option><option value="sorted">Y-sort (sorted)</option><option value="overhead">Trên đầu (overhead)</option></select></label>
+<h3>Ô tileset</h3><canvas id="map-tile-palette" aria-label="Chọn ô tileset" width="256" height="192"></canvas><p id="map-tile-info" class="hint"></p><label>Va chạm ô<select id="map-tile-collision"><option value="empty">Trống</option><option value="solid">Đặc</option><option value="one-way">Một chiều</option></select></label>
+<label>Thuộc tính (k=v, cách bằng ;)<input id="map-tile-attrs" placeholder="walkSpeed=0.8; slip=true"></label><button id="map-tile-attrs-save" type="button">Lưu thuộc tính</button>
+<button id="map-unlink-tileset">Gỡ / thay tileset…</button><small>Gỡ atlas đang dùng cần chọn vật liệu thay thế; các ô cũ sẽ được xóa sau khi xác nhận. Undo khôi phục cả liên kết và ô.</small>
+<details id="map-stamps-details"><summary>Stamps</summary><button id="map-stamp-save" type="button">Lưu vùng chọn làm Stamp</button><label>Stamp<select id="map-stamp-list"></select></label><button id="map-stamp-place" type="button">Đặt Stamp</button><button id="map-stamp-delete" type="button">Xóa</button></details></section></aside>
 <main class="map-main"><div id="map-tools" class="row wrap">${([['pen', 'Bút'], ['erase', 'Tẩy'], ['fill', 'Tô vùng'], ['select', 'Chọn vùng'], ['hand', 'Kéo']] as const).map(([tool, name]) => `<button type="button" data-map-tool="${tool}">${name}</button>`).join('')}<label><input id="map-autotile" type="checkbox" checked>Autotile</label><label><input id="map-grid" type="checkbox" checked>Lưới</label><label><input id="map-collision" type="checkbox">Xem va chạm</label><button id="map-fit">Vừa khung</button><button id="map-actual">1×</button><button id="map-undo">Hoàn tác</button><button id="map-redo">Làm lại</button></div>
 <div id="map-stage" class="map-stage"></div><p id="map-view-info" class="hint"></p><div class="row wrap"><button id="map-copy">Sao chép vùng</button><button id="map-cut">Cắt vùng</button><button id="map-paste">Dán tại vùng chọn / con trỏ</button><button id="map-clear-selection">Bỏ chọn</button><button id="map-delete-selection">Xóa vùng</button><button id="map-save">Lưu</button></div><div class="row wrap"><button data-map-export="json">Tải JSON</button><button data-map-export="zip">Tải ZIP + atlas</button><button data-map-export="png">Tải PNG</button><button id="map-tileset-export">Tải tileset PNG/JSON</button></div><small>0 là ô trống. Ô thứ 48 là trang trí thủ công. Giữ Space / chuột giữa để kéo; lăn chuột zoom quanh con trỏ. PNG tối đa 4096 px mỗi cạnh.</small></main></div>`;
     document.body.append(this.dialog);
-    this.viewport = new MapViewport(this.el('map-stage'), { session: options.session, mapId: () => this.mapId, layerId: () => this.layerId, tool: () => this.tool, tileId: () => this.tileId, autotile: () => this.input('map-autotile').checked,
-      load: r => this.load(r), fill: (x, y) => this.action(async () => { await this.load(undefined, true); this.change('Tô vùng bản đồ', () => { const s = new MapStroke(this.doc!, this.mapId, this.layerId); s.fill(x, y, this.tileId, this.input('map-autotile').checked); s.commit(); }); }),
+    this.viewport = new MapViewport(this.el('map-stage'), { session: options.session, mapId: () => this.mapId, layerId: () => this.layerId, tool: () => this.tool, tileId: () => this.tileId, autotile: () => this.autotile(),
+      load: r => this.load(r), fill: (x, y) => this.action(async () => { await this.load(undefined, true); this.change('Tô vùng bản đồ', () => { const s = new MapStroke(this.doc!, this.mapId, this.layerId); s.fill(x, y, this.tileId, this.autotile()); s.commit(); }); }),
       error: e => this.error(e), status: text => this.el('map-view-info').textContent = text });
     this.bind();
   }
   private el<T extends HTMLElement = HTMLElement>(id: string): T { return this.dialog.querySelector<T>(`#${id}`)!; }
   private input(id: string): HTMLInputElement { return this.el<HTMLInputElement>(id); }
   private select(id: string): HTMLSelectElement { return this.el<HTMLSelectElement>(id); }
+  private autotile(): boolean { return this.select('map-layer-mode').value !== 'regular' && this.input('map-autotile').checked; }
   private get doc(): PixelDocument | undefined { return this.options.session.doc; }
   get hasGesture(): boolean { return this.busy || this.draft || this.viewport.hasGesture; }
   private error(e: unknown): void { this.el('map-message').textContent = (e as Error).message; this.options.error(e); }
@@ -67,9 +95,32 @@ export class MapEditorController {
     bind('map-layer-delete', () => { if (confirm('Xóa layer cùng các ô? Undo có thể khôi phục.')) this.change('Xóa layer bản đồ', () => removeMapLayer(this.doc!, this.mapId, this.layerId)); });
     for (const [id, delta] of [['map-layer-up', 1], ['map-layer-down', -1]] as const) bind(id, () => this.change('Sắp xếp layer bản đồ', () => { const m = getMap(this.doc!, this.mapId), at = m.layers.findIndex(l => l.id === this.layerId); reorderMapLayer(this.doc!, this.mapId, this.layerId, at + delta); }));
     bind('map-layer-rename', () => this.change('Đổi tên layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { name: this.input('map-layer-name').value })));
-    for (const [id, field] of [['map-layer-visible', 'visible'], ['map-layer-locked', 'locked']] as const) this.input(id).onchange = () => { void this.action(() => this.change('Thuộc tính layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { [field]: this.input(id).checked }))); };
+    for (const [id, field] of [['map-layer-visible', 'visible'], ['map-layer-locked', 'locked'], ['map-layer-collision', 'collision']] as const) this.input(id).onchange = () => { void this.action(() => this.change('Thuộc tính layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { [field]: this.input(id).checked }))); };
+    for (const [id, field] of [['map-layer-mode', 'mode'], ['map-layer-draw-class', 'drawClass']] as const) this.select(id).onchange = () => { void this.action(() => this.change('Thuộc tính layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { [field]: this.select(id).value }))); };
     this.input('map-layer-opacity').onchange = () => { void this.action(() => this.change('Độ đục layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { opacity: Number(this.input('map-layer-opacity').value) }))); };
     this.select('map-tile-collision').onchange = () => { void this.action(() => this.change('Va chạm ô tileset', () => setTileCollision(this.doc!, this.tilesetId(), this.tileId, this.select('map-tile-collision').value as TileCollision))); };
+    bind('map-tile-attrs-save', () => this.change('Thuộc tính ô tileset', () =>
+      setTileAttributes(this.doc!, this.tilesetId(), this.tileId, parseAttributes(this.input('map-tile-attrs').value))));
+    bind('map-stamp-save', async () => {
+      const r = this.viewport.selection;
+      if (!r || r.w > 32 || r.h > 32) throw new Error('Chọn vùng tối đa 32×32 ô để lưu stamp.');
+      await this.load(r);
+      const { tilesetId, w, h, data } = copyMapRect(this.doc!, this.mapId, this.layerId, r.x, r.y, r.w, r.h);
+      let id = '';
+      this.change('Lưu stamp', () => {
+        id = saveMapStamp(this.doc!, this.mapId, { name: `Stamp (${r.x}, ${r.y}) · ${w}×${h}`, tilesetId, w, h, tiles: Array.from(data) });
+      });
+      this.select('map-stamp-list').value = id;
+    });
+    this.select('map-stamp-list').onchange = () => this.gate();
+    bind('map-stamp-place', async () => {
+      const stamp = getMap(this.doc!, this.mapId).stamps?.find(s => s.id === this.select('map-stamp-list').value);
+      if (!stamp) throw new Error('Chưa chọn stamp.');
+      const { x, y } = this.viewport.selection ?? this.viewport.cursor;
+      await this.load({ x, y, w: stamp.w, h: stamp.h });
+      this.change('Đặt stamp', () => placeMapStamp(this.doc!, this.mapId, this.layerId, x, y, stamp.id));
+    });
+    bind('map-stamp-delete', () => this.change('Xóa stamp', () => removeMapStamp(this.doc!, this.mapId, this.select('map-stamp-list').value)));
     this.el('map-unlink-tileset').onclick = () => { void this.action(() => { const id = this.tilesetId(), replacement = this.select('map-layer-tileset').value; if (!replacement || replacement === id) throw new Error('Chọn tileset khác ở “Tileset cho layer mới” để thay thế.'); if (confirm('Thay tileset trên mọi bản đồ đang dùng và xóa các ô cũ? Undo khôi phục được cả hai.')) this.change('Thay liên kết tileset', () => unlinkTileset(this.doc!, id, replacement)); }); };
     for (const b of this.dialog.querySelectorAll<HTMLButtonElement>('[data-map-tool]')) b.onclick = () => { this.viewport.cancel(); this.tool = b.dataset.mapTool as MapTool; this.gate(); };
     this.input('map-grid').onchange = () => { this.viewport.grid = this.input('map-grid').checked; this.viewport.draw(); };
@@ -82,7 +133,7 @@ export class MapEditorController {
     bind('map-clear-selection', () => { this.viewport.selection = undefined; this.viewport.draw(); });
     for (const b of this.dialog.querySelectorAll<HTMLButtonElement>('[data-map-export]')) b.onclick = () => { void this.action(() => this.download('map-export', { mapId: this.mapId, format: b.dataset.mapExport })); };
     bind('map-tileset-export', () => this.download('tileset-export', { tilesetId: this.tilesetId() }));
-    this.el<HTMLCanvasElement>('map-tile-palette').onclick = e => { const c = e.currentTarget as HTMLCanvasElement, rect = c.getBoundingClientRect(), slot = Math.floor((e.clientY - rect.top) / rect.height * 6) * 8 + Math.floor((e.clientX - rect.left) / rect.width * 8); const set = this.doc?.studio?.tilesets?.[this.tilesetId()]; if (set?.tiles[slot]) { this.tileId = set.tiles[slot].id; this.update(); } };
+    this.el<HTMLCanvasElement>('map-tile-palette').onclick = e => { const c = e.currentTarget as HTMLCanvasElement, rect = c.getBoundingClientRect(), slot = Math.floor((e.clientY - rect.top) / rect.height * 6) * 8 + Math.floor((e.clientX - rect.left) / rect.width * 8); const set = this.doc?.studio?.tilesets?.[this.tilesetId()]; if (set?.tiles[slot]) { this.tileId = set.tiles[slot].id; this.input('map-tile-attrs').value = formatAttributes(set.tiles[slot].attributes ?? {}); this.update(); } };
     this.dialog.addEventListener('keydown', e => {
       if (e.isComposing || (e.target as HTMLElement).closest('input,select,textarea,[contenteditable=true]')) return;
       const ctrl = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
@@ -99,26 +150,32 @@ export class MapEditorController {
   }
   private async eraseSelection(): Promise<void> {
     const r = this.viewport.selection; if (!r) throw new Error('Chưa chọn vùng.'); await this.load(r);
-    this.change('Xóa vùng bản đồ', () => { const s = new MapStroke(this.doc!, this.mapId, this.layerId); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) s.set(x, y, 0, this.input('map-autotile').checked); s.commit(); });
+    this.change('Xóa vùng bản đồ', () => { const s = new MapStroke(this.doc!, this.mapId, this.layerId); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) s.set(x, y, 0, this.autotile()); s.commit(); });
   }
   private async load(rect?: CellRect, all = false, allLayers = false, atlasesOnly = false): Promise<void> {
     const session = this.options.session, doc = this.doc, version = session.version, ticket = this.ticket, id = this.mapId;
     if (!doc || !id) return;
-    const map = getMap(doc, id), layers = map.layers.filter(l => allLayers || l.visible || l.id === this.layerId);
-    // Autotile rewrites adjacent cells and samples their own neighbors. Keep
-    // two cells loaded beyond the viewport/selection, even before it is enabled.
-    const area = rect && { x: Math.max(0, rect.x - 2), y: Math.max(0, rect.y - 2), right: Math.min(map.w, rect.x + rect.w + 2), bottom: Math.min(map.h, rect.y + rect.h + 2) };
+    const map = getMap(doc, id);
+    const activeLayer = map.layers.find(l => l.id === this.layerId);
+    const activeGroup = activeLayer && activeLayer.mode !== 'regular' ? doc.studio!.tilesets![activeLayer.tilesetId]?.group : undefined;
+    const isSibling = (l: typeof map.layers[number]) => activeGroup !== undefined && l.mode !== 'regular' && doc.studio!.tilesets![l.tilesetId]?.group === activeGroup;
+    const layers = map.layers.filter(l => allLayers || l.visible || l.id === this.layerId || isSibling(l));
+    // Autotile rewrites adjacent cells (including same-group siblings) and samples their neighbors.
     const check = () => { if (session.doc !== doc || session.version !== version || this.ticket !== ticket || this.mapId !== id || !this.dialog.open) throw new Error('Bản đồ đã đổi; bỏ thao tác cũ.'); };
     for (const setId of new Set(layers.map(l => l.tilesetId))) {
       const set = doc.studio!.tilesets![setId], asset = doc.assets.find(a => a.id === set.assetId)!; await session.loadFrame(set.frameId, asset); check();
     }
     if (atlasesOnly) return;
-    for (const layer of layers) for (const [key, ref] of Object.entries(layer.chunks)) {
-      const [x, y] = key.split(',').map(Number);
-      if (!all && area && (x * 32 >= area.right || y * 32 >= area.bottom || (x + 1) * 32 <= area.x || (y + 1) * 32 <= area.y)) continue;
-      if (all && !allLayers && layer.id !== this.layerId) continue;
-      if (!doc.studio!.resources![ref].data) await session.loadResource(ref); check();
-      if (!doc.studio!.resources![ref].data) throw new Error('Không tải được khối bản đồ.');
+    for (const layer of layers) {
+      if (all && !allLayers && layer.id !== this.layerId && !isSibling(layer)) continue;
+      const bounds = rect && mapReadBounds(map, doc.studio!.tilesets![layer.tilesetId], rect, 2);
+      for (const [key, ref] of Object.entries(layer.chunks)) {
+        const [x, y] = key.split(',').map(Number);
+        if (!all && bounds && (x * 32 >= bounds.x1 || y * 32 >= bounds.y1 || (x + 1) * 32 <= bounds.x0 || (y + 1) * 32 <= bounds.y0)) continue;
+        if (!doc.studio!.resources![ref].data) await session.loadResource(ref);
+        check();
+        if (!doc.studio!.resources![ref].data) throw new Error('Không tải được khối bản đồ.');
+      }
     }
   }
   async open(id?: string): Promise<void> {
@@ -142,8 +199,15 @@ export class MapEditorController {
     this.select('map-layer').replaceChildren(...[...map.layers].reverse().map(l => option(l.id, `${l.locked ? '🔒 ' : ''}${l.name}`))); this.select('map-layer').value = this.layerId;
     for (const [id, value] of [['map-name', map.name], ['map-width', map.w], ['map-height', map.h], ['map-layer-name', layer.name]] as const) if (!this.draft) this.input(id).value = String(value);
     this.input('map-layer-visible').checked = layer.visible; this.input('map-layer-locked').checked = layer.locked; this.input('map-layer-opacity').value = String(layer.opacity);
+    this.select('map-layer-mode').value = layer.mode ?? 'autotile';
+    this.input('map-layer-collision').checked = layer.collision !== false;
+    this.select('map-layer-draw-class').value = layer.drawClass ?? 'floor';
+    const stamps = map.stamps ?? [], list = this.select('map-stamp-list'), previous = list.value;
+    list.replaceChildren(...stamps.map(s => option(s.id, s.name)));
+    if (stamps.some(s => s.id === previous)) list.value = previous;
     if (!set.tiles.some(t => t.id === this.tileId)) this.tileId = set.tiles[0].id;
     const tile = set.tiles.find(t => t.id === this.tileId)!; this.select('map-tile-collision').value = tile.collision;
+    if (!this.draft) this.input('map-tile-attrs').value = formatAttributes(tile.attributes ?? {});
     this.el('map-tile-info').textContent = `ID ${tile.id} · ${tile.mask === null ? 'Ô dự phòng / trang trí' : `Mask ${tile.mask}`} · ${set.name}`;
     this.gate(); this.viewport.draw(); void this.palette();
   }
@@ -169,11 +233,15 @@ export class MapEditorController {
       this.el<HTMLButtonElement>('map-layer-up').disabled = disabled || index === map.layers.length - 1;
       this.el<HTMLButtonElement>('map-layer-down').disabled = disabled || index === 0;
       this.el<HTMLButtonElement>('map-layer-delete').disabled = disabled || map.layers.length === 1;
+      const stamp = map.stamps?.find(s => s.id === this.select('map-stamp-list').value);
+      this.el<HTMLButtonElement>('map-stamp-place').disabled = disabled || layer.locked || stamp?.tilesetId !== layer.tilesetId;
+      this.el<HTMLButtonElement>('map-stamp-delete').disabled = disabled || !stamp;
     }
     this.el<HTMLButtonElement>('map-paste').disabled ||= !this.clipboard;
     for (const b of this.dialog.querySelectorAll<HTMLButtonElement>('[data-map-tool]')) b.classList.toggle('active', b.dataset.mapTool === this.tool);
     this.el('map-stage').style.pointerEvents = disabled ? 'none' : '';
     for (const field of this.dialog.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select')) field.disabled = this.busy;
+    this.input('map-autotile').disabled ||= this.select('map-layer-mode').value === 'regular';
     this.el('map-tile-palette').style.pointerEvents = disabled ? 'none' : '';
     if (conflict) this.el('map-message').textContent = 'Dự án có xung đột do thay đổi ở tab khác. Bản nháp được giữ; tải lại hoặc lưu bản sao trước khi sửa.';
   }

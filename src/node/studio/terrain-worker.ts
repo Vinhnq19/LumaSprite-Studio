@@ -1,10 +1,13 @@
 import { PixelStore } from './pixel-store.ts';
 import { StudioError } from './store.ts';
 import { atlasImage, mapPixelSize, preflightMapImage, renderMapCells } from '../../studio/tilemap-render.ts';
-import { assembleTerrain, terrainEdgeDifferences, TERRAIN_BITS, type TerrainAssembly } from '../../studio/terrain.ts';
-import { mapId, mapName, validateMapChunk, type TerrainTileset } from '../../studio/tilemaps.ts';
+import { assembleTerrain, terrainEdgeDifferences, TERRAIN_BITS } from '../../studio/terrain.ts';
+import type { TerrainAssembly } from '../../studio/terrain.ts';
+import { mapId, mapName, validateMapChunk } from '../../studio/tilemaps.ts';
+import type { TerrainTileset, TileMap } from '../../studio/tilemaps.ts';
 import { getMap } from '../../studio/map-commands.ts';
-import { newAsset, celFor, composite, wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
+import { newAsset, celFor, composite, wireStringify } from '../../studio/pixel/model.ts';
+import type { PixelDocument } from '../../studio/pixel/model.ts';
 import { encodePng } from './png.ts';
 import { zipFiles } from './zip.ts';
 import type { ExportResult } from './render-result.ts';
@@ -20,23 +23,56 @@ function exactRevision(store: PixelStore, id: string, revision: number): PixelDo
   if (doc.revision !== revision) throw new StudioError('Revision đã thay đổi; dựng lại trên bản mới.', 409);
   return doc;
 }
-function hydratedAtlas(store: PixelStore, doc: PixelDocument, set: TerrainTileset): void {
-  store.hydrate(doc, (a, f) => a.id === set.assetId && f === set.frameId);
+function tilesetAnimationFrames(doc: PixelDocument, set: TerrainTileset): string[] | undefined {
+  if (set.frameDurationMs === undefined) return undefined;
+  const frames = doc.assets.find(a => a.id === set.assetId)?.frames.map(f => f.id) ?? [];
+  return frames.length > 1 ? frames : undefined;
 }
-export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'image.png'): object {
+function tilesetExtraFrames(doc: PixelDocument, set: TerrainTileset): string[] {
+  const seen = new Set<string>([set.frameId]);
+  const extra: string[] = [];
+  const add = (id: string) => { if (!seen.has(id)) { seen.add(id); extra.push(id); } };
+  for (const fid of tilesetAnimationFrames(doc, set) ?? []) add(fid);
+  for (const tile of set.tiles) for (const fid of tile.frameIds ?? []) add(fid);
+  return extra;
+}
+function hydratedAtlas(store: PixelStore, doc: PixelDocument, set: TerrainTileset, includeAnimation = true): void {
+  const frames = includeAnimation ? new Set([set.frameId, ...tilesetExtraFrames(doc, set)]) : new Set([set.frameId]);
+  store.hydrate(doc, (a, f) => a.id === set.assetId && frames.has(f));
+}
+export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'image.png', frameDir = 'frames'): object {
+  const animationFrameIds = tilesetAnimationFrames(doc, set);
+  const extra = tilesetExtraFrames(doc, set);
+  const frameImages = extra.length
+    ? Object.fromEntries([[set.frameId, image], ...extra.map(fid => [fid, `${frameDir}/${fid}.png`])])
+    : undefined;
   return { version: 1, kind: 'pxl-tileset', revision: doc.revision, id: set.id, name: set.name, image,
+    ...(animationFrameIds !== undefined && { animationFrameIds }),
+    ...(frameImages !== undefined && { frameImages }),
     assetId: set.assetId, frameId: set.frameId, tileSize: set.tileSize, columns: 8, rows: 6,
     width: set.tileSize * 8, height: set.tileSize * 6, emptyTileId: 0, maskBits: TERRAIN_BITS,
     maskOrder: 'pxl-canonical-ascending', diagonalRule: 'both-adjacent-cardinals',
-    tiles: set.tiles.map(t => ({ id: t.id, mask: t.mask, collision: t.collision, rect: { x: t.x, y: t.y, w: set.tileSize, h: set.tileSize } })),
+    ...(set.group !== undefined && { group: set.group }),
+    ...(set.frameDurationMs !== undefined && { frameDurationMs: set.frameDurationMs }),
+    ...(set.lapPx !== undefined && { lapPx: set.lapPx }),
+    tiles: set.tiles.map(t => ({ id: t.id, mask: t.mask, collision: t.collision, rect: { x: t.x, y: t.y, w: set.tileSize, h: set.tileSize },
+      ...(t.attributes !== undefined && { attributes: t.attributes }), ...(t.drawClass !== undefined && { drawClass: t.drawClass }),
+      ...(t.drawOffset !== undefined && { drawOffset: t.drawOffset }), ...(t.variants !== undefined && { variants: t.variants }),
+      ...(t.frameIds !== undefined && { frameIds: t.frameIds }) })),
     metadata: doc.assets.find(a => a.id === set.assetId)!.metadata };
+}
+function mapTilesetIds(map: TileMap): Set<string> {
+  return new Set([...map.layers.map(l => l.tilesetId), ...(map.stamps ?? []).map(s => s.tilesetId)]);
 }
 export function portableMap(doc: PixelDocument, id: string): object {
   const map = getMap(doc, id);
   return { version: 1, kind: 'pxl-map', revision: doc.revision, id, name: map.name, width: map.w, height: map.h,
     tileSize: mapPixelSize(doc, id).tileSize, chunkSize: 32, emptyTileId: 0,
-    tilesets: [...new Set(map.layers.map(l => l.tilesetId))].map(id => tilesetJson(doc, doc.studio!.tilesets![id], `tilesets/${id}/image.png`)),
+    ...(map.stamps !== undefined && { stamps: map.stamps }),
+    tilesets: [...mapTilesetIds(map)].map(id => tilesetJson(doc, doc.studio!.tilesets![id], `tilesets/${id}/image.png`, `tilesets/${id}/frames`)),
     layers: map.layers.map(layer => ({ id: layer.id, name: layer.name, visible: layer.visible, locked: layer.locked, opacity: layer.opacity, tilesetId: layer.tilesetId,
+      ...(layer.mode !== undefined && { mode: layer.mode }), ...(layer.collision !== undefined && { collision: layer.collision }),
+      ...(layer.drawClass !== undefined && { drawClass: layer.drawClass }), ...(layer.seed !== undefined && { seed: layer.seed }),
       chunks: Object.entries(layer.chunks).sort(([a], [b]) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return ay - by || ax - bx; }).map(([key, ref]) => {
         const resource = doc.studio!.resources![ref]; if (!resource.data) throw new Error('Cần tải dữ liệu khối trước khi xuất JSON.');
         validateMapChunk(map, key, resource, doc.studio!.tilesets![layer.tilesetId], true);
@@ -69,7 +105,8 @@ export function terrainRequest(r: TerrainRequest): ExportResult {
   } else if (r.operation === 'tileset-export') {
     mapId(r.tilesetId); const set = doc.studio?.tilesets?.[r.tilesetId]; if (!set) throw new Error('Tileset không tồn tại.');
     hydratedAtlas(store, doc, set);
-    result = { data: zipFiles([{ path: 'image.png', data: encodePng(atlasImage(doc, set)) }, { path: 'tileset.json', data: json(tilesetJson(doc, set)) }]), mime: 'application/zip', filename: `${filename(set.name)}-tileset.zip` };
+    const extraFiles = tilesetExtraFrames(doc, set).map(fid => ({ path: `frames/${fid}.png`, data: encodePng(atlasImage(doc, set, fid)) }));
+    result = { data: zipFiles([{ path: 'image.png', data: encodePng(atlasImage(doc, set)) }, ...extraFiles, { path: 'tileset.json', data: json(tilesetJson(doc, set)) }]), mime: 'application/zip', filename: `${filename(set.name)}-tileset.zip` };
   } else {
     mapId(r.mapId); const map = getMap(doc, r.mapId), dims = mapPixelSize(doc, map.id);
     if (!['json', 'zip', 'png'].includes(r.format)) throw new Error('Định dạng xuất bản đồ không hợp lệ.');
@@ -79,12 +116,14 @@ export function terrainRequest(r: TerrainRequest): ExportResult {
     }
     if (r.format === 'json') result = { data: json(portableMap(doc, map.id)), mime: 'application/json', filename: `${filename(map.name)}.json` };
     else {
-      const sets = [...new Set(map.layers.map(l => l.tilesetId))].map(id => doc.studio!.tilesets![id]);
-      for (const set of sets) hydratedAtlas(store, doc, set);
-      if (r.format === 'png') result = { data: encodePng(renderMapCells(doc, map.id)), mime: 'image/png', filename: `${filename(map.name)}.png` };
+      const ids = r.format === 'zip' ? mapTilesetIds(map) : new Set(map.layers.map(l => l.tilesetId));
+      const sets = [...ids].map(id => doc.studio!.tilesets![id]);
+      for (const set of sets) hydratedAtlas(store, doc, set, r.format === 'zip');
+      if (r.format === 'png') result = { data: encodePng(renderMapCells(doc, map.id, undefined, undefined, { sortByDrawClass: true })), mime: 'image/png', filename: `${filename(map.name)}.png` };
       else result = { data: zipFiles([{ path: 'map.json', data: json(portableMap(doc, map.id)) }, ...sets.flatMap(set => [
         { path: `tilesets/${set.id}/image.png`, data: encodePng(atlasImage(doc, set)) },
-        { path: `tilesets/${set.id}/tileset.json`, data: json(tilesetJson(doc, set)) },
+        ...tilesetExtraFrames(doc, set).map(fid => ({ path: `tilesets/${set.id}/frames/${fid}.png`, data: encodePng(atlasImage(doc, set, fid)) })),
+        { path: `tilesets/${set.id}/tileset.json`, data: json(tilesetJson(doc, set, 'image.png', 'frames')) },
       ])]), mime: 'application/zip', filename: `${filename(map.name)}-map.zip` };
     }
   }
