@@ -15,6 +15,80 @@ export interface CraftLintSummary {
   issues: CraftIssue[];
 }
 
+export interface LineRegularitySummary {
+  steps: number;
+  irregular: number;
+  ratio: number;
+}
+
+export function measureLineRegularity(
+  rgba: Uint32Array, width: number, height: number, maxOutlineLuma = 48,
+): LineRegularitySummary {
+  let steps = 0, irregular = 0;
+  function scan(length: number, rows: number, stride: number, rowStride: number): void {
+    if (rows < 3) return;
+    let before = new Uint32Array(length), middle = new Uint32Array(length), after = new Uint32Array(length);
+    for (let row = 0; row < rows; row++) {
+      after.fill(0);
+      let start = 0;
+      for (let pos = 0; pos <= length; pos++) {
+        const px = pos === length ? 0 : rgba[row * rowStride + pos * stride];
+        if ((px & 255) >= 200 && luma8(px) <= maxOutlineLuma) continue;
+        if (start < pos) after.fill(pos - start, start, pos);
+        start = pos + 1;
+      }
+      // Each dark position holds its full run length, including beyond the overlap window.
+      for (let pos = 0; row >= 2 && pos < length;) {
+        const run = middle[pos];
+        if (run > 0 && run <= 6) {
+          const pickAdjacent = (runs: Uint32Array): number => {
+            const lo = Math.max(0, pos - 1);
+            const hi = Math.min(length - 1, pos + run);
+            let bestOverlap = 0;
+            let bestDirect = -1;
+            let bestLen = 0;
+            for (let k = lo; k <= hi;) {
+              const len = runs[k];
+              if (!len) {
+                k++;
+                continue;
+              }
+              let end = k + 1;
+              while (end <= hi && runs[end] === len) end++;
+              const overlap = end - k;
+              const direct = Math.max(0, Math.min(end, pos + run) - Math.max(k, pos));
+              if (
+                overlap > bestOverlap ||
+                (overlap === bestOverlap && (direct > bestDirect || (direct === bestDirect && len > bestLen)))
+              ) {
+                bestOverlap = overlap;
+                bestDirect = direct;
+                bestLen = len;
+              }
+              k = end;
+            }
+            return bestLen;
+          };
+          const beforeLength = pickAdjacent(before);
+          const afterLength = pickAdjacent(after);
+          if (beforeLength && afterLength) {
+            steps++;
+            const min = Math.min(beforeLength, afterLength), max = Math.max(beforeLength, afterLength);
+            if ((run < min && max - run >= 2) || (run > max && run - min >= 2)) irregular++;
+          }
+        }
+        pos += run || 1;
+      }
+      [before, middle, after] = [middle, after, before];
+    }
+  }
+  if (width > 0 && height > 0 && rgba.length === width * height) {
+    scan(width, height, 1, width);
+    scan(height, width, width, 1);
+  }
+  return { steps, irregular, ratio: steps ? irregular / steps : 0 };
+}
+
 const NIGHT_R = 24;
 const NIGHT_G = 32;
 const NIGHT_B = 40;

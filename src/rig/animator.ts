@@ -1,21 +1,15 @@
-import {
-  celFor,
-  newLayer,
-  uid,
-  type AnimationTag,
-  type PixelAsset,
-  type PixelFrame,
-  type PixelLayer,
-} from '../studio/pixel/model.ts';
+import { celFor, newLayer, uid } from '../studio/pixel/model.ts';
+import type { AnimationTag, PixelAsset, PixelFrame, PixelLayer } from '../studio/pixel/model.ts';
+import { squashStretchBuffer } from './rotsprite.ts';
 import { evaluateProceduralOverlay } from './ik.ts';
 import {
+  DEFAULT_MANNEQUIN_PALETTE,
   MANNEQUIN_DIRECTIONS,
   MANNEQUIN_LAYERS,
   renderMannequinLayers,
   rigGroundYForHeight,
-  type HandGripPose,
-  type RigDirection,
 } from './mannequin.ts';
+import type { HandGripPose, RigDirection } from './mannequin.ts';
 
 export interface RigPoseOptions {
   dir: RigDirection;
@@ -36,6 +30,8 @@ export interface RigPoseOptions {
 
 export interface GenerateRigCycleOptions {
   cycle: 'idle' | 'walk' | 'slash' | 'all';
+  squashStretch?: boolean;
+  afterimage?: boolean;
   directions?: RigDirection[];
   handGrip?: HandGripPose;
   replaceFrames?: boolean;
@@ -202,39 +198,81 @@ export function renderRigPoseIntoAssetFrame(
   }
 }
 
+const BACK_C1 = 1.70158;
+const BACK_C3 = BACK_C1 + 1;
+
+export function easeBackIn(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return BACK_C3 * t ** 3 - BACK_C1 * t ** 2;
+}
+
+export function easeBackOut(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return 1 + BACK_C3 * (t - 1) ** 3 + BACK_C1 * (t - 1) ** 2;
+}
+
+// Negative travel winds the sword back. Travel above one carries it past the cleave.
+const SLASH_TRAVEL = [0, easeBackIn(0.42), easeBackOut(0.32), easeBackOut(0.58), 1 - easeBackOut(0.11), 0];
+const BODY_LAYERS = MANNEQUIN_LAYERS.filter(name => name !== 'shadow' && name !== 'polish');
+
 function slashPoseForFrame(dir: RigDirection, idx: number): Partial<RigPoseOptions> {
   const dirSign = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
-  // 3-beat Warrior-V1.3 cadence: Anticipation crouch (f0-f1) -> Explosive lunge+smear (f2-f3) -> Recover (f4-f5)
-  const poses: Array<{
-    bobY: number;
-    offsetX: number;
-    spread: number;
-    armDeg: number;
-    wpnDeg: number;
-    lagX: number;
-    lagY: number;
-    dust: boolean;
-    smear: 'none' | 'peak' | 'follow';
-  }> = [
-    { bobY: 1, offsetX: -1 * dirSign, spread: 1, armDeg: -42, wpnDeg: -65, lagX: dirSign, lagY: 0, dust: false, smear: 'none' },
-    { bobY: 2, offsetX: -2 * dirSign, spread: 2, armDeg: -68, wpnDeg: -95, lagX: dirSign, lagY: -1, dust: true, smear: 'none' },
-    { bobY: 1, offsetX: 3 * dirSign, spread: 4, armDeg: 45, wpnDeg: 85, lagX: -dirSign, lagY: 1, dust: true, smear: 'peak' },
-    { bobY: 1, offsetX: 4 * dirSign, spread: 4, armDeg: 62, wpnDeg: 112, lagX: -dirSign * 2, lagY: 1, dust: false, smear: 'follow' },
-    { bobY: 0, offsetX: 2 * dirSign, spread: 2, armDeg: 34, wpnDeg: 75, lagX: -dirSign, lagY: 0, dust: false, smear: 'none' },
-    { bobY: 0, offsetX: 0, spread: 0, armDeg: -10, wpnDeg: -38, lagX: 0, lagY: 0, dust: false, smear: 'none' },
-  ];
-  const p = poses[idx] ?? poses[0];
+  const travel = SLASH_TRAVEL[idx];
   return {
-    bobY: p.bobY,
-    bodyOffsetX: p.offsetX,
-    stanceSpreadPx: p.spread,
-    armSwingDeg: p.armDeg,
-    weaponAngleDeg: p.wpnDeg,
-    secondaryLagX: p.lagX,
-    secondaryLagY: p.lagY,
-    dustPuff: p.dust,
-    smearPhase: p.smear,
+    bobY: [1, 3, 1, 0, 1, 0][idx],
+    bodyOffsetX: dirSign * [-1, -2, 2, 4, 1, 0][idx],
+    stanceSpreadPx: [1, 2, 4, 4, 2, 0][idx],
+    stridePhase: 0,
+    armSwingDeg: idx === 5 ? -10 : -52 + 104 * travel,
+    weaponAngleDeg: idx === 5 ? -38 : -75 + 167 * travel,
+    secondaryLagX: dirSign * [1, 1, -1, -2, -1, 0][idx],
+    secondaryLagY: [0, -1, 1, 1, 0, 0][idx],
+    dustPuff: idx === 1 || idx === 2,
+    smearPhase: idx === 2 ? 'peak' : idx === 3 ? 'follow' : 'none',
   };
+}
+
+function finishSlashFrames(
+  asset: PixelAsset, layers: Record<string, PixelLayer>, frames: PixelFrame[], options: GenerateRigCycleOptions,
+): void {
+  const { w, h } = asset;
+  const ground = rigGroundYForHeight(h);
+  const clip = { minX: 2, minY: 2, maxX: w - 3, maxY: h - 3 };
+  const scales = [[1.06, 0.93], [1.05, 0.96], [0.97, 1.03]];
+  const silhouettes: Uint8Array[] = [];
+  for (const [f, frame] of frames.entries()) {
+    const scale = options.squashStretch !== false && scales[f - 1];
+    // Only f1..f3 are sampled by the two ghosts.
+    const mask = options.afterimage !== false && f >= 1 && f <= 3 ? new Uint8Array(w * h) : undefined;
+    for (const name of BODY_LAYERS) {
+      const cel = celFor(asset, layers[name].id, frame.id)!;
+      let data = cel.data!;
+      // The mannequin outlines the boots on all sides, including below the planted sole.
+      if (name === 'near-leg' || name === 'far-leg') data.fill(0, (ground + 1) * w);
+      if (scale) {
+        data = squashStretchBuffer(data, w, h, Math.floor(w / 2), ground, scale[0], scale[1], clip);
+        cel.data = data;
+      }
+      if (mask) {
+        for (let i = 0; i < data.length; i++) if (data[i] & 255) mask[i] = 1;
+      }
+    }
+    if (mask) silhouettes[f] = mask;
+  }
+  if (options.afterimage === false) return;
+  for (const f of [2, 3]) {
+    const cape = celFor(asset, layers['cape-back'].id, frames[f].id)!.data!;
+    for (let y = 2; y <= h - 3; y++) {
+      for (let x = 2 + (y & 1); x <= w - 3; x += 2) {
+        const i = y * w + x;
+        if (silhouettes[f][i]) continue;
+        if (silhouettes[f - 1][i]) cape[i] = DEFAULT_MANNEQUIN_PALETTE.smearInner;
+        else if (f === 3 && (x & 1) === 0 && silhouettes[f - 2][i]) cape[i] = DEFAULT_MANNEQUIN_PALETTE.outlineLit;
+      }
+    }
+  }
 }
 
 /**
@@ -324,6 +362,8 @@ export function generateRigCycle(
           restorePolishCel(asset, layersByName.polish, frame.id, tagName, i, flatIdx, preservedPolish);
         }
       }
+
+      if (cycleName === 'slash') finishSlashFrames(asset, layersByName, cycleFrames, options);
 
       const tag: AnimationTag = {
         id: uid(),

@@ -738,6 +738,11 @@ export function setPixels(
   return { pixelsWritten: touched.size };
 }
 
+export function stripRowRulerPrefixes(rows: readonly string[]): string[] {
+  const prefix = /^\s*-?\d+\|(.*)$/;
+  return rows.map(row => row.replace(prefix, '$1'));
+}
+
 export function drawSymbolGrid(
   data: Uint32Array,
   w: number,
@@ -748,6 +753,7 @@ export function drawSymbolGrid(
   legend: Record<string, string | number>,
   options: { alphaMode?: AlphaMode; mask?: Uint8Array } = {},
 ): { pixelsWritten: number } {
+  const normalizedRows = Object.hasOwn(legend, '|') ? rows : stripRowRulerPrefixes(rows);
   const alphaMode = options.alphaMode ?? 'replace';
   const touched = new Set<number>();
   const resolvedLegend = new Map<string, number>();
@@ -758,25 +764,19 @@ export function drawSymbolGrid(
 
   const ox = Math.round(x);
   const oy = Math.round(y);
-  for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-    const row = rows[rowIdx];
+  for (let rowIdx = 0; rowIdx < normalizedRows.length; rowIdx++) {
+    const row = normalizedRows[rowIdx];
     for (let colIdx = 0; colIdx < row.length; colIdx++) {
       const ch = row[colIdx];
-      if (ch === '.' || ch === ' ') continue;
       const px = ox + colIdx;
       const py = oy + rowIdx;
       if (px < 0 || py < 0 || px >= w || py >= h) continue;
-      if (ch === '_') {
-        const idx = py * w + px;
-        if (!options.mask || options.mask[idx]) {
-          data[idx] = 0;
-          touched.add(idx);
-        }
-        continue;
-      }
-      const color = resolvedLegend.get(ch);
-      if (color === undefined) {
-        throw new Error(`Ký tự '${ch}' ở dòng ${rowIdx} chưa khai báo trong legend.`);
+      let color = 0;
+      if (resolvedLegend.has(ch)) {
+        color = resolvedLegend.get(ch)!;
+      } else {
+        if (ch === '.' || ch === ' ') continue;
+        if (ch !== '_') throw new Error(`Ký tự '${ch}' ở dòng ${rowIdx} chưa khai báo trong legend.`);
       }
       if ((color & 255) === 0) {
         const idx = py * w + px;

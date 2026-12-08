@@ -1,9 +1,58 @@
 import { encodePng } from '../node/studio/png.ts';
 import type { CraftIssue, CraftIssueKind } from '../studio/pixel/craft-linter.ts';
-import { channels, Img, pack } from '../studio/raster.ts';
+import { channels, Img, pack, toHex } from '../studio/raster.ts';
 import type { BoundsRect } from './primitives.ts';
 
 export type InspectionBackground = 'checker' | 'day' | 'night';
+
+export const PIXEL_GRID_LEGEND_CODES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+export function formatPixelGridRuler(img: Img, rect?: BoundsRect): {
+  text: string; crop: BoundsRect; colorCount: number; legend: Record<string, string>;
+} | null {
+  if (rect && ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite)) throw new Error('Vùng get_pixels cần tọa độ và kích thước hữu hạn.');
+  const x = Math.max(0, Math.min(img.w - 1, Math.floor(rect?.x ?? 0)));
+  const y = Math.max(0, Math.min(img.h - 1, Math.floor(rect?.y ?? 0)));
+  const w = Math.max(1, Math.min(img.w - x, Math.floor(rect?.w ?? img.w)));
+  const h = Math.max(1, Math.min(img.h - y, Math.floor(rect?.h ?? img.h)));
+  if (w > 128 || h > 128) throw new Error('Vùng get_pixels tối đa 128×128 px.');
+
+  const codes = new Map<number, string>();
+  const legend: Record<string, string> = {};
+  const rows: string[] = [];
+  const pad = String(y + h - 1).length;
+  for (let row = y; row < y + h; row++) {
+    let chars = '';
+    for (let col = x; col < x + w; col++) {
+      const color = img.get(col, row);
+      if ((color & 255) === 0) {
+        legend['.'] = 'transparent';
+        chars += '.';
+        continue;
+      }
+      let code = codes.get(color);
+      if (code === undefined) {
+        if (codes.size === PIXEL_GRID_LEGEND_CODES.length) return null;
+        code = PIXEL_GRID_LEGEND_CODES[codes.size];
+        codes.set(color, code);
+        legend[code] = toHex(color);
+      }
+      chars += code;
+    }
+    rows.push(`${String(row).padStart(pad)}|${chars}`);
+  }
+  const lines = ['legend:'];
+  for (const code of codes.values()) lines.push(`${code} = ${legend[code]}`);
+  if (legend['.']) lines.push('. = transparent');
+  lines.push('rows:');
+  const places = String(x + w - 1).length;
+  for (let digit = 0; digit < places; digit++) {
+    let ruler = ' '.repeat(pad + 1);
+    for (let col = x; col < x + w; col++) ruler += String(col).padStart(places)[digit];
+    lines.push(ruler);
+  }
+  return { text: lines.concat(rows).join('\n'), crop: { x, y, w, h }, colorCount: codes.size, legend };
+}
 
 export interface CoordinateCropOptions {
   crop?: BoundsRect;

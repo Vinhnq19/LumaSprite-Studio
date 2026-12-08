@@ -304,7 +304,7 @@ test('CLI & MCP Server: real stdio JSON-RPC 2.0 round-trip across tools/list and
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
     const list = await nextResponse(2);
     assert.equal(list.result.tools.length, WORKBENCH_TOOL_DEFINITIONS.length);
-    assert.equal(list.result.tools.length, 23);
+    assert.equal(list.result.tools.length, 24);
 
     send({
       jsonrpc: '2.0',

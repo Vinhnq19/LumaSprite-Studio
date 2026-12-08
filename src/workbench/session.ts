@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { exportPixel } from '../node/studio/pixel-render.ts';
 import { PixelStore } from '../node/studio/pixel-store.ts';
 import { decodePng, encodePng } from '../node/studio/png.ts';
-import { lintPixelCraft } from '../studio/pixel/craft-linter.ts';
+import { lintPixelCraft, measureLineRegularity } from '../studio/pixel/craft-linter.ts';
 import {
   celFor,
   collectCels,
@@ -35,17 +35,23 @@ import {
 } from '../rig/mannequin.ts';
 import { bakeBlenderActionToAsset, type BlenderActionPreset } from './blender-bridge.ts';
 import { generateNormalMapFromLayers } from './normal-map.ts';
+import type { PaletteLock } from './palette-snapper.ts';
 import {
   cleanMixels,
+  createPaletteLock,
+  describePaletteChanges,
   extractPaletteFromBuffer,
   KNIGHT_20_PALETTE,
   PALETTE_PRESETS,
   parsePaletteText,
   snapPalette,
+  thinOutline,
 } from './palette-snapper.ts';
 import { snapPixelGrid } from './pixel-snapper.ts';
 import {
+  formatPixelGridRuler,
   opaqueBoundingBox,
+  PIXEL_GRID_LEGEND_CODES,
   renderCoordinateCrop,
   renderTriptych1x,
   type InspectionBackground,
@@ -111,6 +117,14 @@ const TARGET_PROPS = {
   asset: { type: ['string', 'integer'], description: 'ID, tên hoặc chỉ số (0-based) của asset. Mặc định asset đầu tiên.' },
   layer: { type: ['string', 'integer'], description: 'ID, tên hoặc chỉ số layer ảnh. Mặc định layer đầu tiên.' },
   frame: { type: ['string', 'integer'], description: 'ID hoặc chỉ số (0-based) của frame. Mặc định frame đầu tiên.' },
+};
+
+const DRAW_PROPS = {
+  ...TARGET_PROPS,
+  paletteLock: {
+    anyOf: [{ type: 'boolean' }, { type: 'array', items: { type: ['string', 'number'] } }],
+    description: 'Khóa màu vẽ vào palette của asset (true) hoặc bảng màu chỉ định.',
+  },
 };
 
 export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
@@ -223,7 +237,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         points: { type: 'array', minItems: 1, items: POINT_SCHEMA },
         color: { type: ['string', 'number'] },
         brushSize: { type: 'integer', minimum: 1, maximum: 64 },
@@ -241,7 +255,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         controlPoints: { type: 'array', minItems: 2, items: POINT_SCHEMA },
         color: { type: ['string', 'number'] },
         closed: { type: 'boolean' },
@@ -258,7 +272,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         vertices: { type: 'array', minItems: 3, items: POINT_SCHEMA },
         color: { type: ['string', 'number'] },
         outlineColor: { type: ['string', 'number'] },
@@ -274,7 +288,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         shape: { type: 'string', enum: ['sphere', 'cylinder-v', 'cylinder-h', 'capsule', 'box'] },
         x: { type: 'integer' },
         y: { type: 'integer' },
@@ -298,7 +312,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         mode: { type: 'string', enum: ['outer', 'inner'] },
         connectivity: { type: 'integer', enum: [4, 8] },
         light: POINT_SCHEMA,
@@ -317,7 +331,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         pixels: {
           type: 'array',
           items: {
@@ -351,7 +365,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...TARGET_PROPS,
+        ...DRAW_PROPS,
         label: { type: 'string' },
         ops: {
           type: 'array',
@@ -365,12 +379,29 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
               },
               layer: { type: ['string', 'integer'] },
               frame: { type: ['string', 'integer'] },
+              paletteLock: DRAW_PROPS.paletteLock,
             },
             required: ['op'],
           },
         },
       },
       required: ['projectId', 'ops'],
+    },
+  },
+  {
+    name: 'get_pixels',
+    description: 'Đọc pixel dưới dạng grid_ruler với bảng màu và thước tọa độ tuyệt đối.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...TARGET_PROPS,
+        layer: { type: ['string', 'integer'], description: 'Chọn một layer ảnh. Bỏ trống để đọc ảnh ghép các layer đang hiển thị.' },
+        x: { type: 'integer' },
+        y: { type: 'integer' },
+        width: { type: 'integer' },
+        height: { type: 'integer' },
+      },
+      required: ['projectId'],
     },
   },
   {
@@ -459,6 +490,8 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         handGrip: { type: 'string', enum: [...HAND_GRIP_POSES] },
         replaceFrames: { type: 'boolean' },
         binaryShadow: { type: 'boolean' },
+        squashStretch: { type: 'boolean' },
+        afterimage: { type: 'boolean' },
         clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
@@ -478,6 +511,11 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
         replaceFrames: { type: 'boolean' },
         rebuildRig: { type: 'boolean' },
+        convexHighlights: { type: 'boolean' },
+        highlightAngleDeg: { type: 'number' },
+        supersample: { type: 'integer', enum: [1, 2] },
+        cleanCorners: { type: 'boolean' },
+        dropFlicker: { type: 'boolean' },
         clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
@@ -517,6 +555,9 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         allFrames: { type: 'boolean' },
         maxContrastOklab: { type: 'number', minimum: 0.01, maximum: 1 },
         passes: { type: 'integer', minimum: 1, maximum: 6 },
+        thinOutline: { type: 'boolean' },
+        maxOutlineLuma: { type: 'number' },
+        maxThinLayers: { type: 'integer', minimum: 0 },
       },
       required: ['projectId'],
     },
@@ -594,6 +635,16 @@ function asBounds(val: unknown): BoundsRect | undefined {
     throw new Error('bounds cần {x, y, w >= 1, h >= 1}.');
   }
   return { x: Math.floor(x), y: Math.floor(y), w: Math.floor(w), h: Math.floor(h) };
+}
+
+function buildPaletteLock(asset: PixelAsset, raw: unknown): PaletteLock | null {
+  if (raw === true) return createPaletteLock(asset.palette);
+  if (Array.isArray(raw)) return createPaletteLock(raw.map(c => resolveColor(c as string | number)));
+  return null;
+}
+
+function inspectionImage(asset: PixelAsset, frame: PixelFrame, layer?: PixelLayer): Img {
+  return layer ? new Img(asset.w, asset.h, celFor(asset, layer.id, frame.id)?.data) : composite(asset, frame.id);
 }
 
 function summarizeAsset(asset: PixelAsset): Record<string, unknown> {
@@ -715,12 +766,25 @@ export class WorkbenchEngine {
     frame: PixelFrame,
     op: string,
     args: Record<string, unknown>,
+    lock = buildPaletteLock(asset, args.paletteLock),
   ): Record<string, unknown> {
     const cel = celFor(asset, layer.id, frame.id, true)!;
     if (!cel.data) throw new Error('Cel chưa được hydrate trước khi vẽ.');
     // Clone buffer and clear stale content-hash blob reference before saving.
-    cel.data = cel.data.slice();
+    const before = cel.data;
+    const pixels = before.slice();
+    cel.data = pixels;
     delete cel.blob;
+
+    function finish(outcome: Record<string, unknown>): Record<string, unknown> {
+      if (lock) {
+        for (let i = 0; i < pixels.length; i++) {
+          if (pixels[i] !== before[i] && (pixels[i] & 255) > 0) pixels[i] = lock.map(pixels[i]);
+        }
+        if (lock.changes().length) outcome.paletteLockChanges = lock.describeChanges();
+      }
+      return outcome;
+    }
 
     const alphaMode = (args.alphaMode === 'over' ? 'over' : 'replace') as AlphaMode;
 
@@ -734,7 +798,7 @@ export class WorkbenchEngine {
         mirrorY: !!args.mirrorY,
         alphaMode,
       });
-      return { op, pixelsWritten: res.pixelsWritten, pathLength: res.points.length };
+      return finish({ op, pixelsWritten: res.pixelsWritten, pathLength: res.points.length });
     }
 
     if (op === 'draw_curve') {
@@ -746,7 +810,7 @@ export class WorkbenchEngine {
         mirrorX: !!args.mirrorX,
         alphaMode,
       });
-      return { op, pixelsWritten: res.pixelsWritten, pathLength: res.points.length };
+      return finish({ op, pixelsWritten: res.pixelsWritten, pathLength: res.points.length });
     }
 
     if (op === 'fill_polygon') {
@@ -759,7 +823,7 @@ export class WorkbenchEngine {
         preserveExisting: !!args.preserveExisting,
         alphaMode,
       });
-      return { op, pixelsWritten: res.pixelsWritten, bounds: res.bounds };
+      return finish({ op, pixelsWritten: res.pixelsWritten, bounds: res.bounds });
     }
 
     if (op === 'shade_form') {
@@ -792,7 +856,7 @@ export class WorkbenchEngine {
         dither: args.dither === 'bayer2x2' ? 'bayer2x2' : 'none',
         rimColor,
       });
-      return { op, pixelsWritten: res.pixelsWritten, rampUsage: res.rampUsage };
+      return finish({ op, pixelsWritten: res.pixelsWritten, rampUsage: res.rampUsage });
     }
 
     if (op === 'apply_selout') {
@@ -807,7 +871,7 @@ export class WorkbenchEngine {
         palette: args.useAssetPalette ? asset.palette : undefined,
         bounds: asBounds(args.bounds),
       });
-      return { op, pixelsWritten: res.pixelsWritten };
+      return finish({ op, pixelsWritten: res.pixelsWritten });
     }
 
     if (op === 'draw_pixels') {
@@ -838,7 +902,7 @@ export class WorkbenchEngine {
           { alphaMode },
         ).pixelsWritten;
       }
-      return { op, pixelsWritten: totalWritten };
+      return finish({ op, pixelsWritten: totalWritten });
     }
 
     throw new Error(`Lệnh vẽ không hỗ trợ: ${op}`);
@@ -1141,12 +1205,15 @@ export class WorkbenchEngine {
       const defaultFrame = this.resolveFrame(asset, args.frame);
 
       const results: Record<string, unknown>[] = [];
+      const changes = new Map<string, { from: number; to: number }>();
       for (let i = 0; i < args.ops.length; i++) {
         const step = asObject(args.ops[i], `ops[${i}]`);
         const stepOp = String(step.op ?? '');
         const stepLayer = step.layer !== undefined ? this.resolveLayer(asset, step.layer, true) : defaultLayer;
         const stepFrame = step.frame !== undefined ? this.resolveFrame(asset, step.frame) : defaultFrame;
-        results.push(this.applyDrawOp(asset, stepLayer, stepFrame, stepOp, step));
+        const lock = buildPaletteLock(asset, step.paletteLock ?? args.paletteLock);
+        results.push(this.applyDrawOp(asset, stepLayer, stepFrame, stepOp, step, lock));
+        for (const change of lock?.changes() ?? []) changes.set(`${change.from}/${change.to}`, change);
       }
 
       validateDocument(doc);
@@ -1169,22 +1236,40 @@ export class WorkbenchEngine {
           assetId: asset.id,
           frameId: defaultFrame.id,
           results,
+          ...(changes.size ? { paletteLockChanges: describePaletteChanges([...changes.values()]) } : {}),
         },
       };
+    }
+
+    if (op === 'get_pixels') {
+      const doc = this.store.load(projectId, true);
+      const asset = this.resolveAsset(doc, args.asset);
+      const frame = this.resolveFrame(asset, args.frame);
+      const layer = args.layer !== undefined ? this.resolveLayer(asset, args.layer) : undefined;
+      const img = inspectionImage(asset, frame, layer);
+      const crop = [args.x, args.y, args.width, args.height].some(v => v !== undefined)
+        ? { x: Number(args.x ?? 0), y: Number(args.y ?? 0), w: Number(args.width ?? img.w), h: Number(args.height ?? img.h) }
+        : undefined;
+      const formatted = formatPixelGridRuler(img, crop);
+      const target = { projectId: doc.id, revision: doc.revision, assetId: asset.id, frameId: frame.id };
+      if (!formatted) {
+        return { data: {
+          ...target, tooManyColors: true, maxColors: PIXEL_GRID_LEGEND_CODES.length,
+          hint: 'Ảnh có hơn 62 màu trong vùng chọn; hãy dùng snap_palette hoặc thu nhỏ vùng x/y/width/height.',
+        } };
+      }
+      return { data: {
+        ...target, layerId: layer?.id ?? null, crop: formatted.crop, colorCount: formatted.colorCount,
+        legend: formatted.legend, grid: formatted.text,
+      } };
     }
 
     if (op === 'lint_craft') {
       const doc = this.store.load(projectId, true);
       const asset = this.resolveAsset(doc, args.asset);
       const frame = this.resolveFrame(asset, args.frame);
-      let img: Img;
-      if (args.layer !== undefined) {
-        const layer = this.resolveLayer(asset, args.layer, true);
-        const cel = celFor(asset, layer.id, frame.id);
-        img = new Img(asset.w, asset.h, cel?.data ? cel.data.slice() : new Uint32Array(asset.w * asset.h));
-      } else {
-        img = composite(asset, frame.id);
-      }
+      const layer = args.layer !== undefined ? this.resolveLayer(asset, args.layer) : undefined;
+      const img = inspectionImage(asset, frame, layer);
       const lint = lintPixelCraft(img.data, img.w, img.h);
       return {
         data: {
@@ -1195,6 +1280,7 @@ export class WorkbenchEngine {
           w: asset.w,
           h: asset.h,
           lint,
+          lineRegularity: measureLineRegularity(img.data, img.w, img.h),
         },
       };
     }
@@ -1377,6 +1463,8 @@ export class WorkbenchEngine {
         directions,
         handGrip,
         replaceFrames: Boolean(args.replaceFrames),
+        squashStretch: typeof args.squashStretch === 'boolean' ? args.squashStretch : undefined,
+        afterimage: typeof args.afterimage === 'boolean' ? args.afterimage : undefined,
         binaryShadow: args.binaryShadow === undefined ? true : Boolean(args.binaryShadow),
         clearPolish: Boolean(args.clearPolish),
       });
@@ -1418,6 +1506,11 @@ export class WorkbenchEngine {
         durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
         replaceFrames: Boolean(args.replaceFrames),
         rebuildRig: Boolean(args.rebuildRig),
+        convexHighlights: typeof args.convexHighlights === 'boolean' ? args.convexHighlights : undefined,
+        highlightAngleDeg: typeof args.highlightAngleDeg === 'number' ? args.highlightAngleDeg : undefined,
+        supersample: args.supersample === 1 || args.supersample === 2 ? args.supersample : undefined,
+        cleanCorners: typeof args.cleanCorners === 'boolean' ? args.cleanCorners : undefined,
+        dropFlicker: typeof args.dropFlicker === 'boolean' ? args.dropFlicker : undefined,
         clearPolish: Boolean(args.clearPolish),
       });
 
@@ -1517,15 +1610,26 @@ export class WorkbenchEngine {
           : asset.layers.filter(l => l.type === 'image');
 
       let cleanedPixels = 0;
+      let thinnedPixels = 0;
+      const seenCels = new Set<string>();
       for (const frame of targetFrames) {
         for (const layer of targetLayers) {
           const cel = celFor(asset, layer.id, frame.id);
-          if (!cel?.data) continue;
+          if (!cel?.data || seenCels.has(cel.id)) continue;
+          seenCels.add(cel.id);
           const res = cleanMixels(cel.data, asset.w, asset.h, {
             maxContrastOklab: typeof args.maxContrastOklab === 'number' ? args.maxContrastOklab : undefined,
             passes: typeof args.passes === 'number' ? args.passes : undefined,
           });
           cel.data = res.data;
+          if (args.thinOutline === true) {
+            const thinned = thinOutline(res.data, asset.w, asset.h, {
+              maxOutlineLuma: typeof args.maxOutlineLuma === 'number' ? args.maxOutlineLuma : undefined,
+              maxLayers: typeof args.maxThinLayers === 'number' ? args.maxThinLayers : undefined,
+            });
+            cel.data = thinned.data;
+            thinnedPixels += thinned.thinnedPixels;
+          }
           delete cel.blob;
           cleanedPixels += res.cleanedPixels;
         }
@@ -1535,7 +1639,7 @@ export class WorkbenchEngine {
       await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
       await this.notifyStudio({ type: 'workbench-op', op, projectId: saved.id, revision: saved.revision, assetId: asset.id });
       return {
-        data: { projectId: saved.id, revision: saved.revision, assetId: asset.id, cleanedPixels },
+        data: { projectId: saved.id, revision: saved.revision, assetId: asset.id, cleanedPixels, thinnedPixels },
       };
     }
 

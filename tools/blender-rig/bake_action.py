@@ -309,6 +309,8 @@ def main():
     directions = spec.get("directions", ["down", "up", "right", "left"])
     width = int(spec.get("width", 64))
     height = int(spec.get("height", 64))
+    include_normal = bool(spec.get("includeNormal", False))
+    supersample = 2 if int(spec.get("supersample", 1)) >= 2 else 1
     frame_count = spec.get("frameCount")
     custom_keyframes = spec.get("customKeyframes")
     default_durations = ACTION_FRAME_DURATIONS.get(action_name, [100])
@@ -320,8 +322,8 @@ def main():
 
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.render_aa = "OFF"
-    scene.render.resolution_x = width
-    scene.render.resolution_y = height
+    scene.render.resolution_x = width * supersample
+    scene.render.resolution_y = height * supersample
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = True
     scene.render.filter_size = 0.01
@@ -335,6 +337,8 @@ def main():
     partid_dir = os.path.join(out_dir, "partid")
     os.makedirs(beauty_dir, exist_ok=True)
     os.makedirs(partid_dir, exist_ok=True)
+    if include_normal:
+        os.makedirs(os.path.join(out_dir, "normal"), exist_ok=True)
 
     poses = sample_action_frames(action_name, frame_count, custom_keyframes)
     rendered_frames = []
@@ -372,7 +376,7 @@ def main():
             scene.render.filepath = partid_file
             bpy.ops.render.render(write_still=True)
 
-            rendered_frames.append({
+            entry = {
                 "direction": dir_name,
                 "frameIndex": f_idx,
                 "durationMs": f_duration,
@@ -380,7 +384,33 @@ def main():
                 "partId": f"partid/{dir_name}_{f_idx}.png",
                 "weaponTrack": weapon_track,
                 "chestCenter": hips_track["hilt"] if hips_track else [width * 0.5, height * 0.5],
-            })
+            }
+            if include_normal:
+                entry["normal"] = f"normal/{dir_name}_{f_idx}.png"
+                prev_display_device = scene.display_settings.display_device
+                prev_view_transform = scene.view_settings.view_transform
+                prev_look = scene.view_settings.look
+                prev_exposure = scene.view_settings.exposure
+                prev_gamma = scene.view_settings.gamma
+                try:
+                    scene.display.shading.light = "MATCAP"
+                    scene.display.shading.studio_light = "check_normal+y.exr"
+                    scene.display.shading.color_type = "SINGLE"
+                    scene.display.shading.single_color = (1.0, 1.0, 1.0)
+                    scene.display_settings.display_device = "sRGB"
+                    scene.view_settings.view_transform = "Standard"
+                    scene.view_settings.look = "None"
+                    scene.view_settings.exposure = 0.0
+                    scene.view_settings.gamma = 1.0
+                    scene.render.filepath = os.path.join(out_dir, entry["normal"])
+                    bpy.ops.render.render(write_still=True)
+                finally:
+                    scene.display_settings.display_device = prev_display_device
+                    scene.view_settings.view_transform = prev_view_transform
+                    scene.view_settings.look = prev_look
+                    scene.view_settings.exposure = prev_exposure
+                    scene.view_settings.gamma = prev_gamma
+            rendered_frames.append(entry)
 
     manifest = {
         "blenderVersion": ".".join(str(n) for n in bpy.app.version),
@@ -390,6 +420,7 @@ def main():
         "frameDurationMs": int(duration_override or default_durations[0]),
         "width": width,
         "height": height,
+        "supersample": supersample,
         "partIds": PART_COLORS_255,
         "directionLayerMap": DIRECTION_LAYER_MAP,
         "frames": rendered_frames,

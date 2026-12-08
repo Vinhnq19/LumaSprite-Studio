@@ -61,6 +61,52 @@ export function scale2x(src: Img): Img {
   return dst;
 }
 
+export function cleanOutlineCorners(lineMask: Uint8Array, modelMask: Uint8Array, w: number, h: number): number {
+  let removed = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!lineMask[i]) continue;
+      const horizontal = (x > 0 && lineMask[i - 1] ? 1 : 0) + (x + 1 < w && lineMask[i + 1] ? 1 : 0);
+      const vertical = (y > 0 && lineMask[i - w] ? 1 : 0) + (y + 1 < h && lineMask[i + w] ? 1 : 0);
+      if (horizontal !== 1 || vertical !== 1) continue;
+      if (!modelMask[i]) {
+        const touching = (x > 0 && modelMask[i - 1] ? 1 : 0) + (x + 1 < w && modelMask[i + 1] ? 1 : 0)
+          + (y > 0 && modelMask[i - w] ? 1 : 0) + (y + 1 < h && modelMask[i + w] ? 1 : 0);
+        if (touching > 1) continue;
+      }
+      lineMask[i] = 0;
+      removed++;
+    }
+  }
+  return removed;
+}
+
+export function squashStretchBuffer(
+  src: Uint32Array, w: number, h: number, anchorX: number, anchorY: number, sx: number, sy: number,
+  clip?: { minX: number; minY: number; maxX: number; maxY: number },
+): Uint32Array {
+  if (sx === 1 && sy === 1 && !clip) return src.map(px => (px & 255) === 255 ? px : 0);
+  const dst = new Uint32Array(w * h);
+  const ax = anchorX + 0.5;
+  const ay = anchorY + 1;
+  const left = Math.max(0, Math.ceil(clip?.minX ?? 0));
+  const right = Math.min(w - 1, clip?.maxX ?? w - 1);
+  const top = Math.max(0, Math.ceil(clip?.minY ?? 0));
+  const bottom = Math.min(h - 1, clip?.maxY ?? h - 1);
+  for (let dy = top; dy <= bottom; dy++) {
+    const iy = dy === anchorY ? anchorY : Math.floor(ay + (dy + 0.5 - ay) / sy);
+    if (iy < 0 || iy >= h) continue;
+    for (let dx = left; dx <= right; dx++) {
+      const ix = Math.floor(ax + (dx + 0.5 - ax) / sx);
+      if (ix < 0 || ix >= w) continue;
+      const pixel = src[iy * w + ix];
+      if ((pixel & 255) === 255) dst[dy * w + dx] = pixel;
+    }
+  }
+  return dst;
+}
+
 function cleanDiagonalCorners(buf: Uint32Array, w: number, h: number): void {
   const copy = buf.slice();
   const isOpaque = (x: number, y: number): boolean =>
@@ -108,8 +154,11 @@ export function rotSprite(
   // Upscale 3 passes via Scale2x -> 8x intermediate buffer.
   const up = scale2x(scale2x(scale2x(src)));
   const rad = (normAngle * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
+  const q = normAngle / 90;
+  const r = Math.round(q);
+  const [sin, cos] = Math.abs(q - r) < 1e-9
+    ? [[0, 1], [1, 0], [0, -1], [-1, 0]][((r % 4) + 4) % 4]
+    : [Math.sin(rad), Math.cos(rad)];
 
   // Compute tight rotated bounding box around the source rectangle in 1x pixel space.
   const cx = pivotX + 0.5;

@@ -1,4 +1,4 @@
-import { channels, Img, luma8, pack } from '../studio/raster.ts';
+import { channels, Img, luma8, pack, toHex } from '../studio/raster.ts';
 
 export const KNIGHT_20_PALETTE: readonly number[] = [
   0x120022ff, 0x320632ff, 0x1b1428ff, 0x4d0f0aff, 0x560b28ff,
@@ -41,6 +41,51 @@ export function srgbToOklab(rgba: number): Lab {
 
 export function oklabDistSq(a: Readonly<Lab>, b: Readonly<Lab>): number {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+}
+
+export interface PaletteLock {
+  readonly colors: readonly number[];
+  map(rgba: number): number;
+  changes(): readonly { from: number; to: number }[];
+  describeChanges(max?: number): string;
+}
+
+function nearestColor(sample: Lab, targets: readonly Swatch[]): number {
+  let best = targets[0], distance = Infinity;
+  for (const target of targets) {
+    const d = oklabDistSq(sample, target.lab);
+    if (d < distance) { best = target; distance = d; }
+  }
+  return best.color;
+}
+
+export function describePaletteChanges(changes: readonly { from: number; to: number }[], max = 12): string {
+  const shown = changes.slice(0, Math.max(0, max)).map(({ from, to }) => `${toHex(from)}→${toHex(to)}`);
+  if (shown.length < changes.length) shown.push(`+${changes.length - shown.length}`);
+  return shown.join(', ');
+}
+
+export function createPaletteLock(palette: readonly number[]): PaletteLock {
+  const colors = [...new Set(palette.filter(c => (c & 255) > 0).map(c => (c | 255) >>> 0))];
+  const targets = colors.map(color => ({ color, lab: srgbToOklab(color) }));
+  const cache = new Map<number, number>();
+  const recordedChanges: { from: number; to: number }[] = [];
+  return {
+    colors,
+    map(rgba) {
+      const from = rgba >>> 0;
+      if (!(from & 255)) return 0;
+      if (!colors.length) return from;
+      const cached = cache.get(from);
+      if (cached !== undefined) return cached;
+      const to = nearestColor(srgbToOklab(from), targets);
+      cache.set(from, to);
+      if (from !== to) recordedChanges.push({ from, to });
+      return to;
+    },
+    changes: () => recordedChanges,
+    describeChanges: max => describePaletteChanges(recordedChanges, max),
+  };
 }
 
 export function parsePaletteText(text: string): number[] {
@@ -158,15 +203,7 @@ export function snapPalette(
   const offsets = options.dither === 'bayer2x2' ? [-0.018, 0.006, 0.018, -0.006] : [0];
   const mapped = new Map<number, number[]>();
   for (const { color, lab } of source) {
-    mapped.set(color, offsets.map(offset => {
-      const sample: Lab = [lab[0] + offset, lab[1], lab[2]];
-      let best = targets[0], distance = Infinity;
-      for (const target of targets) {
-        const d = oklabDistSq(sample, target.lab);
-        if (d < distance) { best = target; distance = d; }
-      }
-      return best.color;
-    }));
+    mapped.set(color, offsets.map(offset => nearestColor([lab[0] + offset, lab[1], lab[2]], targets)));
   }
   const output = new Uint32Array(data.length);
   const used = new Set<number>();
@@ -210,4 +247,114 @@ export function cleanMixels(
     if (cleanedPixels === before) break;
   }
   return { data: output, cleanedPixels };
+}
+
+export function thinOutline(
+  data: Uint32Array, w: number, h: number,
+  options: { maxOutlineLuma?: number; maxLayers?: number; preserveThinInward?: boolean; sourceOutlineMask?: Uint8Array } = {},
+): { data: Uint32Array; thinnedPixels: number } {
+  new Img(w, h, data);
+  const { maxOutlineLuma = 48, maxLayers = 3, preserveThinInward = true, sourceOutlineMask } = options;
+  const output = data.slice();
+  const isOpaque = (px: number) => (px & 255) >= 128;
+  const isDark = (px: number) => isOpaque(px) && luma8(px) <= maxOutlineLuma;
+  function neighbors(i: number): number[] {
+    const x = i % w;
+    return [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i >= w ? i - w : -1, i + w < data.length ? i + w : -1];
+  }
+
+  const outer = new Uint8Array(data.length);
+  const innerFillColors = new Uint32Array(data.length);
+  const queue = new Uint32Array(data.length);
+  let count = 0;
+  for (let i = 0; i < data.length; i++) {
+    if (!isOpaque(data[i])) continue;
+    if (isDark(data[i])) {
+      if (neighbors(i).some(j => j < 0 || !isOpaque(data[j]))) outer[i] = 1;
+    } else {
+      innerFillColors[i] = data[i];
+      queue[count++] = i;
+    }
+  }
+  if (!count || !outer.includes(1)) return { data: output, thinnedPixels: 0 };
+  for (let head = 0; head < count; head++) {
+    const i = queue[head];
+    for (const j of neighbors(i)) {
+      if (j < 0 || innerFillColors[j] || !isOpaque(data[j])) continue;
+      innerFillColors[j] = innerFillColors[i];
+      queue[count++] = j;
+    }
+  }
+
+  function isThinStemEdge(i: number, j: number): boolean {
+    const ix = i % w, iy = Math.floor(i / w);
+    const jy = Math.floor(j / w);
+    if (iy === jy) {
+      const topBlock = iy > 0 && isDark(output[i - w]) && isDark(output[j - w]);
+      const botBlock = iy + 1 < h && isDark(output[i + w]) && isDark(output[j + w]);
+      return !topBlock && !botBlock;
+    }
+    const leftBlock = ix > 0 && isDark(output[i - 1]) && isDark(output[j - 1]);
+    const rightBlock = ix + 1 < w && isDark(output[i + 1]) && isDark(output[j + 1]);
+    return !leftBlock && !rightBlock;
+  }
+
+  let front = outer, thinnedPixels = 0;
+  const candidate = new Uint8Array(data.length);
+  const compId = new Int32Array(data.length);
+  for (let pass = 0; pass < Math.floor(maxLayers); pass++) {
+    for (let i = 0; i < data.length; i++) {
+      candidate[i] = Number(!outer[i] && innerFillColors[i] !== 0 && isDark(output[i])
+        && (!sourceOutlineMask || sourceOutlineMask[i] === 1) && neighbors(i).some(j => j >= 0 && front[j]));
+    }
+    compId.fill(-1);
+    const compContact: number[] = [];
+    if (preserveThinInward) {
+      for (let i = 0; i < data.length; i++) {
+        if (compId[i] >= 0 || outer[i] || front[i] || candidate[i] || !isDark(output[i])) continue;
+        const id = compContact.length;
+        let contact = -1;
+        let qHead = 0, qTail = 0;
+        compId[i] = id;
+        queue[qTail++] = i;
+        while (qHead < qTail) {
+          const p = queue[qHead++];
+          for (const n of neighbors(p)) {
+            if (n < 0 || !isDark(output[n])) continue;
+            if (outer[n] || front[n] || candidate[n]) {
+              contact = contact === -1 || contact === n ? n : -2;
+            } else if (compId[n] < 0) {
+              compId[n] = id;
+              queue[qTail++] = n;
+            }
+          }
+        }
+        compContact.push(contact);
+      }
+    }
+    count = 0;
+    for (let i = 0; i < data.length; i++) {
+      if (!candidate[i]) continue;
+      if (preserveThinInward) {
+        const adjacent = neighbors(i).filter(j => j >= 0 && isDark(output[j]));
+        if (adjacent.length === 1 && outer[adjacent[0]]) continue;
+        const anchorsBranch = adjacent.some(j =>
+          !outer[j] && !front[j] && !candidate[j]
+          && (compContact[compId[j]] === i || isThinStemEdge(i, j)),
+        );
+        if (anchorsBranch) continue;
+      }
+      queue[count++] = i;
+    }
+    if (!count) break;
+    // Decide the whole ring before replacing any pixels or advancing the front.
+    front = new Uint8Array(data.length);
+    for (let k = 0; k < count; k++) {
+      const i = queue[k];
+      output[i] = innerFillColors[i];
+      front[i] = 1;
+    }
+    thinnedPixels += count;
+  }
+  return { data: output, thinnedPixels };
 }

@@ -1,10 +1,31 @@
 export { serveStudio, type StudioOptions } from './node/studio/server.ts';
 export { agentPath } from './studio/agent-contract.ts';
-export { lintPixelCraft, type CraftIssue, type CraftIssueKind, type CraftLintSummary } from './studio/pixel/craft-linter.ts';
+export {
+  lintPixelCraft,
+  measureLineRegularity,
+  type CraftIssue,
+  type CraftIssueKind,
+  type CraftLintSummary,
+  type LineRegularitySummary,
+} from './studio/pixel/craft-linter.ts';
 export { WorkbenchEngine, WORKBENCH_TOOL_DEFINITIONS, type WorkbenchResult } from './workbench/session.ts';
-export { rotSprite, scale2x, blitPartRotated } from './rig/rotsprite.ts';
+export {
+  rotSprite,
+  scale2x,
+  blitPartRotated,
+  cleanOutlineCorners,
+  squashStretchBuffer,
+} from './rig/rotsprite.ts';
+export {
+  ensureMannequinLayers,
+  generateRigCycle,
+  renderRigPoseIntoAssetFrame,
+  easeBackIn,
+  easeBackOut,
+} from './rig/animator.ts';
 export { solveTwoBoneIK, computeWalkFootTarget, evaluateProceduralOverlay } from './rig/ik.ts';
 export {
+  DEFAULT_MANNEQUIN_PALETTE,
   MANNEQUIN_DIRECTIONS,
   MANNEQUIN_LAYERS,
   MANNEQUIN_RIG_SPEC,
@@ -16,25 +37,29 @@ export {
   type HandGripPose,
 } from './rig/mannequin.ts';
 export {
-  ensureMannequinLayers,
-  generateRigCycle,
-  renderRigPoseIntoAssetFrame,
-} from './rig/animator.ts';
-export {
   KNIGHT_20_PALETTE,
   PALETTE_PRESETS,
   srgbToOklab,
   oklabDistSq,
+  createPaletteLock,
+  describePaletteChanges,
   parsePaletteText,
   extractPaletteFromBuffer,
   snapPalette,
   cleanMixels,
+  thinOutline,
+  type PaletteLock,
 } from './workbench/palette-snapper.ts';
+export { stripRowRulerPrefixes } from './workbench/primitives.ts';
+export { PIXEL_GRID_LEGEND_CODES, formatPixelGridRuler } from './workbench/inspection.ts';
 export { snapPixelGrid } from './workbench/pixel-snapper.ts';
 export { generateNormalMap, generateNormalMapFromLayers } from './workbench/normal-map.ts';
 export {
   findBlenderBinary,
   ensureBaseRig,
+  dropFlickerLines,
+  downsampleDominantMaterial,
+  paintConvexHighlights,
   bakeBlenderActionToAsset,
   computeBlenderSmearCenterDeg,
   type BlenderActionPreset,

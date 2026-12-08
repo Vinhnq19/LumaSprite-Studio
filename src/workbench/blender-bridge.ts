@@ -6,24 +6,18 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { decodePng } from '../node/studio/png.ts';
 import { ensureMannequinLayers, restorePolishCel, snapshotPolishLayer } from '../rig/animator.ts';
+import { cleanOutlineCorners } from '../rig/rotsprite.ts';
 import {
   DEFAULT_MANNEQUIN_PALETTE,
   drawCrescentSmear,
   MANNEQUIN_DIRECTIONS,
   MANNEQUIN_LAYERS,
   rigGroundYForHeight,
-  type MannequinLayerName,
-  type RampColors,
-  type RigDirection,
 } from '../rig/mannequin.ts';
-import {
-  celFor,
-  uid,
-  type AnimationTag,
-  type PixelAsset,
-  type PixelFrame,
-} from '../studio/pixel/model.ts';
-import { channels, luma8 } from '../studio/raster.ts';
+import type { MannequinLayerName, RampColors, RigDirection } from '../rig/mannequin.ts';
+import { celFor, uid } from '../studio/pixel/model.ts';
+import type { AnimationTag, PixelAsset, PixelFrame } from '../studio/pixel/model.ts';
+import { channels, luma8, pack } from '../studio/raster.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -39,6 +33,11 @@ export interface BlenderBakeOptions {
   clearPolish?: boolean;
   rigPath?: string;
   blenderBin?: string;
+  convexHighlights?: boolean;
+  highlightAngleDeg?: number;
+  supersample?: 1 | 2;
+  cleanCorners?: boolean;
+  dropFlicker?: boolean;
   customKeyframes?: Record<string, [number, number, number]>[];
 }
 
@@ -62,6 +61,7 @@ interface BakeManifest {
   frameDurationMs: number;
   width: number;
   height: number;
+  supersample: number;
   partIds: Record<string, [number, number, number]>;
   directionLayerMap: Record<string, Record<string, MannequinLayerName>>;
   frames: Array<{
@@ -70,6 +70,7 @@ interface BakeManifest {
     durationMs?: number;
     beauty: string;
     partId: string;
+    normal?: string;
     weaponTrack?: { hilt: [number, number]; tip: [number, number] };
     chestCenter?: [number, number];
   }>;
@@ -134,7 +135,7 @@ export async function ensureBaseRig(options: {
 
 function classifyPart(
   rgbPx: number,
-  partEntries: Array<[string, [number, number, number]]>,
+  partEntries: readonly [string, [number, number, number]][],
 ): string {
   const [r, g, b] = channels(rgbPx);
   let bestKey = 'torso';
@@ -186,6 +187,17 @@ function pickRampForPartPixel(partKey: string, beautyPx: number): RampColors {
   return pal.armor;
 }
 
+function rampIdForPartPixel(partKey: string, beautyPx: number): string {
+  const pal = DEFAULT_MANNEQUIN_PALETTE;
+  const ramp = pickRampForPartPixel(partKey, beautyPx);
+  if (ramp === pal.skin) return 'skin';
+  if (ramp === pal.cape) return 'cape';
+  if (ramp === pal.boots) return 'boots';
+  if (ramp === pal.sapphire) return 'sapphire';
+  if (ramp === pal.gold) return 'gold';
+  return 'armor';
+}
+
 function quantizePartPixel(
   partKey: string,
   beautyPx: number,
@@ -208,86 +220,192 @@ function quantizePartPixel(
   return ramp[idx] | 0xff;
 }
 
-const LAYER_OUTLINE_PRIORITY: readonly MannequinLayerName[] = [
-  'head',
-  'weapon-socket',
-  'near-arm',
-  'near-leg',
-  'torso',
-  'far-leg',
-  'far-arm',
-  'cape-back',
-];
+export const LAYER_OUTLINE_PRIORITY: readonly MannequinLayerName[] = [...MANNEQUIN_LAYERS]
+  .filter(name => name !== 'shadow' && name !== 'polish')
+  .reverse();
 
-function applyPartAwareOutlinesAndCreases(
-  layerBufs: Record<MannequinLayerName, Uint32Array>,
-  partMap: string[],
-  w: number,
-  h: number,
-  fxMask: Uint8Array,
-): void {
-  const pal = DEFAULT_MANNEQUIN_PALETTE;
-  const filledMask = new Uint8Array(w * h);
-  const ownerMap = new Int8Array(w * h).fill(-1);
-
-  for (let li = LAYER_OUTLINE_PRIORITY.length - 1; li >= 0; li--) {
-    const name = LAYER_OUTLINE_PRIORITY[li];
-    const buf = layerBufs[name];
-    for (let i = 0; i < buf.length; i++) {
-      if ((buf[i] & 255) > 0 && !fxMask[i]) {
-        filledMask[i] = 1;
-        ownerMap[i] = li;
+export function dropFlickerLines(
+  creaseMasks: readonly Uint8Array[], w: number, h: number, loop = true,
+): Uint8Array[] {
+  const result = creaseMasks.map(mask => mask.slice());
+  if (result.length < 2) return result;
+  for (const [f, mask] of result.entries()) {
+    const prev = creaseMasks[f - 1] ?? (loop ? creaseMasks.at(-1) : undefined);
+    const next = creaseMasks[f + 1] ?? (loop ? creaseMasks[0] : undefined);
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] !== 1) continue;
+      const x = i % w;
+      const y = Math.floor(i / w);
+      mask[i] = 0;
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1) && !mask[i]; ny++) {
+        for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
+          const n = ny * w + nx;
+          if (prev?.[n] === 1 || next?.[n] === 1) {
+            mask[i] = 1;
+            break;
+          }
+        }
       }
     }
   }
+  return result;
+}
 
-  // Pass 1: 1px internal occlusion crease wherever a higher-priority part overlaps another body part
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const idx = y * w + x;
-      const topLi = ownerMap[idx];
-      if (topLi < 0) continue;
-      const myPart = partMap[idx];
-      if (!myPart || myPart === 'shadow') continue;
-
-      const belowIdx = (y + 1) * w + x;
-      const rightIdx = y * w + (x + 1);
-      const belowDifferent = ownerMap[belowIdx] > topLi && partMap[belowIdx] !== myPart;
-      const rightDifferent = ownerMap[rightIdx] > topLi && partMap[rightIdx] !== myPart;
-      if (belowDifferent || rightDifferent) {
-        const ownerName = LAYER_OUTLINE_PRIORITY[topLi];
-        layerBufs[ownerName][idx] = pal.crease;
+export function downsampleDominantMaterial(
+  beauty: Uint32Array, partId: Uint32Array, srcW: number, srcH: number, factor: number,
+  partEntries: readonly [string, [number, number, number]][], normal?: Uint32Array,
+): { beauty: Uint32Array; partId: Uint32Array; normal?: Uint32Array; w: number; h: number } {
+  if (factor <= 1) {
+    const outBeauty = new Uint32Array(beauty.length);
+    const outPartId = new Uint32Array(partId.length);
+    const outNormal = normal ? new Uint32Array(normal.length) : undefined;
+    for (let i = 0; i < beauty.length; i++) {
+      if (Math.max(partId[i] & 255, beauty[i] & 255) < 128) continue;
+      outBeauty[i] = (beauty[i] | 255) >>> 0;
+      outPartId[i] = (partId[i] | 255) >>> 0;
+      if (normal && outNormal && (normal[i] & 255) >= 128) {
+        outNormal[i] = (normal[i] | 255) >>> 0;
       }
     }
+    return { beauty: outBeauty, partId: outPartId, normal: outNormal, w: srcW, h: srcH };
   }
-
-  // Pass 2: Unified 1px selective exterior outline (#320632 top-left, #120022 bottom-right)
+  const w = Math.floor(srcW / factor);
+  const h = Math.floor(srcH / factor);
+  const out = {
+    beauty: new Uint32Array(w * h), partId: new Uint32Array(w * h),
+    normal: normal && new Uint32Array(w * h), w, h,
+  };
+  function average(data: Uint32Array, samples: number[]): number {
+    let red = 0, green = 0, blue = 0;
+    for (const i of samples) {
+      const [r, g, b] = channels(data[i]);
+      red += r;
+      green += g;
+      blue += b;
+    }
+    return pack(Math.round(red / samples.length), Math.round(green / samples.length), Math.round(blue / samples.length));
+  }
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const idx = y * w + x;
-      if (filledMask[idx] || fxMask[idx]) continue;
-
-      let bestLayerIndex = Infinity;
-      const neighbors: Array<[number, number]> = [
-        [x - 1, y],
-        [x + 1, y],
-        [x, y - 1],
-        [x, y + 1],
-      ];
-      for (const [nx, ny] of neighbors) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const nIdx = ny * w + nx;
-        if (!filledMask[nIdx]) continue;
-        const li = ownerMap[nIdx];
-        if (li >= 0 && li < bestLayerIndex) bestLayerIndex = li;
+      const bins = new Map<string, number[]>();
+      let opaque = 0;
+      for (let dy = 0; dy < factor; dy++) {
+        for (let dx = 0; dx < factor; dx++) {
+          const i = (y * factor + dy) * srcW + x * factor + dx;
+          if (Math.max(partId[i] & 255, beauty[i] & 255) < 128) continue;
+          opaque++;
+          const partKey = classifyPart(partId[i], partEntries);
+          const key = `${partKey}:${rampIdForPartPixel(partKey, beauty[i])}`;
+          const samples = bins.get(key);
+          if (samples) samples.push(i);
+          else bins.set(key, [i]);
+        }
       }
-      if (!Number.isFinite(bestLayerIndex)) continue;
-
-      const owner = LAYER_OUTLINE_PRIORITY[bestLayerIndex];
-      const hasRightOrBottom =
-        (x + 1 < w && filledMask[y * w + (x + 1)]) || (y + 1 < h && filledMask[(y + 1) * w + x]);
-      layerBufs[owner][idx] = hasRightOrBottom ? pal.outlineLit : pal.outline;
+      if (opaque * 2 < factor * factor) continue;
+      let winner: number[] = [];
+      for (const samples of bins.values()) if (samples.length > winner.length) winner = samples;
+      const i = y * w + x;
+      out.beauty[i] = average(beauty, winner);
+      out.partId[i] = (partId[winner[0]] | 255) >>> 0;
+      if (normal && out.normal) {
+        const normalSamples = winner.filter(idx => (normal[idx] & 255) >= 128);
+        if (normalSamples.length > 0) out.normal[i] = average(normal, normalSamples);
+      }
     }
+  }
+  return out;
+}
+
+const pal = DEFAULT_MANNEQUIN_PALETTE;
+const highlightRamps = [pal.armor, pal.skin, pal.helmCrest, pal.cape, pal.boots, pal.gold, pal.sapphire];
+const accentRamps: Record<string, RampColors | undefined> = {
+  head: pal.skin, torso: pal.cape, cape: pal.cape, leg_l: pal.boots, leg_r: pal.boots,
+  arm_l: pal.sapphire, weapon: pal.gold,
+};
+
+export function paintConvexHighlights(
+  layerBufs: Record<MannequinLayerName, Uint32Array>, ownerMap: Int8Array, partMap: string[],
+  normalData: Uint32Array, w: number, h: number, fxMask: Uint8Array, angleDeg = 35,
+): number {
+  const cosLimit = Math.cos((angleDeg * Math.PI) / 180);
+  const marked = new Uint8Array(w * h);
+  function normalAt(i: number): [number, number, number] | undefined {
+    const px = normalData[i];
+    if ((px & 255) < 128) return;
+    const [r, g, b] = channels(px);
+    const nx = r / 255 * 2 - 1, ny = g / 255 * 2 - 1, nz = b / 255 * 2 - 1;
+    const length = Math.hypot(nx, ny, nz);
+    if (length < 1e-3) return;
+    return [nx / length, ny / length, nz / length];
+  }
+  let count = 0;
+  function check(i: number, j: number, sx: number, sy: number): void {
+    if (ownerMap[j] < 0 || fxMask[j] || partMap[i] !== partMap[j]) return;
+    const a = normalAt(i), b = normalAt(j);
+    if (!a || !b || a[0] * b[0] + a[1] * b[1] + a[2] * b[2] >= cosLimit) return;
+    if ((b[0] - a[0]) * sx - (b[1] - a[1]) * sy <= 0) return;
+    const k = a[2] >= b[2] ? i : j;
+    if (marked[k]) return;
+    marked[k] = 1;
+    const buf = layerBufs[LAYER_OUTLINE_PRIORITY[ownerMap[k]]];
+    const color = buf[k];
+    const accent = accentRamps[partMap[k]];
+    const ramp = accent?.includes(color) ? accent : highlightRamps.find(r => r.includes(color));
+    if (!ramp) return;
+    const step = ramp.indexOf(color);
+    const brighter = ramp[step + 1] ?? (ramp === pal.armor ? pal.armorSpec : color);
+    if (brighter !== color) {
+      buf[k] = brighter;
+      count++;
+    }
+  }
+  for (let i = 0; i < marked.length; i++) {
+    if (ownerMap[i] < 0 || fxMask[i] || !partMap[i] || partMap[i] === 'shadow') continue;
+    if (i % w + 1 < w) check(i, i + 1, 1, 0);
+    if (i + w < marked.length) check(i, i + w, 0, 1);
+  }
+  return count;
+}
+
+export function markCreases(ownerMap: Int8Array, partMap: string[], fxMask: Uint8Array, w: number, h: number) {
+  const filledMask = Uint8Array.from(ownerMap, (owner, i) => Number(owner >= 0 && !fxMask[i]));
+  const creaseMask = new Uint8Array(w * h);
+  function check(i: number, j: number): void {
+    if (filledMask[j] && ownerMap[i] !== ownerMap[j] && partMap[i] !== partMap[j]) {
+      creaseMask[ownerMap[i] > ownerMap[j] ? i : j] = 1;
+    }
+  }
+  for (let i = 0; i < filledMask.length; i++) {
+    if (!filledMask[i]) continue;
+    if (i % w + 1 < w) check(i, i + 1);
+    if (i + w < filledMask.length) check(i, i + w);
+  }
+  return { filledMask, creaseMask };
+}
+
+function paintExteriorOutline(
+  layerBufs: Record<MannequinLayerName, Uint32Array>, ownerMap: Int8Array, filledMask: Uint8Array,
+  fxMask: Uint8Array, w: number, h: number, cleanCorners: boolean,
+): void {
+  const outlineMask = new Uint8Array(w * h);
+  const outlineOwner = new Int8Array(w * h);
+  for (let i = 0; i < outlineMask.length; i++) {
+    if (filledMask[i] || fxMask[i]) continue;
+    const x = i % w;
+    let owner = Infinity;
+    if (x > 0 && filledMask[i - 1]) owner = ownerMap[i - 1];
+    if (x + 1 < w && filledMask[i + 1]) owner = Math.min(owner, ownerMap[i + 1]);
+    if (i >= w && filledMask[i - w]) owner = Math.min(owner, ownerMap[i - w]);
+    if (i + w < filledMask.length && filledMask[i + w]) owner = Math.min(owner, ownerMap[i + w]);
+    if (owner === Infinity) continue;
+    outlineMask[i] = 1;
+    outlineOwner[i] = owner;
+  }
+  if (cleanCorners) cleanOutlineCorners(outlineMask, filledMask, w, h);
+  for (let i = 0; i < outlineMask.length; i++) {
+    if (!outlineMask[i]) continue;
+    const lit = (i % w + 1 < w && filledMask[i + 1]) || filledMask[i + w];
+    layerBufs[LAYER_OUTLINE_PRIORITY[outlineOwner[i]]][i] = lit ? pal.outlineLit : pal.outline;
   }
 }
 
@@ -408,6 +526,8 @@ export async function bakeBlenderActionToAsset(
         height: asset.h,
         frameCount: options.frameCount,
         durationMs: options.durationMs,
+        includeNormal: Boolean(options.convexHighlights),
+        supersample: options.supersample === 2 ? 2 : 1,
         customKeyframes: options.customKeyframes,
       }),
     );
@@ -436,14 +556,15 @@ export async function bakeBlenderActionToAsset(
     }
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as BakeManifest;
     const partEntries = Object.entries(manifest.partIds);
-    const layersByName = ensureMannequinLayers(asset);
-
-    if (options.replaceFrames) {
-      asset.frames = [];
-      asset.tags = [];
-      asset.cels = {};
-      for (const layer of asset.layers) layer.cels = {};
-    }
+    // Stage layer and cel indexes so a missing pass or a cel budget error cannot erase existing work.
+    const baked: PixelAsset = {
+      ...asset,
+      layers: asset.layers.map(l => ({ ...l, cels: options.replaceFrames ? {} : { ...l.cels } })),
+      frames: options.replaceFrames ? [] : [...asset.frames],
+      tags: options.replaceFrames ? [] : [...asset.tags],
+      cels: options.replaceFrames ? {} : { ...asset.cels },
+    };
+    const layersByName = ensureMannequinLayers(baked);
 
     const tagsCreated: string[] = [];
     const populatedLayerSet = new Set<string>();
@@ -457,9 +578,20 @@ export async function bakeBlenderActionToAsset(
         .sort((a, b) => a.frameIndex - b.frameIndex);
       const createdFrames: PixelFrame[] = [];
 
-      for (const entry of dirFrames) {
+      const cleanCorners = options.cleanCorners !== false;
+      const pendingFrames = dirFrames.map(entry => {
         const beautyPng = decodePng(readFileSync(join(outDir, entry.beauty)));
         const partPng = decodePng(readFileSync(join(outDir, entry.partId)));
+        const normalPng = entry.normal ? decodePng(readFileSync(join(outDir, entry.normal))) : undefined;
+        const factor = manifest.supersample ?? 1;
+        for (const png of [beautyPng, partPng, normalPng]) {
+          if (png && (png.w !== asset.w * factor || png.h !== asset.h * factor)) {
+            throw new Error(`Unexpected Blender pass dimensions for ${dir} frame ${entry.frameIndex}`);
+          }
+        }
+        const { beauty, partId, normal } = downsampleDominantMaterial(
+          beautyPng.data, partPng.data, beautyPng.w, beautyPng.h, factor, partEntries, normalPng?.data,
+        );
 
         const layerBufs = {} as Record<MannequinLayerName, Uint32Array>;
         for (const name of MANNEQUIN_LAYERS) {
@@ -467,11 +599,12 @@ export async function bakeBlenderActionToAsset(
         }
         const partMap = new Array<string>(asset.w * asset.h).fill('');
         const fxMask = new Uint8Array(asset.w * asset.h);
+        const ownerMap = new Int8Array(asset.w * asset.h).fill(-1);
 
         const count = asset.w * asset.h;
         for (let idx = 0; idx < count; idx++) {
-          const partPx = partPng.data[idx] >>> 0;
-          const beautyPx = beautyPng.data[idx] >>> 0;
+          const partPx = partId[idx];
+          const beautyPx = beauty[idx];
           const rawAlpha = Math.max(partPx & 255, beautyPx & 255);
           if (rawAlpha < 128) continue;
 
@@ -482,14 +615,18 @@ export async function bakeBlenderActionToAsset(
           const layerName = manifest.directionLayerMap[dir]?.[partKey] ?? 'torso';
 
           if (partKey === 'shadow') {
-            if (((x + y) & 1) === 0 || (x > 1 && (partPng.data[idx - 1] & 255) >= 128 && x + 1 < asset.w && (partPng.data[idx + 1] & 255) >= 128)) {
+            if (((x + y) & 1) === 0 || (x > 1 && (partId[idx - 1] & 255) >= 128 && x + 1 < asset.w && (partId[idx + 1] & 255) >= 128)) {
               layerBufs.shadow[idx] = DEFAULT_MANNEQUIN_PALETTE.shadowSolid;
             }
           } else {
             layerBufs[layerName][idx] = quantizePartPixel(partKey, beautyPx, x, y, asset.w, asset.h);
+            ownerMap[idx] = LAYER_OUTLINE_PRIORITY.indexOf(layerName);
           }
         }
 
+        if (normal && options.convexHighlights) {
+          paintConvexHighlights(layerBufs, ownerMap, partMap, normal, asset.w, asset.h, fxMask, options.highlightAngleDeg);
+        }
         if (manifest.action === 'slash') {
           addBlenderSmearArc(
             layerBufs['weapon-socket'],
@@ -504,23 +641,36 @@ export async function bakeBlenderActionToAsset(
           );
         }
 
-        applyPartAwareOutlinesAndCreases(layerBufs, partMap, asset.w, asset.h, fxMask);
+        const masks = markCreases(ownerMap, partMap, fxMask, asset.w, asset.h);
+        if (cleanCorners) cleanOutlineCorners(masks.creaseMask, masks.filledMask, asset.w, asset.h);
+        return { entry, layerBufs, fxMask, ownerMap, ...masks };
+      });
+
+      const isLoopAction = manifest.action === 'idle' || manifest.action === 'spin';
+      const creaseMasks = pendingFrames.map(frame => frame.creaseMask);
+      const surviving = options.dropFlicker === false ? creaseMasks : dropFlickerLines(creaseMasks, asset.w, asset.h, isLoopAction);
+      for (const [f, { entry, layerBufs, filledMask, ownerMap, fxMask }] of pendingFrames.entries()) {
+        const mask = surviving[f];
+        for (let i = 0; i < mask.length; i++) {
+          if (mask[i]) layerBufs[LAYER_OUTLINE_PRIORITY[ownerMap[i]]][i] = pal.crease;
+        }
+        paintExteriorOutline(layerBufs, ownerMap, filledMask, fxMask, asset.w, asset.h, cleanCorners);
 
         const frame: PixelFrame = {
           id: uid(),
           duration: entry.durationMs ?? manifest.frameDurationMs,
         };
-        const globalFrameIdx = asset.frames.length;
-        asset.frames.push(frame);
+        const globalFrameIdx = baked.frames.length;
+        baked.frames.push(frame);
         createdFrames.push(frame);
         totalFramesAdded++;
 
         for (const layerName of MANNEQUIN_LAYERS) {
           if (layerName === 'polish') {
-            if (shouldRestorePolish && restorePolishCel(asset, layersByName.polish, frame.id, tagName, entry.frameIndex, globalFrameIdx, preservedPolish)) {
+            if (shouldRestorePolish && restorePolishCel(baked, layersByName.polish, frame.id, tagName, entry.frameIndex, globalFrameIdx, preservedPolish)) {
               populatedLayerSet.add('polish');
             } else {
-              celFor(asset, layersByName.polish.id, frame.id, true);
+              celFor(baked, layersByName.polish.id, frame.id, true);
             }
             continue;
           }
@@ -532,7 +682,7 @@ export async function bakeBlenderActionToAsset(
             if (a === 255) hasOpaque = true;
           }
           if (hasOpaque) populatedLayerSet.add(layerName);
-          const cel = celFor(asset, layersByName[layerName].id, frame.id, true);
+          const cel = celFor(baked, layersByName[layerName].id, frame.id, true);
           if (cel) {
             cel.data = buf;
             delete cel.blob;
@@ -541,25 +691,26 @@ export async function bakeBlenderActionToAsset(
       }
 
       if (createdFrames.length > 0) {
-        const tagName = `${manifest.action}-${dir}`;
         const tag: AnimationTag = {
           id: uid(),
           name: tagName,
           from: createdFrames[0].id,
           to: createdFrames[createdFrames.length - 1].id,
           direction: 'forward',
-          loop: manifest.action === 'idle' || manifest.action === 'spin',
+          loop: isLoopAction,
         };
-        asset.tags.push(tag);
+        baked.tags.push(tag);
         tagsCreated.push(tagName);
       }
     }
 
     const groundY = rigGroundYForHeight(asset.h);
-    asset.metadata = {
+    if (semiTransparentPixels !== 0) throw new Error(`Blender bake produced ${semiTransparentPixels} semi-transparent pixels`);
+    baked.metadata = {
       ...asset.metadata,
       pivot: { x: 0.5, y: groundY / asset.h },
     };
+    Object.assign(asset, baked);
 
     return {
       action: manifest.action,
