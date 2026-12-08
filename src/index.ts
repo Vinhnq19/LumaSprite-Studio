@@ -48,6 +48,7 @@ export {
   snapPalette,
   cleanMixels,
   thinOutline,
+  normalizeTintBaseFrames,
   type PaletteLock,
 } from './workbench/palette-snapper.ts';
 export { stripRowRulerPrefixes } from './workbench/primitives.ts';
@@ -90,6 +91,8 @@ export {
   BUILT_IN_STAMP_TEMPLATES,
   generateBiomeTileset,
   buildBiomeAsset,
+  buildStructureAsset,
+  resolveBuiltInStampByStructure,
   type TerrainBiomeId,
   type BiomeVariantTile,
   type GeneratedBiomeTileset,
@@ -134,3 +137,19 @@ export {
   MapStroke,
 } from './studio/map-commands.ts';
 export { renderMapCells, mapReadBounds } from './studio/tilemap-render.ts';
+export {
+  exportUnityPackage,
+  buildKnightCourtyardSlicePackage,
+  type UnityFrameExport,
+  type UnityClipExport,
+  type UnityCharacterManifest,
+  type UnityPropYSortSplit,
+  type UnityPropManifest,
+  type UnityStructureManifest,
+  type UnitySceneInstance,
+  type UnityPackageManifest,
+  type UnityCharacterInput,
+  type UnityPropInput,
+  type ExportUnityPackageOptions,
+  type ExportUnityPackageResult,
+} from './node/studio/unity-export.ts';

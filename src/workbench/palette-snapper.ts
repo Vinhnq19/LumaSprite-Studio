@@ -358,3 +358,30 @@ export function thinOutline(
   }
   return { data: output, thinnedPixels };
 }
+
+export function normalizeTintBaseFrames(frames: readonly Uint32Array[]): Uint32Array[] {
+  const rec709 = (px: number) => {
+    const [r, g, b] = channels(px);
+    return 0.2126 * linearSrgb[r] + 0.7152 * linearSrgb[g] + 0.0722 * linearSrgb[b];
+  };
+  let maxY = 0;
+  for (const frame of frames) {
+    for (let i = 0; i < frame.length; i++) {
+      if ((frame[i] & 255) >= 128) maxY = Math.max(maxY, rec709(frame[i]));
+    }
+  }
+  const toSrgbByte = (lin: number) => {
+    const c = Math.max(0, Math.min(1, lin));
+    const s = c <= 0.0031308 ? 12.92 * c : 1.055 * (c ** (1 / 2.4)) - 0.055;
+    return Math.round(s * 255);
+  };
+  return frames.map(frame => {
+    const out = new Uint32Array(frame.length);
+    for (let i = 0; i < frame.length; i++) {
+      if ((frame[i] & 255) < 128) continue;
+      const g = toSrgbByte(maxY > 1e-6 ? rec709(frame[i]) / maxY : 0);
+      out[i] = pack(g, g, g);
+    }
+    return out;
+  });
+}

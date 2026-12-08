@@ -1,7 +1,7 @@
 import { ATLAS_COLUMNS, ATLAS_ROWS, CANONICAL_MASKS, SPARE_SLOT, TERRAIN_BITS, terrainSlot } from './terrain.ts';
 import type { TileSize } from './terrain.ts';
 import { Img } from './raster.ts';
-import { newLayer, uid } from './pixel/model.ts';
+import { celFor, newAsset, newLayer, uid } from './pixel/model.ts';
 import type { PixelAsset } from './pixel/model.ts';
 import { KNIGHT_20_PALETTE } from '../workbench/palette-snapper.ts';
 
@@ -368,9 +368,29 @@ function stamp(id: BuiltInStampTemplate['id'], name: string, biome: TerrainBiome
     } };
 }
 
-// shortcut: built-in stamps place rectangular mask footprints on any 48-tile atlas while previewData renders dedicated structure art; upgrade to atlas-baked structure tiles when custom non-47 tile sheets land in Phase 6.
 export const BUILT_IN_STAMP_TEMPLATES: readonly BuiltInStampTemplate[] = [
   stamp('stone-bridge', 'Stone Bridge', 'dungeon-stone', 3, bridge, { structure: 'bridge', walkable: true }),
   stamp('courtyard-gate', 'Courtyard Gate', 'dungeon-stone', 3, gate, { structure: 'gate', passage: true }),
   stamp('dungeon-stairs', 'Dungeon Stairs', 'dungeon-stone', 2, stairs, { structure: 'stairs', descending: true }),
 ];
+
+export function resolveBuiltInStampByStructure(structure: string): BuiltInStampTemplate | undefined {
+  return BUILT_IN_STAMP_TEMPLATES.find(tpl => tpl.id === structure || tpl.attributes.structure === structure);
+}
+
+export function buildStructureAsset(
+  id: BuiltInStampTemplate['id'],
+  tileSize: TileSize = 32,
+): { asset: PixelAsset; template: BuiltInStampTemplate } {
+  const template = BUILT_IN_STAMP_TEMPLATES.find(tpl => tpl.id === id);
+  if (!template) throw new RangeError(`Unknown structure stamp template: ${id}`);
+  const preview = template.previewData(tileSize);
+  const asset = newAsset(template.name, preview.w, preview.h);
+  const cel = celFor(asset, asset.layers[0].id, asset.frames[0].id, true)!;
+  cel.data!.set(preview.data);
+  const palette = new Set<number>();
+  for (const px of preview.data) if ((px & 255) > 0) palette.add(px);
+  asset.palette = [...palette];
+  asset.metadata = { pivot: { x: 0.5, y: 1 } };
+  return { asset, template };
+}

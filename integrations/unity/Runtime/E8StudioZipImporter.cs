@@ -19,6 +19,8 @@ public static class E8StudioZipImporter
 {
     public const int MaxZipBytes = 64 * 1024 * 1024;
     public const int MaxEntries = 256;
+    public const int MaxEntryBytes = 32 * 1024 * 1024;
+    public const long MaxTotalDecompressedBytes = 128L * 1024 * 1024;
 
     public static string Sha256Hex(byte[] data)
     {
@@ -36,6 +38,8 @@ public static class E8StudioZipImporter
         using var ms = new MemoryStream(zipBytes, false);
         using var br = new BinaryReader(ms, Encoding.UTF8, true);
         int count = 0;
+        long totalDecompressed = 0;
+        byte[] decompressBuf = new byte[8192];
         while (ms.Position + 4 <= ms.Length)
         {
             uint sig = br.ReadUInt32();
@@ -52,7 +56,7 @@ public static class E8StudioZipImporter
             uint uncompSize = br.ReadUInt32();
             ushort nameLen = br.ReadUInt16();
             ushort extraLen = br.ReadUInt16();
-            E8Assets.Check(nameLen > 0 && uncompSize <= 32 * 1024 * 1024 && ms.Position + nameLen + extraLen + compSize <= ms.Length, "ZIP_ENTRY_BOUNDS");
+            E8Assets.Check(nameLen > 0 && uncompSize <= MaxEntryBytes && ms.Position + nameLen + extraLen + compSize <= ms.Length, "ZIP_ENTRY_BOUNDS");
             string name = Encoding.UTF8.GetString(br.ReadBytes(nameLen));
             if (extraLen > 0) br.ReadBytes(extraLen);
             byte[] payload = br.ReadBytes((int)compSize);
@@ -61,14 +65,25 @@ public static class E8StudioZipImporter
             if (method == 0)
             {
                 E8Assets.Check(compSize == uncompSize, "ZIP_STORE_SIZE");
+                totalDecompressed += uncompSize;
+                E8Assets.Check(totalDecompressed <= MaxTotalDecompressedBytes, "ZIP_TOTAL_SIZE_LIMIT");
                 entries[name] = payload;
             }
             else if (method == 8)
             {
                 using var cms = new MemoryStream(payload, false);
                 using var ds = new DeflateStream(cms, CompressionMode.Decompress);
-                using var outMs = new MemoryStream((int)uncompSize);
-                ds.CopyTo(outMs);
+                using var outMs = new MemoryStream((int)Math.Min(uncompSize, 65536u));
+                long entryRead = 0;
+                int n;
+                while ((n = ds.Read(decompressBuf, 0, decompressBuf.Length)) > 0)
+                {
+                    entryRead += n;
+                    totalDecompressed += n;
+                    E8Assets.Check(entryRead <= uncompSize && entryRead <= MaxEntryBytes, "ZIP_DEFLATE_SIZE");
+                    E8Assets.Check(totalDecompressed <= MaxTotalDecompressedBytes, "ZIP_TOTAL_SIZE_LIMIT");
+                    outMs.Write(decompressBuf, 0, n);
+                }
                 var raw = outMs.ToArray();
                 E8Assets.Check(raw.Length == uncompSize, "ZIP_DEFLATE_SIZE");
                 entries[name] = raw;
@@ -300,7 +315,7 @@ public static class E8StudioZipImporter
         return imported;
     }
 
-    static class Json
+    internal static class Json
     {
         public static Dictionary<string, object> Obj(Dictionary<string, object> d, string k) =>
             d != null && d.TryGetValue(k, out object v) ? v as Dictionary<string, object> : null;

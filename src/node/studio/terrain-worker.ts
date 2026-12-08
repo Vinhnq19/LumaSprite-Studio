@@ -1,8 +1,11 @@
 import { PixelStore } from './pixel-store.ts';
 import { StudioError } from './store.ts';
 import { atlasImage, mapPixelSize, preflightMapImage, renderMapCells } from '../../studio/tilemap-render.ts';
+import { Img } from '../../studio/raster.ts';
 import { assembleTerrain, terrainEdgeDifferences, TERRAIN_BITS } from '../../studio/terrain.ts';
 import type { TerrainAssembly } from '../../studio/terrain.ts';
+import { resolveBuiltInStampByStructure, type BuiltInStampTemplate } from '../../studio/terrain-biomes.ts';
+import { generateNormalMap } from '../../workbench/normal-map.ts';
 import { mapId, mapName, validateMapChunk } from '../../studio/tilemaps.ts';
 import type { TerrainTileset, TileMap } from '../../studio/tilemaps.ts';
 import { getMap } from '../../studio/map-commands.ts';
@@ -64,11 +67,33 @@ export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'im
 function mapTilesetIds(map: TileMap): Set<string> {
   return new Set([...map.layers.map(l => l.tilesetId), ...(map.stamps ?? []).map(s => s.tilesetId)]);
 }
+function mapStructureTemplates(map: TileMap): BuiltInStampTemplate[] {
+  const seen = new Set<string>();
+  const templates: BuiltInStampTemplate[] = [];
+  for (const stamp of map.stamps ?? []) {
+    const key = stamp.attributes?.structure;
+    if (typeof key !== 'string') continue;
+    const tpl = resolveBuiltInStampByStructure(key);
+    if (tpl && !seen.has(tpl.id)) {
+      seen.add(tpl.id);
+      templates.push(tpl);
+    }
+  }
+  return templates;
+}
 export function portableMap(doc: PixelDocument, id: string): object {
   const map = getMap(doc, id);
+  const tileSize = mapPixelSize(doc, id).tileSize;
+  const structures = mapStructureTemplates(map);
   return { version: 1, kind: 'pxl-map', revision: doc.revision, id, name: map.name, width: map.w, height: map.h,
-    tileSize: mapPixelSize(doc, id).tileSize, chunkSize: 32, emptyTileId: 0,
+    tileSize, chunkSize: 32, emptyTileId: 0,
     ...(map.stamps !== undefined && { stamps: map.stamps }),
+    ...(structures.length > 0 && {
+      structures: structures.map(tpl => ({
+        id: tpl.id, name: tpl.name, w: tpl.w, h: tpl.h, tileSize,
+        image: `structures/${tpl.id}.png`, normalMap: `structures/${tpl.id}_n.png`, attributes: tpl.attributes,
+      })),
+    }),
     tilesets: [...mapTilesetIds(map)].map(id => tilesetJson(doc, doc.studio!.tilesets![id], `tilesets/${id}/image.png`, `tilesets/${id}/frames`)),
     layers: map.layers.map(layer => ({ id: layer.id, name: layer.name, visible: layer.visible, locked: layer.locked, opacity: layer.opacity, tilesetId: layer.tilesetId,
       ...(layer.mode !== undefined && { mode: layer.mode }), ...(layer.collision !== undefined && { collision: layer.collision }),
@@ -120,11 +145,23 @@ export function terrainRequest(r: TerrainRequest): ExportResult {
       const sets = [...ids].map(id => doc.studio!.tilesets![id]);
       for (const set of sets) hydratedAtlas(store, doc, set, r.format === 'zip');
       if (r.format === 'png') result = { data: encodePng(renderMapCells(doc, map.id, undefined, undefined, { sortByDrawClass: true })), mime: 'image/png', filename: `${filename(map.name)}.png` };
-      else result = { data: zipFiles([{ path: 'map.json', data: json(portableMap(doc, map.id)) }, ...sets.flatMap(set => [
-        { path: `tilesets/${set.id}/image.png`, data: encodePng(atlasImage(doc, set)) },
-        ...tilesetExtraFrames(doc, set).map(fid => ({ path: `tilesets/${set.id}/frames/${fid}.png`, data: encodePng(atlasImage(doc, set, fid)) })),
-        { path: `tilesets/${set.id}/tileset.json`, data: json(tilesetJson(doc, set, 'image.png', 'frames')) },
-      ])]), mime: 'application/zip', filename: `${filename(map.name)}-map.zip` };
+      else {
+        const tileSize = dims.tileSize === 32 ? 32 : 16;
+        const structureEntries = mapStructureTemplates(map).flatMap(tpl => {
+          const preview = tpl.previewData(tileSize);
+          const colorImg = new Img(preview.w, preview.h, preview.data);
+          const normalImg = new Img(preview.w, preview.h, generateNormalMap(preview.data, preview.w, preview.h));
+          return [
+            { path: `structures/${tpl.id}.png`, data: encodePng(colorImg) },
+            { path: `structures/${tpl.id}_n.png`, data: encodePng(normalImg) },
+          ];
+        });
+        result = { data: zipFiles([{ path: 'map.json', data: json(portableMap(doc, map.id)) }, ...sets.flatMap(set => [
+          { path: `tilesets/${set.id}/image.png`, data: encodePng(atlasImage(doc, set)) },
+          ...tilesetExtraFrames(doc, set).map(fid => ({ path: `tilesets/${set.id}/frames/${fid}.png`, data: encodePng(atlasImage(doc, set, fid)) })),
+          { path: `tilesets/${set.id}/tileset.json`, data: json(tilesetJson(doc, set, 'image.png', 'frames')) },
+        ]), ...structureEntries]), mime: 'application/zip', filename: `${filename(map.name)}-map.zip` };
+      }
     }
   }
   exactRevision(store, r.projectId, r.revision);

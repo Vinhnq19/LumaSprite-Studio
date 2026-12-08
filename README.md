@@ -9,4 +9,5 @@ npm run check
 ```
 
 Xem tùy chọn CLI: `node bin/lumasprite.js --help` (Windows: [start-studio.bat](start-studio.bat)).
+Hướng dẫn Agent & quy trình xuất Unity: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md).
 Báo lỗi bảo mật: kèm phiên bản Node, hệ điều hành, bước tái hiện và che token/dữ liệu cá nhân.

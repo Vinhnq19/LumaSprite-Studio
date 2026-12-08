@@ -1,0 +1,10 @@
+{
+  "name": "LumaUnityEditor",
+  "references": [
+    "E8Runtime",
+    "Unity.2D.Sprite.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

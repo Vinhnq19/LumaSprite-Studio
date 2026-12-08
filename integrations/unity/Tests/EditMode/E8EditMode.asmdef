@@ -1,7 +1,9 @@
 {
   "name": "E8EditMode",
   "references": [
-    "E8Runtime"
+    "E8Runtime",
+    "LumaUnityEditor",
+    "Unity.2D.Sprite.Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

@@ -1,6 +1,6 @@
 {
   "name": "lumasprite-studio",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Local pixel editor, animation timeline, tilemap and production workspace for game assets.",
   "type": "module",
   "bin": {
@@ -17,6 +17,7 @@
     "scripts/mock-external-engine.mjs",
     "start-studio.bat",
     "THIRD_PARTY_NOTICES.md",
+    "docs/AGENT_GUIDE.md",
     "docs/brand/lumasprite.png"
   ],
   "engines": {

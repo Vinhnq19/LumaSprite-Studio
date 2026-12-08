@@ -36,7 +36,7 @@ try {
   if (-not ($TestsOnly -or $PlayerOnly)) {
     foreach ($dir in @($assets, $packages, $settings, $bin)) { [IO.Directory]::CreateDirectory($dir) | Out-Null }
     [IO.File]::WriteAllText((Join-Path $settings 'ProjectVersion.txt'), "m_EditorVersion: 6000.3.21f1`nm_EditorVersionWithRevision: 6000.3.21f1 (c02631ffc030)`n")
-    [IO.File]::WriteAllText((Join-Path $packages 'manifest.json'), '{"dependencies":{"com.unity.modules.imageconversion":"1.0.0","com.unity.modules.jsonserialize":"1.0.0","com.unity.modules.tilemap":"1.0.0","com.unity.modules.physics2d":"1.0.0","com.unity.modules.imgui":"1.0.0","com.unity.modules.screencapture":"1.0.0","com.unity.test-framework":"1.6.0"}}')
+    [IO.File]::WriteAllText((Join-Path $packages 'manifest.json'), '{"dependencies":{"com.unity.2d.sprite":"1.0.0","com.unity.modules.imageconversion":"1.0.0","com.unity.modules.jsonserialize":"1.0.0","com.unity.modules.tilemap":"1.0.0","com.unity.modules.physics2d":"1.0.0","com.unity.modules.imgui":"1.0.0","com.unity.modules.screencapture":"1.0.0","com.unity.test-framework":"1.6.0"}}')
     & node scripts/export-e8-runtime.ts --out (Join-Path $assets 'Resources/E8Input')
     if ($LASTEXITCODE) { throw 'E8 base export failed.' }
     foreach ($folder in 'Runtime','Editor','Tests') {
