@@ -20,6 +20,8 @@ export type { ScultaActionPreset, ScultaHeadStyle } from './sculta-rasterizer.ts
 const toolDir = fileURLToPath(new URL('../../tools/sculta-rig/', import.meta.url));
 export const DEFAULT_SCULTA_GLB_PATH = join(toolDir, 'knight-heroic.glb');
 export const DEFAULT_SCULTA_SCRIPT_PATH = join(toolDir, 'knight-heroic.sculta');
+export const DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH = join(toolDir, 'knight-sideview.glb');
+export const DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH = join(toolDir, 'knight-sideview.sculta');
 
 interface ScultaRigOptions {
   glbPath?: string;
@@ -247,7 +249,14 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
       polishFrameMap = collectPolishFrameMap(asset, primaryPolish);
     }
   }
-  const glbPath = ensureScultaKnightGlb({ ...options, rebuild: options.rebuildRig ?? options.rebuild });
+  const defaultGlb = options.viewProfile === 'sideview-platformer' ? DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH : DEFAULT_SCULTA_GLB_PATH;
+  const defaultScript = options.viewProfile === 'sideview-platformer' ? DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH : DEFAULT_SCULTA_SCRIPT_PATH;
+  const glbPath = ensureScultaKnightGlb({
+    ...options,
+    glbPath: options.glbPath ?? defaultGlb,
+    scriptPath: options.scriptPath ?? defaultScript,
+    rebuild: options.rebuildRig ?? options.rebuild,
+  });
   const scene = loadKnightGlbScene(glbPath);
   const baked = stageAsset(asset, replaceFrames);
   if (options.viewProfile === 'sideview-platformer') baked.metadata.pivot = { x: 0.5, y: 54 / asset.h };

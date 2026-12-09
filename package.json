@@ -20,7 +20,9 @@
     "docs/AGENT_GUIDE.md",
     "docs/brand/lumasprite.png",
     "tools/sculta-rig/knight-heroic.glb",
-    "tools/sculta-rig/knight-heroic.sculta"
+    "tools/sculta-rig/knight-heroic.sculta",
+    "tools/sculta-rig/knight-sideview.glb",
+    "tools/sculta-rig/knight-sideview.sculta"
   ],
   "engines": {
     "node": ">=22.18"

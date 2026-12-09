@@ -1,0 +1,114 @@
+# Chibi Sallet Knight — Original Side-view Platformer Rig (LumaSprite Studio)
+# Z-up in Sculta, ground sole at Z=0, forward = -Y, sideview target Z=0.86, orthoScale=2.56
+
+def rpoly(rx, ry, n=12, ox=0, oy=0) = [(ox + rx * cos(2 * pi * i / n), oy + ry * sin(2 * pi * i / n)) for i in range(n)]
+
+# 0. Shadow disc (skipped in sideview-platformer)
+part_shadow = cyl(0.24, 0.01, segs=16, z0=0.0) | mat("shadow", color=(0.11, 0.08, 0.16), roughness=0.9)
+
+# 1. Head placeholders (overlaid by crisp 2D Sallet stamps in applySideviewCraftStamps)
+part_head_face = sphere(0.14, segs=10, at=(0, -0.02, 1.24)) | mat("skin", color=(0.93, 0.55, 0.18), roughness=0.65)
+part_head_helm = sphere(0.15, segs=10, at=(0, 0.0, 1.26)) | mat("armor_hi", color=(0.76, 0.80, 0.86), roughness=0.3)
+part_plume = sphere(0.10, segs=8, at=(0, 0.10, 1.24)) | mat("helm_crest", color=(0.69, 0.37, 0.16), roughness=0.6)
+
+# 2. Chibi Silver Cuirass + Prominent Gold Belt Buckle
+part_torso_cuirass = loft([
+  (0.62, rpoly(0.118, 0.088, 12, 0, 0.0)),
+  (0.78, rpoly(0.165, 0.115, 12, 0, -0.01)),
+  (0.94, rpoly(0.195, 0.125, 12, 0, -0.01)),
+  (1.01, rpoly(0.120, 0.092, 12, 0, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor_hi", color=(0.72, 0.76, 0.82), metallic=0.85, roughness=0.28)
+
+_belt_band = loft([
+  (0.57, rpoly(0.132, 0.098, 12, 0, 0.0)),
+  (0.64, rpoly(0.128, 0.095, 12, 0, 0.0))
+])
+_buckle = box(0.095, 0.065, 0.075, at=(0, -0.095, 0.605)) | bevel(vertical, 0.014)
+part_belt = _belt_band | add(_buckle)
+  | mat("gold", color=(0.95, 0.75, 0.34), metallic=0.9, roughness=0.22)
+
+# 3. Split Crimson-Plum Battle Tassets (Z=0.28..0.63 -> clean leg separation)
+def make_tasset(sx) = loft([
+  (0.28, rpoly(0.102, 0.115, 10, sx * 0.185, 0.01)),
+  (0.42, rpoly(0.100, 0.110, 10, sx * 0.145, 0.01)),
+  (0.56, rpoly(0.090, 0.100, 10, sx * 0.105, 0.00)),
+  (0.64, rpoly(0.078, 0.088, 10, sx * 0.080, 0.00))
+]) | smooth(angle=45, weighted=true) | mat("cape", color=(0.38, 0.06, 0.18), roughness=0.70)
+
+part_tasset_l = make_tasset(1)
+part_tasset_r = make_tasset(-1)
+
+# 4. Short Tapered Knight Cape (+Y rear, clears ankles in Idle, flares in Run/Dash)
+part_cape_upper = loft([
+  (0.54, [(-0.14, 0.07), (0.14, 0.07), (0.12, 0.15), (-0.12, 0.15)]),
+  (0.74, [(-0.12, 0.05), (0.12, 0.05), (0.10, 0.12), (-0.10, 0.12)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.38, 0.06, 0.18), roughness=0.70)
+
+part_cape_mid = loft([
+  (0.40, [(-0.15, 0.09), (0.15, 0.09), (0.13, 0.17), (-0.13, 0.17)]),
+  (0.58, [(-0.14, 0.07), (0.14, 0.07), (0.12, 0.15), (-0.12, 0.15)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.38, 0.06, 0.18), roughness=0.70)
+
+part_cape_hem = loft([
+  (0.30, [(-0.13, 0.11), (0.13, 0.11), (0.11, 0.19), (-0.11, 0.19)]),
+  (0.42, [(-0.15, 0.09), (0.15, 0.09), (0.13, 0.17), (-0.13, 0.17)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.38, 0.06, 0.18), roughness=0.70)
+
+# 5. Rounded Beveled Pauldrons + Arm Vambraces + Compact Forearm Buckler
+def make_pauldron(sx) = loft([
+  (0.85, rpoly(0.075, 0.078, 10, sx * 0.21, 0.0)),
+  (0.96, rpoly(0.082, 0.084, 10, sx * 0.20, 0.0)),
+  (1.03, rpoly(0.048, 0.052, 10, sx * 0.17, 0.0))
+]) | smooth(angle=45, weighted=true) | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.85, roughness=0.25)
+
+part_pauldron_l = make_pauldron(1)
+part_pauldron_r = make_pauldron(-1)
+
+def make_arm(sx) = loft([
+  (0.55, rpoly(0.048, 0.052, 10, sx * 0.24, -0.04)),
+  (0.73, rpoly(0.052, 0.054, 10, sx * 0.23, -0.02)),
+  (0.89, rpoly(0.058, 0.060, 10, sx * 0.21, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.30)
+
+part_arm_l = make_arm(1)
+part_arm_r = make_arm(-1)
+
+# Compact forearm buckler with gold boss
+part_shield_rim = cyl(0.062, 0.14, segs=10, at=(0.25, -0.04, 0.59)) | mat("armor_hi", color=(0.74, 0.78, 0.84))
+part_shield_face = cyl(0.052, 0.06, segs=10, at=(0.26, -0.06, 0.59)) | mat("gold", color=(0.95, 0.75, 0.34))
+
+# 6. Athletic Legs + Gold Knee Guards + Steel Greaves & Boots at Z=0
+def make_thigh(sx) = loft([
+  (0.24, rpoly(0.056, 0.058, 10, sx * 0.150, 0.0)),
+  (0.54, rpoly(0.065, 0.066, 10, sx * 0.135, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.32)
+
+def make_knee(sx) = loft([
+  (0.14, rpoly(0.060, 0.062, 10, sx * 0.150, -0.025)),
+  (0.25, rpoly(0.062, 0.064, 10, sx * 0.150, -0.025))
+]) | smooth(angle=45, weighted=true) | mat("gold", color=(0.95, 0.75, 0.34), metallic=0.90, roughness=0.22)
+
+def make_greave(sx) = loft([
+  (0.08, rpoly(0.054, 0.056, 10, sx * 0.150, -0.005)),
+  (0.16, rpoly(0.056, 0.058, 10, sx * 0.150, -0.005))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.30)
+
+def make_boot(sx) = loft([
+  (0.00, rpoly(0.060, 0.098, 10, sx * 0.150, -0.034)),
+  (0.09, rpoly(0.054, 0.062, 10, sx * 0.150, -0.010))
+]) | smooth(angle=40, weighted=true) | mat("boots", color=(0.25, 0.29, 0.31), metallic=0.55, roughness=0.42)
+
+part_leg_l_thigh = make_thigh(1)
+part_leg_r_thigh = make_thigh(-1)
+part_knee_l = make_knee(1)
+part_knee_r = make_knee(-1)
+part_leg_l_greave = make_greave(1)
+part_leg_r_greave = make_greave(-1)
+part_boot_l = make_boot(1)
+part_boot_r = make_boot(-1)
+
+# 7. Knight Broadsword (pixel-perfect 2D blade + gold guard stamped along weaponTrack)
+_grip_local = cyl(0.024, 0.12, segs=8, at=(0, 0, -0.04))
+_guard_local = box(0.20, 0.045, 0.045, at=(0, 0, 0.02))
+part_weapon_hilt = _guard_local | add(_grip_local) | rot(58, 0, 0) | move(-0.25, -0.08, 0.60) | mat("gold", color=(0.95, 0.75, 0.34))
+part_weapon_blade = box(0.065, 0.022, 0.60, at=(0, 0, 0.34)) | rot(58, 0, 0) | move(-0.25, -0.08, 0.60) | mat("blade_edge", color=(0.96, 0.96, 0.98))

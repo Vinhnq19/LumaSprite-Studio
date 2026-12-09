@@ -121,6 +121,8 @@ export {
 export {
   DEFAULT_SCULTA_GLB_PATH,
   DEFAULT_SCULTA_SCRIPT_PATH,
+  DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH,
+  DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH,
   findScultaBinary,
   ensureScultaKnightGlb,
   loadKnightGlbScene,

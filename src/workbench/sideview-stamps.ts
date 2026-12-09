@@ -18,24 +18,24 @@ export interface SideviewStampSet {
 
 const { steel, skin, crest, gold, smear, dust, sapphire } = WARRIOR_RAMPS;
 const colors = {
-  o: DEFAULT_MANNEQUIN_PALETTE.outline, d: steel[1], s: steel[2], l: steel[3],
-  r: crest[1], h: crest[2], c: crest[3], f: skin[3], w: skin[2], e: sapphire[1],
+  o: DEFAULT_MANNEQUIN_PALETTE.outline, d: steel[1], s: steel[2], l: steel[3], p: steel[4],
+  k: crest[0], r: crest[1], h: crest[2], c: crest[3], f: skin[3], w: skin[2], e: sapphire[1], g: 0xfbffe2ff,
 };
 const openSallet = {
-  colors, anchor: [-6, -2],
+  colors, anchor: [-7, -2],
   rows: [
-    '.....hhh.....',
-    '...hcccch....',
-    '..hcsslllss..',
-    '..dsllllllss.',
-    '.rdssllllldd.',
-    'rhdssssssdd..',
-    'rhdssdwfffff.',
-    '.rdddffoeefff',
-    '..r.dffoeefff',
-    '....dwwffffw.',
-    '.....dwwffw..',
-    '......dwww...',
+    '.....hccc....',
+    '...hhccsll...',
+    '..hccslppls..',
+    '..rrhslppls..',
+    '.rrdssllllsd.',
+    'rrrdsssssssd.',
+    'rrrdsswffffw.',
+    '.rrddooffokw.',
+    '..r.dgeffekr.',
+    '....wwffffw..',
+    '.....wwffw...',
+    '......www....',
   ],
 } satisfies SideviewHeadStamp;
 

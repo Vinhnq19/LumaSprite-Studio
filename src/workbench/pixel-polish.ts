@@ -90,7 +90,8 @@ const ramps: Record<GlbMaterialId, readonly number[]> = {
 const { steel, cloth, skin, gold } = WARRIOR_RAMPS;
 const sideviewRamps: Record<GlbMaterialId, readonly number[]> = {
   ...ramps, armor: steel.slice(0, 3), armor_hi: steel.slice(1, 4),
-  cape: cloth.slice(0, 4), skin: skin.slice(2), sapphire: [steel[0], steel[1], steel[2], gold[3]],
+  gold: gold.slice(0, 4), cape: cloth.slice(0, 4), skin: skin.slice(2),
+  sapphire: [steel[0], steel[1], steel[2], gold[3]],
 };
 
 const opaque = (color: number) => {
