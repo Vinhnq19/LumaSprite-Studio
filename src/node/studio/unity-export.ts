@@ -30,6 +30,7 @@ import {
 import type { TileAttributes, TileDrawClass } from '../../studio/tilemaps.ts';
 import { generateNormalMap, generateNormalMapFromLayers } from '../../workbench/normal-map.ts';
 import { normalizeTintBaseFrames } from '../../workbench/palette-snapper.ts';
+import { bakeScultaActionSync } from '../../workbench/sculta-bridge.ts';
 import { atlasImage, mapPixelSize } from '../../studio/tilemap-render.ts';
 import { spriteSheet } from './atlas.ts';
 import { encodePng } from './png.ts';
@@ -473,14 +474,22 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
 export function buildKnightCourtyardSlicePackage(options: {
   tileSize?: TileSize;
   includeTintBase?: boolean;
+  knightEngine?: 'sculta' | '2d';
 } = {}): ExportUnityPackageResult {
   const tileSize: TileSize = options.tileSize ?? 16;
   const doc = newDocument('Knight Courtyard Slice', tileSize * 8, tileSize * 6);
 
-  // 1. Character: Knight 64x64 across 4 directions (Idle 4f, Walk 8f, Slash 6f with directional cleave hitboxes)
+  // 1. Character: Knight 64x64 across 4 directions (Idle, Walk 8f, Slash 6f with directional cleave hitboxes)
   const knight = buildStarterAsset('mannequin-64-4dir');
   knight.name = 'Knight';
-  generateRigCycle(knight, { cycle: 'all', directions: ['down', 'up', 'right', 'left'], replaceFrames: true });
+  if (options.knightEngine === '2d') {
+    generateRigCycle(knight, { cycle: 'all', directions: ['down', 'up', 'right', 'left'], replaceFrames: true });
+  } else {
+    const dirs = ['down', 'up', 'right', 'left'] as const;
+    bakeScultaActionSync(knight, { action: 'idle', directions: dirs, replaceFrames: true });
+    bakeScultaActionSync(knight, { action: 'walk', directions: dirs, replaceFrames: false });
+    bakeScultaActionSync(knight, { action: 'slash', directions: dirs, replaceFrames: false });
+  }
   doc.assets.push(knight);
 
   const slashMetaByDir: Record<string, AssetMetadata['hitbox']> = {

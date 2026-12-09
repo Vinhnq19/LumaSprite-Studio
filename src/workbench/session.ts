@@ -34,6 +34,12 @@ import {
   type RigDirection,
 } from '../rig/mannequin.ts';
 import { bakeBlenderActionToAsset, type BlenderActionPreset } from './blender-bridge.ts';
+import {
+  bakeScultaActionToAsset,
+  type ScultaActionPreset,
+  type ScultaEdgeStyle,
+  type ScultaHeadStyle,
+} from './sculta-bridge.ts';
 import { generateNormalMapFromLayers } from './normal-map.ts';
 import type { PaletteLock } from './palette-snapper.ts';
 import {
@@ -498,14 +504,43 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
     },
   },
   {
-    name: 'blender_bake',
-    description: 'Chạy Blender 5.3 headless trên base-humanoid-rig.blend, tách pass Beauty + Part-ID thành frame đa lớp chuẩn alpha 0/255.',
+    name: 'sculta_bake',
+    description: 'Bake nhân vật Knight 3D từ Sculta (.glb) qua Ortho 3/4 G-Buffer & hậu kỳ Pixel Craft chuẩn Warrior-V1.3 (alpha 0/255).',
     inputSchema: {
       type: 'object',
       properties: {
         projectId: { type: 'string' },
         asset: { type: ['string', 'integer'] },
-        action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle'] },
+        action: { type: 'string', enum: ['idle', 'walk', 'slash', 'thrust', 'spin', 'cast', 'hurt'] },
+        directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
+        frameCount: { type: 'integer', minimum: 1, maximum: 64 },
+        durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
+        replaceFrames: { type: 'boolean' },
+        rebuildRig: { type: 'boolean' },
+        supersample: { type: 'integer', enum: [1, 2] },
+        edgeStyle: { type: 'string', enum: ['warrior-selout', 'ink-outline'] },
+        headStyle: { type: 'string', enum: ['open-sallet', 'closed-visor', 'unhelmed'] },
+        clusterClean: { type: 'boolean' },
+        temporalStabilize: { type: 'boolean' },
+        clearPolish: { type: 'boolean' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'blender_bake',
+    description: 'Chạy Blender 5.3 headless trên base-humanoid-rig.blend (hoặc chuyển sang engine=sculta), tách pass thành frame đa lớp chuẩn alpha 0/255.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        asset: { type: ['string', 'integer'] },
+        engine: { type: 'string', enum: ['sculta', 'blender'] },
+        action: {
+          type: 'string',
+          enum: ['slash', 'thrust', 'spin', 'cast', 'idle', 'walk', 'hurt'],
+          description: 'Blender hỗ trợ slash/thrust/spin/cast/idle; engine="sculta" hỗ trợ thêm walk/hurt.',
+        },
         directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
         frameCount: { type: 'integer', minimum: 1, maximum: 64 },
         durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
@@ -519,6 +554,20 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
+      if: {
+        properties: { engine: { const: 'sculta' } },
+        required: ['engine'],
+      },
+      then: {
+        properties: {
+          action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle', 'walk', 'hurt'] },
+        },
+      },
+      else: {
+        properties: {
+          action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle'] },
+        },
+      },
     },
   },
   {
@@ -1489,7 +1538,17 @@ export class WorkbenchEngine {
       };
     }
 
+    if (op === 'sculta_bake') {
+      return this.runScultaBake(projectId, args, op);
+    }
+
     if (op === 'blender_bake') {
+      if (args.engine === 'sculta') {
+        return this.runScultaBake(projectId, args, op);
+      }
+      if (args.action !== undefined && !['slash', 'thrust', 'spin', 'cast', 'idle'].includes(String(args.action))) {
+        throw new Error(`blender_bake (engine=blender) does not support action "${String(args.action)}". Use sculta_bake or engine="sculta".`);
+      }
       const doc = this.store.load(projectId, true);
       const asset = this.resolveAsset(doc, args.asset);
       const action = (['slash', 'thrust', 'spin', 'cast', 'idle'].includes(String(args.action))
@@ -1774,5 +1833,59 @@ export class WorkbenchEngine {
     }
 
     throw new Error(`Operation workbench không được hỗ trợ: ${op}`);
+  }
+
+  private async runScultaBake(
+    projectId: string,
+    args: Record<string, unknown>,
+    op: string,
+  ): Promise<WorkbenchResult> {
+    const doc = this.store.load(projectId, true);
+    const asset = this.resolveAsset(doc, args.asset);
+    const validActions: readonly ScultaActionPreset[] = ['idle', 'walk', 'slash', 'thrust', 'spin', 'cast', 'hurt'];
+    const action = (validActions.includes(String(args.action) as ScultaActionPreset)
+      ? String(args.action)
+      : 'slash') as ScultaActionPreset;
+    const directions = Array.isArray(args.directions)
+      ? (args.directions.filter(d => MANNEQUIN_DIRECTIONS.includes(String(d) as RigDirection)) as RigDirection[])
+      : undefined;
+
+    const baked = await bakeScultaActionToAsset(asset, {
+      action,
+      directions,
+      frameCount: typeof args.frameCount === 'number' ? Math.round(args.frameCount) : undefined,
+      durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
+      replaceFrames: Boolean(args.replaceFrames),
+      rebuildRig: Boolean(args.rebuildRig),
+      supersample: args.supersample === 1 || args.supersample === 2 ? args.supersample : undefined,
+      edgeStyle: args.edgeStyle === 'ink-outline' || args.edgeStyle === 'warrior-selout'
+        ? (args.edgeStyle as ScultaEdgeStyle)
+        : undefined,
+      headStyle: args.headStyle === 'closed-visor' || args.headStyle === 'unhelmed' || args.headStyle === 'open-sallet'
+        ? (args.headStyle as ScultaHeadStyle)
+        : undefined,
+      clusterClean: typeof args.clusterClean === 'boolean' ? args.clusterClean : undefined,
+      temporalStabilize: typeof args.temporalStabilize === 'boolean' ? args.temporalStabilize : undefined,
+      clearPolish: Boolean(args.clearPolish),
+    });
+
+    validateDocument(doc);
+    const saved = this.store.save(doc.id, doc.revision, doc, `Sculta bake ${action}`);
+    await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
+    await this.notifyStudio({
+      type: 'workbench-op',
+      op,
+      projectId: saved.id,
+      revision: saved.revision,
+      assetId: asset.id,
+    });
+    return {
+      data: {
+        projectId: saved.id,
+        revision: saved.revision,
+        assetId: asset.id,
+        ...baked,
+      },
+    };
   }
 }

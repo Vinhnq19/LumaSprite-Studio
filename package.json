@@ -18,7 +18,9 @@
     "start-studio.bat",
     "THIRD_PARTY_NOTICES.md",
     "docs/AGENT_GUIDE.md",
-    "docs/brand/lumasprite.png"
+    "docs/brand/lumasprite.png",
+    "tools/sculta-rig/knight-heroic.glb",
+    "tools/sculta-rig/knight-heroic.sculta"
   ],
   "engines": {
     "node": ">=22.18"

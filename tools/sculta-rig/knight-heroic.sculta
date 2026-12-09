@@ -1,0 +1,176 @@
+# Heroic Armored Knight calibrated to Warrior-V1.3
+# Coordinate system in Sculta: Z-up, ground sole at Z=0, forward = -Y, camera target Z=0.80, ortho_scale=2.62
+# Note: Sculta GLB export converts Z-up -> glTF Y-up: (x_gltf = x, y_gltf = z, z_gltf = -y).
+
+def rpoly(rx, ry, n=12, ox=0, oy=0) = [(ox + rx * cos(2 * pi * i / n), oy + ry * sin(2 * pi * i / n)) for i in range(n)]
+
+# 0. Ground Shadow Disc at Z=0.005
+part_shadow = cyl(0.30, 0.01, segs=20, z0=0.0)
+  | scale(1.0, 0.72, 1.0)
+  | mat("shadow", color=(0.11, 0.08, 0.16), roughness=0.9)
+
+# 1. Head / Open-Sallet Face + Rounded Sallet Crown + Flowing Heroic Plume/Hair Framing
+part_head_face = loft([
+  (1.13, rpoly(0.105, 0.098, 12, 0, -0.035)),
+  (1.23, rpoly(0.140, 0.135, 12, 0, -0.055)),
+  (1.35, rpoly(0.145, 0.140, 12, 0, -0.055)),
+  (1.44, rpoly(0.125, 0.120, 12, 0, -0.030))
+]) | smooth(angle=45, weighted=true) | mat("skin", color=(0.93, 0.55, 0.18), roughness=0.65)
+
+_helm_shell = loft([
+  (1.22, rpoly(0.175, 0.190, 16, 0, 0.025)),
+  (1.37, rpoly(0.185, 0.185, 16, 0, -0.005)),
+  (1.48, rpoly(0.165, 0.165, 16, 0, 0.005)),
+  (1.54, rpoly(0.100, 0.105, 16, 0, 0.015))
+])
+_face_window = box(0.26, 0.28, 0.25, at=(0, -0.15, 1.30))
+part_head_helm = _helm_shell
+  | cut(_face_window)
+  | smooth(angle=40, weighted=true)
+  | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.85, roughness=0.25)
+
+# Smooth rounded dome crown (NO pointy cone!) + expressive side hair/plume locks framing cheeks
+_plume_back = loft([
+  (1.04, rpoly(0.21, 0.10, 12, 0, 0.21)),
+  (1.22, rpoly(0.21, 0.115, 12, 0, 0.16)),
+  (1.40, rpoly(0.175, 0.135, 12, 0, 0.09)),
+  (1.52, rpoly(0.115, 0.125, 12, 0, 0.02)),
+  (1.56, rpoly(0.055, 0.065, 10, 0, 0.015))
+])
+_lock_l = loft([
+  (1.10, rpoly(0.058, 0.080, 8, 0.175, -0.035)),
+  (1.27, rpoly(0.062, 0.085, 8, 0.165, -0.015)),
+  (1.43, rpoly(0.050, 0.070, 8, 0.135, 0.010))
+])
+_lock_r = loft([
+  (1.10, rpoly(0.058, 0.080, 8, -0.175, -0.035)),
+  (1.27, rpoly(0.062, 0.085, 8, -0.165, -0.015)),
+  (1.43, rpoly(0.050, 0.070, 8, -0.135, 0.010))
+])
+part_plume = _plume_back | add(_lock_l) | add(_lock_r)
+  | smooth(angle=45, weighted=true)
+  | mat("helm_crest", color=(0.69, 0.37, 0.16), roughness=0.55)
+
+# 2. V-Tapered Athletic Cuirass + Gold Belt + Buckle
+part_torso_cuirass = loft([
+  (0.67, rpoly(0.125, 0.095, 12, 0, 0.0)),
+  (0.84, rpoly(0.188, 0.125, 12, 0, -0.01)),
+  (1.05, rpoly(0.222, 0.145, 12, 0, -0.01)),
+  (1.14, rpoly(0.140, 0.105, 12, 0, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.85, roughness=0.30)
+
+_belt_band = loft([
+  (0.62, rpoly(0.140, 0.110, 12, 0, 0.0)),
+  (0.69, rpoly(0.135, 0.105, 12, 0, 0.0))
+])
+_belt_buckle = box(0.08, 0.06, 0.075, at=(0, -0.105, 0.655)) | bevel(vertical, 0.015)
+part_belt = _belt_band | add(_belt_buckle)
+  | mat("gold", color=(0.95, 0.75, 0.34), metallic=0.9, roughness=0.22)
+
+# 3. Flared A-Line Split Battle Skirt / Tassets
+def make_tasset(sx) = loft([
+  (0.35, rpoly(0.132, 0.125, 10, sx * 0.225, 0.00)),
+  (0.50, rpoly(0.112, 0.115, 10, sx * 0.155, 0.00)),
+  (0.65, rpoly(0.085, 0.095, 10, sx * 0.105, 0.00))
+]) | smooth(angle=45, weighted=true) | mat("cape", color=(0.56, 0.14, 0.21), roughness=0.68)
+
+part_tasset_l = make_tasset(1)
+part_tasset_r = make_tasset(-1)
+
+# 4. Three-Segment Curved Flowing Cape (+Y rear, generous overlap at joints so walk never leaves gaps)
+part_cape_upper = loft([
+  (0.78, [(-0.22, 0.11), (0.22, 0.11), (0.19, 0.21), (-0.19, 0.21)]),
+  (1.00, [(-0.20, 0.08), (0.20, 0.08), (0.17, 0.18), (-0.17, 0.18)]),
+  (1.13, [(-0.16, 0.06), (0.16, 0.06), (0.14, 0.14), (-0.14, 0.14)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.56, 0.14, 0.21), roughness=0.68)
+
+part_cape_mid = loft([
+  (0.54, [(-0.26, 0.17), (0.26, 0.17), (0.22, 0.27), (-0.22, 0.27)]),
+  (0.86, [(-0.21, 0.10), (0.21, 0.10), (0.18, 0.20), (-0.18, 0.20)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.56, 0.14, 0.21), roughness=0.68)
+
+part_cape_hem = loft([
+  (0.28, [(-0.30, 0.24), (0.30, 0.24), (0.26, 0.35), (-0.26, 0.35)]),
+  (0.62, [(-0.25, 0.16), (0.25, 0.16), (0.21, 0.26), (-0.21, 0.26)])
+]) | smooth(angle=40, weighted=true) | mat("cape", color=(0.56, 0.14, 0.21), roughness=0.68)
+
+# 5. Rounded Beveled Pauldrons + Slender Tapered Arms
+def make_pauldron(sx) = loft([
+  (0.95, rpoly(0.095, 0.10, 12, sx * 0.26, 0.0)),
+  (1.06, rpoly(0.105, 0.105, 12, sx * 0.25, 0.0)),
+  (1.14, rpoly(0.055, 0.065, 12, sx * 0.21, 0.0))
+]) | smooth(angle=45, weighted=true) | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.85, roughness=0.25)
+
+part_pauldron_l = make_pauldron(1)
+part_pauldron_r = make_pauldron(-1)
+
+def make_arm(sx) = loft([
+  (0.64, rpoly(0.055, 0.060, 10, sx * 0.29, -0.05)),
+  (0.82, rpoly(0.055, 0.055, 10, sx * 0.28, -0.02)),
+  (0.98, rpoly(0.068, 0.070, 10, sx * 0.26, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.30)
+
+part_arm_l = make_arm(1)
+part_arm_r = make_arm(-1)
+
+# 6. Compact Pointed Heater Shield on Left Forearm
+part_shield_rim = loft([
+  (0.49, [(0.34, -0.08), (0.40, -0.05), (0.40, 0.00), (0.34, -0.03)]),
+  (0.63, [(0.33, -0.20), (0.39, -0.16), (0.39, 0.10), (0.33, 0.06)]),
+  (0.86, [(0.33, -0.21), (0.39, -0.17), (0.39, 0.11), (0.33, 0.07)])
+]) | smooth(angle=35, weighted=true) | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.85, roughness=0.25)
+
+part_shield_face = loft([
+  (0.53, [(0.36, -0.06), (0.415, -0.04), (0.415, 0.01), (0.36, -0.01)]),
+  (0.65, [(0.36, -0.16), (0.41, -0.13), (0.41, 0.08), (0.36, 0.05)]),
+  (0.83, [(0.36, -0.17), (0.41, -0.14), (0.41, 0.09), (0.36, 0.06)])
+]) | mat("sapphire", color=(0.18, 0.35, 0.53), metallic=0.40, roughness=0.35)
+
+# 7. Athletic Legs (x = +-0.135 preserving open negative space) + Gold Knee-Guards + Sturdy Boots at Z=0
+def make_thigh(sx) = loft([
+  (0.32, rpoly(0.062, 0.064, 10, sx * 0.135, 0.0)),
+  (0.56, rpoly(0.072, 0.072, 10, sx * 0.130, 0.0))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.32)
+
+def make_knee(sx) = loft([
+  (0.26, rpoly(0.062, 0.064, 10, sx * 0.135, -0.025)),
+  (0.35, rpoly(0.062, 0.064, 10, sx * 0.135, -0.025))
+]) | smooth(angle=45, weighted=true) | mat("gold", color=(0.95, 0.75, 0.34), metallic=0.9, roughness=0.22)
+
+def make_greave(sx) = loft([
+  (0.11, rpoly(0.062, 0.064, 10, sx * 0.135, -0.005)),
+  (0.28, rpoly(0.065, 0.066, 10, sx * 0.135, -0.005))
+]) | smooth(angle=40, weighted=true) | mat("armor", color=(0.49, 0.56, 0.58), metallic=0.80, roughness=0.30)
+
+def make_boot(sx) = loft([
+  (0.00, rpoly(0.068, 0.112, 10, sx * 0.135, -0.042)),
+  (0.12, rpoly(0.062, 0.072, 10, sx * 0.135, -0.015))
+]) | smooth(angle=40, weighted=true) | mat("boots", color=(0.25, 0.29, 0.31), metallic=0.50, roughness=0.45)
+
+part_leg_l_thigh = make_thigh(1)
+part_leg_r_thigh = make_thigh(-1)
+part_knee_l = make_knee(1)
+part_knee_r = make_knee(-1)
+part_leg_l_greave = make_greave(1)
+part_leg_r_greave = make_greave(-1)
+part_boot_l = make_boot(1)
+part_boot_r = make_boot(-1)
+
+# 8. Knight Broadsword (hilt origin -> rotate +58 deg around X -> move to right hand)
+_grip_local = cyl(0.026, 0.14, segs=8, at=(0, 0, -0.05))
+_pommel_local = sphere(0.036, segs=10, at=(0, 0, -0.12))
+_guard_local = box(0.21, 0.05, 0.045, at=(0, 0, 0.02)) | bevel(vertical, 0.01)
+part_weapon_hilt = _guard_local | add(_grip_local) | add(_pommel_local)
+  | rot(58, 0, 0)
+  | move(-0.29, -0.09, 0.63)
+  | mat("gold", color=(0.95, 0.75, 0.34), metallic=0.90, roughness=0.22)
+
+_blade_local = loft([
+  (0.03, [(-0.048, 0.0), (0.0, 0.022), (0.048, 0.0), (0.0, -0.022)]),
+  (0.50, [(-0.038, 0.0), (0.0, 0.018), (0.038, 0.0), (0.0, -0.018)]),
+  (0.68, [(-0.005, 0.0), (0.0, 0.006), (0.005, 0.0), (0.0, -0.006)])
+])
+part_weapon_blade = _blade_local
+  | rot(58, 0, 0)
+  | move(-0.29, -0.09, 0.63)
+  | mat("blade_edge", color=(0.96, 0.96, 0.98), metallic=0.95, roughness=0.15)

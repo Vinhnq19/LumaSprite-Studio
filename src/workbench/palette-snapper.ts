@@ -7,6 +7,23 @@ export const KNIGHT_20_PALETTE: readonly number[] = [
   0xfcdca0ff, 0xfbffe2ff, 0x2e5887ff, 0x78c6fdff, 0x8b80b6ff,
 ];
 
+export const WARRIOR_RAMPS = {
+  steel: [0x2c2c2cff, 0x3f4b4eff, 0x7e8e93ff, 0xc3cbdbff, 0xfcfcfcff],
+  cloth: [0x120022ff, 0x320632ff, 0x560b28ff, 0x8f2436ff, 0x942764ff],
+  crest: [0x4d0f0aff, 0x7d311aff, 0xb05f28ff, 0xec8d2fff],
+  gold: [0x4d0f0aff, 0x7d311aff, 0xb05f28ff, 0xf2bf57ff, 0xfbffe2ff],
+  skin: [0x7d311aff, 0xb05f28ff, 0xec8d2fff, 0xfcdca0ff],
+  boots: [0x1b1428ff, 0x3f4b4eff, 0x7e8e93ff, 0xc3cbdbff],
+  sapphire: [0x1b1428ff, 0x2e5887ff, 0x78c6fdff, 0xfcfcfcff],
+  smear: { outer: 0xfcfcfcff, mid: 0xc3cbdbff, inner: 0x8173a8ff },
+  dust: [0x7e8e93ff, 0xa2a2a2ff],
+} as const;
+
+const { smear, ...materialRamps } = WARRIOR_RAMPS;
+export const WARRIOR_KNIGHT_PALETTE: readonly number[] = [
+  ...new Set([...Object.values(materialRamps).flat(), ...Object.values(smear)]),
+];
+
 export const PALETTE_PRESETS: Record<'knight-20' | 'pico8' | 'gameboy', readonly number[]> = {
   'knight-20': KNIGHT_20_PALETTE,
   pico8: [

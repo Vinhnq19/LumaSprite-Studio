@@ -38,6 +38,8 @@ export {
 } from './rig/mannequin.ts';
 export {
   KNIGHT_20_PALETTE,
+  WARRIOR_KNIGHT_PALETTE,
+  WARRIOR_RAMPS,
   PALETTE_PRESETS,
   srgbToOklab,
   oklabDistSq,
@@ -67,6 +69,48 @@ export {
   type BlenderBakeOptions,
   type BlenderBakeResult,
 } from './workbench/blender-bridge.ts';
+export {
+  GLB_MATERIALS,
+  SCULTA_FRAME_COUNTS,
+  createScultaGBuffer,
+  evaluateKnightPose,
+  isScultaLoop,
+  parseGlbScene,
+  rasterizeSceneGBuffer,
+  type GlbMaterialId,
+  type GlbScene,
+  type KnightPose,
+  type KnightPoseOptions,
+  type ScultaActionPreset,
+  type ScultaGBuffer,
+  type ScultaHeadStyle,
+  type ScultaRasterOptions,
+} from './workbench/sculta-rasterizer.ts';
+export {
+  downsampleGBufferDominant,
+  shadeMaterialBuffer,
+  detectDepthAndNormalCreases,
+  paintSelectiveOutline,
+  paintSocketMicroDetails,
+  drawWarriorSmearAndDust,
+  cleanPixelClusters,
+  stabilizeTemporalFrames,
+  renderScultaClipFrames,
+  type ScultaClipFrame,
+  type ScultaClipOptions,
+  type ScultaEdgeStyle,
+} from './workbench/pixel-polish.ts';
+export {
+  DEFAULT_SCULTA_GLB_PATH,
+  DEFAULT_SCULTA_SCRIPT_PATH,
+  findScultaBinary,
+  ensureScultaKnightGlb,
+  loadKnightGlbScene,
+  bakeScultaActionSync,
+  bakeScultaActionToAsset,
+  type ScultaBakeOptions,
+  type ScultaBakeResult,
+} from './workbench/sculta-bridge.ts';
 export {
   TERRAIN_BITS,
   CANONICAL_MASKS,
