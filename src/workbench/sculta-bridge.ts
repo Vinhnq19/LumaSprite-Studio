@@ -130,6 +130,9 @@ export function loadKnightGlbScene(glbPath = DEFAULT_SCULTA_GLB_PATH): GlbScene 
 const durations: Readonly<Record<ScultaActionPreset, readonly number[]>> = {
   idle: [180], walk: [95], slash: [110, 95, 75, 80, 95, 120], thrust: [110, 90, 75, 85, 95, 120],
   spin: [85], cast: [120, 110, 90, 90, 110, 120], hurt: [85, 110, 120, 145],
+  attack: [95, 90, 95, 100, 90, 65, 70, 85, 95, 65, 75, 105],
+  run: [85], jump: [90, 90, 110, 100], fall: [95, 90, 110], dash: [65, 65, 65, 65, 85, 100],
+  death: [90, 90, 85, 85, 90, 110, 140, 180],
 };
 
 function stageAsset(asset: PixelAsset, replace: boolean): PixelAsset {
@@ -247,6 +250,7 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
   const glbPath = ensureScultaKnightGlb({ ...options, rebuild: options.rebuildRig ?? options.rebuild });
   const scene = loadKnightGlbScene(glbPath);
   const baked = stageAsset(asset, replaceFrames);
+  if (options.viewProfile === 'sideview-platformer') baked.metadata.pivot = { x: 0.5, y: 54 / asset.h };
   const existingLayerIds = new Set(baked.layers.map(l => l.id));
   const layers = replaceFrames ? ensureMannequinLayers(baked) : resolveMannequinLayersForAppend(baked);
   for (const name of MANNEQUIN_LAYERS) {
@@ -268,7 +272,8 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
       { ...options, width: asset.w, height: asset.h, frameCount, edgeStyle, headStyle });
     for (const [i, rendered] of clip.entries()) {
       const defaultDurations = durations[action];
-      const duration = options.durationMs ?? defaultDurations[Math.round(i * (defaultDurations.length - 1) / Math.max(1, frameCount - 1))];
+      const duration = options.durationMs ?? rendered.sideviewMeta?.durationMs
+        ?? defaultDurations[Math.round(i * (defaultDurations.length - 1) / Math.max(1, frameCount - 1))];
       const id = uid();
       baked.frames.push({ id, duration });
       if (preservedPolish.size) {

@@ -40,6 +40,7 @@ import {
   type ScultaEdgeStyle,
   type ScultaHeadStyle,
 } from './sculta-bridge.ts';
+import { SCULTA_FRAME_COUNTS } from './sculta-rasterizer.ts';
 import { generateNormalMapFromLayers } from './normal-map.ts';
 import type { PaletteLock } from './palette-snapper.ts';
 import {
@@ -515,7 +516,8 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
       properties: {
         projectId: { type: 'string' },
         asset: { type: ['string', 'integer'] },
-        action: { type: 'string', enum: ['idle', 'walk', 'slash', 'thrust', 'spin', 'cast', 'hurt'] },
+        action: { type: 'string', enum: Object.keys(SCULTA_FRAME_COUNTS) },
+        viewProfile: { type: 'string', enum: ['topdown-4dir', 'sideview-platformer'] },
         directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
         frameCount: { type: 'integer', minimum: 1, maximum: 64 },
         durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
@@ -1851,8 +1853,7 @@ export class WorkbenchEngine {
   ): Promise<WorkbenchResult> {
     const doc = this.store.load(projectId, true);
     const asset = this.resolveAsset(doc, args.asset);
-    const validActions: readonly ScultaActionPreset[] = ['idle', 'walk', 'slash', 'thrust', 'spin', 'cast', 'hurt'];
-    const action = (validActions.includes(String(args.action) as ScultaActionPreset)
+    const action = (Object.hasOwn(SCULTA_FRAME_COUNTS, String(args.action))
       ? String(args.action)
       : 'slash') as ScultaActionPreset;
     const directions = Array.isArray(args.directions)
@@ -1862,6 +1863,7 @@ export class WorkbenchEngine {
     const baked = await bakeScultaActionToAsset(asset, {
       action,
       directions,
+      viewProfile: args.viewProfile === 'sideview-platformer' ? 'sideview-platformer' : 'topdown-4dir',
       frameCount: typeof args.frameCount === 'number' ? Math.round(args.frameCount) : undefined,
       durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
       replaceFrames: Boolean(args.replaceFrames),

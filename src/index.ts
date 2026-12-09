@@ -90,11 +90,19 @@ export {
   type GlbScene,
   type KnightPose,
   type KnightPoseOptions,
+  type KnightSockets,
   type ScultaActionPreset,
   type ScultaGBuffer,
   type ScultaHeadStyle,
   type ScultaRasterOptions,
+  type ScultaViewProfile,
 } from './workbench/sculta-rasterizer.ts';
+export {
+  SIDEVIEW_KEYFRAMES, evaluateSideviewPose, type SideviewPoseMeta, type SideviewSmearSpec,
+} from './workbench/sideview-poses.ts';
+export {
+  SALLET_KNIGHT_STAMPS, applySideviewCraftStamps, type SideviewHeadStamp, type SideviewStampSet,
+} from './workbench/sideview-stamps.ts';
 export {
   downsampleGBufferDominant,
   shadeMaterialBuffer,
@@ -102,6 +110,7 @@ export {
   paintSelectiveOutline,
   paintSocketMicroDetails,
   drawWarriorSmearAndDust,
+  suppressIsolatedHighlightNoise,
   cleanPixelClusters,
   stabilizeTemporalFrames,
   renderScultaClipFrames,

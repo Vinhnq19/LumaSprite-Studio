@@ -8,11 +8,17 @@ import {
 } from './sculta-rasterizer.ts';
 import type {
   GlbMaterialId, GlbScene, KnightPose, KnightPoseOptions, ScultaActionPreset, ScultaGBuffer, ScultaRasterOptions, ScreenPoint,
+  ScultaViewProfile,
 } from './sculta-rasterizer.ts';
+import { evaluateSideviewPose } from './sideview-poses.ts';
+import type { SideviewPoseMeta } from './sideview-poses.ts';
+import { applySideviewCraftStamps, SALLET_KNIGHT_STAMPS } from './sideview-stamps.ts';
+import type { SideviewStampSet } from './sideview-stamps.ts';
 
 export type ScultaEdgeStyle = 'warrior-selout' | 'ink-outline';
 
 export interface ScultaClipOptions extends ScultaRasterOptions, KnightPoseOptions {
+  stampSet?: SideviewStampSet;
   frameCount?: number;
   edgeStyle?: ScultaEdgeStyle;
   clusterClean?: boolean;
@@ -22,6 +28,7 @@ export interface ScultaClipOptions extends ScultaRasterOptions, KnightPoseOption
 export interface ScultaClipFrame {
   layers: LayeredMannequinBuffers;
   sockets: ScultaGBuffer['sockets'];
+  sideviewMeta?: SideviewPoseMeta;
 }
 
 export function downsampleGBufferDominant(gbuf: ScultaGBuffer, factor: number): ScultaGBuffer {
@@ -80,6 +87,12 @@ const ramps: Record<GlbMaterialId, readonly number[]> = {
   boots: WARRIOR_RAMPS.boots,
 };
 
+const { steel, cloth, skin, gold } = WARRIOR_RAMPS;
+const sideviewRamps: Record<GlbMaterialId, readonly number[]> = {
+  ...ramps, armor: steel.slice(0, 3), armor_hi: steel.slice(1, 4),
+  cape: cloth.slice(0, 4), skin: skin.slice(2), sapphire: [steel[0], steel[1], steel[2], gold[3]],
+};
+
 const opaque = (color: number) => {
   const [r, g, b, a] = channels(color);
   return a >= 128 ? pack(r, g, b) : 0;
@@ -93,12 +106,14 @@ function neighbors(i: number, width: number, height: number): [number, number, n
   ];
 }
 
-export function shadeMaterialBuffer(gbuf: ScultaGBuffer): Uint32Array {
+export function shadeMaterialBuffer(gbuf: ScultaGBuffer, viewProfile: ScultaViewProfile = 'topdown-4dir'): Uint32Array {
+  const sideview = viewProfile === 'sideview-platformer';
   const colors = new Uint32Array(gbuf.partId.length);
   for (let i = 0; i < colors.length; i++) {
     if (gbuf.partId[i] < 0) continue;
-    const material = GLB_MATERIALS[gbuf.materialId[i]];
-    const ramp = ramps[material];
+    const material = sideview && gbuf.partNames[gbuf.partId[i]].startsWith('part_tasset_')
+      ? 'cape' : GLB_MATERIALS[gbuf.materialId[i]];
+    const ramp = (sideview ? sideviewRamps : ramps)[material];
     if (material === 'shadow') {
       colors[i] = pal.shadowSolid;
       continue;
@@ -109,11 +124,32 @@ export function shadeMaterialBuffer(gbuf: ScultaGBuffer): Uint32Array {
     const gloss = material === 'armor_hi' || material === 'gold' ? 0.10 : material === 'blade_edge' ? 0.22 : 0;
     const light = 0.17 + 0.70 * key + 0.19 * fill + gloss;
     let stop = Math.min(ramp.length - 1, Math.floor(light * ramp.length));
-    if (material === 'cape' && stop === 0) stop = 1;
-    if (material === 'skin' && stop < 2 && ny > -0.35) stop = 2;
+    if (sideview) {
+      if (material === 'cape' && ny < 0.8) stop = Math.min(2, stop);
+    } else {
+      if (material === 'cape' && stop === 0) stop = 1;
+      if (material === 'skin' && stop < 2 && ny > -0.35) stop = 2;
+    }
     colors[i] = ramp[stop];
   }
   return colors;
+}
+
+export function suppressIsolatedHighlightNoise(colors: Uint32Array, gbuf: ScultaGBuffer, protect: Uint8Array): void {
+  const { width, height } = gbuf;
+  for (let i = 0; i < colors.length; i++) {
+    if (colors[i] !== steel[4] || protect[i] || GLB_MATERIALS[gbuf.materialId[i]] === 'blade_edge') continue;
+    const x = i % width, y = Math.floor(i / width);
+    let connected = false;
+    for (let dy = -1; dy <= 1 && !connected; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const color = colors[surfaceIndex(x + dx, y + dy, width, height)];
+        if (color === steel[4] || color === steel[3]) { connected = true; break; }
+      }
+    }
+    if (!connected) colors[i] = steel[2];
+  }
 }
 
 function bodyMask(gbuf: ScultaGBuffer): Uint8Array {
@@ -207,6 +243,7 @@ interface PixelSurface {
   gbuf: ScultaGBuffer;
   protect: Uint8Array;
   layers: LayeredMannequinBuffers;
+  sideviewMeta?: SideviewPoseMeta;
 }
 
 function surfaceIndex(x: number, y: number, width: number, height: number): number {
@@ -450,32 +487,46 @@ export function renderScultaClipFrames(
     supersample = 2,
     clusterClean = true,
     temporalStabilize = true,
+    viewProfile = 'topdown-4dir',
+    stampSet = SALLET_KNIGHT_STAMPS,
   } = options;
   if (!Number.isSafeInteger(frameCount) || frameCount < 1) throw new Error('Sculta frame count must be a positive integer.');
+  const sideview = viewProfile === 'sideview-platformer';
+  const rasterScene = sideview ? {
+    parts: scene.parts.filter(({ name }) => !name.startsWith('part_weapon_') &&
+      (!stampSet.skipBodyHeadRaster || (!name.startsWith('part_head_') && name !== 'part_plume'))),
+  } : scene;
+  const evaluate = sideview ? evaluateSideviewPose : evaluateKnightPose;
   const frames: PixelSurface[] = [];
   for (let i = 0; i < frameCount; i++) {
-    const pose = evaluateKnightPose(action, i, frameCount, dir, options);
-    const gbuf = downsampleGBufferDominant(rasterizeSceneGBuffer(scene, pose, dir, options), supersample);
-    const colors = shadeMaterialBuffer(gbuf);
+    const pose = evaluate(action, i, frameCount, dir, options);
+    const gbuf = downsampleGBufferDominant(rasterizeSceneGBuffer(rasterScene, pose, dir, options), supersample);
+    const colors = shadeMaterialBuffer(gbuf, viewProfile);
     paintSelectiveOutline(colors, gbuf, detectDepthAndNormalCreases(gbuf), edgeStyle);
     const surface: PixelSurface = {
       colors, gbuf, protect: new Uint8Array(colors.length), layers: allocateLayers(colors.length),
+      sideviewMeta: pose.sideviewMeta,
     };
-    paintSocketMicroDetails(surface);
-    drawWarriorSmearAndDust(surface, pose, dir, i, frameCount);
+    if (sideview) {
+      applySideviewCraftStamps(surface, pose, dir, stampSet);
+      suppressIsolatedHighlightNoise(colors, gbuf, surface.protect);
+    } else {
+      paintSocketMicroDetails(surface);
+      drawWarriorSmearAndDust(surface, pose, dir, i, frameCount);
+    }
     surface.colors = clusterClean ? cleanPixelClusters(colors, gbuf.width, gbuf.height, surface.protect, gbuf.materialId) : colors;
     frames.push(surface);
   }
   const stable = temporalStabilize ? stabilizeTemporalFrames(frames, isScultaLoop(action)) : frames.map(f => f.colors);
-  return frames.map(({ gbuf, layers, protect }, frame) => {
+  return frames.map(({ gbuf, layers, protect, sideviewMeta }, frame) => {
     const finalColors = clusterClean
       ? cleanPixelClusters(stable[frame], gbuf.width, gbuf.height, protect, gbuf.materialId)
       : stable[frame];
     for (let i = 0; i < finalColors.length; i++) {
-      if (!finalColors[i]) continue;
+      if (!finalColors[i] || (sideview && protect[i])) continue;
       const layer = layers[MANNEQUIN_LAYERS[gbuf.layerIdx[i]]];
       if (!layer[i]) layer[i] = finalColors[i];
     }
-    return { layers, sockets: gbuf.sockets };
+    return { layers, sockets: gbuf.sockets, ...(sideviewMeta && { sideviewMeta }) };
   });
 }

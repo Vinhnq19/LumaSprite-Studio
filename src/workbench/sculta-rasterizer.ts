@@ -1,9 +1,10 @@
 import { MANNEQUIN_LAYERS } from '../rig/mannequin.ts';
 import type { MannequinLayerName, RigDirection } from '../rig/mannequin.ts';
 import { solveTwoBoneIK } from '../rig/ik.ts';
+import type { SideviewPoseMeta } from './sideview-poses.ts';
 
-type Vec3 = [number, number, number];
-type Mat4 = readonly number[];
+export type Vec3 = [number, number, number];
+export type Mat4 = readonly number[];
 export type ScreenPoint = [number, number];
 
 export const GLB_MATERIALS = [
@@ -57,7 +58,7 @@ interface GlbDocument {
   scene?: number;
 }
 
-const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+export const identity: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (v: Vec3, n: number): Vec3 => [v[0] * n, v[1] * n, v[2] * n];
 const sub = (a: Vec3, b: Vec3): Vec3 => add(a, scale(b, -1));
@@ -68,7 +69,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
 const unit = (v: Vec3): Vec3 => scale(v, 1 / (Math.hypot(...v) || 1));
 const triple = (values: ArrayLike<number>, i: number): Vec3 => [values[i], values[i + 1], values[i + 2]];
 
-function transform(m: Mat4, [x, y, z]: Vec3, w = 1): Vec3 {
+export function transform(m: Mat4, [x, y, z]: Vec3, w = 1): Vec3 {
   return [
     m[0] * x + m[4] * y + m[8] * z + m[12] * w,
     m[1] * x + m[5] * y + m[9] * z + m[13] * w,
@@ -76,7 +77,7 @@ function transform(m: Mat4, [x, y, z]: Vec3, w = 1): Vec3 {
   ];
 }
 
-function multiply(a: Mat4, b: Mat4): Mat4 {
+export function multiply(a: Mat4, b: Mat4): Mat4 {
   return [
     ...transform(a, triple(b, 0), 0), 0,
     ...transform(a, triple(b, 4), 0), 0,
@@ -85,7 +86,7 @@ function multiply(a: Mat4, b: Mat4): Mat4 {
   ];
 }
 
-function trs(t: Vec3, q: [number, number, number, number], s: Vec3 = [1, 1, 1]): Mat4 {
+export function trs(t: Vec3, q: [number, number, number, number], s: Vec3 = [1, 1, 1]): Mat4 {
   const [x, y, z, w] = q;
   return [
     s[0] * (1 - 2 * (y * y + z * z)), s[0] * 2 * (x * y + z * w), s[0] * 2 * (x * z - y * w), 0,
@@ -284,13 +285,17 @@ export function parseGlbScene(bytes: Uint8Array): GlbScene {
   return { parts };
 }
 
-export type ScultaActionPreset = 'idle' | 'walk' | 'slash' | 'thrust' | 'spin' | 'cast' | 'hurt';
+export type ScultaViewProfile = 'topdown-4dir' | 'sideview-platformer';
+export type ScultaActionPreset =
+  | 'idle' | 'walk' | 'slash' | 'thrust' | 'spin' | 'cast' | 'hurt'
+  | 'attack' | 'run' | 'jump' | 'fall' | 'dash' | 'death';
 export type ScultaHeadStyle = 'open-sallet' | 'closed-visor' | 'unhelmed';
 export const SCULTA_FRAME_COUNTS: Readonly<Record<ScultaActionPreset, number>> = {
   idle: 6, walk: 8, slash: 6, thrust: 6, spin: 8, cast: 6, hurt: 4,
+  attack: 12, run: 8, jump: 4, fall: 3, dash: 6, death: 8,
 };
 
-export interface KnightPoseOptions { headStyle?: ScultaHeadStyle }
+export interface KnightPoseOptions { headStyle?: ScultaHeadStyle; viewProfile?: ScultaViewProfile }
 
 export interface KnightPose {
   action: ScultaActionPreset;
@@ -298,9 +303,11 @@ export interface KnightPose {
   transforms: Readonly<Record<string, Mat4>>;
   sockets: KnightSockets<Vec3>;
   contacts: readonly ('footL' | 'footR')[];
+  sideviewMeta?: SideviewPoseMeta;
 }
 
-interface KnightSockets<T> {
+export interface KnightSockets<T> {
+  headCenter?: T;
   eyesLeft: T;
   eyesRight: T;
   faceVisible: boolean;
@@ -330,16 +337,16 @@ export function knightPartLayer(name: string, dir: RigDirection): MannequinLayer
 }
 
 const radians = (deg: number) => deg * Math.PI / 180;
-const translation = (t: Vec3): Mat4 => trs(t, [0, 0, 0, 1]);
+export const translation = (t: Vec3): Mat4 => trs(t, [0, 0, 0, 1]);
 
-function rotation(axis: 0 | 1 | 2, deg: number): Mat4 {
+export function rotation(axis: 0 | 1 | 2, deg: number): Mat4 {
   const half = radians(deg) / 2;
   const q: [number, number, number, number] = [0, 0, 0, Math.cos(half)];
   q[axis] = Math.sin(half);
   return trs([0, 0, 0], q);
 }
 
-function joint(parent: Mat4, pivot: Vec3, pitch = 0, yaw = 0, roll = 0): Mat4 {
+export function joint(parent: Mat4, pivot: Vec3, pitch = 0, yaw = 0, roll = 0): Mat4 {
   const local = multiply(rotation(1, yaw), multiply(rotation(0, pitch), rotation(2, roll)));
   return multiply(parent, multiply(translation(pivot), multiply(local, translation(scale(pivot, -1)))));
 }
@@ -386,7 +393,12 @@ const poseKeys: Record<'slash' | 'thrust' | 'cast' | 'hurt', readonly PoseKey[]>
   ],
 };
 
-function poseControls(action: ScultaActionPreset, t: number, phase: number): PoseControls {
+type TopdownAction = 'idle' | 'walk' | 'spin' | keyof typeof poseKeys;
+const topdownActions: Record<'attack' | 'run' | 'jump' | 'fall' | 'dash' | 'death', TopdownAction> = {
+  attack: 'slash', run: 'walk', jump: 'idle', fall: 'hurt', dash: 'thrust', death: 'hurt',
+};
+
+function poseControls(action: TopdownAction, t: number, phase: number): PoseControls {
   const wave = Math.cos(phase), swing = Math.sin(phase);
   if (action === 'idle') return {
     crouch: 0.006 * (1 - wave), forward: 0, pitch: 2 + swing * 2, yaw: wave * 2, roll: swing,
@@ -411,9 +423,9 @@ function poseControls(action: ScultaActionPreset, t: number, phase: number): Pos
   return { crouch, forward, pitch, yaw, roll, armL, armR, weaponYaw, weaponPitch, strideL, strideR, liftL: 0, liftR: 0 };
 }
 
-function solveLeg(x: number, hip: Vec3, stride: number, lift: number, root: Mat4) {
+export function solveLeg(x: number, hip: Vec3, stride: number, lift: number, root: Mat4, bend: 1 | -1 = -1) {
   // Solve in the sagittal plane with forward as screen X and down as screen Y.
-  const leg = solveTwoBoneIK({ x: hip[2], y: -hip[1] }, { x: stride, y: -0.10 - lift }, 0.234, 0.206, -1);
+  const leg = solveTwoBoneIK({ x: hip[2], y: -hip[1] }, { x: stride, y: -0.10 - lift }, 0.234, 0.206, bend);
   const restHip: Vec3 = [x, 0.54, 0], restKnee: Vec3 = [x, 0.306, 0];
   const knee: Vec3 = [x, -leg.joint.y, leg.joint.x];
   return {
@@ -424,7 +436,7 @@ function solveLeg(x: number, hip: Vec3, stride: number, lift: number, root: Mat4
 }
 
 export function isScultaLoop(action: ScultaActionPreset): boolean {
-  return action === 'idle' || action === 'walk' || action === 'spin';
+  return action === 'idle' || action === 'walk' || action === 'run' || action === 'spin';
 }
 
 const viewPositions: Record<RigDirection, Vec3> = {
@@ -437,13 +449,15 @@ export function evaluateKnightPose(
   const headStyle = options.headStyle ?? 'open-sallet';
   const t = Math.max(0, Math.min(1, frameIndex / Math.max(1, frameCount - 1)));
   const phase = 2 * Math.PI * frameIndex / Math.max(1, frameCount);
-  const p = poseControls(action, t, phase);
+  const motion = Object.hasOwn(topdownActions, action)
+    ? topdownActions[action as keyof typeof topdownActions] : action as TopdownAction;
+  const p = poseControls(motion, t, phase);
   const root = action === 'spin' ? rotation(1, frameIndex * 360 / Math.max(1, frameCount)) : identity;
   const hips = multiply(root, translation([0, -p.crouch, p.forward]));
   const body = joint(hips, [0, 0.65, 0], p.pitch, p.yaw, p.roll);
   const head = joint(body, [0, 1.14, 0], -p.pitch * 0.38, -p.yaw * 0.48, -p.roll * 0.5);
   const clothPhase = isScultaLoop(action) ? phase : t * Math.PI * 2;
-  const clothKick = action === 'walk' ? 6 : action === 'spin' ? 20 : Math.abs(p.yaw) * 0.18;
+  const clothKick = motion === 'walk' ? 6 : action === 'spin' ? 20 : Math.abs(p.yaw) * 0.18;
   const capeUpper = joint(body, [0, 1.07, -0.08], clothKick + 4 * Math.sin(clothPhase), -p.yaw * 0.20);
   const capeMid = joint(capeUpper, [0, 0.84, -0.13], 6 * Math.sin(clothPhase - 0.7), 4 * Math.cos(clothPhase - 0.7));
   const capeHem = joint(capeMid, [0, 0.59, -0.20], 9 * Math.sin(clothPhase - 1.4), 6 * Math.cos(clothPhase - 1.4));
@@ -471,10 +485,10 @@ export function evaluateKnightPose(
   const face = transform(head, [0, 1.28, 0.18]);
   const faceVisible = headStyle !== 'closed-visor' && dot(transform(head, [0, 0, 1], 0), unit(sub(viewPositions[dir], face))) > 0.06;
   const contacts: ('footL' | 'footR')[] = [];
-  if (action === 'walk') {
+  if (motion === 'walk') {
     if (frameIndex === 0) contacts.push('footL');
     if (frameIndex === Math.ceil(frameCount / 2)) contacts.push('footR');
-  } else if (action === 'slash' && Math.abs(t - 0.4) <= 0.5 / Math.max(1, frameCount - 1) + 1e-9) {
+  } else if (motion === 'slash' && Math.abs(t - 0.4) <= 0.5 / Math.max(1, frameCount - 1) + 1e-9) {
     contacts.push('footR');
   }
   return {
@@ -491,6 +505,7 @@ export function evaluateKnightPose(
 }
 
 export interface ScultaRasterOptions {
+  viewProfile?: ScultaViewProfile;
   width?: number;
   height?: number;
   supersample?: number;
@@ -530,6 +545,7 @@ function projectSockets(sockets: KnightSockets<Vec3>, project: (v: Vec3) => Vec3
     return [x, y];
   }
   return {
+    ...(sockets.headCenter && { headCenter: point(sockets.headCenter) }),
     eyesLeft: point(sockets.eyesLeft), eyesRight: point(sockets.eyesRight), faceVisible: sockets.faceVisible,
     beltCenter: point(sockets.beltCenter), chestCenter: point(sockets.chestCenter),
     kneeL: point(sockets.kneeL), kneeR: point(sockets.kneeR), footL: point(sockets.footL), footR: point(sockets.footR),
@@ -584,12 +600,17 @@ function rasterizePrimitive(
 export function rasterizeSceneGBuffer(
   scene: GlbScene, pose: KnightPose, dir: RigDirection, options: ScultaRasterOptions = {},
 ): ScultaGBuffer {
-  const { width = 64, height = 64, supersample = 2, orthoScale = 2.62, target = [0, 0.80, 0] } = options;
+  const sideview = options.viewProfile === 'sideview-platformer';
+  const {
+    width = 64, height = 64, supersample = 2,
+    orthoScale = sideview ? 2.56 : 2.62, target = [0, sideview ? 0.86 : 0.80, 0],
+  } = options;
   if (![width, height, supersample].every(n => Number.isSafeInteger(n) && n > 0) ||
       !Number.isFinite(orthoScale) || orthoScale < 0.05 || orthoScale > 1000 || !target.every(Number.isFinite)) {
     throw new Error('Invalid Sculta raster dimensions or camera.');
   }
-  const eye = viewPositions[dir], center: Vec3 = [...target];
+  const eye: Vec3 = sideview ? [dir === 'left' ? 6 : -6, target[1], 1.05] : viewPositions[dir];
+  const center: Vec3 = [...target];
   const back = unit(sub(eye, center)), right = unit(cross([0, 1, 0], back)), up = cross(back, right);
   const screenNormal = (v: Vec3): Vec3 => [dot(v, right), dot(v, up), dot(v, back)];
   const pxPerUnit = height / orthoScale;
@@ -608,6 +629,7 @@ export function rasterizeSceneGBuffer(
   const sockets = projectSockets(pose.sockets, v => project(v, 1));
   const gbuf = createScultaGBuffer(width * supersample, height * supersample, scene.parts.map(p => p.name), sockets);
   for (const [id, { name, primitives }] of scene.parts.entries()) {
+    if (sideview && name === 'part_shadow') continue;
     if (pose.headStyle === 'unhelmed' && (name === 'part_head_helm' || name === 'part_plume')) continue;
     const matrix = Object.hasOwn(pose.transforms, name) ? pose.transforms[name] : identity;
     const layerIdx = MANNEQUIN_LAYERS.indexOf(knightPartLayer(name, dir));
