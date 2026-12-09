@@ -14,7 +14,7 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 ## 2. Nhân Vật, Animation & Hậu Kỳ Blender
 
 - **2D Rig (`src/rig/animator.ts`, `src/rig/rotsprite.ts`):** dùng `generateRigCycle` với `squashStretch: true` (neo đáy chân `y = 51`), `afterimage: true` và `BackIn` / `BackOut` trên chuỗi `slash`.
-- **Blender Bake (`tools/blender-rig/bake_action.py`, `src/workbench/blender-bridge.ts`):** bật `supersample: 2`, `convexHighlights: true` (pass normal `check_normal+y.exr` dưới `Standard`), `cleanCorners: true` và `dropFlicker: true` (bám đúng cờ `loop`).
+- **Sculta Hybrid 3D-to-Pixel Bake (`tools/sculta-rig/`, `src/workbench/sculta-bridge.ts`):** thay thế hoàn toàn legacy Blender CLI (`blender_bake` giữ alias tương thích chạy qua Sculta), hỗ trợ cả `topdown-4dir` và `sideview-platformer` (`Sallet Knight`, `Crypt Halberdier`) với binary alpha `0/255`, selective outline & smear arcs.
 
 ## 3. Xuất & Kiểm Chứng Unity (`6000.3.21f1`, từ source checkout)
 

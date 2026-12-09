@@ -124,12 +124,15 @@ public static class LumaSpriteUnityImporter
             ConfigureSpriteSheet(assetPath, receipt.Manifest.ppu, new Vector2(0.5f, 0f), new List<LumaFrameData> { singleRect }, structNormal, SpriteImportMode.Single);
         }
 
-        // 5. Configure tileset textures (point, uncompressed, readable).
+        // 5. Configure tileset textures (point, uncompressed, readable; parallax uses Repeat wrap).
         foreach (string relPath in receipt.Manifest.fileHashes.Keys)
         {
             if (!relPath.StartsWith("tilesets/", StringComparison.Ordinal) || !relPath.EndsWith(".png", StringComparison.Ordinal))
                 continue;
-            ConfigureReadablePointTexture(normalizedRoot + "/" + relPath);
+            var wrap = relPath.IndexOf("parallax", StringComparison.OrdinalIgnoreCase) >= 0
+                ? TextureWrapMode.Repeat
+                : TextureWrapMode.Clamp;
+            ConfigureReadablePointTexture(normalizedRoot + "/" + relPath, wrap);
         }
 
         return receipt;
@@ -148,12 +151,13 @@ public static class LumaSpriteUnityImporter
         return seen.Values.ToList();
     }
 
-    static void ConfigureReadablePointTexture(string assetPath)
+    static void ConfigureReadablePointTexture(string assetPath, TextureWrapMode wrapMode = TextureWrapMode.Clamp)
     {
         var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
         if (importer == null) return;
         bool changed = importer.textureType != TextureImporterType.Default
             || importer.filterMode != FilterMode.Point
+            || importer.wrapMode != wrapMode
             || importer.mipmapEnabled
             || importer.textureCompression != TextureImporterCompression.Uncompressed
             || importer.npotScale != TextureImporterNPOTScale.None
@@ -167,7 +171,7 @@ public static class LumaSpriteUnityImporter
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.mipmapEnabled = false;
         importer.filterMode = FilterMode.Point;
-        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.wrapMode = wrapMode;
         importer.isReadable = true;
         importer.sRGBTexture = true;
         importer.SaveAndReimport();
@@ -501,6 +505,45 @@ public static class LumaSpriteUnityImporter
         EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
     }
 
+    public static string CreatePlatformerScene(string scenePath = "Assets/LumaPlatformer.unity", string resourcePrefix = "LumaPlatformer")
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var camObj = new GameObject("Main Camera") { tag = "MainCamera" };
+        var cam = camObj.AddComponent<Camera>();
+        cam.orthographic = true;
+        cam.orthographicSize = 5.625f;
+        cam.allowHDR = false;
+        cam.allowMSAA = false;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color32(19, 25, 42, 255);
+        camObj.transform.position = new Vector3(12f, 6.25f, -10f);
+
+        var host = new GameObject("LumaPlatformerHost");
+        var behaviour = host.AddComponent<LumaPlatformerBehaviour>();
+        behaviour.ResourcePrefix = resourcePrefix;
+
+        string dir = Path.GetDirectoryName(scenePath)?.Replace('\\', '/');
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        E8Assets.Check(EditorSceneManager.SaveScene(scene, scenePath), "SAVE_PLATFORMER_SCENE " + scenePath);
+
+        var list = EditorBuildSettings.scenes.ToList();
+        int idx = list.FindIndex(s => string.Equals(s.path, scenePath, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0) list[idx] = new EditorBuildSettingsScene(scenePath, true);
+        else list.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+        EditorBuildSettings.scenes = list.ToArray();
+        AssetDatabase.SaveAssets();
+        return scenePath;
+    }
+
+    [MenuItem("LumaSprite/Platformer/Create & Open Playable Scene")]
+    public static void CreateAndOpenPlatformerScene()
+    {
+        EnsureUrp2DPipelineAsset();
+        string path = CreatePlatformerScene();
+        EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+    }
+
     public static void BatchImportCourtyard()
     {
         var args = Environment.GetCommandLineArgs();
@@ -516,5 +559,22 @@ public static class LumaSpriteUnityImporter
         EnsureUrp2DPipelineAsset();
         CreateCourtyardScene(resourcePrefix: resourcePrefix);
         Debug.Log($"LUMA_COURTYARD_IMPORT_PASS written={receipt.WrittenFiles} skipped={receipt.SkippedFiles} total={receipt.TotalFiles}");
+    }
+
+    public static void BatchImportPlatformer()
+    {
+        var args = Environment.GetCommandLineArgs();
+        int zipIdx = Array.IndexOf(args, "-luma-zip");
+        string zipPath = zipIdx >= 0 && zipIdx + 1 < args.Length
+            ? args[zipIdx + 1]
+            : Path.GetFullPath("../unity-platformer-slice/lumasprite-platformer.zip");
+        int destIdx = Array.IndexOf(args, "-luma-dest");
+        string dest = destIdx >= 0 && destIdx + 1 < args.Length ? args[destIdx + 1] : "Assets/Resources/LumaPlatformer";
+        string resourcePrefix = ResolveResourcesPrefix(dest);
+
+        var receipt = ImportPackage(zipPath, dest);
+        EnsureUrp2DPipelineAsset();
+        CreatePlatformerScene(resourcePrefix: resourcePrefix);
+        Debug.Log($"LUMA_PLATFORMER_IMPORT_PASS written={receipt.WrittenFiles} skipped={receipt.SkippedFiles} total={receipt.TotalFiles}");
     }
 }

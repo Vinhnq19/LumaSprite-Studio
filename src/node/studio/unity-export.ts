@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Img } from '../../studio/raster.ts';
-import { celFor, composite, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
+import { celFor, composite, newAsset, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
 import type { AssetMetadata } from '../../studio/types.ts';
+import {
+  buildPlatformerParallaxLayers,
+  buildPlatformerTileset,
+  PLATFORMER_TILE_KINDS,
+} from '../../studio/platformer-environment.ts';
 import { generateRigCycle } from '../../rig/animator.ts';
 import { buildStarterAsset } from '../../studio/pixel/starter-kits.ts';
 import {
@@ -26,6 +31,7 @@ import {
   registerTileset,
   saveMapStamp,
   setTileAttributes,
+  setTileCollision,
 } from '../../studio/map-commands.ts';
 import type { TileAttributes, TileDrawClass } from '../../studio/tilemaps.ts';
 import { generateNormalMap, generateNormalMapFromLayers } from '../../workbench/normal-map.ts';
@@ -154,6 +160,7 @@ export interface ExportUnityPackageOptions {
   props?: readonly UnityPropInput[];
   structures?: readonly BuiltInStampTemplate['id'][];
   instances?: readonly UnitySceneInstance[];
+  extraFiles?: readonly { path: string; data: Buffer }[];
 }
 
 export interface ExportUnityPackageResult {
@@ -448,6 +455,10 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     }
   }
 
+  for (const extra of options.extraFiles ?? []) {
+    addPayload(extra.path, extra.data);
+  }
+
   const fileHashes: Record<string, string> = {};
   for (const file of payloadFiles) {
     fileHashes[file.path] = sha256Hex(file.data);
@@ -671,5 +682,163 @@ export function buildKnightCourtyardSlicePackage(options: {
     props,
     structures: ['stone-bridge', 'courtyard-gate'],
     instances,
+  });
+}
+
+export function buildPlatformerVerticalSlicePackage(options: {
+  includeTintBase?: boolean;
+} = {}): ExportUnityPackageResult {
+  const tileSize: TileSize = 16;
+  const ppu = 16;
+  const mapW = 24;
+  const mapH = 12;
+  const doc = newDocument('Platformer Vertical Slice', tileSize * 8, tileSize * 6);
+
+  // 1. Hero: Chibi Sallet Knight (8 gameplay side-view clips facing right; flipped via flipX at runtime)
+  const hero = buildStarterAsset('mannequin-64-4dir');
+  hero.name = 'Sallet Knight';
+  const heroActions = ['idle', 'run', 'attack', 'jump', 'fall', 'dash', 'hurt', 'death'] as const;
+  for (const [idx, action] of heroActions.entries()) {
+    bakeScultaActionSync(hero, {
+      action,
+      directions: ['right'],
+      viewProfile: 'sideview-platformer',
+      character: 'knight',
+      headStyle: 'open-sallet',
+      replaceFrames: idx === 0,
+    });
+  }
+  doc.assets.push(hero);
+
+  // 2. Enemy: Crypt Halberdier (5 gameplay side-view clips facing right; flipped via flipX at runtime)
+  const enemy = buildStarterAsset('mannequin-64-4dir');
+  enemy.name = 'Crypt Halberdier';
+  const enemyActions = ['idle', 'run', 'attack', 'hurt', 'death'] as const;
+  for (const [idx, action] of enemyActions.entries()) {
+    bakeScultaActionSync(enemy, {
+      action,
+      directions: ['right'],
+      viewProfile: 'sideview-platformer',
+      character: 'halberdier',
+      headStyle: 'open-sallet',
+      replaceFrames: idx === 0,
+    });
+  }
+  doc.assets.push(enemy);
+
+  const heroClipMeta: UnityCharacterInput['clipFrameMeta'] = {
+    'attack-right': {
+      0: { events: ['windup'] },
+      5: { hitbox: { x: 30, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
+      6: { hitbox: { x: 30, y: 20, w: 30, h: 32 } },
+      9: { hitbox: { x: 32, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
+      10: { hitbox: { x: 32, y: 20, w: 30, h: 32 } },
+      11: { events: ['recover'] },
+    },
+  };
+  const enemyClipMeta: UnityCharacterInput['clipFrameMeta'] = {
+    'attack-right': {
+      0: { events: ['windup'] },
+      5: { hitbox: { x: 28, y: 18, w: 34, h: 34 }, events: ['attack_hit'] },
+      6: { hitbox: { x: 28, y: 18, w: 34, h: 34 } },
+      9: { hitbox: { x: 30, y: 18, w: 34, h: 34 }, events: ['attack_hit'] },
+      10: { hitbox: { x: 30, y: 18, w: 34, h: 34 } },
+      11: { events: ['recover'] },
+    },
+  };
+
+  // 3. Tileset & 24x12 Side-view Arena (Ground row 9..11, One-Way Oak Ledge row 6, Flanking Ruins Pillars)
+  const { tiles } = buildPlatformerTileset();
+  const atlasAsset = newAsset('Platformer Tiles', tileSize * 8, tileSize * 6);
+  doc.assets.push(atlasAsset);
+  const atlasCel = celFor(atlasAsset, atlasAsset.layers[0].id, atlasAsset.frames[0].id, true)!;
+  const atlasImg = new Img(tileSize * 8, tileSize * 6);
+  const tileIdByKind: Record<typeof PLATFORMER_TILE_KINDS[number], number> = {} as Record<typeof PLATFORMER_TILE_KINDS[number], number>;
+  for (const [slot, kind] of PLATFORMER_TILE_KINDS.entries()) {
+    const id = slot + 1;
+    tileIdByKind[kind] = id;
+    const dx = slot % 8 * tileSize;
+    const dy = Math.floor(slot / 8) * tileSize;
+    const tile = tiles[kind];
+    for (let y = 0; y < tileSize; y++) {
+      for (let x = 0; x < tileSize; x++) atlasImg.set(dx + x, dy + y, tile.get(x, y));
+    }
+  }
+  atlasCel.data = atlasImg.data;
+
+  const tsPlatformer = registerTileset(doc, atlasAsset.id, atlasAsset.frames[0].id, tileSize, 'Platformer Stone', 'platformer_tiles');
+  for (const kind of PLATFORMER_TILE_KINDS) {
+    const tid = tileIdByKind[kind];
+    if (kind.startsWith('platform_')) {
+      setTileCollision(doc, tsPlatformer, tid, 'one-way');
+      setTileAttributes(doc, tsPlatformer, tid, { surface: 'wood', oneway: true });
+    } else if (kind.startsWith('pillar_')) {
+      setTileCollision(doc, tsPlatformer, tid, 'empty');
+      setTileAttributes(doc, tsPlatformer, tid, { surface: 'stone', prop: true });
+    } else {
+      setTileCollision(doc, tsPlatformer, tid, 'solid');
+      setTileAttributes(doc, tsPlatformer, tid, { surface: 'stone', footstep: 'crisp' });
+    }
+  }
+
+  const mapId = createMap(doc, tsPlatformer, 'Platformer Crypt Bridge', mapW, mapH, 'platformer');
+  const groundLayer = doc.studio!.mapIndex![mapId].layers[0];
+  groundLayer.name = 'Ground';
+  groundLayer.mode = 'regular';
+  groundLayer.collision = true;
+  groundLayer.drawClass = 'floor';
+
+  const pillarsLayerId = addMapLayer(doc, mapId, tsPlatformer, 'Pillars', { mode: 'regular', collision: false, drawClass: 'floor' });
+  const ledgesLayerId = addMapLayer(doc, mapId, tsPlatformer, 'OneWay Ledges', { mode: 'regular', collision: true, drawClass: 'sorted' });
+
+  const gStroke = new MapStroke(doc, mapId, groundLayer.id);
+  const topVariants = [tileIdByKind.ground_top_m0, tileIdByKind.ground_top_m1, tileIdByKind.ground_top_m2];
+  const fillVariants = [tileIdByKind.stone_fill_0, tileIdByKind.stone_fill_1, tileIdByKind.stone_fill_2];
+  for (let x = 0; x < mapW; x++) {
+    const topId = x === 0 ? tileIdByKind.ground_top_l : x === mapW - 1 ? tileIdByKind.ground_top_r : topVariants[x % 3];
+    gStroke.set(x, 9, topId, false);
+    gStroke.set(x, 10, fillVariants[x % 3], false);
+    gStroke.set(x, 11, fillVariants[(x + 1) % 3], false);
+  }
+  gStroke.commit();
+
+  const pStroke = new MapStroke(doc, mapId, pillarsLayerId);
+  for (const px of [2, mapW - 3]) {
+    pStroke.set(px, 6, tileIdByKind.pillar_top, false);
+    pStroke.set(px, 7, tileIdByKind.pillar_mid, false);
+    pStroke.set(px, 8, tileIdByKind.pillar_base, false);
+  }
+  pStroke.commit();
+
+  const lStroke = new MapStroke(doc, mapId, ledgesLayerId);
+  lStroke.set(9, 6, tileIdByKind.platform_l, false);
+  lStroke.set(10, 6, tileIdByKind.platform_m, false);
+  lStroke.set(11, 6, tileIdByKind.platform_m, false);
+  lStroke.set(12, 6, tileIdByKind.platform_m, false);
+  lStroke.set(13, 6, tileIdByKind.platform_r, false);
+  lStroke.commit();
+
+  validateDocument(doc);
+
+  // 4. 3-Layer Seamless Parallax + Sky Backdrop (320x180 RGBA PNGs)
+  const parallax = buildPlatformerParallaxLayers(320, 180);
+  const extraFiles = [
+    { path: 'tilesets/platformer_parallax/sky.png', data: encodePng(parallax.sky) },
+    { path: 'tilesets/platformer_parallax/far.png', data: encodePng(parallax.far) },
+    { path: 'tilesets/platformer_parallax/mid.png', data: encodePng(parallax.mid) },
+    { path: 'tilesets/platformer_parallax/near.png', data: encodePng(parallax.near) },
+  ];
+
+  return exportUnityPackage({
+    document: doc,
+    mapId,
+    ppu,
+    tileSize,
+    spawnPx: { x: 88, y: 144 },
+    characters: [
+      { id: 'sallet_knight', asset: hero, includeTintBase: options.includeTintBase ?? false, clipFrameMeta: heroClipMeta },
+      { id: 'crypt_halberdier', asset: enemy, includeTintBase: options.includeTintBase ?? false, clipFrameMeta: enemyClipMeta },
+    ],
+    extraFiles,
   });
 }

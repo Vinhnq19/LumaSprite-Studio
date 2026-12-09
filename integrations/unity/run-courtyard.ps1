@@ -71,7 +71,7 @@ try {
   foreach ($mode in 'EditMode', 'PlayMode') {
     $log = Join-Path $out ("courtyard-" + $mode + ".log")
     $xml = Join-Path $out ("courtyard-" + $mode + ".xml")
-    Invoke-Unity ('-batchmode -nographics -projectPath "' + $project + '" -runTests -testPlatform ' + $mode + ' -testFilter Luma -testResults "' + $xml + '" -logFile "' + $log + '"') $log 240 ''
+    Invoke-Unity ('-batchmode -nographics -projectPath "' + $project + '" -runTests -testPlatform ' + $mode + ' -testFilter "LumaUnityPhase6Tests;LumaCourtyardPlayModeTests" -testResults "' + $xml + '" -logFile "' + $log + '"') $log 240 ''
     $tests = [xml](Get-Content -LiteralPath $xml -Raw)
     $result = $tests.'test-run'.result
     $passed = [int]$tests.'test-run'.passed

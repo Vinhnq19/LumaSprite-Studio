@@ -14,7 +14,6 @@ import { computeWalkFootTarget, evaluateProceduralOverlay, solveTwoBoneIK } from
 import { celFor, composite, validateDocument, wireParse } from '../src/studio/pixel/model.ts';
 import { buildStarterDocument } from '../src/studio/pixel/starter-kits.ts';
 import { Img, luma8 } from '../src/studio/raster.ts';
-import { findBlenderBinary } from '../src/workbench/blender-bridge.ts';
 import { WorkbenchEngine } from '../src/workbench/session.ts';
 
 const roots: string[] = [];
@@ -235,10 +234,8 @@ test('Workbench rig_generate_cycle produces 4-dir Idle (4f) & Walk (8f) cycles c
   assert.ok(primary.tags.some((t: any) => t.name === 'idle-left'));
 });
 
-test('Blender 5.3 Bridge: real headless Slash (6f x 4 directions) bake with strict binary alpha 0/255', async () => {
-  const blender = findBlenderBinary();
-  assert.ok(blender, 'Blender 5.3 executable must exist on host for Phase 4 verification');
-  assert.ok(existsSync(resolve('tools/blender-rig/base-humanoid-rig.blend')), 'Base .blend rig must exist');
+test('Sculta Compatibility Bridge: blender_bake Slash (6f x 4 directions) without legacy tools/blender-rig', async () => {
+  assert.equal(existsSync(resolve('tools/blender-rig')), false, 'Legacy tools/blender-rig directory must be retired');
 
   const root = temporary();
   const engine = new WorkbenchEngine(root, { studioPort: 65531 });

@@ -208,6 +208,7 @@ export { renderMapCells, mapReadBounds } from './studio/tilemap-render.ts';
 export {
   exportUnityPackage,
   buildKnightCourtyardSlicePackage,
+  buildPlatformerVerticalSlicePackage,
   type UnityFrameExport,
   type UnityClipExport,
   type UnityCharacterManifest,
