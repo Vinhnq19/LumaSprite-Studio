@@ -1,0 +1,315 @@
+import { encodePng } from '../node/studio/png.ts';
+import { over } from '../studio/pixel/model.ts';
+import { Img } from '../studio/raster.ts';
+import { opaqueBoundingBox } from './inspection.ts';
+import { srgbToOklab, WARRIOR_KNIGHT_PALETTE, WARRIOR_RAMPS } from './palette-snapper.ts';
+
+export const WARRIOR_CALIBRATED_TARGETS = {
+  standingHeightRange: [31, 38],
+  footBaselineY: 53,
+  normalizedFootBaselineY: 42,
+  groundedFootTolerancePx: 1,
+  headToBodyHeightRange: [0.28, 0.42],
+  uniqueColorsRange: [11, 20],
+  maxOffPalettePixels: 0,
+  maxSemiTransparentPixels: 0,
+  border120022RatioRange: [0, 0.18],
+  maxOrphan4ConnRatio: 0.13,
+  minFaceSkinPixels: 4,
+  minEyeDarkPixels: 2,
+  maxSinglePixelHighlightNoise: 0,
+  minValueHierarchyDelta: 0.15,
+  minAttackPeakWidthRatio: 1.65,
+} as const;
+
+const targets = WARRIOR_CALIBRATED_TARGETS;
+const normalizedWidth = 64;
+const normalizedHeight = 44;
+const { outer: whiteSteel, mid: lightSteel } = WARRIOR_RAMPS.smear;
+const faceColors = new Set<number>(WARRIOR_RAMPS.skin.slice(-2));
+const helmColors = new Set<number>([...WARRIOR_RAMPS.crest, ...faceColors]);
+const eyeColors = new Set([0x120022ff, 0x1b1428ff, 0x2c2c2cff, 0x2e5887ff]);
+const steelColors = new Set<number>(WARRIOR_RAMPS.steel);
+
+export function cropNormalizedSideview(img: Img, footY: number = targets.footBaselineY): Img {
+  if (img.w === normalizedWidth && img.h === normalizedHeight && footY === targets.normalizedFootBaselineY) return img;
+  const out = new Img(normalizedWidth, normalizedHeight);
+  const offsetY = Math.round(footY) - targets.normalizedFootBaselineY;
+  for (let y = 0; y < out.h; y++) {
+    for (let x = 0; x < out.w; x++) out.set(x, y, img.get(x, y + offsetY));
+  }
+  return out;
+}
+
+export interface SideviewFrameMetrics {
+  w: number;
+  h: number;
+  bbox: ReturnType<typeof opaqueBoundingBox>;
+  footY: number;
+  uniqueOpaqueColors: number;
+  offPalettePixels: number;
+  semiTransparentPixels: number;
+  border120022Ratio: number;
+  orphan4ConnRatio: number;
+  headToBodyRatio: number;
+  faceSkinPixels: number;
+  eyeDarkPixels: number;
+  singlePixelHighlightNoise: number;
+  valueHierarchyDelta: number;
+  weaponThicknessMaxPx?: number;
+}
+
+function extremeMedian(values: number[], fraction: number, brightest = false): number {
+  if (!values.length) return 0;
+  values.sort((a, b) => brightest ? b - a : a - b);
+  const count = Math.ceil(values.length * fraction);
+  return (values[Math.floor((count - 1) / 2)] + values[Math.floor(count / 2)]) / 2;
+}
+
+export function measureSideviewFrame(
+  img: Img, palette: readonly number[] = WARRIOR_KNIGHT_PALETTE, opts?: { footY?: number; isGrounded?: boolean },
+): SideviewFrameMetrics {
+  const { w, h } = img;
+  const bbox = opaqueBoundingBox(img);
+  const footY = bbox ? bbox.y + bbox.h - 1 : -1;
+  const metrics: SideviewFrameMetrics = {
+    w, h, bbox, footY, uniqueOpaqueColors: 0, offPalettePixels: 0, semiTransparentPixels: 0,
+    border120022Ratio: 0, orphan4ConnRatio: 0, headToBodyRatio: 0, faceSkinPixels: 0, eyeDarkPixels: 0,
+    singlePixelHighlightNoise: 0, valueHierarchyDelta: 0,
+  };
+  if (!bbox) return metrics;
+
+  const baseline = h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY;
+  const anchorFootY = opts?.footY ?? (opts?.isGrounded === true ? baseline : footY);
+  const allowed = new Set(palette);
+  const colors = new Set<number>();
+  const upper: number[] = [], lower: number[] = [];
+  let opaque = 0, orphan = 0, border = 0, borderInk = 0;
+  let headSpan = 0, eyesThroughRow = 0;
+
+  // The lower-body footprint excludes detached sword effects at torso height.
+  let bodyLeft = w, bodyRight = -1;
+  for (let y = bbox.y + Math.floor(bbox.h * 0.8); y <= footY; y++) {
+    for (let x = bbox.x; x < bbox.x + bbox.w; x++) {
+      const p = img.get(x, y);
+      if ((p & 255) !== 255 || p === whiteSteel || p === lightSteel || p === WARRIOR_RAMPS.smear.inner) continue;
+      bodyLeft = Math.min(bodyLeft, x);
+      bodyRight = Math.max(bodyRight, x);
+    }
+  }
+
+  for (let y = bbox.y; y <= footY; y++) {
+    const row = y - bbox.y;
+    let eyesInRow = 0;
+    for (let x = bbox.x; x < bbox.x + bbox.w; x++) {
+      const p = img.get(x, y);
+      const alpha = p & 255;
+      if (!alpha) continue;
+      if (alpha !== 255) {
+        metrics.semiTransparentPixels++;
+        continue;
+      }
+      opaque++;
+      colors.add(p);
+      if (!allowed.has(p)) metrics.offPalettePixels++;
+      const neighbors = [img.get(x - 1, y), img.get(x + 1, y), img.get(x, y - 1), img.get(x, y + 1)];
+      if (!neighbors.includes(p)) orphan++;
+      if (neighbors.some(color => !(color & 255))) {
+        border++;
+        if (p === 0x120022ff) borderInk++;
+      }
+      if (row < bbox.h * 0.48) {
+        upper.push(srgbToOklab(p)[0]);
+        if (helmColors.has(p)) headSpan = row + 1;
+        if (faceColors.has(p)) metrics.faceSkinPixels++;
+        if (eyeColors.has(p)) eyesInRow++;
+      } else if (row >= bbox.h * 0.65) {
+        lower.push(srgbToOklab(p)[0]);
+      }
+      if (p === whiteSteel && y >= anchorFootY - 22 && y <= anchorFootY - 12
+          && (bodyRight < bodyLeft || (x >= bodyLeft - 2 && x <= bodyRight + 2))) {
+        const highlightNeighbors = [...neighbors, img.get(x - 1, y - 1), img.get(x + 1, y - 1),
+          img.get(x - 1, y + 1), img.get(x + 1, y + 1)];
+        if (!highlightNeighbors.some(color => color === whiteSteel || color === lightSteel)) {
+          metrics.singlePixelHighlightNoise++;
+        }
+      }
+      if ((x < bodyLeft - 2 || x > bodyRight + 2) && bodyRight >= bodyLeft && steelColors.has(p)) {
+        // Scan away from the body so horizontal runs stop at its boundary.
+        const dx = x < bodyLeft - 2 ? -1 : 1;
+        let horizontal = 1, vertical = 1;
+        if (!steelColors.has(img.get(x - dx, y)) || x - dx === bodyLeft - 2 || x - dx === bodyRight + 2) {
+          while (steelColors.has(img.get(x + horizontal * dx, y))) horizontal++;
+        }
+        if (!steelColors.has(img.get(x, y - 1))) {
+          while (steelColors.has(img.get(x, y + vertical))) vertical++;
+        }
+        metrics.weaponThicknessMaxPx = Math.max(metrics.weaponThicknessMaxPx ?? 0, horizontal, vertical);
+      }
+    }
+    eyesThroughRow += eyesInRow;
+    if (headSpan === row + 1) metrics.eyeDarkPixels = eyesThroughRow;
+  }
+
+  metrics.uniqueOpaqueColors = colors.size;
+  metrics.border120022Ratio = border ? borderInk / border : 0;
+  metrics.orphan4ConnRatio = opaque ? orphan / opaque : 0;
+  metrics.headToBodyRatio = headSpan / bbox.h;
+  if (upper.length && lower.length) metrics.valueHierarchyDelta = extremeMedian(upper, 0.2, true) - extremeMedian(lower, 0.3);
+  return metrics;
+}
+
+export interface SideviewClipEvaluation {
+  passed: boolean;
+  failures: string[];
+  summary: {
+    frameCount: number;
+    maxWidth: number;
+    minHeight: number;
+    maxHeight: number;
+    maxOffPalettePixels: number;
+    maxSemiTransparentPixels: number;
+    maxSinglePixelHighlightNoise: number;
+    minValueHierarchyDelta: number;
+    maxOrphan4ConnRatio: number;
+    attackPeakWidthRatio?: number;
+  };
+}
+
+function pixelDelta(a: Img, b: Img): number {
+  let changed = 0;
+  for (let y = 0; y < a.h; y++) {
+    for (let x = 0; x < a.w; x++) {
+      const before = a.get(x, y), after = b.get(x, y);
+      if (before !== after && ((before | after) & 255)) changed++;
+    }
+  }
+  for (let y = 0; y < b.h; y++) {
+    for (let x = y < a.h ? a.w : 0; x < b.w; x++) {
+      if (b.get(x, y) & 255) changed++;
+    }
+  }
+  return changed;
+}
+
+export function evaluateSideviewClip(
+  frames: readonly Img[], action: string, palette?: readonly number[], opts?: { footY?: number; idleWidth?: number },
+): SideviewClipEvaluation {
+  const kind = action.toLowerCase();
+  const measured = frames.map(img => measureSideviewFrame(img, palette, {
+    footY: opts?.footY ?? (img.h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY),
+  }));
+  const failures: string[] = [];
+  const summary: SideviewClipEvaluation['summary'] = {
+    frameCount: frames.length, maxWidth: 0, minHeight: 0, maxHeight: 0, maxOffPalettePixels: 0,
+    maxSemiTransparentPixels: 0, maxSinglePixelHighlightNoise: 0, minValueHierarchyDelta: 0, maxOrphan4ConnRatio: 0,
+  };
+  const idleWidth = opts?.idleWidth ?? measured[0]?.bbox?.w ?? 0;
+  const deltas: number[] = [];
+  let grounded = 0;
+  for (const [i, m] of measured.entries()) {
+    const height = m.bbox?.h ?? 0;
+    const width = m.bbox?.w ?? 0;
+    const baseline = opts?.footY ?? (m.h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY);
+    const planted = m.bbox !== null && Math.abs(m.footY - baseline) <= targets.groundedFootTolerancePx;
+    if (planted) grounded++;
+    summary.maxWidth = Math.max(summary.maxWidth, width);
+    summary.minHeight = i === 0 ? height : Math.min(summary.minHeight, height);
+    summary.maxHeight = Math.max(summary.maxHeight, height);
+    summary.maxOffPalettePixels = Math.max(summary.maxOffPalettePixels, m.offPalettePixels);
+    summary.maxSemiTransparentPixels = Math.max(summary.maxSemiTransparentPixels, m.semiTransparentPixels);
+    summary.maxSinglePixelHighlightNoise = Math.max(summary.maxSinglePixelHighlightNoise, m.singlePixelHighlightNoise);
+    summary.minValueHierarchyDelta = i === 0 ? m.valueHierarchyDelta : Math.min(summary.minValueHierarchyDelta, m.valueHierarchyDelta);
+    summary.maxOrphan4ConnRatio = Math.max(summary.maxOrphan4ConnRatio, m.orphan4ConnRatio);
+
+    const fail = (reason: string) => failures.push(`${kind} frame ${i + 1}: ${reason}`);
+    if (!m.bbox) fail('empty frame');
+    if (m.offPalettePixels > targets.maxOffPalettePixels) fail('off-palette pixels');
+    if (m.semiTransparentPixels > targets.maxSemiTransparentPixels) fail('semi-transparent pixels');
+    if (m.singlePixelHighlightNoise > targets.maxSinglePixelHighlightNoise) fail('isolated white torso highlights');
+    if (m.valueHierarchyDelta < targets.minValueHierarchyDelta) fail('weak value hierarchy');
+    if (m.orphan4ConnRatio > targets.maxOrphan4ConnRatio) fail('too many 4-connected color orphans');
+    if ((kind === 'idle' || (kind === 'attack' && width <= idleWidth)) && !planted) fail('foot is outside the ground tolerance');
+    if (kind === 'idle' || kind === 'run') {
+      if (m.faceSkinPixels < targets.minFaceSkinPixels) fail('too few face skin pixels');
+      if (m.eyeDarkPixels < targets.minEyeDarkPixels) fail('too few dark eye pixels');
+    }
+    if (kind === 'idle') {
+      if (height < targets.standingHeightRange[0] || height > targets.standingHeightRange[1]) fail('standing height is outside the target range');
+      if (m.headToBodyRatio < targets.headToBodyHeightRange[0] || m.headToBodyRatio > targets.headToBodyHeightRange[1]) {
+        fail('head-to-body ratio is outside the target range');
+      }
+      if (m.border120022Ratio > targets.border120022RatioRange[1]) fail('too much #120022 on the border');
+    }
+    if (i > 0) {
+      const delta = pixelDelta(frames[i - 1], frames[i]);
+      deltas.push(delta);
+      if (kind === 'idle' && (delta < 20 || delta > 320)) fail(`idle pixel delta ${delta} is outside [20, 320]`);
+      if (kind === 'run' && delta <= 100) fail(`run pixel delta ${delta} must exceed 100`);
+    }
+  }
+
+  if (!frames.length) failures.push('Clip has no frames');
+  if (kind === 'idle' && frames.length === 1) failures.push('Idle needs consecutive frames to measure motion');
+  if (kind === 'run' && grounded < 2) failures.push('Run needs at least two grounded frames');
+  if (kind === 'attack') {
+    const ratio = idleWidth > 0 ? summary.maxWidth / idleWidth : 0;
+    summary.attackPeakWidthRatio = ratio;
+    if (ratio < targets.minAttackPeakWidthRatio) failures.push('Attack peak width is below 1.65 times idle width');
+    const peak = measured.findIndex(m => m.bbox?.w === summary.maxWidth);
+    if (!measured.slice(0, Math.max(0, peak)).some(m => (m.bbox?.w ?? 0) * targets.minAttackPeakWidthRatio <= summary.maxWidth)
+        || (deltas[peak - 1] ?? 0) <= 100 || deltas.filter(delta => delta > 100).length < 2) {
+      failures.push('Attack needs distinct motion phases from windup to impact');
+    }
+  }
+  return { passed: failures.length === 0, failures, summary };
+}
+
+export function renderBlindABSheet(
+  framesA: readonly Img[], framesB: readonly Img[], opts?: { seed?: number; bg?: number },
+): { png: Buffer; mapping: { A: 'left' | 'right'; B: 'left' | 'right' } } {
+  const swapped = ((opts?.seed ?? 0) & 1) === 1;
+  const source = swapped ? [framesB, framesA] : [framesA, framesB];
+  const mapping = { A: swapped ? 'right' : 'left', B: swapped ? 'left' : 'right' } as const;
+  const sharedCount = Math.min(framesA.length, framesB.length);
+  const count = Math.min(4, sharedCount);
+  const gap = 8, firstRow = 21;
+  const slot = normalizedWidth * 4;
+  const section = Math.max(1, count) * slot;
+  const bg = opts?.bg ?? 0x2b2b3bff;
+  const sheet = new Img(2 * section + 3 * gap, firstRow + 9 * normalizedHeight + 3 * gap);
+  sheet.data.fill(bg);
+  const labels = [['010', '101', '111', '101', '101'], ['110', '101', '110', '101', '110']];
+  for (const [side, frames] of source.entries()) {
+    const left = gap + side * (section + gap);
+    for (const [y, row] of labels[side].entries()) {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === '1') sheet.set(left + Math.floor((section - 3) / 2) + x, gap + y, 0xffffffff);
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const index = count === 1 ? 0 : Math.round(i * (sharedCount - 1) / (count - 1));
+      const frame = frames[index];
+      const baseline = frame.h === normalizedHeight ? targets.normalizedFootBaselineY
+        : Math.min(targets.footBaselineY, Math.max(0, frame.h - 2));
+      const img = cropNormalizedSideview(frame, baseline);
+      let top = firstRow;
+      for (const [row, scale] of [1, 4, 4].entries()) {
+        const startX = left + i * slot + (slot - img.w * scale) / 2;
+        for (let y = 0; y < img.h; y++) {
+          for (let x = 0; x < img.w; x++) {
+            const p = img.get(x, y);
+            if (!(p & 255)) continue;
+            const color = row === 2 ? 0xffffffff : over(bg, p);
+            for (let dy = 0; dy < scale; dy++) {
+              const start = (top + y * scale + dy) * sheet.w + startX + x * scale;
+              sheet.data.fill(color, start, start + scale);
+            }
+          }
+        }
+        top += img.h * scale + gap;
+      }
+    }
+  }
+  return { png: encodePng(sheet), mapping };
+}

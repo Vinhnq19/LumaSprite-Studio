@@ -52,7 +52,9 @@ import {
   parsePaletteText,
   snapPalette,
   thinOutline,
+  WARRIOR_KNIGHT_PALETTE,
 } from './palette-snapper.ts';
+import { measureSideviewFrame } from './sideview-quality.ts';
 import { snapPixelGrid } from './pixel-snapper.ts';
 import {
   formatPixelGridRuler,
@@ -420,6 +422,8 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         asset: { type: ['string', 'integer'] },
         frame: { type: ['string', 'integer'] },
         layer: { type: ['string', 'integer'] },
+        profile: { type: 'string', enum: ['default', 'sideview-platformer'] },
+        footY: { type: 'integer', minimum: 1, maximum: 4096 },
       },
       required: ['projectId'],
     },
@@ -1330,6 +1334,11 @@ export class WorkbenchEngine {
           h: asset.h,
           lint,
           lineRegularity: measureLineRegularity(img.data, img.w, img.h),
+          ...(args.profile === 'sideview-platformer' ? {
+            sideviewQuality: measureSideviewFrame(img, WARRIOR_KNIGHT_PALETTE, {
+              footY: typeof args.footY === 'number' ? Math.round(args.footY) : undefined,
+            }),
+          } : {}),
         },
       };
     }

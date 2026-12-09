@@ -53,6 +53,15 @@ export {
   normalizeTintBaseFrames,
   type PaletteLock,
 } from './workbench/palette-snapper.ts';
+export {
+  WARRIOR_CALIBRATED_TARGETS,
+  cropNormalizedSideview,
+  measureSideviewFrame,
+  evaluateSideviewClip,
+  renderBlindABSheet,
+  type SideviewFrameMetrics,
+  type SideviewClipEvaluation,
+} from './workbench/sideview-quality.ts';
 export { stripRowRulerPrefixes } from './workbench/primitives.ts';
 export { PIXEL_GRID_LEGEND_CODES, formatPixelGridRuler } from './workbench/inspection.ts';
 export { snapPixelGrid } from './workbench/pixel-snapper.ts';
