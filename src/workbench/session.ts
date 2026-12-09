@@ -517,6 +517,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         projectId: { type: 'string' },
         asset: { type: ['string', 'integer'] },
         action: { type: 'string', enum: Object.keys(SCULTA_FRAME_COUNTS) },
+        character: { type: 'string', enum: ['knight', 'halberdier'] },
         viewProfile: { type: 'string', enum: ['topdown-4dir', 'sideview-platformer'] },
         directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
         frameCount: { type: 'integer', minimum: 1, maximum: 64 },
@@ -1862,6 +1863,7 @@ export class WorkbenchEngine {
 
     const baked = await bakeScultaActionToAsset(asset, {
       action,
+      character: args.character === 'halberdier' ? 'halberdier' : 'knight',
       directions,
       viewProfile: args.viewProfile === 'sideview-platformer' ? 'sideview-platformer' : 'topdown-4dir',
       frameCount: typeof args.frameCount === 'number' ? Math.round(args.frameCount) : undefined,

@@ -11,17 +11,21 @@ import { renderScultaClipFrames } from './pixel-polish.ts';
 import type { ScultaClipOptions, ScultaEdgeStyle } from './pixel-polish.ts';
 import { isScultaLoop, MAX_SCULTA_GLB_BYTES, parseGlbScene, SCULTA_FRAME_COUNTS } from './sculta-rasterizer.ts';
 import type { GlbScene, ScultaActionPreset, ScultaHeadStyle } from './sculta-rasterizer.ts';
+import { CRYPT_HALBERDIER_STAMPS } from './sideview-stamps.ts';
 
 export { MAX_SCULTA_GLB_BYTES } from './sculta-rasterizer.ts';
 
 export type { ScultaEdgeStyle } from './pixel-polish.ts';
 export type { ScultaActionPreset, ScultaHeadStyle } from './sculta-rasterizer.ts';
+export type ScultaCharacterPreset = 'knight' | 'halberdier';
 
 const toolDir = fileURLToPath(new URL('../../tools/sculta-rig/', import.meta.url));
 export const DEFAULT_SCULTA_GLB_PATH = join(toolDir, 'knight-heroic.glb');
 export const DEFAULT_SCULTA_SCRIPT_PATH = join(toolDir, 'knight-heroic.sculta');
 export const DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH = join(toolDir, 'knight-sideview.glb');
 export const DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH = join(toolDir, 'knight-sideview.sculta');
+export const DEFAULT_HALBERDIER_GLB_PATH = join(toolDir, 'crypt-halberdier.glb');
+export const DEFAULT_HALBERDIER_SCRIPT_PATH = join(toolDir, 'crypt-halberdier.sculta');
 
 interface ScultaRigOptions {
   glbPath?: string;
@@ -32,6 +36,7 @@ interface ScultaRigOptions {
 
 export interface ScultaBakeOptions extends ScultaRigOptions, Omit<ScultaClipOptions, 'width' | 'height'> {
   action: ScultaActionPreset;
+  character?: ScultaCharacterPreset;
   directions?: readonly RigDirection[];
   durationMs?: number;
   replaceFrames?: boolean;
@@ -249,8 +254,18 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
       polishFrameMap = collectPolishFrameMap(asset, primaryPolish);
     }
   }
-  const defaultGlb = options.viewProfile === 'sideview-platformer' ? DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH : DEFAULT_SCULTA_GLB_PATH;
-  const defaultScript = options.viewProfile === 'sideview-platformer' ? DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH : DEFAULT_SCULTA_SCRIPT_PATH;
+  const isHalberdier = options.character === 'halberdier';
+  const defaultGlb = isHalberdier
+    ? DEFAULT_HALBERDIER_GLB_PATH
+    : options.viewProfile === 'sideview-platformer'
+      ? DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH
+      : DEFAULT_SCULTA_GLB_PATH;
+  const defaultScript = isHalberdier
+    ? DEFAULT_HALBERDIER_SCRIPT_PATH
+    : options.viewProfile === 'sideview-platformer'
+      ? DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH
+      : DEFAULT_SCULTA_SCRIPT_PATH;
+  const stampSet = options.stampSet ?? (isHalberdier ? CRYPT_HALBERDIER_STAMPS : undefined);
   const glbPath = ensureScultaKnightGlb({
     ...options,
     glbPath: options.glbPath ?? defaultGlb,
@@ -278,7 +293,7 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
     const tagName = action + '-' + dir;
     const firstFrame = baked.frames.length;
     const clip = renderScultaClipFrames(scene, action, dir,
-      { ...options, width: asset.w, height: asset.h, frameCount, edgeStyle, headStyle });
+      { ...options, stampSet, width: asset.w, height: asset.h, frameCount, edgeStyle, headStyle });
     for (const [i, rendered] of clip.entries()) {
       const defaultDurations = durations[action];
       const duration = options.durationMs ?? rendered.sideviewMeta?.durationMs

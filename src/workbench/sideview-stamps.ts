@@ -13,6 +13,7 @@ export interface SideviewStampSet {
   id: string;
   heads: Readonly<Record<ScultaHeadStyle, SideviewHeadStamp>>;
   swordColors: { edge: number; light: number; body: number; guard: number; grip: number };
+  weaponKind?: 'broadsword' | 'halberd';
   skipBodyHeadRaster?: boolean;
 }
 
@@ -20,6 +21,11 @@ const { steel, skin, crest, gold, smear, dust, sapphire } = WARRIOR_RAMPS;
 const colors = {
   o: DEFAULT_MANNEQUIN_PALETTE.outline, d: steel[1], s: steel[2], l: steel[3], p: steel[4],
   k: crest[0], r: crest[1], h: crest[2], c: crest[3], f: skin[3], w: skin[2], e: sapphire[1], g: 0xfbffe2ff,
+};
+const halberdierColors = {
+  ...colors,
+  k: steel[0], // #2c2c2c dark iron
+  b: sapphire[2], // #78c6fd ice-blue eye glow
 };
 const openSallet = {
   colors, anchor: [-7, -2],
@@ -58,6 +64,38 @@ export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
     },
   },
   swordColors: { edge: steel[4], light: steel[3], body: steel[2], guard: gold[3], grip: gold[1] },
+};
+
+const halberdierHead = {
+  colors: halberdierColors,
+  anchor: [-7, -3] as const,
+  rows: [
+    'pl..........lp',
+    'ls..dddddd..sl',
+    '.ssddsppsddss.',
+    '..kddsppsddk..',
+    '..kkddddddkk..',
+    '..kkddooookk..',
+    '...kooebffek..',
+    '...kkobffbbk..',
+    '....kkffffk...',
+    '....kkffffk...',
+    '.....kwwffk...',
+    '......kwwk....',
+    '.......kk.....',
+  ],
+} satisfies SideviewHeadStamp;
+
+export const CRYPT_HALBERDIER_STAMPS: SideviewStampSet = {
+  id: 'crypt-halberdier',
+  skipBodyHeadRaster: true,
+  weaponKind: 'halberd',
+  heads: {
+    'open-sallet': halberdierHead,
+    'closed-visor': halberdierHead,
+    unhelmed: halberdierHead,
+  },
+  swordColors: { edge: steel[4], light: steel[3], body: steel[2], guard: steel[3], grip: steel[2] },
 };
 
 export function applySideviewCraftStamps(
@@ -105,26 +143,65 @@ export function applySideviewCraftStamps(
     const { hilt: [hx, hy], tip: [tx, ty] } = sockets.weaponTrack;
     const length = Math.hypot(tx - hx, ty - hy);
     if (length > 0) {
-      const ux = (tx - hx) / length, uy = (ty - hy) / length;
+      const flipUpright = stampSet.weaponKind === 'halberd' && !meta?.smear;
+      const ux = (flipUpright ? -1 : 1) * (tx - hx) / length;
+      const uy = (flipUpright ? -1 : 1) * (ty - hy) / length;
       const nx = facing * uy, ny = -facing * ux;
       const { edge, light, body, guard, grip } = stampSet.swordColors;
-      const pad = 4 * scale;
+      const pad = (stampSet.weaponKind === 'halberd' ? 28 : 4) * scale;
       for (let y = Math.max(0, Math.floor(Math.min(hy, ty) - pad)); y <= Math.min(height - 1, Math.ceil(Math.max(hy, ty) + pad)); y++) {
         for (let x = Math.max(0, Math.floor(Math.min(hx, tx) - pad)); x <= Math.min(width - 1, Math.ceil(Math.max(hx, tx) + pad)); x++) {
           const along = ((x - hx) * ux + (y - hy) * uy) / scale;
           const across = ((x - hx) * nx + (y - hy) * ny) / scale;
           const remaining = length / scale - along;
-          const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
-          if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon);
-          else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon);
-          else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon);
+          if (stampSet.weaponKind === 'halberd') {
+            const shaftLen = pose.action === 'idle' ? 23 : Math.max(length / scale, 18);
+            const rem = shaftLen - along;
+            const rearReach = meta?.smear ? -6 : pose.action === 'idle' ? -8 : -11;
+            const axe = along >= shaftLen - 6.8 && rem >= 0.4 && across >= 0.6 && across <= 5.8 - Math.abs(rem - 3.6) * 0.45;
+            const backSpike = along >= shaftLen - 4.4 && along <= shaftLen - 1.8 && across <= -0.8 && across >= -3.2 + (shaftLen - 3.1 - along) * 0.4;
+            const spear = rem >= -4.5 && along >= shaftLen - 3.0 && Math.abs(across) <= Math.max(0.75, (rem + 4.5) * 0.35);
+            if (axe) paint(x, y, across >= 3.6 ? edge : light, weapon);
+            else if (backSpike) paint(x, y, light, weapon);
+            else if (spear) paint(x, y, across >= 0 ? edge : light, weapon);
+            else if (along >= rearReach && rem >= 0 && Math.abs(across) <= 0.85) paint(x, y, body, weapon);
+          } else {
+            const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
+            if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon);
+            else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon);
+            else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon);
+          }
         }
+      }
+      if (stampSet.weaponKind === 'halberd') {
+        // Paint high-contrast dark-outlined leather/bronze gauntlet grips so hands clearly grasp the icy shaft
+        const stampGauntlet = (gx: number, gy: number) => {
+          const rx = Math.round(gx), ry = Math.round(gy);
+          for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+              const px = rx + ox, py = ry + oy;
+              if (px < 0 || px >= width || py < 0 || py >= height) continue;
+              const isCore = Math.abs(ox) + Math.abs(oy) <= 1;
+              const c = isCore ? (oy <= 0 ? gold[2] : gold[1]) : steel[0];
+              weapon[py * width + px] = surface.colors[py * width + px] = c;
+              protect[py * width + px] = 1;
+            }
+          }
+        };
+        stampGauntlet(hx, hy);
       }
     }
   }
 
   if (meta?.smear && width >= 7 && height >= 7) {
-    const { startDeg, endDeg, outerRadius, thickness, forwardX, forwardY, tone } = meta.smear;
+    const isHalberd = stampSet.weaponKind === 'halberd';
+    const startDeg = isHalberd ? -145 : meta.smear.startDeg;
+    const endDeg = isHalberd ? 34 : meta.smear.endDeg;
+    const outerRadius = isHalberd ? 27 : meta.smear.outerRadius;
+    const thickness = isHalberd ? 6 : meta.smear.thickness;
+    const forwardX = isHalberd ? -3 : meta.smear.forwardX;
+    const forwardY = isHalberd ? 1 : meta.smear.forwardY;
+    const tone = meta.smear.tone;
     const [cx, cy] = sockets.chestCenter;
     const spec = {
       center: { x: cx + facing * forwardX * scale, y: cy + forwardY * scale },
@@ -132,14 +209,16 @@ export function applySideviewCraftStamps(
       outerRadius: outerRadius * scale, thickness: thickness * scale,
     };
     const effect = new Uint32Array(width * height);
-    const highlight = tone === 'dash' ? smear.mid : smear.outer;
-    drawCrescentSmear(effect, width, height, spec, highlight, tone === 'dash' ? smear.inner : smear.mid);
+    const outerColor = tone === 'dash' ? smear.mid : smear.outer;
+    const midColor = isHalberd ? sapphire[2] : tone === 'dash' ? smear.inner : smear.mid;
+    const innerColor = isHalberd ? sapphire[1] : smear.inner;
+    drawCrescentSmear(effect, width, height, spec, outerColor, midColor);
     if (tone !== 'dash') {
       const innerBand = new Uint32Array(effect.length);
       drawCrescentSmear(innerBand, width, height,
         { ...spec, outerRadius: spec.outerRadius - spec.thickness * 0.38, thickness: spec.thickness * 0.56 },
-        smear.inner, smear.inner);
-      for (let i = 0; i < effect.length; i++) if (effect[i] === smear.mid && innerBand[i]) effect[i] = smear.inner;
+        innerColor, innerColor);
+      for (let i = 0; i < effect.length; i++) if (effect[i] === midColor && innerBand[i]) effect[i] = innerColor;
     }
     for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
   }

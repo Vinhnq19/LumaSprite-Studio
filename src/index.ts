@@ -101,7 +101,8 @@ export {
   SIDEVIEW_KEYFRAMES, evaluateSideviewPose, type SideviewPoseMeta, type SideviewSmearSpec,
 } from './workbench/sideview-poses.ts';
 export {
-  SALLET_KNIGHT_STAMPS, applySideviewCraftStamps, type SideviewHeadStamp, type SideviewStampSet,
+  SALLET_KNIGHT_STAMPS, CRYPT_HALBERDIER_STAMPS, applySideviewCraftStamps,
+  type SideviewHeadStamp, type SideviewStampSet,
 } from './workbench/sideview-stamps.ts';
 export {
   downsampleGBufferDominant,
@@ -123,6 +124,8 @@ export {
   DEFAULT_SCULTA_SCRIPT_PATH,
   DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH,
   DEFAULT_SIDEVIEW_KNIGHT_SCRIPT_PATH,
+  DEFAULT_HALBERDIER_GLB_PATH,
+  DEFAULT_HALBERDIER_SCRIPT_PATH,
   findScultaBinary,
   ensureScultaKnightGlb,
   loadKnightGlbScene,
@@ -130,6 +133,7 @@ export {
   bakeScultaActionToAsset,
   type ScultaBakeOptions,
   type ScultaBakeResult,
+  type ScultaCharacterPreset,
 } from './workbench/sculta-bridge.ts';
 export {
   TERRAIN_BITS,

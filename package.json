@@ -22,7 +22,9 @@
     "tools/sculta-rig/knight-heroic.glb",
     "tools/sculta-rig/knight-heroic.sculta",
     "tools/sculta-rig/knight-sideview.glb",
-    "tools/sculta-rig/knight-sideview.sculta"
+    "tools/sculta-rig/knight-sideview.sculta",
+    "tools/sculta-rig/crypt-halberdier.glb",
+    "tools/sculta-rig/crypt-halberdier.sculta"
   ],
   "engines": {
     "node": ">=22.18"

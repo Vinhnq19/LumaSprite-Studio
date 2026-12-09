@@ -1,0 +1,110 @@
+# Crypt Halberdier — Enemy #2 Side-view Platformer Rig (LumaSprite Studio)
+# Uses standard part_* names so evaluateSideviewPose & rasterizeSceneGBuffer reuse 100% cleanly.
+
+def rpoly(rx, ry, n=12, ox=0, oy=0) = [(ox + rx * cos(2 * pi * i / n), oy + ry * sin(2 * pi * i / n)) for i in range(n)]
+
+# 0. Shadow disc (skipped in sideview-platformer)
+part_shadow = cyl(0.24, 0.01, segs=16, z0=0.0) | mat("shadow", color=(0.11, 0.08, 0.16), roughness=0.9)
+
+# 1. Head placeholders (overlaid by horned skull-helm 2D stamp at sockets.headCenter)
+part_head_face = sphere(0.14, segs=10, at=(0, -0.02, 1.26)) | mat("skin", color=(0.98, 0.90, 0.70), roughness=0.65)
+part_head_helm = sphere(0.16, segs=10, at=(0, 0.0, 1.28)) | mat("boots", color=(0.24, 0.29, 0.31), roughness=0.35)
+part_plume = sphere(0.10, segs=8, at=(0, 0.10, 1.26)) | mat("boots", color=(0.17, 0.17, 0.20), roughness=0.5)
+
+# 2. Broad Dark-Iron Ribbed Cuirass (slightly taller/heavier chest silhouette)
+part_torso_cuirass = loft([
+  (0.62, rpoly(0.110, 0.085, 10, 0, 0.0)),
+  (0.80, rpoly(0.178, 0.120, 10, 0, -0.01)),
+  (0.98, rpoly(0.215, 0.135, 10, 0, -0.01)),
+  (1.06, rpoly(0.130, 0.098, 10, 0, 0.0))
+]) | smooth(angle=35, weighted=true) | mat("boots", color=(0.24, 0.29, 0.31), metallic=0.75, roughness=0.35)
+
+_belt_band = loft([
+  (0.57, rpoly(0.125, 0.095, 10, 0, 0.0)),
+  (0.64, rpoly(0.122, 0.092, 10, 0, 0.0))
+])
+_buckle = box(0.085, 0.065, 0.08, at=(0, -0.095, 0.605))
+part_belt = _belt_band | add(_buckle)
+  | mat("sapphire", color=(0.25, 0.35, 0.45), metallic=0.7, roughness=0.35)
+
+# 3. Tattered Crypt Tassets (compact hip skirts so lunging thighs separate cleanly)
+def make_tasset(sx) = loft([
+  (0.45, rpoly(0.076, 0.082, 8, sx * 0.145, 0.01)),
+  (0.54, rpoly(0.074, 0.082, 8, sx * 0.112, 0.00)),
+  (0.62, rpoly(0.068, 0.078, 8, sx * 0.078, 0.00))
+]) | mat("cape", color=(0.20, 0.04, 0.18), roughness=0.80)
+
+part_tasset_l = make_tasset(1)
+part_tasset_r = make_tasset(-1)
+
+# 4. Jagged Dark Crypt Mantle (+Y rear)
+part_cape_upper = loft([
+  (0.54, [(-0.16, 0.07), (0.16, 0.07), (0.13, 0.16), (-0.13, 0.16)]),
+  (0.78, [(-0.14, 0.05), (0.14, 0.05), (0.11, 0.13), (-0.11, 0.13)])
+]) | mat("cape", color=(0.20, 0.04, 0.18), roughness=0.80)
+
+part_cape_mid = loft([
+  (0.38, [(-0.17, 0.09), (0.17, 0.09), (0.14, 0.19), (-0.14, 0.19)]),
+  (0.58, [(-0.16, 0.07), (0.16, 0.07), (0.13, 0.16), (-0.13, 0.16)])
+]) | mat("cape", color=(0.20, 0.04, 0.18), roughness=0.80)
+
+part_cape_hem = loft([
+  (0.27, [(-0.12, 0.11), (0.12, 0.11), (0.09, 0.21), (-0.09, 0.21)]),
+  (0.41, [(-0.17, 0.09), (0.17, 0.09), (0.14, 0.19), (-0.14, 0.19)])
+]) | mat("cape", color=(0.20, 0.04, 0.18), roughness=0.80)
+
+# 5. Angular Spiked Pauldrons + Skeletal Iron Arms
+def make_pauldron(sx) = loft([
+  (0.86, rpoly(0.088, 0.088, 6, sx * 0.22, 0.0)),
+  (0.99, rpoly(0.098, 0.096, 6, sx * 0.23, 0.0)),
+  (1.09, rpoly(0.040, 0.045, 6, sx * 0.21, 0.0))
+]) | mat("armor", color=(0.45, 0.50, 0.54), metallic=0.80, roughness=0.32)
+
+part_pauldron_l = make_pauldron(1)
+part_pauldron_r = make_pauldron(-1)
+
+def make_arm(sx) = loft([
+  (0.54, rpoly(0.045, 0.048, 8, sx * 0.25, -0.04)),
+  (0.74, rpoly(0.048, 0.050, 8, sx * 0.24, -0.02)),
+  (0.90, rpoly(0.056, 0.058, 8, sx * 0.22, 0.0))
+]) | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.80, roughness=0.28)
+
+part_arm_l = make_arm(1)
+part_arm_r = make_arm(-1)
+
+part_shield_rim = cyl(0.050, 0.12, segs=8, at=(0.25, -0.04, 0.58)) | mat("armor", color=(0.45, 0.50, 0.54))
+part_shield_face = cyl(0.042, 0.05, segs=8, at=(0.26, -0.05, 0.58)) | mat("boots", color=(0.20, 0.22, 0.26))
+
+# 6. Iron Greaves & Bone Knee Guards
+def make_thigh(sx) = loft([
+  (0.24, rpoly(0.052, 0.054, 8, sx * 0.150, 0.0)),
+  (0.54, rpoly(0.062, 0.064, 8, sx * 0.135, 0.0))
+]) | mat("boots", color=(0.24, 0.29, 0.31), metallic=0.70, roughness=0.38)
+
+def make_knee(sx) = loft([
+  (0.14, rpoly(0.056, 0.058, 8, sx * 0.150, -0.022)),
+  (0.25, rpoly(0.058, 0.060, 8, sx * 0.150, -0.022))
+]) | mat("armor_hi", color=(0.76, 0.80, 0.86), metallic=0.80, roughness=0.28)
+
+def make_greave(sx) = loft([
+  (0.08, rpoly(0.050, 0.052, 8, sx * 0.150, -0.005)),
+  (0.16, rpoly(0.054, 0.056, 8, sx * 0.150, -0.005))
+]) | mat("boots", color=(0.24, 0.29, 0.31), metallic=0.70, roughness=0.38)
+
+def make_boot(sx) = loft([
+  (0.00, rpoly(0.058, 0.095, 8, sx * 0.150, -0.032)),
+  (0.09, rpoly(0.052, 0.060, 8, sx * 0.150, -0.010))
+]) | mat("boots", color=(0.20, 0.22, 0.26), metallic=0.60, roughness=0.45)
+
+part_leg_l_thigh = make_thigh(1)
+part_leg_r_thigh = make_thigh(-1)
+part_knee_l = make_knee(1)
+part_knee_r = make_knee(-1)
+part_leg_l_greave = make_greave(1)
+part_leg_r_greave = make_greave(-1)
+part_boot_l = make_boot(1)
+part_boot_r = make_boot(-1)
+
+# 7. Long Halberd Placeholder (drawn pixel-perfect in 2D by applySideviewCraftStamps)
+part_weapon_hilt = cyl(0.024, 0.45, segs=8, at=(0, 0, 0.05)) | rot(58, 0, 0) | move(-0.25, -0.08, 0.60) | mat("helm_crest", color=(0.49, 0.19, 0.10))
+part_weapon_blade = box(0.16, 0.03, 0.26, at=(0, 0, 0.56)) | rot(58, 0, 0) | move(-0.25, -0.08, 0.60) | mat("blade_edge", color=(0.95, 0.95, 0.98))

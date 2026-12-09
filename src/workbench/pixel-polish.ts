@@ -93,6 +93,14 @@ const sideviewRamps: Record<GlbMaterialId, readonly number[]> = {
   gold: gold.slice(0, 4), cape: cloth.slice(0, 4), skin: skin.slice(2),
   sapphire: [steel[0], steel[1], steel[2], gold[3]],
 };
+const halberdierRamps: Record<GlbMaterialId, readonly number[]> = {
+  ...sideviewRamps,
+  armor: [steel[0], steel[0], steel[1]],
+  armor_hi: [steel[2], steel[3], steel[4]],
+  boots: [WARRIOR_RAMPS.boots[0], steel[0], steel[1], steel[1]],
+  cape: [WARRIOR_RAMPS.sapphire[0], WARRIOR_RAMPS.sapphire[1], WARRIOR_RAMPS.sapphire[2], WARRIOR_RAMPS.sapphire[2]],
+  sapphire: [WARRIOR_RAMPS.sapphire[1], WARRIOR_RAMPS.sapphire[2], steel[4]],
+};
 
 const opaque = (color: number) => {
   const [r, g, b, a] = channels(color);
@@ -107,14 +115,16 @@ function neighbors(i: number, width: number, height: number): [number, number, n
   ];
 }
 
-export function shadeMaterialBuffer(gbuf: ScultaGBuffer, viewProfile: ScultaViewProfile = 'topdown-4dir'): Uint32Array {
+export function shadeMaterialBuffer(
+  gbuf: ScultaGBuffer, viewProfile: ScultaViewProfile = 'topdown-4dir', enemyPalette = false,
+): Uint32Array {
   const sideview = viewProfile === 'sideview-platformer';
   const colors = new Uint32Array(gbuf.partId.length);
   for (let i = 0; i < colors.length; i++) {
     if (gbuf.partId[i] < 0) continue;
     const material = sideview && gbuf.partNames[gbuf.partId[i]].startsWith('part_tasset_')
       ? 'cape' : GLB_MATERIALS[gbuf.materialId[i]];
-    const ramp = (sideview ? sideviewRamps : ramps)[material];
+    const ramp = (sideview ? (enemyPalette ? halberdierRamps : sideviewRamps) : ramps)[material];
     if (material === 'shadow') {
       colors[i] = pal.shadowSolid;
       continue;
@@ -502,7 +512,7 @@ export function renderScultaClipFrames(
   for (let i = 0; i < frameCount; i++) {
     const pose = evaluate(action, i, frameCount, dir, options);
     const gbuf = downsampleGBufferDominant(rasterizeSceneGBuffer(rasterScene, pose, dir, options), supersample);
-    const colors = shadeMaterialBuffer(gbuf, viewProfile);
+    const colors = shadeMaterialBuffer(gbuf, viewProfile, stampSet.weaponKind === 'halberd');
     paintSelectiveOutline(colors, gbuf, detectDepthAndNormalCreases(gbuf), edgeStyle);
     const surface: PixelSurface = {
       colors, gbuf, protect: new Uint8Array(colors.length), layers: allocateLayers(colors.length),
