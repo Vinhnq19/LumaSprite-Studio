@@ -221,3 +221,14 @@ export {
   type ExportUnityPackageOptions,
   type ExportUnityPackageResult,
 } from './node/studio/unity-export.ts';
+export {
+  PLATFORMER_ENV_PALETTE,
+  PLATFORMER_TILE_KINDS,
+  buildPlatformerTileset,
+  buildPlatformerParallaxLayers,
+  measureFgBgContrastRatio,
+  composePlatformerDiorama,
+  type PlatformerTileKind,
+  type PlatformerTilesetResult,
+  type PlatformerParallaxResult,
+} from './studio/platformer-environment.ts';
