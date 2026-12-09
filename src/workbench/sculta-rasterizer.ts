@@ -609,7 +609,7 @@ export function rasterizeSceneGBuffer(
       !Number.isFinite(orthoScale) || orthoScale < 0.05 || orthoScale > 1000 || !target.every(Number.isFinite)) {
     throw new Error('Invalid Sculta raster dimensions or camera.');
   }
-  const eye: Vec3 = sideview ? [dir === 'left' ? 6 : -6, target[1], 1.05] : viewPositions[dir];
+  const eye: Vec3 = sideview ? [dir === 'left' ? 4.8 : -4.8, target[1], 3.5] : viewPositions[dir];
   const center: Vec3 = [...target];
   const back = unit(sub(eye, center)), right = unit(cross([0, 1, 0], back)), up = cross(back, right);
   const screenNormal = (v: Vec3): Vec3 => [dot(v, right), dot(v, up), dot(v, back)];

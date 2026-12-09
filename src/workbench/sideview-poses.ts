@@ -33,16 +33,16 @@ interface Keyframe extends SideviewPoseMeta {
   fallOver?: number;
 }
 
-const stance = { hipY: 0, feet: [-0.08, 0.08], arms: [12, -9], sword: -75 } satisfies Partial<Keyframe>;
+const stance = { hipY: 0, feet: [0.14, -0.14], arms: [-12, 24], sword: 144 } satisfies Partial<Keyframe>;
 const idle = { ...stance, durationMs: 145 };
-const windup = { ...stance, durationMs: 95 };
-const stride = { durationMs: 85, hipY: 0, lean: -26, crouch: 0.065, forward: 0.06, sword: -155 };
+const windup = { ...stance, durationMs: 95, sword: -75 };
+const stride = { durationMs: 85, hipY: 0, lean: -30, crouch: 0.08, forward: 0.07, sword: -152 };
 const sprint = { ...stride, durationMs: 65, lean: -38, cape: -38, sword: -160 };
 const slash: SideviewSmearSpec = {
-  startDeg: -55, endDeg: 34, outerRadius: 24, thickness: 7, forwardX: 4, forwardY: 2,
+  startDeg: -162, endDeg: 28, outerRadius: 25, thickness: 10, forwardX: 1, forwardY: 3,
 };
 const finisher: SideviewSmearSpec = {
-  startDeg: -120, endDeg: 27, outerRadius: 26, thickness: 8, forwardX: 2, forwardY: 1,
+  startDeg: -168, endDeg: -8, outerRadius: 27, thickness: 10, forwardX: 2, forwardY: 1,
 };
 
 const attack: readonly Keyframe[] = [
@@ -51,33 +51,33 @@ const attack: readonly Keyframe[] = [
   { ...windup, lean: 10, crouch: 0.025, arms: [-14, 39], sword: -133, cape: 7 },
   { ...windup, durationMs: 100, lean: 14, crouch: 0.045, arms: [-18, 56], sword: -141, cape: 12 },
   { ...windup, durationMs: 90, lean: 8, crouch: 0.068, arms: [-24, 66], sword: -148, cape: 9 },
-  { ...windup, durationMs: 65, lean: -22, crouch: 0.10, forward: 0.09, feet: [-0.22, 0.31], arms: [28, -78], sword: -8, cape: -23, smear: slash },
-  { ...windup, durationMs: 70, lean: -18, crouch: 0.08, forward: 0.08, feet: [-0.18, 0.28], arms: [20, -63], sword: 18, cape: -16, smear: { ...slash, startDeg: -21, endDeg: 46, outerRadius: 18, thickness: 5 } },
-  { ...windup, durationMs: 85, lean: -5, crouch: 0.04, feet: [-0.14, 0.18], arms: [10, -30], sword: -30 },
-  { ...windup, lean: 8, crouch: 0.03, arms: [-16, 92], sword: -106, cape: 8 },
-  { ...windup, durationMs: 65, lean: -4, arms: [-30, -146], sword: -42, cape: -14, smear: finisher },
-  { ...windup, durationMs: 75, lean: -25, crouch: 0.09, forward: 0.09, feet: [-0.23, 0.32], arms: [34, -72], sword: 24, cape: -25, smear: { ...slash, endDeg: 46, outerRadius: 20 } },
+  { ...windup, durationMs: 65, lean: -24, crouch: 0.10, forward: 0.10, feet: [-0.25, 0.34], arms: [32, -82], sword: 18, cape: -24, headOffset: [1, 1], smear: slash },
+  { ...windup, durationMs: 70, lean: -20, crouch: 0.08, forward: 0.09, feet: [-0.20, 0.30], arms: [24, -68], sword: 28, cape: -18, headOffset: [1, 1], smear: { ...slash, startDeg: -75, endDeg: 48, outerRadius: 23, thickness: 7 } },
+  { ...windup, durationMs: 85, lean: -5, crouch: 0.04, feet: [0.10, -0.10], arms: [10, -30], sword: -30 },
+  { ...windup, lean: 10, crouch: 0.05, feet: [0.16, -0.16], arms: [-22, -132], sword: -128, cape: 8 },
+  { ...windup, durationMs: 65, lean: 6, crouch: 0.04, forward: 0.04, feet: [0.24, -0.22], arms: [48, -108], sword: -48, cape: -16, headOffset: [0, 0], smear: finisher },
+  { ...windup, durationMs: 75, lean: -12, crouch: 0.06, forward: 0.06, feet: [0.18, -0.20], arms: [34, -68], sword: 12, cape: -22, headOffset: [1, 0], smear: { ...finisher, startDeg: -130, endDeg: 18, outerRadius: 24, thickness: 7 } },
   { ...stance, durationMs: 105, lean: -3, cape: -7 },
 ];
 
 export const SIDEVIEW_KEYFRAMES = {
   idle: [
-    idle,
-    { ...idle, lean: -2, arms: [10, -11], cape: -4, headOffset: [0, -1] },
-    { ...idle, lean: -4, arms: [8, -12], cape: -7, headOffset: [0, -1] },
-    { ...idle, lean: -3, arms: [9, -10], cape: -9 },
-    { ...idle, lean: 1, arms: [12, -7], cape: -5 },
-    { ...idle, lean: 3, arms: [14, -8], cape: 1 },
+    { ...idle, lean: 2, crouch: 0.02 },
+    { ...idle, lean: 0, crouch: 0.035, arms: [-14, 25], cape: -4, headOffset: [0, -1] },
+    { ...idle, lean: -2, crouch: 0.045, arms: [-16, 26], sword: 152, cape: -7, headOffset: [0, -1] },
+    { ...idle, lean: -1, crouch: 0.04, arms: [-14, 25], sword: 150, cape: -8 },
+    { ...idle, lean: 1, crouch: 0.03, arms: [-12, 23], cape: -4 },
+    { ...idle, lean: 3, crouch: 0.025, arms: [-10, 22], cape: 1 },
   ],
   run: [
-    { ...stride, feet: [-0.25, 0.27], lift: [0.09, 0], arms: [-42, 37], dustContact: true, cape: -25 },
-    { ...stride, hipY: 0.08, feet: [-0.30, 0.14], lift: [0.06, 0], arms: [-25, 23], cape: -32 },
-    { ...stride, hipY: 0.08, feet: [-0.13, -0.10], lift: [0.16, 0], arms: [1, -15], cape: -38, sword: -134 },
-    { ...stride, feet: [0.15, -0.24], lift: [0.10, 0], arms: [26, -36], dustContact: true, cape: -29, sword: -122 },
-    { ...stride, feet: [0.27, -0.25], lift: [0, 0.09], arms: [39, -42], dustContact: true, cape: -23, sword: -139 },
-    { ...stride, hipY: 0.08, feet: [0.14, -0.30], lift: [0, 0.06], arms: [24, -22], cape: -30, sword: -149 },
-    { ...stride, hipY: 0.08, feet: [-0.10, -0.13], lift: [0, 0.16], arms: [-12, 1], cape: -37 },
-    { ...stride, feet: [-0.24, 0.15], lift: [0, 0.10], arms: [-35, 29], dustContact: true, cape: -30 },
+    { ...stride, feet: [-0.28, 0.29], lift: [0.09, 0], arms: [-44, 38], dustContact: true, cape: -25, headOffset: [1, 0] },
+    { ...stride, hipY: 0.08, feet: [-0.31, 0.14], lift: [0.06, 0], arms: [-26, 24], cape: -32, headOffset: [1, 1] },
+    { ...stride, hipY: 0.08, feet: [-0.13, -0.11], lift: [0.16, 0], arms: [2, -16], cape: -38, sword: -134, headOffset: [1, 1] },
+    { ...stride, feet: [0.16, -0.26], lift: [0.10, 0], arms: [28, -38], dustContact: true, cape: -29, sword: -122, headOffset: [1, 0] },
+    { ...stride, feet: [0.29, -0.28], lift: [0, 0.09], arms: [40, -44], dustContact: true, cape: -23, sword: -139, headOffset: [1, 0] },
+    { ...stride, hipY: 0.08, feet: [0.14, -0.31], lift: [0, 0.06], arms: [25, -24], cape: -30, sword: -149, headOffset: [1, 1] },
+    { ...stride, hipY: 0.08, feet: [-0.11, -0.13], lift: [0, 0.16], arms: [-14, 2], cape: -37, headOffset: [1, 1] },
+    { ...stride, feet: [-0.26, 0.16], lift: [0, 0.10], arms: [-36, 30], dustContact: true, cape: -30, headOffset: [1, 0] },
   ],
   attack,
   slash: [attack[0], attack[3], attack[5], attack[6], attack[7], attack[11]],
