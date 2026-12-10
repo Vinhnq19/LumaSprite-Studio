@@ -5,10 +5,14 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
   cropNormalizedSideview, evaluateSideviewClip, measureSideviewFrame, renderBlindABSheet,
+  SALLET_KNIGHT_PALETTE_SPEC,
 } from '../src/index.ts';
 import { decodePng } from '../src/node/studio/png.ts';
 import { Img } from '../src/studio/raster.ts';
 import { WorkbenchEngine } from '../src/workbench/session.ts';
+import {
+  compareClipPoseTracks, measureRecenteredHeadVariants, measureSmearTipGapPx, renderFilmstripComparisonSheet,
+} from '../src/workbench/sideview-quality.ts';
 
 function stance(shift = 0, steel = 0x7e8e93ff): Img {
   const frame = new Img(64, 64);
@@ -146,4 +150,44 @@ test('Warrior-V1.3 calibrates idle, run and attack without importing licensed as
   const cache = resolve(import.meta.dirname, '../.cache/warrior-benchmark');
   mkdirSync(cache, { recursive: true });
   writeFileSync(join(cache, 'baseline-metrics.json'), JSON.stringify(summaries, null, 2) + '\n');
+});
+
+test('Gate v2 helpers measure head variants, smear tip gap, pose separation, filmstrips, and character roles', async () => {
+  const f1 = new Img(32, 32), f2 = new Img(32, 32);
+  f1.set(10, 10, 0xfde1b0ff);
+  f2.set(11, 10, 0xfde1b0ff);
+  f2.set(12, 10, 0xebb04bff);
+  assert.equal(measureRecenteredHeadVariants([f1, f2], [[10, 10], [11, 10]], 3), 2);
+  assert.equal(measureRecenteredHeadVariants([f1, f1], [[10, 10], [10, 10]], 3), 1);
+
+  f1.set(20, 15, SALLET_KNIGHT_PALETTE_SPEC.smear.outer);
+  assert.equal(measureSmearTipGapPx(f1, [20, 15], Object.values(SALLET_KNIGHT_PALETTE_SPEC.smear)), 0);
+  assert.equal(measureSmearTipGapPx(f1, [22, 14], Object.values(SALLET_KNIGHT_PALETTE_SPEC.smear)), 2);
+  assert.equal(measureSmearTipGapPx(f2, [20, 15], Object.values(SALLET_KNIGHT_PALETTE_SPEC.smear)), null);
+
+  const pose = compareClipPoseTracks(
+    [{ chestCenter: [16, 24], weaponTrack: { hilt: [18, 24], tip: [26, 24] } }],
+    [{ chestCenter: [16, 24], weaponTrack: { hilt: [18, 24], tip: [18, 14] } }],
+  );
+  assert.ok(Math.abs(pose.meanWeaponAngleDeltaDeg - 90) < 1e-6);
+  assert.ok(pose.meanTipDeltaPx > 12);
+
+  const sheet = renderFilmstripComparisonSheet([f1, f2], [f1, f2], { bg: 0x112233ff, scale: 2, footBaseline: 16 });
+  assert.equal(sheet.w, 2 * 32 * 2);
+  assert.equal(sheet.h, 2 * 32 * 5 + 12);
+  assert.equal(sheet.get(0, 0), 0x112233ff);
+
+  const knightHex = '#' + (SALLET_KNIGHT_PALETTE_SPEC.ramps.gold[4] >>> 8).toString(16).padStart(6, '0');
+  const root = mkdtempSync(join(tmpdir(), 'lumasprite-gate-v2-'));
+  try {
+    const engine = new WorkbenchEngine(root);
+    const created = await engine.execute('create_project', { name: 'Roles', w: 64, h: 64 });
+    const projectId = String(created.data.projectId);
+    await engine.execute('draw_pixels', { projectId, pixels: [{ x: 30, y: 30, color: knightHex }] });
+    const custom = await engine.execute('lint_craft', { projectId, profile: 'sideview-platformer', character: 'knight' });
+    const q = custom.data.sideviewQuality as ReturnType<typeof measureSideviewFrame>;
+    assert.equal(q.offPalettePixels, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

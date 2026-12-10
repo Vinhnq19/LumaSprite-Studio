@@ -76,14 +76,14 @@ export const SALLET_KNIGHT_PALETTE_SPEC: SideviewPaletteSpec = definePalette({
   },
 }, salletSteel, salletSkin.slice(-2), [0x1b081bff, 0x1b1d30ff, 0x1d2b53ff]);
 
-const cryptSteel = [0x101522ff, 0x1f283bff, 0x374661ff, 0x687c9eff, 0xb6c7deff, 0xf2f8ffff];
-const cryptCloth = [0x111e33ff, 0x1f426bff, 0x3b7cb3ff, 0x78c6fdff];
+const cryptSteel = [0x121929ff, 0x26344dff, 0x455c80ff, 0x7b95baff, 0xc3d6ebff, 0xf2f8ffff];
+const cryptCloth = [0x14243dff, 0x265285ff, 0x478ec9ff, 0x87d0ffff];
 const cryptLeather = [0x2b1b1dff, 0x59352cff, 0x915a3eff, 0xb6c7deff];
 const cryptVisor = [0xd6f3ffff, 0x99e2ffff];
 
 export const CRYPT_HALBERDIER_PALETTE_SPEC: SideviewPaletteSpec = definePalette({
   id: 'crypt-halberdier', outline: 0x0b0f1bff,
-  smear: { outer: 0xf2f8ffff, mid: 0x78c6fdff, inner: 0x2d6499ff }, dust: [0x374661ff, 0x687c9eff],
+  smear: { outer: 0xf2f8ffff, mid: 0x87d0ffff, inner: 0x2d6499ff }, dust: [0x455c80ff, 0x7b95baff],
   ramps: {
     shadow, armor: cryptSteel.slice(0, 3), armor_hi: cryptSteel.slice(2, 5), blade_edge: cryptSteel.slice(3),
     gold: cryptLeather, skin: cryptLeather, helm_crest: cryptVisor,

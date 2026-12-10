@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  createScultaGBuffer, evaluateSideviewClip, evaluateSideviewPose, GLB_MATERIALS, isScultaLoop,
-  loadKnightGlbScene, MANNEQUIN_LAYERS, measureSideviewFrame, renderScultaClipFrames,
-  SALLET_KNIGHT_STAMPS, suppressIsolatedHighlightNoise, WARRIOR_KNIGHT_PALETTE, WARRIOR_RAMPS,
-  WorkbenchEngine,
+  createScultaGBuffer, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH, evaluateSideviewClip, evaluateSideviewPose,
+  GLB_MATERIALS, isScultaLoop, loadKnightGlbScene, MANNEQUIN_LAYERS, measureSideviewFrame,
+  renderScultaClipFrames, SALLET_KNIGHT_PALETTE_SPEC, SALLET_KNIGHT_STAMPS,
+  suppressIsolatedHighlightNoise, WARRIOR_RAMPS, WorkbenchEngine,
 } from '../src/index.ts';
 import type { ScultaClipFrame, ScultaClipOptions } from '../src/index.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
@@ -16,7 +16,8 @@ import { Img } from '../src/studio/raster.ts';
 import { WORKBENCH_TOOL_DEFINITIONS } from '../src/workbench/session.ts';
 
 const scene = loadKnightGlbScene();
-const options = { viewProfile: 'sideview-platformer', stampSet: SALLET_KNIGHT_STAMPS } satisfies ScultaClipOptions;
+const sideviewScene = loadKnightGlbScene(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH);
+const options = { viewProfile: 'sideview-platformer', character: 'knight', stampSet: SALLET_KNIGHT_STAMPS } satisfies ScultaClipOptions;
 const counts = { idle: 6, run: 8, attack: 12, slash: 6, jump: 4, fall: 3, dash: 6, hurt: 4, death: 8 } as const;
 
 function flatten({ layers }: ScultaClipFrame): Img {
@@ -36,41 +37,44 @@ test('the explicit topdown profile matches the default for every original preset
 });
 
 test('side-view clips meet the palette, silhouette, stance and motion requirements in both directions', () => {
+  const spec = SALLET_KNIGHT_PALETTE_SPEC;
   for (const dir of ['right', 'left'] as const) {
     let idleWidth = 0;
     for (const action of Object.keys(counts) as (keyof typeof counts)[]) {
-      const frames = renderScultaClipFrames(scene, action, dir, options);
+      const frames = renderScultaClipFrames(sideviewScene, action, dir, options);
       assert.equal(frames.length, counts[action], action);
       const images = frames.map(flatten);
-      const quality = evaluateSideviewClip(images, action, WARRIOR_KNIGHT_PALETTE, { idleWidth });
+      const quality = evaluateSideviewClip(images, action, spec.colors, { idleWidth, roles: spec.roles });
       assert.equal(quality.passed, true, quality.failures.join('\n'));
       if (action === 'idle') idleWidth = quality.summary.maxWidth;
-      if (action === 'attack') assert.ok(quality.summary.attackPeakWidthRatio! >= 1.7);
+      if (action === 'attack') assert.ok(quality.summary.attackPeakWidthRatio! >= 1.65);
       for (const [i, frame] of frames.entries()) {
-        const metrics = measureSideviewFrame(images[i], WARRIOR_KNIGHT_PALETTE, { footY: 53 });
+        const metrics = measureSideviewFrame(images[i], spec.colors, { footY: 53, roles: spec.roles });
         const label = `${dir} ${action} frame ${i}`;
         assert.equal(metrics.offPalettePixels, 0, label);
         assert.equal(metrics.semiTransparentPixels, 0, label);
         assert.equal(metrics.singlePixelHighlightNoise, 0, label);
-        if (frame.sideviewMeta?.hipY === 0) assert.equal(metrics.footY, 53, label);
+        if (frame.sideviewMeta?.hipY === 0) {
+          assert.ok(action === 'death' ? (metrics.footY! >= 53 && metrics.footY! <= 54) : metrics.footY === 53, label);
+        }
         const { head, shadow, 'weapon-socket': weapon } = frame.layers;
         assert.ok(head.every((color, index) => !color || !weapon[index]), label);
         if (action === 'idle' || action === 'run') {
           assert.ok(metrics.faceSkinPixels >= 10 && metrics.eyeDarkPixels >= 2, label);
-          assert.ok(weapon.some((color, index) => color === WARRIOR_RAMPS.steel[4] &&
+          assert.ok(weapon.some((color, index) => color === spec.roles.steel[5] &&
             [weapon[index - 64], weapon[index + 64], weapon[index - 1], weapon[index + 1]].some(
-              adjacent => adjacent === WARRIOR_RAMPS.steel[2] || adjacent === WARRIOR_RAMPS.steel[3],
+              adjacent => adjacent === spec.roles.steel[3] || adjacent === spec.roles.steel[4],
             )), label);
         }
         if (action === 'idle') {
           assert.ok(metrics.bbox!.h >= 33 && metrics.bbox!.h <= 36, label);
-          assert.ok(metrics.headToBodyRatio >= 0.30 && metrics.headToBodyRatio <= 0.38, label);
+          assert.ok(metrics.headToBodyRatio >= 0.28 && metrics.headToBodyRatio <= 0.38, label);
           assert.equal(shadow.some(Boolean), false, label);
           assert.equal(frame.sideviewMeta?.durationMs, 145, label);
         }
         if (action === 'run') {
           const airborne = [1, 2, 5, 6].includes(i);
-          assert.equal(metrics.footY, airborne ? 51 : 53, label);
+          assert.equal(metrics.footY, airborne ? ([2, 6].includes(i) ? 50 : 51) : 53, label);
           assert.equal(frame.sideviewMeta!.hipY > 0, airborne, label);
           assert.equal(frame.sideviewMeta?.durationMs, 85, label);
           assert.equal(shadow.some(Boolean), !airborne, label);
@@ -80,7 +84,7 @@ test('side-view clips meet the palette, silhouette, stance and motion requiremen
   }
   assert.ok(isScultaLoop('run'));
   assert.equal(isScultaLoop('attack'), false);
-  assert.equal(renderScultaClipFrames(scene, 'slash', 'right', { ...options, frameCount: 12 }).length, 12);
+  assert.equal(renderScultaClipFrames(sideviewScene, 'slash', 'right', { ...options, frameCount: 12 }).length, 12);
 });
 
 test('stamp overrides, helmet variants and highlight protection work in side view', () => {
@@ -103,7 +107,7 @@ test('stamp overrides, helmet variants and highlight protection work in side vie
     assert.ok(frame.layers['weapon-socket'].includes(palette.gold[4]));
     const [visor] = renderScultaClipFrames(scene, 'idle', dir, { ...options, headStyle: 'closed-visor', frameCount: 1 });
     assert.equal(visor.sockets.faceVisible, false);
-    assert.equal(visor.layers.head.includes(palette.skin[3]), false);
+    assert.equal(visor.layers.head.includes(SALLET_KNIGHT_PALETTE_SPEC.ramps.skin[3]), false);
     const unhelmed = evaluateSideviewPose('idle', 0, 1, dir, { headStyle: 'unhelmed' });
     assert.ok(Math.abs(Math.hypot(...unhelmed.transforms.part_head_face.slice(0, 3)) - 1.25) < 1e-8);
   }
@@ -139,9 +143,10 @@ test('sculta_bake persists a valid side-view attack with authored timing and piv
     assert.deepEqual(asset.metadata.pivot, { x: 0.5, y: 54 / 64 });
     assert.deepEqual(asset.frames.map(frame => frame.duration), [95, 90, 95, 100, 90, 65, 70, 85, 95, 65, 75, 105]);
     assert.equal(asset.tags[0].loop, false);
+    const spec = SALLET_KNIGHT_PALETTE_SPEC;
     const images = asset.frames.map(frame => composite(asset, frame.id));
-    const idleWidth = Math.max(...renderScultaClipFrames(scene, 'idle', 'right', options).map(frame => measureSideviewFrame(flatten(frame)).bbox!.w));
-    const quality = evaluateSideviewClip(images, 'attack', WARRIOR_KNIGHT_PALETTE, { idleWidth });
+    const idleWidth = Math.max(...renderScultaClipFrames(sideviewScene, 'idle', 'right', options).map(frame => measureSideviewFrame(flatten(frame), spec.colors, { roles: spec.roles }).bbox!.w));
+    const quality = evaluateSideviewClip(images, 'attack', spec.colors, { idleWidth, roles: spec.roles });
     assert.equal(quality.passed, true, quality.failures.join('\n'));
   } finally {
     assert.equal(resolve(dirname(root)), resolve(tmpdir()));

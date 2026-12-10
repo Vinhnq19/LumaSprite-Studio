@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   buildPlatformerParallaxLayers, buildPlatformerTileset, composePlatformerDiorama,
-  CRYPT_HALBERDIER_STAMPS, DEFAULT_HALBERDIER_GLB_PATH, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH,
-  loadKnightGlbScene, MANNEQUIN_LAYERS, measureFgBgContrastRatio,
-  PLATFORMER_ENV_PALETTE, PLATFORMER_TILE_KINDS, renderScultaClipFrames, SALLET_KNIGHT_STAMPS,
-  WARRIOR_KNIGHT_PALETTE,
+  CRYPT_HALBERDIER_PALETTE_SPEC, CRYPT_HALBERDIER_STAMPS, DEFAULT_HALBERDIER_GLB_PATH,
+  DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH, loadKnightGlbScene, MANNEQUIN_LAYERS, measureFgBgContrastRatio,
+  PLATFORMER_ENV_PALETTE, PLATFORMER_TILE_KINDS, renderScultaClipFrames,
+  SALLET_KNIGHT_PALETTE_SPEC, SALLET_KNIGHT_STAMPS,
 } from '../src/index.ts';
 import type { ScultaClipOptions } from '../src/index.ts';
 import { Img } from '../src/studio/raster.ts';
@@ -86,7 +86,11 @@ test('contrast measures opaque pixels against the underlay and nearby visible ba
 
 function idleSprite(path: string, stampSet: ScultaClipOptions['stampSet'], direction: 'left' | 'right'): Img {
   const [{ layers }] = renderScultaClipFrames(loadKnightGlbScene(path), 'idle', direction, {
-    viewProfile: 'sideview-platformer', headStyle: 'open-sallet', stampSet, frameCount: 1,
+    viewProfile: 'sideview-platformer',
+    character: stampSet === CRYPT_HALBERDIER_STAMPS ? 'halberdier' : 'knight',
+    headStyle: 'open-sallet',
+    stampSet,
+    frameCount: 1,
   });
   return new Img(64, 64, Uint32Array.from(layers.head, (_, i) =>
     MANNEQUIN_LAYERS.reduce((pixel, layer) => layers[layer][i] || pixel, 0)));
@@ -96,7 +100,7 @@ test('Sallet Knight and Crypt Halberdier clear the contrast gate together and in
   const knightSprite = idleSprite(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH, SALLET_KNIGHT_STAMPS, 'right');
   const halberdierSprite = idleSprite(DEFAULT_HALBERDIER_GLB_PATH, CRYPT_HALBERDIER_STAMPS, 'left');
   const environmentPalette = new Set<number>(Object.values(PLATFORMER_ENV_PALETTE));
-  const actorPalette = new Set<number>(WARRIOR_KNIGHT_PALETTE);
+  const actorPalette = new Set<number>([...SALLET_KNIGHT_PALETTE_SPEC.colors, ...CRYPT_HALBERDIER_PALETTE_SPEC.colors]);
   for (const [name, options] of [
     ['duel', { knightSprite, halberdierSprite }],
     ['knight', { knightSprite }],

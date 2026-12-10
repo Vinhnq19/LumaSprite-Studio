@@ -4,15 +4,19 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  CRYPT_HALBERDIER_STAMPS, DEFAULT_HALBERDIER_GLB_PATH, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH,
-  evaluateSideviewClip, loadKnightGlbScene, MANNEQUIN_LAYERS, measureSideviewFrame,
-  renderScultaClipFrames, SALLET_KNIGHT_STAMPS, WARRIOR_KNIGHT_PALETTE, WorkbenchEngine,
+  CRYPT_HALBERDIER_PALETTE_SPEC, CRYPT_HALBERDIER_STAMPS,
+  DEFAULT_HALBERDIER_GLB_PATH, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH, evaluateSideviewClip,
+  loadKnightGlbScene, MANNEQUIN_LAYERS, measureSideviewFrame,
+  renderScultaClipFrames, SALLET_KNIGHT_PALETTE_SPEC,
+  SALLET_KNIGHT_STAMPS, WorkbenchEngine,
 } from '../src/index.ts';
 import type { ScultaClipFrame, ScultaClipOptions } from '../src/index.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { composite, validateDocument } from '../src/studio/pixel/model.ts';
 import { Img } from '../src/studio/raster.ts';
-import { cropNormalizedSideview } from '../src/workbench/sideview-quality.ts';
+import {
+  compareClipPoseTracks, cropNormalizedSideview, measureRecenteredHeadVariants, measureSmearTipGapPx,
+} from '../src/workbench/sideview-quality.ts';
 
 function flatten({ layers }: ScultaClipFrame): Img {
   const data = Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((c, name) => layers[name][i] || c, 0));
@@ -21,19 +25,32 @@ function flatten({ layers }: ScultaClipFrame): Img {
 
 test('Chibi Sallet Knight passes all 8 side-view gameplay clips without off-palette or noise', () => {
   const scene = loadKnightGlbScene(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH);
-  const opts: ScultaClipOptions = { viewProfile: 'sideview-platformer', headStyle: 'open-sallet', stampSet: SALLET_KNIGHT_STAMPS };
+  const spec = SALLET_KNIGHT_PALETTE_SPEC;
+  const opts: ScultaClipOptions = {
+    viewProfile: 'sideview-platformer', character: 'knight', headStyle: 'open-sallet', stampSet: SALLET_KNIGHT_STAMPS,
+  };
   let idleMaxW = 0;
   for (const action of ['idle', 'run', 'attack', 'jump', 'fall', 'dash', 'hurt', 'death'] as const) {
     const frames = renderScultaClipFrames(scene, action, 'right', opts);
     const imgs = frames.map(flatten);
     if (action === 'idle' || action === 'run' || action === 'attack') {
       const norm = imgs.map(img => cropNormalizedSideview(img, 53));
-      const res = evaluateSideviewClip(norm, action, WARRIOR_KNIGHT_PALETTE, { footY: 42, idleWidth: idleMaxW || undefined });
+      const res = evaluateSideviewClip(norm, action, spec.colors, {
+        footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles,
+      });
       assert.equal(res.passed, true, `${action}: ${res.failures.join('\n')}`);
       if (action === 'idle') idleMaxW = res.summary.maxWidth;
+      assert.ok(measureRecenteredHeadVariants(imgs, frames.map(f => f.sockets.headCenter), 11) >= 2, `knight ${action} head variants`);
+      if (action === 'attack') {
+        const smearColors = Object.values(spec.smear);
+        for (const fIdx of [5, 6, 9, 10]) {
+          const gap = measureSmearTipGapPx(imgs[fIdx], frames[fIdx].sockets.weaponTrack.tip, smearColors);
+          assert.ok(gap !== null && gap <= 2, `knight attack#${fIdx} smearTipGap=${gap}`);
+        }
+      }
     } else {
       for (const [idx, img] of imgs.entries()) {
-        const m = measureSideviewFrame(img, WARRIOR_KNIGHT_PALETTE, { footY: 53 });
+        const m = measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles });
         assert.equal(m.offPalettePixels, 0, `${action}#${idx} offPalette`);
         assert.equal(m.semiTransparentPixels, 0, `${action}#${idx} semiTransparent`);
         assert.equal(m.singlePixelHighlightNoise, 0, `${action}#${idx} highlightNoise`);
@@ -44,19 +61,43 @@ test('Chibi Sallet Knight passes all 8 side-view gameplay clips without off-pale
 });
 
 test('Crypt Halberdier reuses side-view pipeline across 5 clips and WorkbenchEngine sculta_bake', async () => {
+  const knightScene = loadKnightGlbScene(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH);
   const scene = loadKnightGlbScene(DEFAULT_HALBERDIER_GLB_PATH);
-  const opts: ScultaClipOptions = { viewProfile: 'sideview-platformer', headStyle: 'open-sallet', stampSet: CRYPT_HALBERDIER_STAMPS };
+  const spec = CRYPT_HALBERDIER_PALETTE_SPEC;
+  const kOpts: ScultaClipOptions = {
+    viewProfile: 'sideview-platformer', character: 'knight', headStyle: 'open-sallet', stampSet: SALLET_KNIGHT_STAMPS,
+  };
+  const opts: ScultaClipOptions = {
+    viewProfile: 'sideview-platformer', character: 'halberdier', headStyle: 'open-sallet', stampSet: CRYPT_HALBERDIER_STAMPS,
+  };
   let idleMaxW = 0;
   for (const action of ['idle', 'run', 'attack', 'hurt', 'death'] as const) {
-    const imgs = renderScultaClipFrames(scene, action, 'right', opts).map(flatten);
+    const frames = renderScultaClipFrames(scene, action, 'right', opts);
+    const imgs = frames.map(flatten);
     if (action === 'idle' || action === 'run' || action === 'attack') {
       const norm = imgs.map(img => cropNormalizedSideview(img, 53));
-      const res = evaluateSideviewClip(norm, action, WARRIOR_KNIGHT_PALETTE, { footY: 42, idleWidth: idleMaxW || undefined });
+      const res = evaluateSideviewClip(norm, action, spec.colors, {
+        footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles,
+      });
       assert.equal(res.passed, true, `halberdier ${action}: ${res.failures.join('\n')}`);
       if (action === 'idle') idleMaxW = res.summary.maxWidth;
+      assert.ok(measureRecenteredHeadVariants(imgs, frames.map(f => f.sockets.headCenter), 11) >= 2, `halberdier ${action} head variants`);
+      if (action === 'attack') {
+        const smearColors = Object.values(spec.smear);
+        for (const fIdx of [5, 6, 9, 10]) {
+          const gap = measureSmearTipGapPx(imgs[fIdx], frames[fIdx].sockets.weaponTrack.tip, smearColors);
+          assert.ok(gap !== null && gap <= 2, `halberdier attack#${fIdx} smearTipGap=${gap}`);
+        }
+      }
+      const kFrames = renderScultaClipFrames(knightScene, action, 'right', kOpts);
+      const sep = compareClipPoseTracks(kFrames.map(f => f.sockets), frames.map(f => f.sockets));
+      assert.ok(
+        sep.meanWeaponAngleDeltaDeg >= (action === 'run' ? 5 : 30) && sep.meanTipDeltaPx >= 8,
+        `pose separation ${action}: angle=${sep.meanWeaponAngleDeltaDeg.toFixed(2)}, tip=${sep.meanTipDeltaPx.toFixed(2)}`,
+      );
     } else {
       for (const [idx, img] of imgs.entries()) {
-        const m = measureSideviewFrame(img, WARRIOR_KNIGHT_PALETTE, { footY: 53 });
+        const m = measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles });
         assert.equal(m.offPalettePixels, 0, `halberdier ${action}#${idx}`);
         assert.equal(m.semiTransparentPixels, 0, `halberdier ${action}#${idx}`);
         assert.equal(m.singlePixelHighlightNoise, 0, `halberdier ${action}#${idx}`);
@@ -80,9 +121,9 @@ test('Crypt Halberdier reuses side-view pipeline across 5 clips and WorkbenchEng
     validateDocument(doc);
     const asset = doc.assets[0];
     const idleImgs = renderScultaClipFrames(scene, 'idle', 'right', opts).map(flatten);
-    const idleW = Math.max(...idleImgs.map(img => measureSideviewFrame(img).bbox!.w));
+    const idleW = Math.max(...idleImgs.map(img => measureSideviewFrame(img, spec.colors, { roles: spec.roles }).bbox!.w));
     const atkImgs = asset.frames.map(f => cropNormalizedSideview(composite(asset, f.id), 53));
-    const evalAtk = evaluateSideviewClip(atkImgs, 'attack', WARRIOR_KNIGHT_PALETTE, { footY: 42, idleWidth: idleW });
+    const evalAtk = evaluateSideviewClip(atkImgs, 'attack', spec.colors, { footY: 42, idleWidth: idleW, roles: spec.roles });
     assert.equal(evalAtk.passed, true, evalAtk.failures.join('\n'));
   } finally {
     assert.equal(resolve(dirname(root)), resolve(tmpdir()));

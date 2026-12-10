@@ -59,12 +59,12 @@ export function applySideviewCraftStamps(
   const headVariants = 'rows' in headEntry ? undefined : headEntry[meta?.headState ?? 'idle'] ?? headEntry.idle;
   const head = 'rows' in headEntry ? headEntry : headVariants?.[(meta?.phaseFrame ?? 0) % headVariants.length];
   const weapon = layers['weapon-socket'];
-  function paint(x: number, y: number, color: number, layer: Uint32Array, overwrite = false): void {
+  function paint(x: number, y: number, color: number, layer: Uint32Array, overwrite: boolean | 'stack' = false): void {
     if (!color || x < 0 || x >= width || y < 0 || y >= height) return;
     const i = y * width + x;
     if ((layer === weapon && layers.head[i]) || ((layer === layers.head || layer === layers.torso) && (layer === layers.head ? weapon[i] : layers.head[i]))) return;
-    if ((!overwrite && protect[i]) || (layer === layers.shadow && surface.colors[i])) return;
-    if (overwrite) {
+    if ((overwrite === false && protect[i]) || (layer === layers.shadow && surface.colors[i])) return;
+    if (overwrite === true) {
       for (const name of MANNEQUIN_LAYERS) {
         if (layers[name] !== layer) layers[name][i] = 0;
       }
@@ -136,17 +136,17 @@ export function applySideviewCraftStamps(
               across <= 5.9 - Math.abs(rem - 3.6) * 0.40 && (rem > 1.7 || across <= 3.2);
             const backSpike = along >= shaftLen - 4.4 && along <= shaftLen - 1.8 && across <= -0.8 && across >= -3.2 + (shaftLen - 3.1 - along) * 0.4;
             const spear = rem >= -4.5 && along >= shaftLen - 3.0 && Math.abs(across) <= Math.max(0.75, (rem + 4.5) * 0.35);
-            if (axe) paint(x, y, across >= 3.6 ? edge : light, weapon);
-            else if (backSpike) paint(x, y, light, weapon);
-            else if (spear) paint(x, y, across >= 0 ? edge : light, weapon);
+            if (axe) paint(x, y, across >= 3.6 ? edge : light, weapon, 'stack');
+            else if (backSpike) paint(x, y, light, weapon, 'stack');
+            else if (spear) paint(x, y, across >= 0 ? edge : light, weapon, 'stack');
             else if (along >= rearReach && rem >= 0 && Math.abs(across) <= 0.85) {
-              paint(x, y, Math.abs(along) < 3 ? (across < 0 ? guard : grip) : body, weapon);
+              paint(x, y, Math.abs(along) < 3 ? (across < 0 ? guard : grip) : body, weapon, 'stack');
             }
           } else {
             const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
-            if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon);
-            else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon);
-            else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon);
+            if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon, 'stack');
+            else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon, 'stack');
+            else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon, 'stack');
           }
         }
       }
