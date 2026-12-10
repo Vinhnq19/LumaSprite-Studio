@@ -1,5 +1,8 @@
 # Layer 3 review prompt (fixed — do not edit between runs of one acceptance pass)
 
+Reviewer: Claude (Codex CLI is not installed on this machine; decided 2026-12-10). Scores are not comparable with
+the earlier Codex `gpt-6.2-sol` scores in HANDOFF, which used a different rubric without `handmade_feel`.
+
 Inputs: the filmstrip PNGs of one review run (`docs/reports/quality-64/<runId>/<character>-<action>.png`).
 Each sheet shows every frame at 1×, at 6×, and as a white 6× silhouette.
 
@@ -36,4 +39,4 @@ Reply with JSON only:
 }
 ```
 
-Save each result as `docs/reports/quality-64/<runId>/codex-<character>.json`. Acceptance needs two consecutive PASS runs.
+Save each result as `docs/reports/quality-64/<runId>/review-<character>.json`. Acceptance needs two consecutive PASS runs.

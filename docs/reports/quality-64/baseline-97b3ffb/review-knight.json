@@ -1,0 +1,24 @@
+{
+  "runId": "baseline-97b3ffb",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "scores": { "silhouette": 3.5, "outline": 3.0, "color_clusters": 3.0, "form_shading": 3.0, "animation": 3.0, "handmade_feel": 3.0 },
+  "mean": 3.08,
+  "defects": [
+    { "tag": "stiff_limbs", "clip": "attack", "frames": [2, 3, 4, 5], "critical": true, "note": "Off-hand arm sticks out straight as one rigid bar during the windup." },
+    { "tag": "stiff_limbs", "clip": "dash", "frames": [1, 2, 3, 4, 5], "critical": true, "note": "Sword arm is a straight rod from shoulder to hilt; no elbow." },
+    { "tag": "stiff_limbs", "clip": "hurt", "frames": [2], "critical": false, "note": "Off-hand arm flung out unbent." },
+    { "tag": "noisy_clusters", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": true, "note": "Cuirass and cape are speckled with 1-2px shade islands; reads as downsampled render." },
+    { "tag": "noisy_clusters", "clip": "run", "frames": [1, 2, 3, 4, 5, 6, 7, 8], "critical": true, "note": "Torso, arm and cape speckle worst here." },
+    { "tag": "unreadable_pose", "clip": "run", "frames": [3, 4, 5, 6], "critical": true, "note": "Sword, arms and cape merge into one mass; legs read better than the upper body." },
+    { "tag": "pillow_shading", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Dark navy armor with scattered light patches; cuirass does not read as one curved plate." },
+    { "tag": "other", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Sel-out leaves the dark armor without a continuous edge; it sinks into a dark background." },
+    { "tag": "unreadable_pose", "clip": "death", "frames": [5, 6, 7, 8], "critical": false, "note": "Lying body is a flat blob in silhouette; only the head reads." }
+  ],
+  "strengths": [
+    "Head stamp reads as hand-made: clear sallet, face and eye at 1x.",
+    "Attack has real anticipation, impact smears and follow-through.",
+    "Palette is coherent and limited; no off-palette or alpha artifacts."
+  ],
+  "verdict": "FAIL"
+}
