@@ -1,0 +1,2374 @@
+{
+  "character": "knight",
+  "commit": "97b3ffb",
+  "runId": "baseline-97b3ffb",
+  "right": {
+    "idle": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 6,
+        "maxWidth": 26,
+        "minHeight": 35,
+        "maxHeight": 36,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.5251268543650782,
+        "maxOrphan4ConnRatio": 0.09859154929577464
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13043478260869565,
+          "orphan4ConnRatio": 0.09732360097323602,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 14,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 18,
+            "w": 25,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12751677852348994,
+          "orphan4ConnRatio": 0.09859154929577464,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5887062805132932
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 15,
+            "y": 18,
+            "w": 26,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12751677852348994,
+          "orphan4ConnRatio": 0.07565011820330969,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 15,
+            "y": 19,
+            "w": 26,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14084507042253522,
+          "orphan4ConnRatio": 0.07092198581560284,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5887062805132932,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14285714285714285,
+          "orphan4ConnRatio": 0.09615384615384616,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14184397163120568,
+          "orphan4ConnRatio": 0.08571428571428572,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 5
+        }
+      ]
+    },
+    "run": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 8,
+        "maxWidth": 32,
+        "minHeight": 29,
+        "maxHeight": 32,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.6356100467162539,
+        "maxOrphan4ConnRatio": 0.11666666666666667
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 15,
+            "y": 25,
+            "w": 32,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12030075187969924,
+          "orphan4ConnRatio": 0.07160493827160494,
+          "headToBodyRatio": 0.4482758620689655,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 21,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 22,
+            "w": 31,
+            "h": 30
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15873015873015872,
+          "orphan4ConnRatio": 0.1038961038961039,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 38,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 17
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 19,
+            "w": 29,
+            "h": 32
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.08737864077669903,
+          "orphan4ConnRatio": 0.09941520467836257,
+          "headToBodyRatio": 0.28125,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 7
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 24,
+            "w": 28,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1532258064516129,
+          "orphan4ConnRatio": 0.11666666666666667,
+          "headToBodyRatio": 0.36666666666666664,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 11,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 21,
+            "y": 25,
+            "w": 26,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12173913043478261,
+          "orphan4ConnRatio": 0.11142061281337047,
+          "headToBodyRatio": 0.41379310344827586,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 11,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6356100467162539,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 22,
+            "w": 27,
+            "h": 30
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13333333333333333,
+          "orphan4ConnRatio": 0.10638297872340426,
+          "headToBodyRatio": 0.36666666666666664,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 19,
+            "w": 30,
+            "h": 32
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1015625,
+          "orphan4ConnRatio": 0.08232445520581114,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 34,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 8
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 24,
+            "w": 31,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.07518796992481203,
+          "orphan4ConnRatio": 0.09574468085106383,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 28,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 10
+        }
+      ]
+    },
+    "attack": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 12,
+        "maxWidth": 43,
+        "minHeight": 31,
+        "maxHeight": 39,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.4789336934003926,
+        "maxOrphan4ConnRatio": 0.09397590361445783,
+        "attackPeakWidthRatio": 1.6538461538461537
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 18,
+            "w": 22,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11382113821138211,
+          "orphan4ConnRatio": 0.08478802992518704,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 26,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 12
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 10,
+            "y": 16,
+            "w": 32,
+            "h": 38
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.10204081632653061,
+          "orphan4ConnRatio": 0.08375634517766498,
+          "headToBodyRatio": 0.4473684210526316,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 16,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 7
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 7,
+            "y": 19,
+            "w": 37,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11347517730496454,
+          "orphan4ConnRatio": 0.08651399491094147,
+          "headToBodyRatio": 0.34285714285714286,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 4,
+            "y": 23,
+            "w": 40,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12751677852348994,
+          "orphan4ConnRatio": 0.0654911838790932,
+          "headToBodyRatio": 0.3870967741935484,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 10
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 5,
+            "y": 23,
+            "w": 40,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.136986301369863,
+          "orphan4ConnRatio": 0.07672634271099744,
+          "headToBodyRatio": 0.3870967741935484,
+          "faceSkinPixels": 14,
+          "eyeDarkPixels": 9,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 19,
+            "w": 43,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 21,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.09049773755656108,
+          "orphan4ConnRatio": 0.0336,
+          "headToBodyRatio": 0.4857142857142857,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 12,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7553676256016706,
+          "weaponThicknessMaxPx": 24
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 17,
+            "w": 42,
+            "h": 37
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 21,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.09829059829059829,
+          "orphan4ConnRatio": 0.031496062992125984,
+          "headToBodyRatio": 0.4864864864864865,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 14,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7251024333031912,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 24,
+            "y": 20,
+            "w": 22,
+            "h": 34
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13043478260869565,
+          "orphan4ConnRatio": 0.07282913165266107,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 11,
+            "y": 21,
+            "w": 32,
+            "h": 33
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12080536912751678,
+          "orphan4ConnRatio": 0.0663265306122449,
+          "headToBodyRatio": 0.48484848484848486,
+          "faceSkinPixels": 11,
+          "eyeDarkPixels": 26,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 7,
+            "y": 15,
+            "w": 42,
+            "h": 39
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.09134615384615384,
+          "orphan4ConnRatio": 0.0504774897680764,
+          "headToBodyRatio": 0.46153846153846156,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 10,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7553676256016706,
+          "weaponThicknessMaxPx": 14
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 8,
+            "y": 15,
+            "w": 38,
+            "h": 39
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11440677966101695,
+          "orphan4ConnRatio": 0.047787610619469026,
+          "headToBodyRatio": 0.48717948717948717,
+          "faceSkinPixels": 16,
+          "eyeDarkPixels": 19,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.8185709460350026,
+          "weaponThicknessMaxPx": 11
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13138686131386862,
+          "orphan4ConnRatio": 0.09397590361445783,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 18,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.4789336934003926,
+          "weaponThicknessMaxPx": 5
+        }
+      ]
+    },
+    "jump": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 22,
+            "w": 24,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14423076923076922,
+          "orphan4ConnRatio": 0.10941475826972011,
+          "headToBodyRatio": 0.34375,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 23,
+            "y": 17,
+            "w": 23,
+            "h": 33
+          },
+          "footY": 49,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.09917355371900827,
+          "orphan4ConnRatio": 0.07692307692307693,
+          "headToBodyRatio": 0.3333333333333333,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195,
+          "weaponThicknessMaxPx": 11
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 24,
+            "y": 14,
+            "w": 21,
+            "h": 30
+          },
+          "footY": 43,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12037037037037036,
+          "orphan4ConnRatio": 0.10192837465564739,
+          "headToBodyRatio": 0.36666666666666664,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 10
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 23,
+            "y": 11,
+            "w": 17,
+            "h": 34
+          },
+          "footY": 44,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14285714285714285,
+          "orphan4ConnRatio": 0.112565445026178,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 13,
+            "w": 24,
+            "h": 35
+          },
+          "footY": 47,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1693548387096774,
+          "orphan4ConnRatio": 0.09975062344139651,
+          "headToBodyRatio": 0.4857142857142857,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 16,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 2
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 15,
+            "w": 24,
+            "h": 36
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15384615384615385,
+          "orphan4ConnRatio": 0.0861244019138756,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 22,
+            "w": 21,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12121212121212122,
+          "orphan4ConnRatio": 0.09923664122137404,
+          "headToBodyRatio": 0.34375,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6189714728117726
+        }
+      ]
+    },
+    "dash": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 24,
+            "w": 30,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.08108108108108109,
+          "orphan4ConnRatio": 0.0547945205479452,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 25,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 8
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 14,
+            "y": 21,
+            "w": 32,
+            "h": 31
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.06666666666666667,
+          "orphan4ConnRatio": 0.0972972972972973,
+          "headToBodyRatio": 0.45161290322580644,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 21,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 10
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 14,
+            "y": 21,
+            "w": 33,
+            "h": 31
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.06837606837606838,
+          "orphan4ConnRatio": 0.07049608355091384,
+          "headToBodyRatio": 0.3870967741935484,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 15,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 15,
+            "y": 23,
+            "w": 31,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.06140350877192982,
+          "orphan4ConnRatio": 0.11388888888888889,
+          "headToBodyRatio": 0.45161290322580644,
+          "faceSkinPixels": 22,
+          "eyeDarkPixels": 22,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 23,
+            "w": 27,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.056074766355140186,
+          "orphan4ConnRatio": 0.06182795698924731,
+          "headToBodyRatio": 0.4838709677419355,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 18,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14666666666666667,
+          "orphan4ConnRatio": 0.11479028697571744,
+          "headToBodyRatio": 0.3142857142857143,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 5
+        }
+      ]
+    },
+    "hurt": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 18,
+            "w": 26,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13636363636363635,
+          "orphan4ConnRatio": 0.09153318077803203,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 13,
+            "y": 19,
+            "w": 30,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14074074074074075,
+          "orphan4ConnRatio": 0.06683804627249357,
+          "headToBodyRatio": 0.45714285714285713,
+          "faceSkinPixels": 14,
+          "eyeDarkPixels": 23,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6825508989599876,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 25,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15384615384615385,
+          "orphan4ConnRatio": 0.08018867924528301,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 18,
+            "w": 25,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1292517006802721,
+          "orphan4ConnRatio": 0.09669811320754718,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5887062805132932
+        }
+      ]
+    },
+    "death": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 20,
+            "w": 26,
+            "h": 34
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1619718309859155,
+          "orphan4ConnRatio": 0.08353221957040573,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 13,
+          "eyeDarkPixels": 26,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5170021183663867,
+          "weaponThicknessMaxPx": 1
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 14,
+            "y": 22,
+            "w": 30,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15384615384615385,
+          "orphan4ConnRatio": 0.07159904534606205,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 5,
+          "eyeDarkPixels": 30,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 22,
+            "y": 25,
+            "w": 23,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12280701754385964,
+          "orphan4ConnRatio": 0.07179487179487179,
+          "headToBodyRatio": 0.3793103448275862,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 18,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 22,
+            "y": 31,
+            "w": 27,
+            "h": 23
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14018691588785046,
+          "orphan4ConnRatio": 0.07671232876712329,
+          "headToBodyRatio": 0.4782608695652174,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 22,
+            "y": 38,
+            "w": 30,
+            "h": 16
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11764705882352941,
+          "orphan4ConnRatio": 0.056666666666666664,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 9,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6145329990975439,
+          "weaponThicknessMaxPx": 10
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 22,
+            "y": 41,
+            "w": 29,
+            "h": 13
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.07246376811594203,
+          "orphan4ConnRatio": 0.06967213114754098,
+          "headToBodyRatio": 0.5384615384615384,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 21,
+            "y": 41,
+            "w": 30,
+            "h": 14
+          },
+          "footY": 54,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.028169014084507043,
+          "orphan4ConnRatio": 0.055762081784386616,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 3,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198,
+          "weaponThicknessMaxPx": 2
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 21,
+            "y": 42,
+            "w": 30,
+            "h": 13
+          },
+          "footY": 54,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.05333333333333334,
+          "orphan4ConnRatio": 0.07434944237918216,
+          "headToBodyRatio": 0.5384615384615384,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 11,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198
+        }
+      ]
+    }
+  },
+  "left": {
+    "idle": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 6,
+        "maxWidth": 15,
+        "minHeight": 35,
+        "maxHeight": 36,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.6185953670968897,
+        "maxOrphan4ConnRatio": 0.10204081632653061
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 19,
+            "w": 14,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13333333333333333,
+          "orphan4ConnRatio": 0.10204081632653061,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195,
+          "weaponThicknessMaxPx": 4
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 27,
+            "y": 18,
+            "w": 14,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13978494623655913,
+          "orphan4ConnRatio": 0.09404388714733543,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 18,
+            "w": 14,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13541666666666666,
+          "orphan4ConnRatio": 0.08125,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 19,
+            "w": 15,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14893617021276595,
+          "orphan4ConnRatio": 0.07430340557275542,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 19,
+            "w": 15,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13978494623655913,
+          "orphan4ConnRatio": 0.09235668789808917,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6821747932451045
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 19,
+            "w": 15,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1276595744680851,
+          "orphan4ConnRatio": 0.08278145695364239,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6821747932451045
+        }
+      ]
+    },
+    "run": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 8,
+        "maxWidth": 29,
+        "minHeight": 29,
+        "maxHeight": 32,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.6818032076809395,
+        "maxOrphan4ConnRatio": 0.11171662125340599
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 25,
+            "w": 26,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15447154471544716,
+          "orphan4ConnRatio": 0.08222811671087533,
+          "headToBodyRatio": 0.4482758620689655,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 17,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 22,
+            "w": 27,
+            "h": 30
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.19491525423728814,
+          "orphan4ConnRatio": 0.10410958904109589,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 26,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 29,
+            "h": 32
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1349206349206349,
+          "orphan4ConnRatio": 0.08860759493670886,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 32,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 7
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 24,
+            "w": 28,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13934426229508196,
+          "orphan4ConnRatio": 0.11019283746556474,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 37,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6825508989599876,
+          "weaponThicknessMaxPx": 7
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 25,
+            "w": 26,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1565217391304348,
+          "orphan4ConnRatio": 0.08516483516483517,
+          "headToBodyRatio": 0.4827586206896552,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 31,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 22,
+            "w": 27,
+            "h": 30
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.19327731092436976,
+          "orphan4ConnRatio": 0.10160427807486631,
+          "headToBodyRatio": 0.36666666666666664,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 14,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 14
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 19,
+            "w": 29,
+            "h": 32
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13513513513513514,
+          "orphan4ConnRatio": 0.08235294117647059,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 17,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 7
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 24,
+            "w": 28,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14049586776859505,
+          "orphan4ConnRatio": 0.11171662125340599,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 21,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        }
+      ]
+    },
+    "attack": {
+      "passed": true,
+      "failures": [],
+      "summary": {
+        "frameCount": 12,
+        "maxWidth": 45,
+        "minHeight": 31,
+        "maxHeight": 39,
+        "maxOffPalettePixels": 0,
+        "maxSemiTransparentPixels": 0,
+        "maxSinglePixelHighlightNoise": 0,
+        "minValueHierarchyDelta": 0.5744007063547112,
+        "maxOrphan4ConnRatio": 0.1037463976945245,
+        "attackPeakWidthRatio": 3
+      },
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 25,
+            "y": 18,
+            "w": 17,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14678899082568808,
+          "orphan4ConnRatio": 0.1037463976945245,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 10,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 16,
+            "w": 25,
+            "h": 38
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1415929203539823,
+          "orphan4ConnRatio": 0.0681198910081744,
+          "headToBodyRatio": 0.42105263157894735,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 19,
+            "w": 29,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12931034482758622,
+          "orphan4ConnRatio": 0.10198300283286119,
+          "headToBodyRatio": 0.37142857142857144,
+          "faceSkinPixels": 22,
+          "eyeDarkPixels": 5,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5744007063547112,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 23,
+            "w": 32,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12605042016806722,
+          "orphan4ConnRatio": 0.09248554913294797,
+          "headToBodyRatio": 0.3870967741935484,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.712068399979419,
+          "weaponThicknessMaxPx": 4
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 23,
+            "w": 31,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14655172413793102,
+          "orphan4ConnRatio": 0.09714285714285714,
+          "headToBodyRatio": 0.41935483870967744,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 12,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 3
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 0,
+            "y": 19,
+            "w": 45,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 21,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.10569105691056911,
+          "orphan4ConnRatio": 0.06554878048780488,
+          "headToBodyRatio": 0.4857142857142857,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 12,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7251024333031912,
+          "weaponThicknessMaxPx": 25
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 2,
+            "y": 17,
+            "w": 42,
+            "h": 37
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.10887096774193548,
+          "orphan4ConnRatio": 0.06159420289855073,
+          "headToBodyRatio": 0.4864864864864865,
+          "faceSkinPixels": 12,
+          "eyeDarkPixels": 15,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7251024333031912
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 8,
+            "y": 20,
+            "w": 33,
+            "h": 34
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14482758620689656,
+          "orphan4ConnRatio": 0.08447488584474885,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 20,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6522857066615082,
+          "weaponThicknessMaxPx": 9
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 21,
+            "w": 25,
+            "h": 33
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14414414414414414,
+          "orphan4ConnRatio": 0.09659090909090909,
+          "headToBodyRatio": 0.48484848484848486,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7034528204920654
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 10,
+            "y": 16,
+            "w": 38,
+            "h": 38
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 21,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12698412698412698,
+          "orphan4ConnRatio": 0.06761006289308176,
+          "headToBodyRatio": 0.4473684210526316,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7402350294524309,
+          "weaponThicknessMaxPx": 12
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 13,
+            "y": 15,
+            "w": 34,
+            "h": 39
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.125,
+          "orphan4ConnRatio": 0.0703125,
+          "headToBodyRatio": 0.48717948717948717,
+          "faceSkinPixels": 16,
+          "eyeDarkPixels": 16,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7553676256016706,
+          "weaponThicknessMaxPx": 3
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 27,
+            "y": 19,
+            "w": 13,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14606741573033707,
+          "orphan4ConnRatio": 0.09717868338557993,
+          "headToBodyRatio": 0.2857142857142857,
+          "faceSkinPixels": 18,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897
+        }
+      ]
+    },
+    "jump": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 24,
+            "y": 22,
+            "w": 18,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12903225806451613,
+          "orphan4ConnRatio": 0.11014492753623188,
+          "headToBodyRatio": 0.34375,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.5251268543650782,
+          "weaponThicknessMaxPx": 4
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 17,
+            "w": 21,
+            "h": 33
+          },
+          "footY": 49,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11206896551724138,
+          "orphan4ConnRatio": 0.0967741935483871,
+          "headToBodyRatio": 0.3333333333333333,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7751954666083325,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 16,
+            "y": 14,
+            "w": 24,
+            "h": 30
+          },
+          "footY": 43,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.11607142857142858,
+          "orphan4ConnRatio": 0.08740359897172237,
+          "headToBodyRatio": 0.36666666666666664,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 8
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 11,
+            "w": 22,
+            "h": 34
+          },
+          "footY": 44,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15,
+          "orphan4ConnRatio": 0.10432569974554708,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 21,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 6
+        }
+      ]
+    },
+    "fall": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 13,
+            "w": 26,
+            "h": 35
+          },
+          "footY": 47,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12389380530973451,
+          "orphan4ConnRatio": 0.09207161125319693,
+          "headToBodyRatio": 0.4857142857142857,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 16,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.540259450514318,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 20,
+            "y": 15,
+            "w": 26,
+            "h": 36
+          },
+          "footY": 50,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12857142857142856,
+          "orphan4ConnRatio": 0.07407407407407407,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 11
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 21,
+            "y": 22,
+            "w": 23,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1346153846153846,
+          "orphan4ConnRatio": 0.08505154639175258,
+          "headToBodyRatio": 0.34375,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897,
+          "weaponThicknessMaxPx": 5
+        }
+      ]
+    },
+    "dash": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 24,
+            "w": 26,
+            "h": 30
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14285714285714285,
+          "orphan4ConnRatio": 0.08378378378378379,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 16,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 21,
+            "w": 26,
+            "h": 31
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14173228346456693,
+          "orphan4ConnRatio": 0.09183673469387756,
+          "headToBodyRatio": 0.41935483870967744,
+          "faceSkinPixels": 23,
+          "eyeDarkPixels": 13,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 17,
+            "y": 21,
+            "w": 27,
+            "h": 31
+          },
+          "footY": 51,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12598425196850394,
+          "orphan4ConnRatio": 0.09462915601023018,
+          "headToBodyRatio": 0.45161290322580644,
+          "faceSkinPixels": 25,
+          "eyeDarkPixels": 27,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 18,
+            "y": 23,
+            "w": 26,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1349206349206349,
+          "orphan4ConnRatio": 0.11590296495956873,
+          "headToBodyRatio": 0.4838709677419355,
+          "faceSkinPixels": 22,
+          "eyeDarkPixels": 22,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 5
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 23,
+            "w": 24,
+            "h": 31
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.15625,
+          "orphan4ConnRatio": 0.09768637532133675,
+          "headToBodyRatio": 0.4838709677419355,
+          "faceSkinPixels": 19,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 25,
+            "y": 19,
+            "w": 19,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12380952380952381,
+          "orphan4ConnRatio": 0.09428571428571429,
+          "headToBodyRatio": 0.3142857142857143,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897
+        }
+      ]
+    },
+    "hurt": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 18,
+            "w": 16,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 18,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13541666666666666,
+          "orphan4ConnRatio": 0.09003215434083602,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 25,
+            "y": 19,
+            "w": 19,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1346153846153846,
+          "orphan4ConnRatio": 0.09428571428571429,
+          "headToBodyRatio": 0.45714285714285713,
+          "faceSkinPixels": 17,
+          "eyeDarkPixels": 14,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6816507000721028,
+          "weaponThicknessMaxPx": 2
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 19,
+            "w": 16,
+            "h": 35
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13636363636363635,
+          "orphan4ConnRatio": 0.09771986970684039,
+          "headToBodyRatio": 0.3142857142857143,
+          "faceSkinPixels": 16,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7752717204127509,
+          "weaponThicknessMaxPx": 4
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 18,
+            "w": 15,
+            "h": 36
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13978494623655913,
+          "orphan4ConnRatio": 0.07278481012658228,
+          "headToBodyRatio": 0.3055555555555556,
+          "faceSkinPixels": 21,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.7457542193933195
+        }
+      ]
+    },
+    "death": {
+      "frames": [
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 26,
+            "y": 20,
+            "w": 16,
+            "h": 34
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 18,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1348314606741573,
+          "orphan4ConnRatio": 0.07849829351535836,
+          "headToBodyRatio": 0.3235294117647059,
+          "faceSkinPixels": 15,
+          "eyeDarkPixels": 6,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 27,
+            "y": 22,
+            "w": 17,
+            "h": 32
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13095238095238096,
+          "orphan4ConnRatio": 0.10247349823321555,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 13,
+          "eyeDarkPixels": 11,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6818032076809395,
+          "weaponThicknessMaxPx": 3
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 19,
+            "y": 25,
+            "w": 23,
+            "h": 29
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.1875,
+          "orphan4ConnRatio": 0.08571428571428572,
+          "headToBodyRatio": 0.3793103448275862,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 14,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.6185953670968897,
+          "weaponThicknessMaxPx": 6
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 15,
+            "y": 31,
+            "w": 26,
+            "h": 23
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.12195121951219512,
+          "orphan4ConnRatio": 0.08169934640522876,
+          "headToBodyRatio": 0.4782608695652174,
+          "faceSkinPixels": 20,
+          "eyeDarkPixels": 14,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198,
+          "weaponThicknessMaxPx": 10
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 12,
+            "y": 38,
+            "w": 30,
+            "h": 16
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.14457831325301204,
+          "orphan4ConnRatio": 0.0967741935483871,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 9,
+          "eyeDarkPixels": 12,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198,
+          "weaponThicknessMaxPx": 12
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 13,
+            "y": 41,
+            "w": 29,
+            "h": 13
+          },
+          "footY": 53,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.13157894736842105,
+          "orphan4ConnRatio": 0.09876543209876543,
+          "headToBodyRatio": 0.5384615384615384,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 7,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 13,
+            "y": 41,
+            "w": 30,
+            "h": 14
+          },
+          "footY": 54,
+          "uniqueOpaqueColors": 19,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.06578947368421052,
+          "orphan4ConnRatio": 0.07063197026022305,
+          "headToBodyRatio": 0.5,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 4,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198,
+          "weaponThicknessMaxPx": 2
+        },
+        {
+          "w": 64,
+          "h": 64,
+          "bbox": {
+            "x": 13,
+            "y": 42,
+            "w": 31,
+            "h": 13
+          },
+          "footY": 54,
+          "uniqueOpaqueColors": 20,
+          "offPalettePixels": 0,
+          "semiTransparentPixels": 0,
+          "border120022Ratio": 0.0759493670886076,
+          "orphan4ConnRatio": 0.08582089552238806,
+          "headToBodyRatio": 0.5384615384615384,
+          "faceSkinPixels": 6,
+          "eyeDarkPixels": 8,
+          "singlePixelHighlightNoise": 0,
+          "valueHierarchyDelta": 0.610470631098198
+        }
+      ]
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,98 @@
+// Renders a side-view character, measures every clip with the sideview gate and writes review sheets.
+// Usage: node --experimental-strip-types scripts/review-sideview.ts [--character knight|halberdier] [--run <id>]
+import { execSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { decodePng, encodePng } from '../src/node/studio/png.ts';
+import { MANNEQUIN_LAYERS } from '../src/rig/mannequin.ts';
+import type { RigDirection } from '../src/rig/mannequin.ts';
+import { Img } from '../src/studio/raster.ts';
+import { renderScultaClipFrames } from '../src/workbench/pixel-polish.ts';
+import type { ScultaClipFrame, ScultaClipOptions } from '../src/workbench/pixel-polish.ts';
+import { DEFAULT_HALBERDIER_GLB_PATH, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH, loadKnightGlbScene } from '../src/workbench/sculta-bridge.ts';
+import { CRYPT_HALBERDIER_PALETTE_SPEC, SALLET_KNIGHT_PALETTE_SPEC } from '../src/workbench/sideview-palettes.ts';
+import {
+  cropNormalizedSideview, evaluateSideviewClip, measureSideviewFrame, renderBlindABSheet, renderFilmstripComparisonSheet,
+} from '../src/workbench/sideview-quality.ts';
+import { CRYPT_HALBERDIER_STAMPS, SALLET_KNIGHT_STAMPS } from '../src/workbench/sideview-stamps.ts';
+
+const arg = (name: string) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const character = arg('--character') ?? 'knight';
+if (character !== 'knight' && character !== 'halberdier') throw new Error(`Unknown character: ${character}`);
+const commit = execSync('git rev-parse --short HEAD').toString().trim();
+const runId = arg('--run') ?? `${new Date().toISOString().slice(0, 10)}-${commit}`;
+
+const knight = character === 'knight';
+const scene = loadKnightGlbScene(knight ? DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH : DEFAULT_HALBERDIER_GLB_PATH);
+const spec = knight ? SALLET_KNIGHT_PALETTE_SPEC : CRYPT_HALBERDIER_PALETTE_SPEC;
+const opts: ScultaClipOptions = {
+  viewProfile: 'sideview-platformer', character, headStyle: 'open-sallet',
+  stampSet: knight ? SALLET_KNIGHT_STAMPS : CRYPT_HALBERDIER_STAMPS,
+};
+const actions = knight
+  ? ['idle', 'run', 'attack', 'jump', 'fall', 'dash', 'hurt', 'death'] as const
+  : ['idle', 'run', 'attack', 'hurt', 'death'] as const;
+const gated = new Set(['idle', 'run', 'attack']);
+
+const flatten = ({ layers }: ScultaClipFrame): Img =>
+  new Img(64, 64, Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((c, name) => layers[name][i] || c, 0)));
+
+const outDir = resolve('docs/reports/quality-64', runId);
+const privateDir = resolve('.cache/quality-64', runId);
+mkdirSync(outDir, { recursive: true });
+
+const metrics: Record<string, unknown> = { character, commit, runId };
+const ours: Record<string, Img[]> = {};
+let passed = true;
+for (const dir of ['right', 'left'] as RigDirection[]) {
+  let idleWidth: number | undefined;
+  const byAction: Record<string, unknown> = {};
+  for (const action of actions) {
+    const frames = renderScultaClipFrames(scene, action, dir, opts);
+    const imgs = frames.map(flatten);
+    if (dir === 'right') {
+      ours[action] = imgs;
+      writeFileSync(join(outDir, `${character}-${action}.png`), encodePng(renderFilmstripComparisonSheet(imgs)));
+    }
+    const frameMetrics = imgs.map(img => measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles }));
+    if (!gated.has(action)) {
+      byAction[action] = { frames: frameMetrics };
+      continue;
+    }
+    const result = evaluateSideviewClip(imgs.map(img => cropNormalizedSideview(img, 53)), action, spec.colors, {
+      footY: 42, idleWidth, roles: spec.roles,
+    });
+    if (action === 'idle') idleWidth = result.summary.maxWidth;
+    passed &&= result.passed;
+    byAction[action] = { ...result, frames: frameMetrics };
+  }
+  metrics[dir] = byAction;
+}
+metrics.passed = passed;
+writeFileSync(join(outDir, `${character}-metrics.json`), JSON.stringify(metrics, null, 2) + '\n');
+
+// Blind sheets mix in licensed Warrior frames, so they stay in the gitignored cache.
+const warrior = 'd:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite';
+if (existsSync(warrior)) {
+  mkdirSync(privateDir, { recursive: true });
+  const mapping: Record<string, unknown> = {};
+  for (const [action, folder] of [['idle', 'idle'], ['run', 'Run'], ['attack', 'Attack']] as const) {
+    const dir = join(warrior, folder);
+    const ref = readdirSync(dir).filter(n => n.toLowerCase().endsWith('.png'))
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+      .map(n => {
+        const { w, h, data } = decodePng(readFileSync(join(dir, n)));
+        return new Img(w, h, data);
+      });
+    const seed = Math.floor(Math.random() * 1024);
+    const blind = renderBlindABSheet(ours[action], ref, { seed });
+    writeFileSync(join(privateDir, `blind-${character}-${action}.png`), blind.png);
+    mapping[action] = { ours: blind.mapping.A, warrior: blind.mapping.B };
+  }
+  writeFileSync(join(privateDir, `blind-${character}-answers.json`), JSON.stringify(mapping, null, 2) + '\n');
+}
+
+console.log(JSON.stringify({ runId, character, passed, outDir, blindSheets: existsSync(privateDir) ? privateDir : null }));
