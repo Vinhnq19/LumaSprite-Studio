@@ -70,7 +70,8 @@ export const SALLET_KNIGHT_PALETTE_SPEC: SideviewPaletteSpec = definePalette({
   id: 'sallet-knight', outline: 0x1b081bff,
   smear: { outer: 0xfcfdffff, mid: 0xa8bbd4ff, inner: 0x7b6ea8ff }, dust: [0x637394ff, 0xa8bbd4ff],
   ramps: {
-    shadow, armor: salletSteel.slice(0, 3), armor_hi: salletSteel.slice(1, 4), blade_edge: salletSteel.slice(3),
+    // armor gets a 4th lit step so arms/greaves show a lit plane instead of one flat mid-steel mass.
+    shadow, armor: salletSteel.slice(0, 4), armor_hi: salletSteel.slice(1, 4), blade_edge: salletSteel.slice(3),
     gold: salletGold, skin: salletSkin, helm_crest: salletGold, cape: salletCloth, sapphire: salletCloth,
     boots: [0x1b1d30ff, ...salletGold.slice(0, 3)],
   },

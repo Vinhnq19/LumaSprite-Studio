@@ -101,6 +101,16 @@ export function shadeMaterialBuffer(
 ): Uint32Array {
   const sideview = viewProfile === 'sideview-platformer';
   const colors = new Uint32Array(gbuf.partId.length);
+  // Vertical extent per part, so tasset plates can get a lit top edge and a dark hem.
+  const top = new Map<number, number>(), bottom = new Map<number, number>();
+  if (sideview) {
+    for (let i = 0; i < colors.length; i++) {
+      const part = gbuf.partId[i], y = Math.floor(i / gbuf.width);
+      if (part < 0) continue;
+      top.set(part, Math.min(top.get(part) ?? y, y));
+      bottom.set(part, Math.max(bottom.get(part) ?? y, y));
+    }
+  }
   for (let i = 0; i < colors.length; i++) {
     if (gbuf.partId[i] < 0) continue;
     const partName = gbuf.partNames[gbuf.partId[i]];
@@ -125,6 +135,10 @@ export function shadeMaterialBuffer(
       const x = i % gbuf.width - gbuf.width / 2, y = Math.floor(i / gbuf.width);
       const fold = (facing * x * 0.48 + y * 0.30) / scale + nz * 1.4 + (poseMeta?.phaseFrame ?? 0) * 0.45;
       light += 0.065 * Math.sin(fold) * (0.65 + 0.35 * Math.abs(nx));
+    }
+    if (sideview && partName.startsWith('part_tasset_')) {
+      const y0 = top.get(gbuf.partId[i])!, y1 = bottom.get(gbuf.partId[i])!;
+      light += 0.2 * (0.45 - (Math.floor(i / gbuf.width) - y0) / Math.max(1, y1 - y0));
     }
     let stop = Math.max(0, Math.min(ramp.length - 1, Math.floor(light * ramp.length)));
     if (!sideview) {

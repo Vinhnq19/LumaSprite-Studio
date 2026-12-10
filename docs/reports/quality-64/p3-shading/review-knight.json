@@ -1,0 +1,19 @@
+{
+  "runId": "p3-shading",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "changes": "Sallet armor ramp gains a 4th lit step (a8bbd4) so arms/greaves show a lit plane; tasset plates get a per-part vertical value gradient (lit top edge -> dark hem) instead of flat crimson.",
+  "scores": { "silhouette": 4.0, "outline": 3.5, "color_clusters": 4.0, "form_shading": 4.0, "animation": 3.5, "handmade_feel": 3.5 },
+  "mean": 3.75,
+  "defects": [
+    { "tag": "other", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Sel-out leaves long stretches of the silhouette without a defining edge; armor and background separate by value only." },
+    { "tag": "stiff_limbs", "clip": "dash", "frames": [2, 3, 4], "critical": false, "note": "Trailing sword arm still long and nearly straight." },
+    { "tag": "stiff_limbs", "clip": "hurt", "frames": [2], "critical": false, "note": "Flung off-hand only slightly bent." },
+    { "tag": "unreadable_pose", "clip": "death", "frames": [5, 6, 7, 8], "critical": false, "note": "Lying body is a blob in silhouette." }
+  ],
+  "resolved_since_p2_run": [
+    "pillow_shading idle: arms now read as lit steel cylinders and the tassets as plates with a lit top edge and dark hem."
+  ],
+  "verdict": "FAIL",
+  "conclusion": "No critical defects. Mean 3.75 < 4.3; lowest criteria are outline, animation and handmade_feel (3.5). Caveat: the same agent made and reviewed these changes."
+}
