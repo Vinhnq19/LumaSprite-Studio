@@ -98,12 +98,18 @@ export {
   type ScultaViewProfile,
 } from './workbench/sculta-rasterizer.ts';
 export {
-  SIDEVIEW_KEYFRAMES, evaluateSideviewPose, type SideviewPoseMeta, type SideviewSmearSpec,
+  SIDEVIEW_KEYFRAMES, HALBERDIER_SIDEVIEW_KEYFRAMES, evaluateSideviewPose, type SideviewPoseMeta, type SideviewSmearSpec,
 } from './workbench/sideview-poses.ts';
 export {
   SALLET_KNIGHT_STAMPS, CRYPT_HALBERDIER_STAMPS, applySideviewCraftStamps,
-  type SideviewHeadStamp, type SideviewStampSet,
+  type SideviewHeadStamp, type SideviewStampSet, type SocketStamp, type SideviewStampContext,
+  type HeadPoseState, type BodyPoseState, type CapePoseState,
 } from './workbench/sideview-stamps.ts';
+export {
+  WARRIOR_PALETTE_SPEC, SALLET_KNIGHT_PALETTE_SPEC, CRYPT_HALBERDIER_PALETTE_SPEC, paletteColorsFromSpec,
+  type SideviewPaletteSpec, type SideviewPaletteRoles,
+} from './workbench/sideview-palettes.ts';
+export { drawTaperedWeaponSmear, type TaperedSmearSpec } from './workbench/sideview-smear.ts';
 export {
   downsampleGBufferDominant,
   shadeMaterialBuffer,

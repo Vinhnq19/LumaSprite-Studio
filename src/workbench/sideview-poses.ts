@@ -1,6 +1,11 @@
 import type { RigDirection } from '../rig/mannequin.ts';
 import { identity, isScultaLoop, joint, multiply, rotation, solveLeg, transform, translation, trs } from './sculta-rasterizer.ts';
 import type { KnightPose, KnightPoseOptions, Mat4, ScultaActionPreset, Vec3 } from './sculta-rasterizer.ts';
+import type { TaperedSmearSpec } from './sideview-smear.ts';
+
+export type HeadPoseState = 'idle' | 'run' | 'windup' | 'impact' | 'air' | 'hurt' | 'death';
+export type BodyPoseState = 'upright' | 'lean' | 'lunge' | 'overhead' | 'recoil' | 'prone';
+export type CapePoseState = 'rest' | 'sway' | 'run' | 'coil' | 'snap' | 'dash' | 'fall';
 
 export interface SideviewSmearSpec {
   startDeg: number;
@@ -13,6 +18,11 @@ export interface SideviewSmearSpec {
 }
 
 export interface SideviewPoseMeta {
+  headState?: HeadPoseState;
+  bodyState?: BodyPoseState;
+  capeState?: CapePoseState;
+  phaseFrame?: number;
+  taperSmear?: TaperedSmearSpec;
   durationMs: number;
   hipY: number;
   smear?: SideviewSmearSpec;
@@ -45,77 +55,155 @@ const finisher: SideviewSmearSpec = {
   startDeg: -168, endDeg: -8, outerRadius: 27, thickness: 10, forwardX: 2, forwardY: 1,
 };
 
-const attack: readonly Keyframe[] = [
-  { ...windup, arms: [4, 8], sword: -112 },
-  { ...windup, durationMs: 90, lean: 6, arms: [-8, 25], sword: -122 },
-  { ...windup, lean: 10, crouch: 0.025, arms: [-14, 39], sword: -133, cape: 7 },
-  { ...windup, durationMs: 100, lean: 14, crouch: 0.045, arms: [-18, 56], sword: -141, cape: 12 },
-  { ...windup, durationMs: 90, lean: 8, crouch: 0.068, arms: [-24, 66], sword: -148, cape: 9 },
-  { ...windup, durationMs: 65, lean: -24, crouch: 0.10, forward: 0.10, feet: [-0.25, 0.34], arms: [32, -82], sword: 18, cape: -24, headOffset: [1, 1], smear: slash },
-  { ...windup, durationMs: 70, lean: -20, crouch: 0.08, forward: 0.09, feet: [-0.20, 0.30], arms: [24, -68], sword: 28, cape: -18, headOffset: [1, 1], smear: { ...slash, startDeg: -75, endDeg: 48, outerRadius: 23, thickness: 7 } },
-  { ...windup, durationMs: 85, lean: -5, crouch: 0.04, feet: [0.10, -0.10], arms: [10, -30], sword: -30 },
-  { ...windup, lean: 10, crouch: 0.05, feet: [0.16, -0.16], arms: [-22, -132], sword: -128, cape: 8 },
-  { ...windup, durationMs: 65, lean: 6, crouch: 0.04, forward: 0.04, feet: [0.24, -0.22], arms: [48, -108], sword: -48, cape: -16, headOffset: [0, 0], smear: finisher },
-  { ...windup, durationMs: 75, lean: -12, crouch: 0.06, forward: 0.06, feet: [0.18, -0.20], arms: [34, -68], sword: 12, cape: -22, headOffset: [1, 0], smear: { ...finisher, startDeg: -130, endDeg: 18, outerRadius: 24, thickness: 7 } },
-  { ...stance, durationMs: 105, lean: -3, cape: -7 },
-];
+const taperSlash: TaperedSmearSpec = {
+  profile: 'cleave', sweepExtendPx: 3.5, peakWidthPx: 11, sweepDeg: -162, squashX: 0.96, squashY: 0.62, tailBreakup: false, sparks: false,
+};
+const taperSlashFollow: TaperedSmearSpec = {
+  profile: 'cleave', sweepExtendPx: 3.5, peakWidthPx: 4.5, sweepDeg: -162, squashX: 0.96, squashY: 0.62, tailBreakup: true, sparks: false,
+};
+const taperFinisher: TaperedSmearSpec = {
+  sweepExtendPx: 5.5, peakWidthPx: 11.5, sweepDeg: 152, squashX: 1.08, squashY: 0.62, cornerSharpness: 0.84, tailBreakup: true, sparks: false,
+};
+const taperFinisherFollow: TaperedSmearSpec = {
+  sweepExtendPx: 2.5, peakWidthPx: 5, sweepDeg: 118, squashX: 1.04, squashY: 0.60, tailBreakup: true, sparks: false,
+};
+
+function poseStates(
+  keys: readonly Keyframe[], headState: HeadPoseState, bodyState: BodyPoseState, capeState: CapePoseState,
+): Keyframe[] {
+  return keys.map((key, phaseFrame) => ({ headState, bodyState, capeState, ...key, phaseFrame }));
+}
+
+const attack = poseStates([
+  { ...windup, crouch: 0.04, feet: [-0.14, 0.14], arms: [-20, 48], sword: -78 },
+  { ...windup, durationMs: 90, lean: 8, crouch: 0.14, feet: [-0.36, 0.40], lift: [0.07, 0], arms: [-18, 118], sword: -122, cape: 8 },
+  { ...windup, lean: 16, crouch: 0.14, feet: [-0.38, 0.40], arms: [-34, 134], sword: -144, cape: 16 },
+  { ...windup, durationMs: 100, lean: 24, crouch: 0.19, feet: [-0.46, 0.48], arms: [-46, 150], sword: -166, cape: 22 },
+  { ...windup, durationMs: 90, lean: 20, crouch: 0.20, feet: [-0.46, 0.48], arms: [-48, 152], sword: -168, cape: 20 },
+  { ...windup, durationMs: 65, lean: -38, crouch: 0.21, bodyState: 'lunge', capeState: 'snap', headState: 'impact', taperSmear: taperSlash, forward: 0.04, feet: [-0.48, 0.48], arms: [38, -94], sword: 16, cape: -34, headOffset: [1, 1], smear: slash },
+  { ...windup, durationMs: 70, lean: -30, crouch: 0.17, bodyState: 'lunge', capeState: 'snap', headState: 'impact', taperSmear: taperSlashFollow, forward: 0.04, feet: [-0.40, 0.42], arms: [28, -76], sword: 26, cape: -26, headOffset: [1, 1], smear: { ...slash, startDeg: -75, endDeg: 48, outerRadius: 23, thickness: 7 } },
+  { ...windup, durationMs: 85, lean: -6, crouch: 0.11, bodyState: 'recoil', capeState: 'sway', feet: [-0.28, 0.28], arms: [16, -36], sword: 12 },
+  { ...windup, lean: 14, crouch: 0.14, feet: [-0.40, 0.42], arms: [-26, 90], sword: -116, cape: 14 },
+  { ...windup, durationMs: 65, lean: 18, crouch: 0.18, forward: 0.04, feet: [-0.48, 0.48], arms: [-22, 132], sword: -138, cape: -24, headOffset: [0, 0], headState: 'impact', bodyState: 'overhead', capeState: 'snap', taperSmear: taperFinisher, smear: finisher },
+  { ...windup, durationMs: 75, lean: 8, crouch: 0.15, forward: 0.05, feet: [-0.44, 0.44], arms: [-16, 138], sword: -148, cape: -28, headOffset: [1, 0], headState: 'impact', bodyState: 'overhead', capeState: 'snap', taperSmear: taperFinisherFollow, smear: { ...finisher, startDeg: -130, endDeg: 18, outerRadius: 24, thickness: 7 } },
+  { ...stance, durationMs: 105, lean: -3, cape: -7, headState: 'idle', bodyState: 'upright', capeState: 'sway' },
+], 'windup', 'recoil', 'coil');
 
 export const SIDEVIEW_KEYFRAMES = {
-  idle: [
-    { ...idle, lean: 2, crouch: 0.02 },
+  idle: poseStates([
+    { ...idle, lean: 2, crouch: 0.02, capeState: 'rest' },
     { ...idle, lean: 0, crouch: 0.035, arms: [-14, 25], cape: -4, headOffset: [0, -1] },
     { ...idle, lean: -2, crouch: 0.045, arms: [-16, 26], sword: 152, cape: -7, headOffset: [0, -1] },
     { ...idle, lean: -1, crouch: 0.04, arms: [-14, 25], sword: 150, cape: -8 },
     { ...idle, lean: 1, crouch: 0.03, arms: [-12, 23], cape: -4 },
     { ...idle, lean: 3, crouch: 0.025, arms: [-10, 22], cape: 1 },
-  ],
-  run: [
-    { ...stride, feet: [-0.28, 0.29], lift: [0.09, 0], arms: [-44, 38], dustContact: true, cape: -25, headOffset: [1, 0] },
-    { ...stride, hipY: 0.08, feet: [-0.31, 0.14], lift: [0.06, 0], arms: [-26, 24], cape: -32, headOffset: [1, 1] },
-    { ...stride, hipY: 0.08, feet: [-0.13, -0.11], lift: [0.16, 0], arms: [2, -16], cape: -38, sword: -134, headOffset: [1, 1] },
-    { ...stride, feet: [0.16, -0.26], lift: [0.10, 0], arms: [28, -38], dustContact: true, cape: -29, sword: -122, headOffset: [1, 0] },
-    { ...stride, feet: [0.29, -0.28], lift: [0, 0.09], arms: [40, -44], dustContact: true, cape: -23, sword: -139, headOffset: [1, 0] },
-    { ...stride, hipY: 0.08, feet: [0.14, -0.31], lift: [0, 0.06], arms: [25, -24], cape: -30, sword: -149, headOffset: [1, 1] },
-    { ...stride, hipY: 0.08, feet: [-0.11, -0.13], lift: [0, 0.16], arms: [-14, 2], cape: -37, headOffset: [1, 1] },
-    { ...stride, feet: [-0.26, 0.16], lift: [0, 0.10], arms: [-36, 30], dustContact: true, cape: -30, headOffset: [1, 0] },
-  ],
+  ], 'idle', 'upright', 'sway'),
+  run: poseStates([
+    { ...stride, capeState: 'run', lean: -36, crouch: 0.12, feet: [-0.36, 0.38], lift: [0.14, 0], arms: [-32, 46], dustContact: true, cape: -24, headOffset: [1, 0] },
+    { ...stride, capeState: 'snap', lean: -38, hipY: 0.09, crouch: 0.10, feet: [-0.38, 0.18], lift: [0.10, 0], arms: [-14, 28], cape: -34, headOffset: [1, 1] },
+    { ...stride, capeState: 'sway', lean: -34, hipY: 0.12, crouch: 0.06, feet: [-0.14, -0.14], lift: [0.22, 0], arms: [16, -18], cape: -42, sword: -134, headOffset: [1, 0] },
+    { ...stride, capeState: 'run', lean: -36, crouch: 0.11, feet: [0.22, -0.34], lift: [0.12, 0], arms: [34, -44], dustContact: true, cape: -28, sword: -122, headOffset: [1, 1] },
+    { ...stride, capeState: 'run', lean: -36, crouch: 0.12, feet: [0.38, -0.36], lift: [0, 0.14], arms: [30, -34], dustContact: true, cape: -22, sword: -139, headOffset: [1, 0] },
+    { ...stride, capeState: 'snap', lean: -38, hipY: 0.09, crouch: 0.10, feet: [0.18, -0.38], lift: [0, 0.10], arms: [18, -22], cape: -32, sword: -149, headOffset: [1, 1] },
+    { ...stride, capeState: 'sway', lean: -34, hipY: 0.12, crouch: 0.06, feet: [-0.14, -0.14], lift: [0, 0.22], arms: [-16, 12], cape: -40, headOffset: [1, 0] },
+    { ...stride, capeState: 'run', lean: -36, crouch: 0.11, feet: [-0.34, 0.22], lift: [0, 0.12], arms: [-28, 34], dustContact: true, cape: -30, headOffset: [1, 1] },
+  ], 'run', 'lean', 'run'),
   attack,
-  slash: [attack[0], attack[3], attack[5], attack[6], attack[7], attack[11]],
-  jump: [
+  slash: [0, 3, 5, 6, 7, 11].map((index, phaseFrame) => ({ ...attack[index], phaseFrame })),
+  jump: poseStates([
     { ...stance, durationMs: 90, crouch: 0.14, lean: -12, arms: [24, 15] },
     { ...stride, durationMs: 90, hipY: 0.17, feet: [-0.15, 0.14], lift: [0, 0.13], arms: [-40, -24], cape: 12 },
     { ...stride, durationMs: 110, hipY: 0.32, feet: [-0.09, 0.11], lift: [0.07, 0.16], arms: [-25, -43], cape: -5 },
     { ...stance, durationMs: 100, hipY: 0.29, lift: [0.08, 0.05], arms: [11, -35], sword: -140, cape: -14 },
-  ],
-  fall: [
+  ], 'air', 'lean', 'fall'),
+  fall: poseStates([
     { ...stance, durationMs: 95, hipY: 0.24, lift: [0.07, 0], arms: [-32, -42], cape: -25 },
     { ...stance, durationMs: 90, hipY: 0.10, arms: [-17, -26], cape: -35, sword: -105 },
     { ...stance, durationMs: 110, crouch: 0.14, lean: -15, arms: [14, -17], cape: -20 },
-  ],
-  dash: [
+  ], 'air', 'recoil', 'fall'),
+  dash: poseStates([
     { ...sprint, feet: [-0.12, 0.16], arms: [15, 30], dustContact: true },
-    { ...sprint, hipY: 0.06, feet: [-0.26, -0.02], arms: [30, 49], smear: { startDeg: 143, endDeg: 215, outerRadius: 22, thickness: 5, forwardX: -3, forwardY: 0, tone: 'dash' } },
+    { ...sprint, hipY: 0.06, feet: [-0.26, -0.02], arms: [30, 49], taperSmear: {
+      sweepExtendPx: 4, peakWidthPx: 4, tone: 'dash', tailBreakup: true, sparks: false,
+    }, smear: { startDeg: 143, endDeg: 215, outerRadius: 22, thickness: 5, forwardX: -3, forwardY: 0, tone: 'dash' } },
     { ...sprint, hipY: 0.06, feet: [-0.30, -0.09], arms: [39, 61], cape: -52 },
     { ...sprint, feet: [-0.18, 0.23], arms: [31, 41], dustContact: true },
     { ...stride, feet: [-0.12, 0.15], arms: [18, 12], dustContact: true, cape: -22 },
     { ...stance, durationMs: 100, lean: -8, cape: -12 },
-  ],
-  hurt: [
+  ], 'run', 'lunge', 'dash'),
+  hurt: poseStates([
     { ...stance, durationMs: 85, lean: 9, arms: [-19, 22] },
-    { ...stance, durationMs: 110, lean: 23, crouch: 0.05, feet: [-0.20, 0.08], arms: [-31, 38], sword: -130 },
-    { ...stance, durationMs: 120, lean: 13, crouch: 0.06, arms: [-9, 20], sword: -110 },
+    { ...stance, durationMs: 110, lean: 23, crouch: 0.05, feet: [-0.20, 0.08], arms: [-31, 38], sword: -156 },
+    { ...stance, durationMs: 120, lean: 13, crouch: 0.06, arms: [-9, 20], sword: -148 },
     { ...stance, durationMs: 145 },
-  ],
-  death: [
-    { ...stance, durationMs: 90, lean: 15, arms: [-21, 25] },
-    { ...stance, durationMs: 90, lean: 24, crouch: 0.08, arms: [-42, 39], sword: -142 },
-    { ...stance, durationMs: 85, fallOver: 27, crouch: 0.14, arms: [-28, 50], weaponStyle: 'none' },
-    { ...stance, durationMs: 85, fallOver: 48, crouch: 0.23, arms: [-19, 59], weaponStyle: 'none' },
-    { ...stance, durationMs: 90, fallOver: 65, crouch: 0.32, arms: [-8, 34], feet: [-0.24, -0.12], weaponStyle: 'none' },
-    { ...stance, durationMs: 110, fallOver: 75, crouch: 0.39, arms: [8, 19], feet: [-0.32, -0.26], headOffset: [-2, -2], weaponStyle: 'none' },
-    { ...stance, durationMs: 140, fallOver: 78, crouch: 0.40, arms: [14, 15], feet: [-0.38, -0.34], headOffset: [-2, -3], weaponStyle: 'none' },
-    { ...stance, durationMs: 180, fallOver: 79, crouch: 0.40, arms: [15, 15], feet: [-0.39, -0.35], headOffset: [-2, -3], weaponStyle: 'none' },
-  ],
+  ], 'hurt', 'recoil', 'sway'),
+  death: poseStates([
+    { ...stance, durationMs: 90, lean: 15, arms: [-21, 25], bodyState: 'recoil', capeState: 'sway' },
+    { ...stance, durationMs: 90, lean: 24, crouch: 0.08, arms: [-42, 39], sword: -142, bodyState: 'recoil', capeState: 'coil' },
+    { ...stance, durationMs: 85, fallOver: 27, crouch: 0.14, arms: [-28, 50], bodyState: 'lean', capeState: 'snap', weaponStyle: 'none' },
+    { ...stance, durationMs: 85, fallOver: 48, crouch: 0.23, arms: [-19, 59], capeState: 'fall', weaponStyle: 'none' },
+    { ...stance, durationMs: 90, fallOver: 65, crouch: 0.32, arms: [-8, 34], feet: [-0.24, -0.12], capeState: 'fall', weaponStyle: 'none' },
+    { ...stance, durationMs: 110, fallOver: 75, crouch: 0.39, arms: [8, 19], feet: [-0.32, -0.26], headOffset: [-2, -2], capeState: 'coil', weaponStyle: 'none' },
+    { ...stance, durationMs: 140, fallOver: 78, crouch: 0.40, arms: [14, 15], feet: [-0.38, -0.34], headOffset: [-2, -3], capeState: 'sway', weaponStyle: 'none' },
+    { ...stance, durationMs: 180, fallOver: 79, crouch: 0.40, arms: [15, 15], feet: [-0.39, -0.35], headOffset: [-2, -3], capeState: 'rest', weaponStyle: 'none' },
+  ], 'death', 'prone', 'fall'),
+} satisfies Record<string, readonly Keyframe[]>;
+
+const heavyStance: Keyframe = { ...stance, feet: [0.18, -0.18], sword: -120, durationMs: 165 };
+const heavyWindup: Keyframe = { ...heavyStance, durationMs: 110, crouch: 0.09 };
+const cleave: Keyframe = {
+  ...heavyWindup, durationMs: 75, headState: 'impact', bodyState: 'lunge', capeState: 'snap',
+  smear: { ...slash, startDeg: -96, endDeg: 42, outerRadius: 28, thickness: 8 },
+  taperSmear: { ...taperSlash, sweepExtendPx: 7, peakWidthPx: 9 },
+};
+const thrust: Keyframe = {
+  ...cleave, sword: 4, forward: 0.14, feet: [-0.27, 0.36], arms: [40, -23], lean: -18,
+  taperSmear: { ...taperSlash, sweepExtendPx: 7.5, peakWidthPx: 4, reverseSweep: true },
+};
+const heavyAttack = poseStates([
+  { ...heavyWindup, lean: 8, arms: [2, 22], sword: -110 },
+  { ...heavyWindup, lean: 16, arms: [-12, 33], sword: -127 },
+  { ...heavyWindup, lean: 21, arms: [-20, 47], sword: -146, cape: 9 },
+  { ...heavyWindup, lean: 26, arms: [-26, 56], sword: -166, cape: 15 },
+  { ...heavyWindup, durationMs: 120, lean: 24, crouch: 0.13, arms: [-30, 64], sword: -178 },
+  { ...cleave, lean: -29, crouch: 0.16, forward: 0.08, feet: [-0.30, 0.34], arms: [18, -43], sword: 30, cape: -26 },
+  { ...cleave, durationMs: 90, lean: -28, crouch: 0.15, feet: [-0.25, 0.32], arms: [14, -48], sword: 54, cape: -20 },
+  { ...heavyWindup, lean: -13, feet: [-0.21, 0.27], arms: [10, -30], sword: 68, bodyState: 'recoil', capeState: 'sway' },
+  { ...heavyWindup, lean: 11, feet: [-0.23, 0.28], arms: [-15, 28], sword: -158 },
+  thrust,
+  { ...thrust, durationMs: 95, lean: -15, crouch: 0.14, arms: [33, -21] },
+  { ...heavyStance, durationMs: 150, lean: -7, crouch: 0.12, headState: 'idle', bodyState: 'upright', capeState: 'sway' },
+], 'windup', 'lean', 'coil');
+
+export const HALBERDIER_SIDEVIEW_KEYFRAMES = {
+  ...SIDEVIEW_KEYFRAMES,
+  idle: poseStates([
+    { ...heavyStance, lean: 4, crouch: 0.075, capeState: 'rest' },
+    { ...heavyStance, lean: 3, crouch: 0.085, cape: -2 },
+    { ...heavyStance, lean: 1, crouch: 0.10, cape: -5 },
+    { ...heavyStance, lean: 0, crouch: 0.11, cape: -6 },
+    { ...heavyStance, lean: 1, crouch: 0.10, cape: -4 },
+    { ...heavyStance, lean: 3, crouch: 0.085, cape: -1 },
+  ], 'idle', 'upright', 'sway'),
+  run: SIDEVIEW_KEYFRAMES.run.map(({ feet = stance.feet, ...key }, i): Keyframe => ({
+    ...key, durationMs: 95, lean: -37, crouch: key.hipY ? 0.12 : 0.17,
+    forward: 0.10, sword: -155 + (i % 4) * 6, arms: [14 - i % 4 * 9, 32 - i % 4 * 13],
+    feet: [feet[0] * 1.15, feet[1] * 1.15],
+  })),
+  attack: heavyAttack,
+  slash: [0, 3, 5, 6, 7, 11].map((index, phaseFrame) => ({ ...heavyAttack[index], phaseFrame })),
+  hurt: poseStates([
+    { ...heavyStance, durationMs: 100, lean: 14, crouch: 0.07, sword: -117 },
+    { ...heavyStance, durationMs: 130, lean: 31, crouch: 0.14, feet: [-0.21, 0.19], arms: [-38, 42], sword: -151 },
+    { ...heavyStance, durationMs: 145, lean: 18, crouch: 0.125, arms: [-18, 27], sword: -128 },
+    { ...heavyStance, crouch: 0.09, lean: 5 },
+  ], 'hurt', 'recoil', 'sway'),
+  death: SIDEVIEW_KEYFRAMES.death.map((key, i): Keyframe => ({
+    ...key, durationMs: key.durationMs + (i < 5 ? 25 : 45),
+    lean: key.fallOver ? 0 : 23 + i * 7, crouch: Math.min(0.42, (key.crouch ?? 0.035) + 0.025),
+    fallOver: key.fallOver ? key.fallOver - 6 + i : 0, sword: -112 - i * 19,
+    arms: [-29 + i * 5, 36 - i * 2],
+  })),
 } satisfies Record<string, readonly Keyframe[]>;
 
 export function evaluateSideviewPose(
@@ -123,11 +211,12 @@ export function evaluateSideviewPose(
 ): KnightPose {
   const motion = action === 'walk' ? 'run' : action === 'thrust' || action === 'spin' ? 'slash'
     : action === 'cast' ? 'idle' : action;
-  const keys: readonly Keyframe[] = SIDEVIEW_KEYFRAMES[motion];
+  const heavy = options.character === 'halberdier';
+  const keys = (heavy ? HALBERDIER_SIDEVIEW_KEYFRAMES : SIDEVIEW_KEYFRAMES)[motion];
   const at = isScultaLoop(action) ? Math.floor(frameIndex * keys.length / Math.max(1, frameCount))
     : Math.round(frameIndex * (keys.length - 1) / Math.max(1, frameCount - 1));
   const {
-    hipY, durationMs, smear, headOffset, dustContact, weaponStyle = 'broadsword',
+    hipY, durationMs, smear, taperSmear, headOffset, dustContact, headState, bodyState, capeState, phaseFrame, weaponStyle = 'broadsword',
     lean = 0, crouch = 0.035, forward = 0, feet = stance.feet, lift = [0, 0],
     arms = stance.arms, sword = stance.sword, cape = 0, fallOver = 0,
   } = keys[Math.max(0, Math.min(keys.length - 1, at))];
@@ -144,7 +233,10 @@ export function evaluateSideviewPose(
   const armL = joint(body, [0.25, 1.04, 0], arms[0], 0, 5);
   const armR = joint(body, [-0.25, 1.04, 0], arms[1], 0, -5);
   const hilt = transform(armR, [-0.29, 0.63, 0.09]);
-  const tip = transform(multiply(translation(hilt), rotation(0, sword)), [0, 0, 0.57]);
+  const reach = heavy
+    ? (sword === 4 ? 0.94 : motion === 'attack' && phaseFrame === 4 ? 0.93 : 0.98)
+    : headState === 'impact' ? 0.68 : headState === 'windup' ? 0.62 : 0.57;
+  const tip = transform(multiply(translation(hilt), rotation(0, sword)), [0, 0, reach]);
   const weapon = joint(armR, [-0.29, 0.63, 0.09], sword + 31 + lean - fallOver - arms[1]);
   const transforms: Record<string, Mat4> = {
     part_torso_cuirass: body, part_belt: hips, part_head_face: head, part_head_helm: head,
@@ -158,7 +250,7 @@ export function evaluateSideviewPose(
   const legL = solveLeg(0.135, [0.135, 0.54 + hipY - crouch, forward], feet[0], hipY + lift[0], identity, bend);
   const legR = solveLeg(-0.135, [-0.135, 0.54 + hipY - crouch, forward], feet[1], hipY + lift[1], identity, bend);
   for (const [side, leg, foot, sign] of [['l', legL, feet[0], 1], ['r', legR, feet[1], -1]] as const) {
-    transforms['part_tasset_' + side] = joint(fallOver ? body : hips, [sign * 0.11, 0.64, 0], -foot * 38, 0, sign * 5);
+    transforms['part_tasset_' + side] = joint(fallOver ? body : hips, [sign * 0.11, 0.64, 0], -foot * 68, 0, sign * 7);
     transforms['part_leg_' + side + '_thigh'] = leg.thigh;
     transforms['part_leg_' + side + '_greave'] = transforms['part_knee_' + side] = leg.shin;
     transforms['part_boot_' + side] = leg.boot;
@@ -166,7 +258,7 @@ export function evaluateSideviewPose(
   const contact = lift[0] > 0 || (lift[1] === 0 && feet[1] < feet[0]) ? 'footR' : 'footL';
   return {
     action, headStyle, transforms, contacts: dustContact ? [contact] : [],
-    sideviewMeta: { hipY, durationMs, smear, headOffset, weaponStyle, dustContact },
+    sideviewMeta: { hipY, durationMs, smear, taperSmear, headOffset, weaponStyle, dustContact, headState, bodyState, capeState, phaseFrame },
     sockets: {
       headCenter: transform(head, headJoint),
       eyesLeft: transform(head, [0.048, 1.325, 0.174]), eyesRight: transform(head, [-0.048, 1.325, 0.174]),

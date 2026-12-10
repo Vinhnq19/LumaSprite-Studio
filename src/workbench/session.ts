@@ -56,6 +56,7 @@ import {
   WARRIOR_KNIGHT_PALETTE,
 } from './palette-snapper.ts';
 import { measureSideviewFrame } from './sideview-quality.ts';
+import { CRYPT_HALBERDIER_PALETTE_SPEC, SALLET_KNIGHT_PALETTE_SPEC } from './sideview-palettes.ts';
 import { snapPixelGrid } from './pixel-snapper.ts';
 import {
   formatPixelGridRuler,
@@ -424,6 +425,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         frame: { type: ['string', 'integer'] },
         layer: { type: ['string', 'integer'] },
         profile: { type: 'string', enum: ['default', 'sideview-platformer'] },
+        character: { type: 'string', enum: ['knight', 'halberdier'] },
         footY: { type: 'integer', minimum: 1, maximum: 4096 },
       },
       required: ['projectId'],
@@ -1327,6 +1329,8 @@ export class WorkbenchEngine {
       const layer = args.layer !== undefined ? this.resolveLayer(asset, args.layer) : undefined;
       const img = inspectionImage(asset, frame, layer);
       const lint = lintPixelCraft(img.data, img.w, img.h);
+      const paletteSpec = args.character === 'knight' ? SALLET_KNIGHT_PALETTE_SPEC
+        : args.character === 'halberdier' ? CRYPT_HALBERDIER_PALETTE_SPEC : undefined;
       return {
         data: {
           projectId: doc.id,
@@ -1337,8 +1341,9 @@ export class WorkbenchEngine {
           h: asset.h,
           lint,
           lineRegularity: measureLineRegularity(img.data, img.w, img.h),
-          ...(args.profile === 'sideview-platformer' ? {
-            sideviewQuality: measureSideviewFrame(img, WARRIOR_KNIGHT_PALETTE, {
+          ...(args.profile === 'sideview-platformer' || paletteSpec ? {
+            sideviewQuality: measureSideviewFrame(img, paletteSpec?.colors ?? WARRIOR_KNIGHT_PALETTE, {
+              roles: paletteSpec?.roles,
               footY: typeof args.footY === 'number' ? Math.round(args.footY) : undefined,
             }),
           } : {}),

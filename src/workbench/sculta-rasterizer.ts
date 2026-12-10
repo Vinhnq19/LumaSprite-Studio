@@ -295,7 +295,11 @@ export const SCULTA_FRAME_COUNTS: Readonly<Record<ScultaActionPreset, number>> =
   attack: 12, run: 8, jump: 4, fall: 3, dash: 6, death: 8,
 };
 
-export interface KnightPoseOptions { headStyle?: ScultaHeadStyle; viewProfile?: ScultaViewProfile }
+export interface KnightPoseOptions {
+  headStyle?: ScultaHeadStyle;
+  viewProfile?: ScultaViewProfile;
+  character?: 'knight' | 'halberdier';
+}
 
 export interface KnightPose {
   action: ScultaActionPreset;

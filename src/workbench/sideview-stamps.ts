@@ -1,7 +1,15 @@
-import { DEFAULT_MANNEQUIN_PALETTE, drawCrescentSmear } from '../rig/mannequin.ts';
+import { drawCrescentSmear, MANNEQUIN_LAYERS } from '../rig/mannequin.ts';
 import type { LayeredMannequinBuffers, RigDirection } from '../rig/mannequin.ts';
-import { WARRIOR_RAMPS } from './palette-snapper.ts';
-import type { KnightPose, ScultaGBuffer, ScultaHeadStyle } from './sculta-rasterizer.ts';
+import { WARRIOR_PALETTE_SPEC } from './sideview-palettes.ts';
+import type { SideviewPaletteSpec } from './sideview-palettes.ts';
+import type { BodyPoseState, CapePoseState, HeadPoseState } from './sideview-poses.ts';
+import { drawTaperedWeaponSmear } from './sideview-smear.ts';
+import type { KnightPose, ScultaActionPreset, ScultaGBuffer, ScultaHeadStyle, ScreenPoint } from './sculta-rasterizer.ts';
+import { SALLET_KNIGHT_STAMPS } from './stamps/sallet-knight.ts';
+
+export { SALLET_KNIGHT_STAMPS };
+export { CRYPT_HALBERDIER_STAMPS } from './stamps/crypt-halberdier.ts';
+export type { BodyPoseState, CapePoseState, HeadPoseState } from './sideview-poses.ts';
 
 export interface SideviewHeadStamp {
   rows: readonly string[];
@@ -9,110 +17,58 @@ export interface SideviewHeadStamp {
   anchor: readonly [number, number];
 }
 
+export interface SocketStamp extends SideviewHeadStamp {
+  overwrite?: boolean;
+}
+
+export interface SideviewStampContext {
+  frameIndex: number;
+  frameCount: number;
+  weaponTrail?: Parameters<typeof drawTaperedWeaponSmear>[4];
+  paletteSpec?: SideviewPaletteSpec;
+  action: ScultaActionPreset;
+}
+
 export interface SideviewStampSet {
   id: string;
-  heads: Readonly<Record<ScultaHeadStyle, SideviewHeadStamp>>;
+  paletteSpec?: SideviewPaletteSpec;
+  heads: Readonly<Record<ScultaHeadStyle, SideviewHeadStamp | Partial<Record<HeadPoseState, readonly SideviewHeadStamp[]>>>>;
+  bodyClusters?: Partial<Record<BodyPoseState, readonly SocketStamp[]>>;
+  capeClusters?: Partial<Record<CapePoseState, readonly SocketStamp[]>>;
+  framePatches?: Readonly<Record<string, readonly (SocketStamp & {
+    socket?: 'headCenter' | 'chestCenter' | 'beltCenter' | 'hilt';
+  })[]>>;
   swordColors: { edge: number; light: number; body: number; guard: number; grip: number };
   weaponKind?: 'broadsword' | 'halberd';
   skipBodyHeadRaster?: boolean;
 }
 
-const { steel, skin, crest, gold, smear, dust, sapphire } = WARRIOR_RAMPS;
-const colors = {
-  o: DEFAULT_MANNEQUIN_PALETTE.outline, d: steel[1], s: steel[2], l: steel[3], p: steel[4],
-  k: crest[0], r: crest[1], h: crest[2], c: crest[3], f: skin[3], w: skin[2], e: sapphire[1], g: 0xfbffe2ff,
-};
-const halberdierColors = {
-  ...colors,
-  k: steel[0], // #2c2c2c dark iron
-  b: sapphire[2], // #78c6fd ice-blue eye glow
-};
-const openSallet = {
-  colors, anchor: [-7, -2],
-  rows: [
-    '.....hccc....',
-    '...hhccsll...',
-    '..hccslppls..',
-    '..rrhslppls..',
-    '.rrdssllllsd.',
-    'rrrdsssssssd.',
-    'rrrdsswffffw.',
-    '.rrddooffokw.',
-    '..r.dgeffekr.',
-    '....wwffffw..',
-    '.....wwffw...',
-    '......www....',
-  ],
-} satisfies SideviewHeadStamp;
-
-export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
-  id: 'sallet-knight',
-  skipBodyHeadRaster: true,
-  heads: {
-    'open-sallet': openSallet,
-    'closed-visor': {
-      ...openSallet,
-      rows: [...openSallet.rows.slice(0, 6), 'rhdssdsssss.', '.rddsddoooss.', '..r.dsssssds.', '....ddsssd..', '.....ddsd...', '......ddd...'],
-    },
-    unhelmed: {
-      ...openSallet,
-      rows: [
-        '.....hhhh....', '...hhcccch...', '..hhcccchhh..', '..hcccchhhhr.',
-        '.rhccchhhhr..', 'rhhchhhwfff..', 'rhhhrwfffffw.', '.rhhrffoeefff',
-        '..r.rffoeefff', '....rwwffffw.', '.....rwwffw..', '......rwww...',
-      ],
-    },
-  },
-  swordColors: { edge: steel[4], light: steel[3], body: steel[2], guard: gold[3], grip: gold[1] },
-};
-
-const halberdierHead = {
-  colors: halberdierColors,
-  anchor: [-7, -3] as const,
-  rows: [
-    'pl..........lp',
-    'ls..dddddd..sl',
-    '.ssddsppsddss.',
-    '..kddsppsddk..',
-    '..kkddddddkk..',
-    '..kkddooookk..',
-    '...kooebffek..',
-    '...kkobffbbk..',
-    '....kkffffk...',
-    '....kkffffk...',
-    '.....kwwffk...',
-    '......kwwk....',
-    '.......kk.....',
-  ],
-} satisfies SideviewHeadStamp;
-
-export const CRYPT_HALBERDIER_STAMPS: SideviewStampSet = {
-  id: 'crypt-halberdier',
-  skipBodyHeadRaster: true,
-  weaponKind: 'halberd',
-  heads: {
-    'open-sallet': halberdierHead,
-    'closed-visor': halberdierHead,
-    unhelmed: halberdierHead,
-  },
-  swordColors: { edge: steel[4], light: steel[3], body: steel[2], guard: steel[3], grip: steel[2] },
-};
-
 export function applySideviewCraftStamps(
   surface: { colors: Uint32Array; gbuf: ScultaGBuffer; protect: Uint8Array; layers: LayeredMannequinBuffers },
-  pose: KnightPose, dir: RigDirection, stampSet: SideviewStampSet = SALLET_KNIGHT_STAMPS,
+  pose: KnightPose, dir: RigDirection, stampSet: SideviewStampSet = SALLET_KNIGHT_STAMPS, context?: SideviewStampContext,
 ): void {
   const { gbuf, layers, protect } = surface;
   const { width, height, sockets } = gbuf;
   const facing = dir === 'left' ? -1 : 1;
   const scale = height / 64;
-  const head = stampSet.heads[pose.headStyle];
+  const paletteSpec = stampSet.paletteSpec ?? WARRIOR_PALETTE_SPEC;
+  const { smear, dust } = paletteSpec;
+  const { weaponTrail } = context ?? {};
   const meta = pose.sideviewMeta;
+  const headEntry = stampSet.heads[pose.headStyle];
+  const headVariants = 'rows' in headEntry ? undefined : headEntry[meta?.headState ?? 'idle'] ?? headEntry.idle;
+  const head = 'rows' in headEntry ? headEntry : headVariants?.[(meta?.phaseFrame ?? 0) % headVariants.length];
   const weapon = layers['weapon-socket'];
-  function paint(x: number, y: number, color: number, layer: Uint32Array): void {
+  function paint(x: number, y: number, color: number, layer: Uint32Array, overwrite = false): void {
     if (!color || x < 0 || x >= width || y < 0 || y >= height) return;
     const i = y * width + x;
-    if (protect[i] || (layer === layers.shadow && surface.colors[i])) return;
+    if ((layer === weapon && layers.head[i]) || ((layer === layers.head || layer === layers.torso) && (layer === layers.head ? weapon[i] : layers.head[i]))) return;
+    if ((!overwrite && protect[i]) || (layer === layers.shadow && surface.colors[i])) return;
+    if (overwrite) {
+      for (const name of MANNEQUIN_LAYERS) {
+        if (layers[name] !== layer) layers[name][i] = 0;
+      }
+    }
     layer[i] = surface.colors[i] = color;
     protect[i] = 1;
   }
@@ -125,27 +81,45 @@ export function applySideviewCraftStamps(
         (sockets.headCenter && (part?.startsWith('part_head_') || part === 'part_plume'))) surface.colors[i] = 0;
   }
 
-  if (sockets.headCenter) {
-    const [x, y] = sockets.headCenter;
-    const [dx, dy] = meta?.headOffset ?? [0, 0];
-    const left = head.anchor[0] + dx, top = head.anchor[1] + dy;
-    const columns = Math.max(...head.rows.map(row => row.length));
-    for (let row = Math.round(top * scale); row < Math.round((top + head.rows.length) * scale); row++) {
-      const chars = head.rows[Math.floor((row + 0.5) / scale - top)];
+  function stamp(
+    art: SocketStamp, [x, y]: ScreenPoint, layer: Uint32Array,
+    accepts: (i: number) => boolean, [dx, dy] = [0, 0],
+  ): void {
+    const left = art.anchor[0] + dx, top = art.anchor[1] + dy;
+    const columns = Math.max(0, ...art.rows.map(row => row.length));
+    for (let row = Math.round(top * scale); row < Math.round((top + art.rows.length) * scale); row++) {
+      const chars = art.rows[Math.floor((row + 0.5) / scale - top)];
       for (let col = Math.round(left * scale); col < Math.round((left + columns) * scale); col++) {
-        const color = head.colors[chars?.[Math.floor((col + 0.5) / scale - left)]];
-        paint(Math.round(x) + facing * col, Math.round(y) + row, color, layers.head);
+        const color = art.colors[chars?.[Math.floor((col + 0.5) / scale - left)]];
+        const px = Math.round(x) + facing * col, py = Math.round(y) + row;
+        if (px < 0 || px >= width || py < 0 || py >= height) continue;
+        if (accepts(py * width + px)) paint(px, py, color, layer, art.overwrite);
       }
     }
+  }
+
+  for (const art of stampSet.capeClusters?.[meta?.capeState ?? 'rest'] ?? []) {
+    stamp(art, sockets.chestCenter, layers['cape-back'], i => {
+      const part = gbuf.partNames[gbuf.partId[i]];
+      return !surface.colors[i] || part?.startsWith('part_cape_');
+    });
+  }
+  for (const art of stampSet.bodyClusters?.[meta?.bodyState ?? 'upright'] ?? []) {
+    stamp(art, sockets.chestCenter, layers.torso, i => {
+      const part = gbuf.partNames[gbuf.partId[i]];
+      return Boolean(surface.colors[i]) && (part === 'part_torso_cuirass' || part === 'part_belt');
+    });
+  }
+  if (head && sockets.headCenter) {
+    stamp(head, sockets.headCenter, layers.head, () => true, meta?.headOffset);
   }
 
   if (meta?.weaponStyle !== 'none') {
     const { hilt: [hx, hy], tip: [tx, ty] } = sockets.weaponTrack;
     const length = Math.hypot(tx - hx, ty - hy);
     if (length > 0) {
-      const flipUpright = stampSet.weaponKind === 'halberd' && !meta?.smear;
-      const ux = (flipUpright ? -1 : 1) * (tx - hx) / length;
-      const uy = (flipUpright ? -1 : 1) * (ty - hy) / length;
+      const ux = (tx - hx) / length;
+      const uy = (ty - hy) / length;
       const nx = facing * uy, ny = -facing * ux;
       const { edge, light, body, guard, grip } = stampSet.swordColors;
       const pad = (stampSet.weaponKind === 'halberd' ? 28 : 4) * scale;
@@ -155,16 +129,19 @@ export function applySideviewCraftStamps(
           const across = ((x - hx) * nx + (y - hy) * ny) / scale;
           const remaining = length / scale - along;
           if (stampSet.weaponKind === 'halberd') {
-            const shaftLen = pose.action === 'idle' ? 23 : Math.max(length / scale, 18);
+            const shaftLen = Math.max(length / scale - 4.5, 8);
             const rem = shaftLen - along;
             const rearReach = meta?.smear ? -6 : pose.action === 'idle' ? -8 : -11;
-            const axe = along >= shaftLen - 6.8 && rem >= 0.4 && across >= 0.6 && across <= 5.8 - Math.abs(rem - 3.6) * 0.45;
+            const axe = rem >= 0.4 && rem <= 6.8 && across >= 0.6 &&
+              across <= 5.9 - Math.abs(rem - 3.6) * 0.40 && (rem > 1.7 || across <= 3.2);
             const backSpike = along >= shaftLen - 4.4 && along <= shaftLen - 1.8 && across <= -0.8 && across >= -3.2 + (shaftLen - 3.1 - along) * 0.4;
             const spear = rem >= -4.5 && along >= shaftLen - 3.0 && Math.abs(across) <= Math.max(0.75, (rem + 4.5) * 0.35);
             if (axe) paint(x, y, across >= 3.6 ? edge : light, weapon);
             else if (backSpike) paint(x, y, light, weapon);
             else if (spear) paint(x, y, across >= 0 ? edge : light, weapon);
-            else if (along >= rearReach && rem >= 0 && Math.abs(across) <= 0.85) paint(x, y, body, weapon);
+            else if (along >= rearReach && rem >= 0 && Math.abs(across) <= 0.85) {
+              paint(x, y, Math.abs(along) < 3 ? (across < 0 ? guard : grip) : body, weapon);
+            }
           } else {
             const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
             if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon);
@@ -173,35 +150,19 @@ export function applySideviewCraftStamps(
           }
         }
       }
-      if (stampSet.weaponKind === 'halberd') {
-        // Paint high-contrast dark-outlined leather/bronze gauntlet grips so hands clearly grasp the icy shaft
-        const stampGauntlet = (gx: number, gy: number) => {
-          const rx = Math.round(gx), ry = Math.round(gy);
-          for (let oy = -1; oy <= 1; oy++) {
-            for (let ox = -1; ox <= 1; ox++) {
-              const px = rx + ox, py = ry + oy;
-              if (px < 0 || px >= width || py < 0 || py >= height) continue;
-              const isCore = Math.abs(ox) + Math.abs(oy) <= 1;
-              const c = isCore ? (oy <= 0 ? gold[2] : gold[1]) : steel[0];
-              weapon[py * width + px] = surface.colors[py * width + px] = c;
-              protect[py * width + px] = 1;
-            }
-          }
-        };
-        stampGauntlet(hx, hy);
-      }
     }
   }
 
-  if (meta?.smear && width >= 7 && height >= 7) {
-    const isHalberd = stampSet.weaponKind === 'halberd';
-    const startDeg = isHalberd ? -145 : meta.smear.startDeg;
-    const endDeg = isHalberd ? 34 : meta.smear.endDeg;
-    const outerRadius = isHalberd ? 27 : meta.smear.outerRadius;
-    const thickness = isHalberd ? 6 : meta.smear.thickness;
-    const forwardX = isHalberd ? -3 : meta.smear.forwardX;
-    const forwardY = isHalberd ? 1 : meta.smear.forwardY;
-    const tone = meta.smear.tone;
+  if (meta?.taperSmear && weaponTrail) {
+    const effect = new Uint32Array(width * height);
+    drawTaperedWeaponSmear(effect, width, height, {
+      ...meta.taperSmear, sweepExtendPx: meta.taperSmear.sweepExtendPx * scale,
+      peakWidthPx: meta.taperSmear.peakWidthPx * scale,
+    }, { ...weaponTrail, pivot: sockets.chestCenter }, meta.taperSmear.tone === 'dash'
+      ? { outer: smear.mid, mid: smear.inner, inner: paletteSpec.dust[0] } : smear, facing);
+    for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
+  } else if (meta?.smear && width >= 7 && height >= 7) {
+    const { startDeg, endDeg, outerRadius, thickness, forwardX, forwardY, tone } = meta.smear;
     const [cx, cy] = sockets.chestCenter;
     const spec = {
       center: { x: cx + facing * forwardX * scale, y: cy + forwardY * scale },
@@ -210,8 +171,8 @@ export function applySideviewCraftStamps(
     };
     const effect = new Uint32Array(width * height);
     const outerColor = tone === 'dash' ? smear.mid : smear.outer;
-    const midColor = isHalberd ? sapphire[2] : tone === 'dash' ? smear.inner : smear.mid;
-    const innerColor = isHalberd ? sapphire[1] : smear.inner;
+    const midColor = tone === 'dash' ? smear.inner : smear.mid;
+    const innerColor = smear.inner;
     drawCrescentSmear(effect, width, height, spec, outerColor, midColor);
     if (tone !== 'dash') {
       const innerBand = new Uint32Array(effect.length);
@@ -223,10 +184,26 @@ export function applySideviewCraftStamps(
     for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
   }
 
+  if (context) {
+    for (const art of stampSet.framePatches?.[`${pose.action}:${context.frameIndex}`] ?? []) {
+      const socket = art.socket ?? 'chestCenter';
+      const point = socket === 'hilt' ? sockets.weaponTrack.hilt : sockets[socket];
+      const layer = socket === 'hilt' ? weapon : socket === 'headCenter' ? layers.head : layers.torso;
+      const accepts = socket === 'chestCenter' || socket === 'beltCenter'
+        ? (i: number) => {
+            if (layers.head[i]) return false;
+            const part = gbuf.partNames[gbuf.partId[i]];
+            return part === 'part_torso_cuirass' || part === 'part_belt';
+          }
+        : () => true;
+      if (point) stamp(art, point, layer, accepts);
+    }
+  }
+
   if (meta?.dustContact) {
     for (const contact of pose.contacts) {
       const [x, y] = sockets[contact];
-      for (const [dx, dy, tone] of [[3, -1, 0], [4, -1, 0], [5, -1, 1], [6, -2, 1], [7, -2, 0]]) {
+      for (const [dx, dy, tone] of [[2, 0, 0], [3, 0, 0], [3, -1, 1], [4, -1, 1]]) {
         paint(Math.round(x - facing * dx * scale), Math.round(y + dy * scale), dust[tone], layers.shadow);
       }
     }

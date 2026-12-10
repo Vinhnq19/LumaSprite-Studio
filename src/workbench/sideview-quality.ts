@@ -2,7 +2,9 @@ import { encodePng } from '../node/studio/png.ts';
 import { over } from '../studio/pixel/model.ts';
 import { Img } from '../studio/raster.ts';
 import { opaqueBoundingBox } from './inspection.ts';
-import { srgbToOklab, WARRIOR_KNIGHT_PALETTE, WARRIOR_RAMPS } from './palette-snapper.ts';
+import { srgbToOklab, WARRIOR_KNIGHT_PALETTE } from './palette-snapper.ts';
+import { WARRIOR_PALETTE_SPEC, type SideviewPaletteRoles } from './sideview-palettes.ts';
+import type { ScreenPoint } from './sculta-rasterizer.ts';
 
 export const WARRIOR_CALIBRATED_TARGETS = {
   standingHeightRange: [31, 38],
@@ -25,11 +27,6 @@ export const WARRIOR_CALIBRATED_TARGETS = {
 const targets = WARRIOR_CALIBRATED_TARGETS;
 const normalizedWidth = 64;
 const normalizedHeight = 44;
-const { outer: whiteSteel, mid: lightSteel } = WARRIOR_RAMPS.smear;
-const faceColors = new Set<number>(WARRIOR_RAMPS.skin.slice(-2));
-const helmColors = new Set<number>([...WARRIOR_RAMPS.crest, ...faceColors]);
-const eyeColors = new Set([0x120022ff, 0x1b1428ff, 0x2c2c2cff, 0x2e5887ff]);
-const steelColors = new Set<number>(WARRIOR_RAMPS.steel);
 
 export function cropNormalizedSideview(img: Img, footY: number = targets.footBaselineY): Img {
   if (img.w === normalizedWidth && img.h === normalizedHeight && footY === targets.normalizedFootBaselineY) return img;
@@ -67,7 +64,7 @@ function extremeMedian(values: number[], fraction: number, brightest = false): n
 }
 
 export function measureSideviewFrame(
-  img: Img, palette: readonly number[] = WARRIOR_KNIGHT_PALETTE, opts?: { footY?: number; isGrounded?: boolean },
+  img: Img, palette: readonly number[] = WARRIOR_KNIGHT_PALETTE, opts?: { footY?: number; isGrounded?: boolean; roles?: SideviewPaletteRoles },
 ): SideviewFrameMetrics {
   const { w, h } = img;
   const bbox = opaqueBoundingBox(img);
@@ -81,6 +78,8 @@ export function measureSideviewFrame(
 
   const baseline = h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY;
   const anchorFootY = opts?.footY ?? (opts?.isGrounded === true ? baseline : footY);
+  const roles = opts?.roles ?? WARRIOR_PALETTE_SPEC.roles;
+  const { whiteHighlight, lightHighlight, smearOuter, smearMid, smearInner } = roles;
   const allowed = new Set(palette);
   const colors = new Set<number>();
   const upper: number[] = [], lower: number[] = [];
@@ -92,7 +91,7 @@ export function measureSideviewFrame(
   for (let y = bbox.y + Math.floor(bbox.h * 0.8); y <= footY; y++) {
     for (let x = bbox.x; x < bbox.x + bbox.w; x++) {
       const p = img.get(x, y);
-      if ((p & 255) !== 255 || p === whiteSteel || p === lightSteel || p === WARRIOR_RAMPS.smear.inner) continue;
+      if ((p & 255) !== 255 || p === smearOuter || p === smearMid || p === smearInner) continue;
       bodyLeft = Math.min(bodyLeft, x);
       bodyRight = Math.max(bodyRight, x);
     }
@@ -116,33 +115,33 @@ export function measureSideviewFrame(
       if (!neighbors.includes(p)) orphan++;
       if (neighbors.some(color => !(color & 255))) {
         border++;
-        if (p === 0x120022ff) borderInk++;
+        if (p === roles.outline) borderInk++;
       }
       if (row < bbox.h * 0.48) {
         upper.push(srgbToOklab(p)[0]);
-        if (helmColors.has(p)) headSpan = row + 1;
-        if (faceColors.has(p)) metrics.faceSkinPixels++;
-        if (eyeColors.has(p)) eyesInRow++;
+        if (roles.helm.includes(p)) headSpan = row + 1;
+        if (roles.face.includes(p)) metrics.faceSkinPixels++;
+        if (roles.eyes.includes(p)) eyesInRow++;
       } else if (row >= bbox.h * 0.65) {
         lower.push(srgbToOklab(p)[0]);
       }
-      if (p === whiteSteel && y >= anchorFootY - 22 && y <= anchorFootY - 12
+      if (p === whiteHighlight && y >= anchorFootY - 22 && y <= anchorFootY - 12
           && (bodyRight < bodyLeft || (x >= bodyLeft - 2 && x <= bodyRight + 2))) {
         const highlightNeighbors = [...neighbors, img.get(x - 1, y - 1), img.get(x + 1, y - 1),
           img.get(x - 1, y + 1), img.get(x + 1, y + 1)];
-        if (!highlightNeighbors.some(color => color === whiteSteel || color === lightSteel)) {
+        if (!highlightNeighbors.some(color => color === whiteHighlight || color === lightHighlight)) {
           metrics.singlePixelHighlightNoise++;
         }
       }
-      if ((x < bodyLeft - 2 || x > bodyRight + 2) && bodyRight >= bodyLeft && steelColors.has(p)) {
+      if ((x < bodyLeft - 2 || x > bodyRight + 2) && bodyRight >= bodyLeft && roles.steel.includes(p)) {
         // Scan away from the body so horizontal runs stop at its boundary.
         const dx = x < bodyLeft - 2 ? -1 : 1;
         let horizontal = 1, vertical = 1;
-        if (!steelColors.has(img.get(x - dx, y)) || x - dx === bodyLeft - 2 || x - dx === bodyRight + 2) {
-          while (steelColors.has(img.get(x + horizontal * dx, y))) horizontal++;
+        if (!roles.steel.includes(img.get(x - dx, y)) || x - dx === bodyLeft - 2 || x - dx === bodyRight + 2) {
+          while (roles.steel.includes(img.get(x + horizontal * dx, y))) horizontal++;
         }
-        if (!steelColors.has(img.get(x, y - 1))) {
-          while (steelColors.has(img.get(x, y + vertical))) vertical++;
+        if (!roles.steel.includes(img.get(x, y - 1))) {
+          while (roles.steel.includes(img.get(x, y + vertical))) vertical++;
         }
         metrics.weaponThicknessMaxPx = Math.max(metrics.weaponThicknessMaxPx ?? 0, horizontal, vertical);
       }
@@ -193,10 +192,11 @@ function pixelDelta(a: Img, b: Img): number {
 }
 
 export function evaluateSideviewClip(
-  frames: readonly Img[], action: string, palette?: readonly number[], opts?: { footY?: number; idleWidth?: number },
+  frames: readonly Img[], action: string, palette?: readonly number[], opts?: { footY?: number; idleWidth?: number; roles?: SideviewPaletteRoles },
 ): SideviewClipEvaluation {
   const kind = action.toLowerCase();
   const measured = frames.map(img => measureSideviewFrame(img, palette, {
+    roles: opts?.roles,
     footY: opts?.footY ?? (img.h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY),
   }));
   const failures: string[] = [];
@@ -239,7 +239,7 @@ export function evaluateSideviewClip(
       if (m.headToBodyRatio < targets.headToBodyHeightRange[0] || m.headToBodyRatio > targets.headToBodyHeightRange[1]) {
         fail('head-to-body ratio is outside the target range');
       }
-      if (m.border120022Ratio > targets.border120022RatioRange[1]) fail('too much #120022 on the border');
+      if (m.border120022Ratio > targets.border120022RatioRange[1]) fail(opts?.roles && opts.roles.outline !== WARRIOR_PALETTE_SPEC.outline ? 'too much outline on the border' : 'too much #120022 on the border');
     }
     if (i > 0) {
       const delta = pixelDelta(frames[i - 1], frames[i]);
@@ -312,4 +312,93 @@ export function renderBlindABSheet(
     }
   }
   return { png: encodePng(sheet), mapping };
+}
+
+export function measureRecenteredHeadVariants(
+  frames: readonly Img[], headCenters: readonly (ScreenPoint | undefined)[], radiusPx = 11,
+): number {
+  const variants = new Set<string>();
+  const radius = Math.max(0, Math.floor(radiusPx));
+  for (const [i, frame] of frames.entries()) {
+    const center = headCenters[i];
+    if (!center) continue;
+    const x = Math.round(center[0]), y = Math.round(center[1]);
+    const crop: number[] = [];
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) crop.push(frame.get(x + dx, y + dy));
+    }
+    variants.add(crop.join(','));
+  }
+  return variants.size;
+}
+
+export function measureSmearTipGapPx(img: Img, tip: ScreenPoint, smearColors: readonly number[]): number | null {
+  const x = Math.round(tip[0]), y = Math.round(tip[1]);
+  const colors = new Set(smearColors);
+  let best = Infinity;
+  for (const [i, pixel] of img.data.entries()) {
+    if (!colors.has(pixel)) continue;
+    best = Math.min(best, Math.max(Math.abs(i % img.w - x), Math.abs(Math.floor(i / img.w) - y)));
+    if (best === 0) return 0;
+  }
+  return Number.isFinite(best) ? best : null;
+}
+
+type PoseTrack = { chestCenter: ScreenPoint; weaponTrack: { hilt: ScreenPoint; tip: ScreenPoint } };
+
+export function compareClipPoseTracks(
+  a: readonly PoseTrack[], b: readonly PoseTrack[],
+): { meanWeaponAngleDeltaDeg: number; meanTipDeltaPx: number } {
+  const count = Math.min(a.length, b.length);
+  const angle = ({ weaponTrack: { tip, hilt } }: PoseTrack) => Math.atan2(tip[1] - hilt[1], tip[0] - hilt[0]);
+  let angles = 0, tips = 0;
+  for (let i = 0; i < count; i++) {
+    const delta = angle(a[i]) - angle(b[i]);
+    angles += Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
+    const { chestCenter: ca, weaponTrack: { tip: ta } } = a[i];
+    const { chestCenter: cb, weaponTrack: { tip: tb } } = b[i];
+    tips += Math.hypot((ta[0] - ca[0]) - (tb[0] - cb[0]), (ta[1] - ca[1]) - (tb[1] - cb[1]));
+  }
+  return { meanWeaponAngleDeltaDeg: angles * 180 / Math.PI / (count || 1), meanTipDeltaPx: tips / (count || 1) };
+}
+
+export function renderFilmstripComparisonSheet(
+  framesOurs: readonly Img[], framesRef?: readonly Img[], opts?: { bg?: number; scale?: number; footBaseline?: number },
+): Img {
+  const blocks = framesRef ? [framesRef, framesOurs] : [framesOurs];
+  const frames = blocks.flat();
+  const scale = Math.max(1, Math.round(opts?.scale ?? 6));
+  const bg = opts?.bg ?? 0x2b2b3bff;
+  const baseline = (img: Img) => Math.round(opts?.footBaseline ??
+    (img.h === normalizedHeight ? targets.normalizedFootBaselineY : Math.min(img.h - 1, targets.footBaselineY)));
+  const above = frames.reduce((max, img) => Math.max(max, baseline(img)), 0);
+  const below = frames.reduce((max, img) => Math.max(max, img.h - baseline(img)), 1);
+  const slot = frames.reduce((max, img) => Math.max(max, img.w), 1) * scale;
+  const rowHeight = above + below;
+  const blockHeight = rowHeight * (1 + 2 * scale);
+  const sheet = new Img(Math.max(1, ...blocks.map(block => block.length)) * slot,
+    blockHeight * blocks.length + 12 * (blocks.length - 1));
+  sheet.data.fill(bg);
+
+  for (const [blockIndex, block] of blocks.entries()) {
+    for (const [col, img] of block.entries()) {
+      let top = blockIndex * (blockHeight + 12);
+      for (const [row, zoom] of [1, scale, scale].entries()) {
+        const left = col * slot + Math.floor((slot - img.w * zoom) / 2);
+        const startY = top + (above - baseline(img)) * zoom;
+        for (const [i, p] of img.data.entries()) {
+          if (!(p & 255)) continue;
+          const x = left + (i % img.w) * zoom;
+          const y = startY + Math.floor(i / img.w) * zoom;
+          const color = row === 2 ? 0xffffffff : over(bg, p);
+          for (let dy = 0; dy < zoom; dy++) {
+            const start = (y + dy) * sheet.w + x;
+            sheet.data.fill(color, start, start + zoom);
+          }
+        }
+        top += rowHeight * zoom;
+      }
+    }
+  }
+  return sheet;
 }

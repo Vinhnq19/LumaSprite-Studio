@@ -293,7 +293,7 @@ export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptio
     const tagName = action + '-' + dir;
     const firstFrame = baked.frames.length;
     const clip = renderScultaClipFrames(scene, action, dir,
-      { ...options, stampSet, width: asset.w, height: asset.h, frameCount, edgeStyle, headStyle });
+      { ...options, character: isHalberdier ? 'halberdier' : 'knight', stampSet, width: asset.w, height: asset.h, frameCount, edgeStyle, headStyle });
     for (const [i, rendered] of clip.entries()) {
       const defaultDurations = durations[action];
       const duration = options.durationMs ?? rendered.sideviewMeta?.durationMs
