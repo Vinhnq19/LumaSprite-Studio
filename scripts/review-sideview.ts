@@ -79,6 +79,8 @@ const warrior = 'd:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite'
 if (existsSync(warrior)) {
   mkdirSync(privateDir, { recursive: true });
   const mapping: Record<string, unknown> = {};
+  // One seed for every clip, so "A" means the same source on all sheets and per-criterion verdicts stay coherent.
+  const seed = Math.floor(Math.random() * 1024);
   for (const [action, folder] of [['idle', 'idle'], ['run', 'Run'], ['attack', 'Attack']] as const) {
     const dir = join(warrior, folder);
     const ref = readdirSync(dir).filter(n => n.toLowerCase().endsWith('.png'))
@@ -87,7 +89,6 @@ if (existsSync(warrior)) {
         const { w, h, data } = decodePng(readFileSync(join(dir, n)));
         return new Img(w, h, data);
       });
-    const seed = Math.floor(Math.random() * 1024);
     const blind = renderBlindABSheet(ours[action], ref, { seed });
     writeFileSync(join(privateDir, `blind-${character}-${action}.png`), blind.png);
     mapping[action] = { ours: blind.mapping.A, warrior: blind.mapping.B };

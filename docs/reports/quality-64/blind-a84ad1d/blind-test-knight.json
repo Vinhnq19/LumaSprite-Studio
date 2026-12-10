@@ -1,0 +1,23 @@
+{
+  "runId": "blind-a84ad1d",
+  "date": "2026-12-10",
+  "judge": "project owner",
+  "subject": "Sallet Knight (commit a84ad1d) vs Warrior-V1.3 reference, idle/run/attack, 1x + 4x + silhouette",
+  "mapping": { "A": "ours", "B": "warrior", "sameForAllClips": true },
+  "sheets": ".cache/quality-64/blind-a84ad1d/ (gitignored: contains licensed reference frames)",
+  "verdicts": {
+    "silhouette": "warrior",
+    "outline": "warrior",
+    "color_clusters": "warrior",
+    "form_shading": "warrior",
+    "animation": "warrior",
+    "handmade_feel": "ours"
+  },
+  "identityGuess": { "guessed": "A", "correct": true },
+  "passed": false,
+  "criterion": "Ours must be equal or better than the reference on every criterion.",
+  "notes": [
+    "Not truly blind: the reference is a different character design and the judge knows ours, so the identity guess is expected.",
+    "Disagrees with the agent's self-review (3.79/5) and with the gate: ours measures less color noise than Warrior (smallClusterRatio 0.13-0.17 vs 0.18) yet loses on color, so the noise metric does not capture what reads as better color."
+  ]
+}
