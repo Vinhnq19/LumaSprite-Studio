@@ -10,7 +10,10 @@
     "minValueHierarchyDelta": 0.6104913848335606,
     "maxOrphan4ConnRatio": 0.11979166666666667,
     "maxSmallClusterRatio": 0.17708333333333334,
-    "meanOutlineDoublesRatio": 0.010793089695746824
+    "meanOutlineDoublesRatio": 0.010793089695746824,
+    "meanDarkShare": 0.36347796361466045,
+    "meanLightShare": 0.17869390321764134,
+    "meanLowerDarkShare": 0.4650203201099534
   },
   "run": {
     "frameCount": 8,
@@ -23,7 +26,10 @@
     "minValueHierarchyDelta": 0.5297172255321108,
     "maxOrphan4ConnRatio": 0.10479041916167664,
     "maxSmallClusterRatio": 0.17101449275362318,
-    "meanOutlineDoublesRatio": 0.007363217025940811
+    "meanOutlineDoublesRatio": 0.007363217025940811,
+    "meanDarkShare": 0.41426148220477077,
+    "meanLightShare": 0.14442741842184156,
+    "meanLowerDarkShare": 0.5199396667314101
   },
   "attack": {
     "frameCount": 12,
@@ -37,6 +43,9 @@
     "maxOrphan4ConnRatio": 0.09848484848484848,
     "maxSmallClusterRatio": 0.17010309278350516,
     "meanOutlineDoublesRatio": 0.00818917335362223,
+    "meanDarkShare": 0.3996199927216523,
+    "meanLightShare": 0.25033093575674625,
+    "meanLowerDarkShare": 0.5174671654649241,
     "attackPeakWidthRatio": 2.75
   }
 }

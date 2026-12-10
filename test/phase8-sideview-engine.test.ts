@@ -61,9 +61,11 @@ test('side-view clips meet the palette, silhouette, stance and motion requiremen
         assert.ok(head.every((color, index) => !color || !weapon[index]), label);
         if (action === 'idle' || action === 'run') {
           assert.ok(metrics.faceSkinPixels >= 10 && metrics.eyeDarkPixels >= 2, label);
-          assert.ok(weapon.some((color, index) => color === spec.roles.steel[5] &&
+          // The blade keeps a bright edge running along its lighter body (colors come from the stamp set).
+          const { edge, light, body } = SALLET_KNIGHT_STAMPS.swordColors;
+          assert.ok(weapon.some((color, index) => color === edge &&
             [weapon[index - 64], weapon[index + 64], weapon[index - 1], weapon[index + 1]].some(
-              adjacent => adjacent === spec.roles.steel[3] || adjacent === spec.roles.steel[4],
+              adjacent => adjacent === light || adjacent === body,
             )), label);
         }
         if (action === 'idle') {

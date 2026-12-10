@@ -26,9 +26,15 @@ export const WARRIOR_CALIBRATED_TARGETS = {
   // see test/fixtures/warrior-metrics.json.
   maxSmallClusterRatio: 0.19,
   maxMeanOutlineDoublesRatio: 0.015,
+  // Gate v4 value structure, calibrated on Warrior-V1.3 clip means (dark 0.36-0.41, light 0.14-0.25,
+  // torso+leg dark 0.47-0.52): the figure needs a dark anchor and scarce highlights.
+  minMeanDarkShare: 0.30,
+  maxMeanLightShare: 0.30,
+  minMeanLowerDarkShare: 0.38,
 } as const;
 
 const targets = WARRIOR_CALIBRATED_TARGETS;
+const VALUE_DARK = 0.35, VALUE_LIGHT = 0.70;
 const normalizedWidth = 64;
 const normalizedHeight = 44;
 
@@ -61,6 +67,12 @@ export interface SideviewFrameMetrics {
   outlineDoublesRatio: number;
   /** Opaque pixels in same-color 4-connected clusters of at most 2 pixels (color noise). */
   smallClusterRatio: number;
+  /** Opaque pixels darker than OKLab L 0.35 (the value mass that anchors the figure). */
+  darkShare: number;
+  /** Opaque pixels lighter than OKLab L 0.70 (highlights should stay scarce). */
+  lightShare: number;
+  /** Dark share within the torso and leg thirds of the bbox. */
+  lowerDarkShare: number;
   weaponThicknessMaxPx?: number;
 }
 
@@ -125,6 +137,7 @@ export function measureSideviewFrame(
     w, h, bbox, footY, uniqueOpaqueColors: 0, offPalettePixels: 0, semiTransparentPixels: 0,
     border120022Ratio: 0, orphan4ConnRatio: 0, headToBodyRatio: 0, faceSkinPixels: 0, eyeDarkPixels: 0,
     singlePixelHighlightNoise: 0, valueHierarchyDelta: 0, outlineDoublesRatio: 0, smallClusterRatio: 0,
+    darkShare: 0, lightShare: 0, lowerDarkShare: 0,
   };
   if (!bbox) return metrics;
 
@@ -135,7 +148,7 @@ export function measureSideviewFrame(
   const allowed = new Set(palette);
   const colors = new Set<number>();
   const upper: number[] = [], lower: number[] = [];
-  let opaque = 0, orphan = 0, border = 0, borderInk = 0;
+  let opaque = 0, orphan = 0, border = 0, borderInk = 0, dark = 0, light = 0, lowerThirds = 0, lowerDark = 0;
   let headSpan = 0, eyesThroughRow = 0;
 
   // The lower-body footprint excludes detached sword effects at torso height.
@@ -169,13 +182,20 @@ export function measureSideviewFrame(
         border++;
         if (p === roles.outline) borderInk++;
       }
+      const lightness = srgbToOklab(p)[0];
+      if (lightness < VALUE_DARK) dark++;
+      if (lightness > VALUE_LIGHT) light++;
+      if (row >= bbox.h / 3) {
+        lowerThirds++;
+        if (lightness < VALUE_DARK) lowerDark++;
+      }
       if (row < bbox.h * 0.48) {
-        upper.push(srgbToOklab(p)[0]);
+        upper.push(lightness);
         if (roles.helm.includes(p)) headSpan = row + 1;
         if (roles.face.includes(p)) metrics.faceSkinPixels++;
         if (roles.eyes.includes(p)) eyesInRow++;
       } else if (row >= bbox.h * 0.65) {
-        lower.push(srgbToOklab(p)[0]);
+        lower.push(lightness);
       }
       if (p === whiteHighlight && y >= anchorFootY - 22 && y <= anchorFootY - 12
           && (bodyRight < bodyLeft || (x >= bodyLeft - 2 && x <= bodyRight + 2))) {
@@ -208,6 +228,9 @@ export function measureSideviewFrame(
   metrics.headToBodyRatio = headSpan / bbox.h;
   metrics.outlineDoublesRatio = outlineDoublesRatio(img, roles.outline);
   metrics.smallClusterRatio = smallClusterRatio(img);
+  metrics.darkShare = opaque ? dark / opaque : 0;
+  metrics.lightShare = opaque ? light / opaque : 0;
+  metrics.lowerDarkShare = lowerThirds ? lowerDark / lowerThirds : 0;
   if (upper.length && lower.length) metrics.valueHierarchyDelta = extremeMedian(upper, 0.2, true) - extremeMedian(lower, 0.3);
   return metrics;
 }
@@ -227,6 +250,9 @@ export interface SideviewClipEvaluation {
     maxOrphan4ConnRatio: number;
     maxSmallClusterRatio: number;
     meanOutlineDoublesRatio: number;
+    meanDarkShare: number;
+    meanLightShare: number;
+    meanLowerDarkShare: number;
     attackPeakWidthRatio?: number;
   };
 }
@@ -259,7 +285,7 @@ export function evaluateSideviewClip(
   const summary: SideviewClipEvaluation['summary'] = {
     frameCount: frames.length, maxWidth: 0, minHeight: 0, maxHeight: 0, maxOffPalettePixels: 0,
     maxSemiTransparentPixels: 0, maxSinglePixelHighlightNoise: 0, minValueHierarchyDelta: 0, maxOrphan4ConnRatio: 0,
-    maxSmallClusterRatio: 0, meanOutlineDoublesRatio: 0,
+    maxSmallClusterRatio: 0, meanOutlineDoublesRatio: 0, meanDarkShare: 0, meanLightShare: 0, meanLowerDarkShare: 0,
   };
   const idleWidth = opts?.idleWidth ?? measured[0]?.bbox?.w ?? 0;
   const deltas: number[] = [];
@@ -280,6 +306,9 @@ export function evaluateSideviewClip(
     summary.maxOrphan4ConnRatio = Math.max(summary.maxOrphan4ConnRatio, m.orphan4ConnRatio);
     summary.maxSmallClusterRatio = Math.max(summary.maxSmallClusterRatio, m.smallClusterRatio);
     summary.meanOutlineDoublesRatio += m.outlineDoublesRatio / measured.length;
+    summary.meanDarkShare += m.darkShare / measured.length;
+    summary.meanLightShare += m.lightShare / measured.length;
+    summary.meanLowerDarkShare += m.lowerDarkShare / measured.length;
 
     const fail = (reason: string) => failures.push(`${kind} frame ${i + 1}: ${reason}`);
     if (!m.bbox) fail('empty frame');
@@ -310,6 +339,15 @@ export function evaluateSideviewClip(
   }
 
   if (!frames.length) failures.push('Clip has no frames');
+  if (frames.length && summary.meanDarkShare < targets.minMeanDarkShare) {
+    failures.push(`${kind}: too little dark value mass (mean ${summary.meanDarkShare.toFixed(3)})`);
+  }
+  if (summary.meanLightShare > targets.maxMeanLightShare) {
+    failures.push(`${kind}: too many highlights (mean ${summary.meanLightShare.toFixed(3)})`);
+  }
+  if (frames.length && summary.meanLowerDarkShare < targets.minMeanLowerDarkShare) {
+    failures.push(`${kind}: torso and legs lack a dark anchor (mean ${summary.meanLowerDarkShare.toFixed(3)})`);
+  }
   if (summary.meanOutlineDoublesRatio > targets.maxMeanOutlineDoublesRatio) {
     failures.push(`${kind}: jaggy outline doubles (mean ${summary.meanOutlineDoublesRatio.toFixed(3)})`);
   }

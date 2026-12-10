@@ -127,7 +127,7 @@ export function shadeMaterialBuffer(
     const key = Math.max(0, -0.58 * nx + 0.70 * ny + 0.41 * nz);
     const fill = Math.max(0, 0.77 * nx + 0.35 * ny + 0.53 * nz);
     const gloss = material === 'armor_hi' || material === 'gold' ? 0.10 : material === 'blade_edge' ? 0.22 : 0;
-    let light = 0.17 + 0.70 * key + 0.19 * fill + gloss;
+    let light = 0.17 + 0.70 * key + 0.19 * fill + gloss + (sideview ? paletteSpec.valueBias?.[material] ?? 0 : 0);
     // Tassets reuse the cape ramp but are rigid plates: the cloth fold wave only speckles them.
     if (sideview && material === 'cape' && !partName.startsWith('part_tasset_')) {
       const scale = gbuf.height / 64;
@@ -138,9 +138,11 @@ export function shadeMaterialBuffer(
     }
     if (sideview && partName.startsWith('part_tasset_')) {
       const y0 = top.get(gbuf.partId[i])!, y1 = bottom.get(gbuf.partId[i])!;
-      light += 0.2 * (0.45 - (Math.floor(i / gbuf.width) - y0) / Math.max(1, y1 - y0));
+      light += 0.2 * (0.25 - (Math.floor(i / gbuf.width) - y0) / Math.max(1, y1 - y0));
     }
     let stop = Math.max(0, Math.min(ramp.length - 1, Math.floor(light * ramp.length)));
+    // Shading never lands on the ink color (the Sallet cloth ramp starts at the outline color).
+    if (sideview && ramp[stop] === paletteSpec.outline && stop + 1 < ramp.length) stop++;
     if (!sideview) {
       if (material === 'cape' && stop === 0) stop = 1;
       if (material === 'skin' && stop < 2 && ny > -0.35) stop = 2;

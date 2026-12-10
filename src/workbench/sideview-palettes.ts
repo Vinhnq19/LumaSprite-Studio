@@ -29,6 +29,8 @@ export interface SideviewPaletteSpec {
    * `darkenRim`: keep the brightest ramp step off the silhouette edge. Frost-lit characters keep bright rims.
    */
   selOut?: { inkShare: number; darkenRim: boolean };
+  /** Side-view lightness offset per material (before ramp quantization), to build the figure's dark value anchor. */
+  valueBias?: Partial<Record<GlbMaterialId, number>>;
 }
 
 export function paletteColorsFromSpec(spec: Omit<SideviewPaletteSpec, 'colors'>): readonly number[] {
@@ -66,8 +68,8 @@ export const WARRIOR_PALETTE_SPEC: SideviewPaletteSpec = {
   ...warriorSpec, colors: [...new Set([...WARRIOR_KNIGHT_PALETTE, ...warriorSpec.colors])],
 };
 
-const salletSteel = [0x1b1d30ff, 0x343c57ff, 0x637394ff, 0xa8bbd4ff, 0xe6f0faff, 0xfcfdffff];
-const salletCloth = [0x1b081bff, 0x42102cff, 0x7a1c38ff, 0xb23143ff, 0xd95757ff];
+const salletSteel = [0x1b1d30ff, 0x292f45ff, 0x637394ff, 0xa8bbd4ff, 0xe6f0faff, 0xfcfdffff];
+const salletCloth = [0x1b081bff, 0x42102cff, 0x561427ff, 0xb23143ff, 0xd95757ff];
 const salletGold = [0x4a1d12ff, 0x853d1cff, 0xc77428ff, 0xebb04bff, 0xfbf0b8ff];
 const salletSkin = [0x7c351eff, 0xbe6b39ff, 0xf0a360ff, 0xfde1b0ff];
 
@@ -75,6 +77,8 @@ export const SALLET_KNIGHT_PALETTE_SPEC: SideviewPaletteSpec = definePalette({
   id: 'sallet-knight', outline: 0x1b081bff,
   // Warrior-V1.3 dark-border share is 0.24-0.32; still under the 0.18 ink-on-border gate.
   selOut: { inkShare: 0.24, darkenRim: true },
+  // Warrior-V1.3 keeps ~half of torso and legs in the darkest values; push cloth, lower armor and boots down.
+  valueBias: { cape: -0.12, armor: -0.08, boots: -0.10, gold: -0.10 },
   smear: { outer: 0xfcfdffff, mid: 0xa8bbd4ff, inner: 0x7b6ea8ff }, dust: [0x637394ff, 0xa8bbd4ff],
   ramps: {
     // armor gets a 4th lit step so arms/greaves show a lit plane instead of one flat mid-steel mass.

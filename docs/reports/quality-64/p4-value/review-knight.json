@@ -1,0 +1,20 @@
+{
+  "runId": "p4-value",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "changes": [
+    "Gate v4: dark share >= 0.30, light share <= 0.30, torso+leg dark share >= 0.38 (clip means), calibrated on Warrior-V1.3.",
+    "Sallet palette gets the reference's value gap: 343c57 (L 0.36) -> 292f45 (0.31), 7a1c38 (0.39) -> 561427 (0.31); no Knight color sits in L 0.31-0.39 except the gold ramp.",
+    "Per-material valueBias (cape -0.12, armor -0.08, boots -0.10, gold -0.10); shading never lands on the ink color.",
+    "Helmet and breastplate stamps one ramp step darker (face and 'p' glint stay bright); blade body mid-steel with a bright edge; tasset gradient shifted darker; fall cape stamp darker."
+  ],
+  "gateV4": {
+    "warrior_reference": { "dark": [0.363, 0.414, 0.400], "light": [0.179, 0.144, 0.250], "lowerDark": [0.465, 0.520, 0.517], "clips": ["idle", "run", "attack"] },
+    "knight_right_before": { "dark": [0.182, 0.183, 0.163], "light": [0.293, 0.337, 0.374], "lowerDark": [0.211, 0.248, 0.216] },
+    "knight_right_after": { "dark": [0.451, 0.417, 0.383], "light": [0.199, 0.248, 0.290], "lowerDark": [0.475, 0.476, 0.469] },
+    "allNineKnightClipsBothDirections": "pass"
+  },
+  "selfScore": null,
+  "verdict": "PENDING_BLIND_TEST",
+  "conclusion": "The Knight now follows the reference's value structure. This is a large look change, so acceptance is left to the owner's blind test rather than self-review, which previously over-rated the sprite."
+}

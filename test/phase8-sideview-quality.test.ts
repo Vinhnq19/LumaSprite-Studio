@@ -120,12 +120,30 @@ test('Gate v3 flags noisy color clusters and jaggy L-shaped outline doubles', ()
   assert.match(evaluateSideviewClip([breath, stairs], 'idle').failures.join('\n'), /jaggy outline doubles/);
 });
 
-test('Gate v3 thresholds sit above the committed Warrior-V1.3 calibration metrics', () => {
+test('Gate v3/v4 thresholds sit on the passing side of the committed Warrior-V1.3 calibration metrics', () => {
   const warrior = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/warrior-metrics.json'), 'utf8'));
-  for (const clip of Object.values(warrior) as Array<{ maxSmallClusterRatio: number; meanOutlineDoublesRatio: number }>) {
-    assert.ok(clip.maxSmallClusterRatio <= WARRIOR_CALIBRATED_TARGETS.maxSmallClusterRatio);
-    assert.ok(clip.meanOutlineDoublesRatio <= WARRIOR_CALIBRATED_TARGETS.maxMeanOutlineDoublesRatio);
+  const t = WARRIOR_CALIBRATED_TARGETS;
+  for (const clip of Object.values(warrior) as Array<Record<string, number>>) {
+    assert.ok(clip.maxSmallClusterRatio <= t.maxSmallClusterRatio);
+    assert.ok(clip.meanOutlineDoublesRatio <= t.maxMeanOutlineDoublesRatio);
+    assert.ok(clip.meanDarkShare >= t.minMeanDarkShare);
+    assert.ok(clip.meanLightShare <= t.maxMeanLightShare);
+    assert.ok(clip.meanLowerDarkShare >= t.minMeanLowerDarkShare);
   }
+});
+
+test('Gate v4 fails a figure without a dark value anchor or with too many highlights', () => {
+  const flat = (shift: number) => {
+    const frame = stance(shift);
+    // Repaint the dark lower body as light steel: no dark anchor, highlights everywhere.
+    for (let y = 40; y <= 53; y++) for (let x = 20; x < 36; x++) frame.set(x + shift, y, 0xc3cbdbff);
+    return frame;
+  };
+  const metrics = measureSideviewFrame(flat(0));
+  assert.ok(metrics.lowerDarkShare < 0.38 && metrics.lightShare > 0.30, JSON.stringify(metrics));
+  const failures = evaluateSideviewClip([flat(0), stance(0, 0x3f4b4eff)], 'idle').failures.join('\n');
+  assert.match(failures, /dark anchor/);
+  assert.equal(measureSideviewFrame(stance()).darkShare > 0.30, true);
 });
 
 test('renders seeded blind columns at 1x, 4x and 4x silhouette in a lossless PNG', () => {

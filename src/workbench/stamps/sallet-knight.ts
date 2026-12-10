@@ -16,6 +16,10 @@ const c = {
   a: skin[0], n: skin[1], f: skin[2], u: skin[3],
   e: eyes[2],
 };
+// Value pass (see docs/reports/quality-64/warrior-gap-analysis.md): helmet and breastplate steel sit one ramp step
+// darker so the figure keeps a dark anchor; the 'p' glint and the face stay bright as the focal accents.
+const helmColors = { ...c, d: steel[0], s: steel[1], l: steel[2], w: steel[3] };
+const plateColors = { ...c, d: steel[0], s: steel[1], l: steel[2], w: steel[3] };
 
 // Base 14x13 hero Sallet head: rounded steel skull dome + crisp brow + warm expressive eye + crest socket
 const openBase = [
@@ -311,7 +315,7 @@ const HEAD_ACCENTS = 'eop';
 function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHeadStamp): Record<HeadPoseState, readonly SideviewHeadStamp[]> {
   const clean = (s: SideviewHeadStamp, lift: number): SideviewHeadStamp => {
     const mapped = mapFn(s, lift);
-    return { ...mapped, rows: consolidateStampRows(mapped.rows, HEAD_ACCENTS) };
+    return { ...mapped, colors: helmColors, rows: consolidateStampRows(mapped.rows, HEAD_ACCENTS) };
   };
   return {
     idle: [openIdle0, openIdle1, openIdle2, openIdleBlink, openIdle2, openIdle1].map((s, i) => clean(s, i % 2)),
@@ -326,7 +330,7 @@ function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHead
 
 // Sculpted cuirass + gorget + gold belt buckle overlays (masked cleanly inside torso/belt bounds)
 const armorStamp = (anchor: readonly [number, number], rows: readonly string[], overwrite = false): SocketStamp => ({
-  anchor, rows: consolidateStampRows(rows), colors: c, overwrite,
+  anchor, rows: consolidateStampRows(rows), colors: plateColors, overwrite,
 });
 
 // Breastplate read as one curved plate: dark back band -> mid flank -> lit pectoral facing the viewer -> gold belt.
@@ -443,10 +447,10 @@ const capeClusters: Partial<Record<CapePoseState, readonly SocketStamp[]>> = {
     'qqqqq.......',
   ])],
   fall: [capeStamp([-10, -7], [
-    '.qqtt..',
-    'qqttvt.',
-    'qqtvvt.',
-    '.qqtt..',
+    '.qqqq..',
+    'qqqttq.',
+    'qqqttq.',
+    '.qqqq..',
     '..qqq..',
   ])],
 };
@@ -485,5 +489,6 @@ export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
   },
-  swordColors: { edge: steel[5], light: steel[4], body: steel[3], guard: gold[3], grip: gold[1] },
+  // Mid-steel blade body with a bright edge only, so the sword stops dominating the highlight budget.
+  swordColors: { edge: steel[4], light: steel[3], body: steel[2], guard: gold[3], grip: gold[1] },
 };
