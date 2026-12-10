@@ -13,6 +13,7 @@ import type { RenderPool, RenderTask, WorkerRequest } from './runner.ts';
 import { StudioError } from './store.ts';
 import { TerrainApi } from './terrain-api.ts';
 import { zipFiles } from './zip.ts';
+import { DEFAULT_SCULTA_GLB_PATH, DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH } from '../../workbench/sculta-bridge.ts';
 
 export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) => void, externalEnginePort?: number, externalEngineTimeoutMs?: number) {
   const store = new PixelStore(root);
@@ -49,15 +50,10 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     if (parts[2] === 'hub' && !parts[3]) {
       if (req.method !== 'GET') throw new StudioError('Method không được phép.', 405);
-      const blenderPaths = [
-        process.env.BLENDER_BIN,
-        'C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe',
-        'C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe',
-      ].filter((p): p is string => !!p);
-      const blenderPath = blenderPaths.find(p => existsSync(p));
+      const scultaReady = existsSync(DEFAULT_SCULTA_GLB_PATH) && existsSync(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH);
       const blender = {
-        ready: !!blenderPath,
-        label: blenderPath ? (blenderPath.includes('5.3') ? 'Blender 5.3 sẵn sàng' : 'Blender sẵn sàng') : 'Chưa phát hiện Blender',
+        ready: scultaReady,
+        label: scultaReady ? 'Sculta 3D sẵn sàng' : 'Thiếu rig Sculta 3D',
       };
       const projects = store.list()
         .map(p => {

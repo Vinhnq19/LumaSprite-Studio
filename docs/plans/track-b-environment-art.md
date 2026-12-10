@@ -3,6 +3,9 @@
 > [!NOTE]
 > File này lưu kế hoạch **Mũi nhọn B (Phase 7B — Environment Art Craft)** để triển khai sau khi **Mũi nhọn A** (Nhân vật & Animation với Sculta + Pixel Polish) hoàn tất và được nghiệm thu visual.
 
+> [!IMPORTANT]
+> **Trạng thái hiện tại: Deferred → Next Track 2.** Sau khi hoàn thành Flagship Character Art Pass (C1–C8), ưu tiên kế tiếp là **Next Track 1** (môi trường & thư viện Sculta 3D props cho `sideview-platformer`), sau đó sẽ tái sử dụng chính thư viện Sculta 3D props đó khi triển khai lại Track B cho top-down Courtyard (xem [HANDOFF.md](../HANDOFF.md)).
+
 ## 1. Mục tiêu
 Khử cảm giác lặp ô vuông, hình học cứng và "dán nổi" (sticker effect) ở nền đất, tường đá, mặt nước và đạo cụ trong [`terrain-biomes.ts`](../../src/studio/terrain-biomes.ts) và [`rpg-props.ts`](../../src/studio/rpg-props.ts), để cảnh **Knight Courtyard** trong Unity đạt độ hòa hợp ánh sáng & chất liệu ngang chuẩn game pixel indie thương mại.
 

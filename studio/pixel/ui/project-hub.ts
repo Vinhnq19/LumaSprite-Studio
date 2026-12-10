@@ -169,7 +169,7 @@ export class ProjectHub {
         <div class="hub-readiness" aria-label="Trạng thái kết nối hệ thống">
           <div id="hub-status-sse" class="hub-pill is-ready">${icon('check', 14)}<span>Studio Core · SSE Live</span></div>
           <div id="hub-status-mcp" class="hub-pill is-ready">${icon('plug', 14)}<span>Agent HTTP · MCP Bridge</span></div>
-          <div id="hub-status-blender" class="hub-pill">${icon('cube', 14)}<span>Đang kiểm tra Blender…</span></div>
+          <div id="hub-status-blender" class="hub-pill">${icon('cube', 14)}<span>Đang kiểm tra Sculta 3D…</span></div>
         </div>
         <section class="hub-section" aria-labelledby="hub-kits-title">
           <div class="hub-section-head">

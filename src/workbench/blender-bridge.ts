@@ -6,7 +6,7 @@ import {
 } from '../rig/mannequin.ts';
 import type { MannequinLayerName, RampColors, RigDirection } from '../rig/mannequin.ts';
 import type { PixelAsset } from '../studio/pixel/model.ts';
-import { channels, luma8, pack } from '../studio/raster.ts';
+import { channels, pack } from '../studio/raster.ts';
 import { bakeScultaActionSync, ensureScultaKnightGlb } from './sculta-bridge.ts';
 
 export type BlenderActionPreset = 'slash' | 'thrust' | 'spin' | 'cast' | 'idle';
