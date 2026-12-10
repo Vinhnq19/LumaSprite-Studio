@@ -105,12 +105,14 @@ export function drawTaperedWeaponSmear(
       }
     }
   } else if (spec.profile === 'thrust') {
-    const len = curR + extend;
+    const leadTipX = clampX(hx + bladeDir[0] * 5 * scale);
+    const leadTipY = Math.max(1, hy + bladeDir[1] * 5 * scale);
+    const len = curR + extend + 5 * scale;
     const nx = -bladeDir[1], ny = bladeDir[0];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const cx = clampX(hx - bladeDir[0] * len * (1 - t));
-      const cy = Math.max(1, hy - bladeDir[1] * len * (1 - t));
+      const cx = clampX(leadTipX - bladeDir[0] * len * (1 - t));
+      const cy = Math.max(1, leadTipY - bladeDir[1] * len * (1 - t));
       const hw = (t < 0.72 ? Math.pow(t / 0.72, 1.3) : Math.pow((1 - t) / 0.28, 0.85)) * (peakWidth * 0.55);
       outer.push([clampX(cx + nx * hw), Math.max(1, cy + ny * hw)]);
       inner.push([clampX(cx - nx * hw), Math.max(1, cy - ny * hw)]);

@@ -151,29 +151,41 @@ export const SIDEVIEW_KEYFRAMES = {
 
 const heavyStance: Keyframe = { ...stance, feet: [0.18, -0.18], sword: -120, durationMs: 165 };
 const heavyWindup: Keyframe = { ...heavyStance, durationMs: 110, crouch: 0.09 };
+const heavyCleaveSmear: TaperedSmearSpec = {
+  profile: 'cleave', sweepExtendPx: 4.5, peakWidthPx: 11, sweepDeg: -162, squashX: 1.08, squashY: 0.60, tailBreakup: false, sparks: false,
+};
+const heavyCleaveFollow: TaperedSmearSpec = {
+  profile: 'cleave', sweepExtendPx: 4.5, peakWidthPx: 4.5, sweepDeg: -162, squashX: 1.08, squashY: 0.60, tailBreakup: true, sparks: false,
+};
+const heavyThrustSmear: TaperedSmearSpec = {
+  profile: 'thrust', sweepExtendPx: 6, peakWidthPx: 7.5, tailBreakup: false, sparks: false,
+};
+const heavyThrustFollow: TaperedSmearSpec = {
+  profile: 'thrust', sweepExtendPx: 3.5, peakWidthPx: 3.0, tailBreakup: true, sparks: false,
+};
 const cleave: Keyframe = {
   ...heavyWindup, durationMs: 75, headState: 'impact', bodyState: 'lunge', capeState: 'snap',
   smear: { ...slash, startDeg: -96, endDeg: 42, outerRadius: 28, thickness: 8 },
-  taperSmear: { ...taperSlash, sweepExtendPx: 7, peakWidthPx: 9 },
+  taperSmear: heavyCleaveSmear,
 };
 const thrust: Keyframe = {
-  ...cleave, sword: 4, forward: 0.14, feet: [-0.27, 0.36], arms: [40, -23], lean: -18,
-  taperSmear: { ...taperSlash, sweepExtendPx: 7.5, peakWidthPx: 4, reverseSweep: true },
+  ...cleave, sword: 2, forward: 0.12, feet: [-0.30, 0.38], arms: [40, -23], lean: -18,
+  taperSmear: heavyThrustSmear,
 };
 const heavyAttack = poseStates([
-  { ...heavyWindup, lean: 8, arms: [2, 22], sword: -110 },
-  { ...heavyWindup, lean: 16, arms: [-12, 33], sword: -127 },
-  { ...heavyWindup, lean: 21, arms: [-20, 47], sword: -146, cape: 9 },
-  { ...heavyWindup, lean: 26, arms: [-26, 56], sword: -166, cape: 15 },
-  { ...heavyWindup, durationMs: 120, lean: 24, crouch: 0.13, arms: [-30, 64], sword: -178 },
-  { ...cleave, lean: -29, crouch: 0.16, forward: 0.08, feet: [-0.30, 0.34], arms: [18, -43], sword: 30, cape: -26 },
-  { ...cleave, durationMs: 90, lean: -28, crouch: 0.15, feet: [-0.25, 0.32], arms: [14, -48], sword: 54, cape: -20 },
-  { ...heavyWindup, lean: -13, feet: [-0.21, 0.27], arms: [10, -30], sword: 68, bodyState: 'recoil', capeState: 'sway' },
-  { ...heavyWindup, lean: 11, feet: [-0.23, 0.28], arms: [-15, 28], sword: -158 },
+  { ...heavyWindup, lean: 6, feet: [-0.22, 0.24], arms: [-8, 36], sword: -110 },
+  { ...heavyWindup, durationMs: 105, lean: 14, crouch: 0.13, feet: [-0.38, 0.42], lift: [0.06, 0], arms: [-18, 62], sword: -128 },
+  { ...heavyWindup, lean: 20, crouch: 0.15, feet: [-0.40, 0.42], arms: [-22, 82], sword: -146, cape: 10 },
+  { ...heavyWindup, lean: 26, crouch: 0.17, feet: [-0.42, 0.44], arms: [-26, 98], sword: -162, cape: 16 },
+  { ...heavyWindup, durationMs: 120, lean: 24, crouch: 0.18, feet: [-0.42, 0.44], arms: [-30, 108], sword: -174 },
+  { ...cleave, lean: -30, crouch: 0.16, forward: 0.01, feet: [-0.34, 0.40], arms: [22, -48], sword: 14, cape: -28 },
+  { ...cleave, durationMs: 90, lean: -28, crouch: 0.15, forward: 0.01, feet: [-0.28, 0.34], arms: [16, -54], sword: 26, cape: -22, taperSmear: heavyCleaveFollow },
+  { ...heavyWindup, lean: -12, crouch: 0.10, feet: [-0.24, 0.28], arms: [12, -32], sword: -120, bodyState: 'recoil', capeState: 'coil' },
+  { ...heavyWindup, lean: 12, crouch: 0.12, feet: [-0.30, 0.32], arms: [-15, 42], sword: -156, cape: 8 },
   thrust,
-  { ...thrust, durationMs: 95, lean: -15, crouch: 0.14, arms: [33, -21] },
+  { ...thrust, durationMs: 95, lean: -15, crouch: 0.14, arms: [33, -21], taperSmear: heavyThrustFollow },
   { ...heavyStance, durationMs: 150, lean: -7, crouch: 0.12, headState: 'idle', bodyState: 'upright', capeState: 'sway' },
-], 'windup', 'lean', 'coil');
+], 'windup', 'recoil', 'coil');
 
 export const HALBERDIER_SIDEVIEW_KEYFRAMES = {
   ...SIDEVIEW_KEYFRAMES,
@@ -187,19 +199,22 @@ export const HALBERDIER_SIDEVIEW_KEYFRAMES = {
   ], 'idle', 'upright', 'sway'),
   run: SIDEVIEW_KEYFRAMES.run.map(({ feet = stance.feet, ...key }, i): Keyframe => ({
     ...key, durationMs: 95, lean: -37, crouch: key.hipY ? 0.12 : 0.17,
+    capeState: (['run', 'snap', 'sway', 'run'] as const)[i % 4],
     forward: 0.10, sword: -155 + (i % 4) * 6, arms: [14 - i % 4 * 9, 32 - i % 4 * 13],
     feet: [feet[0] * 1.15, feet[1] * 1.15],
   })),
   attack: heavyAttack,
   slash: [0, 3, 5, 6, 7, 11].map((index, phaseFrame) => ({ ...heavyAttack[index], phaseFrame })),
   hurt: poseStates([
-    { ...heavyStance, durationMs: 100, lean: 14, crouch: 0.07, sword: -117 },
-    { ...heavyStance, durationMs: 130, lean: 31, crouch: 0.14, feet: [-0.21, 0.19], arms: [-38, 42], sword: -151 },
-    { ...heavyStance, durationMs: 145, lean: 18, crouch: 0.125, arms: [-18, 27], sword: -128 },
-    { ...heavyStance, crouch: 0.09, lean: 5 },
+    { ...heavyStance, durationMs: 100, lean: 14, crouch: 0.07, sword: -117, capeState: 'sway' },
+    { ...heavyStance, durationMs: 130, lean: 31, crouch: 0.14, feet: [-0.21, 0.19], arms: [-38, 42], sword: -151, capeState: 'coil' },
+    { ...heavyStance, durationMs: 145, lean: 18, crouch: 0.125, arms: [-18, 27], sword: -128, capeState: 'sway' },
+    { ...heavyStance, crouch: 0.09, lean: 5, capeState: 'rest' },
   ], 'hurt', 'recoil', 'sway'),
   death: SIDEVIEW_KEYFRAMES.death.map((key, i): Keyframe => ({
     ...key, durationMs: key.durationMs + (i < 5 ? 25 : 45),
+    bodyState: i < 2 ? 'recoil' : i === 2 ? 'lean' : 'prone',
+    capeState: (['sway', 'coil', 'snap', 'fall', 'fall', 'coil', 'sway', 'rest'] as const)[i],
     lean: key.fallOver ? 0 : 23 + i * 7, crouch: Math.min(0.42, (key.crouch ?? 0.035) + 0.025),
     fallOver: key.fallOver ? key.fallOver - 6 + i : 0, sword: -112 - i * 19,
     arms: [-29 + i * 5, 36 - i * 2],
