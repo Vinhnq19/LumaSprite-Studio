@@ -24,6 +24,11 @@ export interface SideviewPaletteSpec {
   dust: readonly [number, number];
   colors: readonly number[];
   roles: SideviewPaletteRoles;
+  /**
+   * Side-view sel-out art direction. `inkShare`: fraction of silhouette border pixels inked (default 0.19);
+   * `darkenRim`: keep the brightest ramp step off the silhouette edge. Frost-lit characters keep bright rims.
+   */
+  selOut?: { inkShare: number; darkenRim: boolean };
 }
 
 export function paletteColorsFromSpec(spec: Omit<SideviewPaletteSpec, 'colors'>): readonly number[] {
@@ -68,6 +73,8 @@ const salletSkin = [0x7c351eff, 0xbe6b39ff, 0xf0a360ff, 0xfde1b0ff];
 
 export const SALLET_KNIGHT_PALETTE_SPEC: SideviewPaletteSpec = definePalette({
   id: 'sallet-knight', outline: 0x1b081bff,
+  // Warrior-V1.3 dark-border share is 0.24-0.32; still under the 0.18 ink-on-border gate.
+  selOut: { inkShare: 0.24, darkenRim: true },
   smear: { outer: 0xfcfdffff, mid: 0xa8bbd4ff, inner: 0x7b6ea8ff }, dust: [0x637394ff, 0xa8bbd4ff],
   ramps: {
     // armor gets a 4th lit step so arms/greaves show a lit plane instead of one flat mid-steel mass.

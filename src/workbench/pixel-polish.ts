@@ -232,6 +232,7 @@ export function paintSelectiveOutline(
   viewProfile: ScultaViewProfile = 'topdown-4dir',
 ): void {
   const mask = bodyMask(gbuf), { width, height } = gbuf;
+  const sideview = viewProfile === 'sideview-platformer';
   const before = colors.slice();
   const border: { i: number; score: number }[] = [];
   let borderCount = 0;
@@ -254,10 +255,15 @@ export function paintSelectiveOutline(
       (material === 'cape' || material === 'boots' ? 0.65 : 0) - Math.max(0, shade - 1) * 0.6;
     if (score > 0.9 && material !== 'blade_edge' && material !== 'skin') border.push({ i, score });
     if ((t || l) && shade === 0 && ramp.length > 1) colors[i] = ramp[1];
+    // The brightest step stays off the silhouette edge, so highlights read 1px inside a defined rim.
+    if (sideview && paletteSpec.selOut?.darkenRim && shade === ramp.length - 1 && ramp.length > 2 && material !== 'blade_edge') {
+      colors[i] = ramp[shade - 1];
+    }
   }
   border.sort((a, b) => b.score - a.score || a.i - b.i);
-  for (const { i } of border.slice(0, Math.round(borderCount * 0.19))) colors[i] = paletteSpec.outline;
-  if (viewProfile === 'sideview-platformer') dropOutlineCrumbs(colors, before, width, height, paletteSpec.outline);
+  const inkShare = sideview ? paletteSpec.selOut?.inkShare ?? 0.19 : 0.19;
+  for (const { i } of border.slice(0, Math.round(borderCount * inkShare))) colors[i] = paletteSpec.outline;
+  if (sideview) dropOutlineCrumbs(colors, before, width, height, paletteSpec.outline);
 }
 
 // Sel-out picks scattered border pixels; 1–2px ink crumbs read as noise, so restore their shaded color.

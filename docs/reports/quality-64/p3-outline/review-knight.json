@@ -1,0 +1,20 @@
+{
+  "runId": "p3-outline",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "changes": "Per-palette sel-out art direction (SideviewPaletteSpec.selOut). Sallet Knight: ink share 0.19 -> 0.24 of border pixels and the brightest ramp step kept off the silhouette edge. Halberdier keeps the old behaviour (its frost-lit rims carry its solo contrast).",
+  "measurements": {
+    "darkBorderShare": { "knight_before": [0.234, 0.209, 0.195], "knight_after": [0.250, 0.232, 0.216], "warrior": [0.278, 0.240, 0.321], "clips": ["idle", "run", "attack"] },
+    "inkOnBorderMax": "<= 0.18 gate still passes"
+  },
+  "scores": { "silhouette": 4.0, "outline": 3.75, "color_clusters": 4.0, "form_shading": 4.0, "animation": 3.5, "handmade_feel": 3.5 },
+  "mean": 3.79,
+  "defects": [
+    { "tag": "other", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Body edges are now more consistently rimmed; the helmet and breastplate tops are stamped art painted after sel-out, so they still carry bright edges." },
+    { "tag": "stiff_limbs", "clip": "dash", "frames": [2, 3, 4], "critical": false, "note": "Trailing sword arm still long and nearly straight." },
+    { "tag": "stiff_limbs", "clip": "hurt", "frames": [2], "critical": false, "note": "Flung off-hand only slightly bent." },
+    { "tag": "unreadable_pose", "clip": "death", "frames": [5, 6, 7, 8], "critical": false, "note": "Lying body is a blob in silhouette." }
+  ],
+  "verdict": "FAIL",
+  "conclusion": "Small, real gain on outline consistency. No critical defects; mean 3.79 < 4.3. Remaining gap is spread thinly (animation, handmade_feel), so further self-review deltas are small and the blind test is now the more informative signal. Caveat: the same agent made and reviewed these changes."
+}
