@@ -1,0 +1,22 @@
+{
+  "runId": "p3-stamps",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "changes": "Gate v3; breastplate and cape stamps redrawn as planes; head/body/cape stamps consolidated (no 1-2px clusters except eye/brow/glint accents); chest frame patches removed; tasset cloth-fold wave removed; sel-out ink crumbs and redundant L corners dropped.",
+  "scores": { "silhouette": 3.5, "outline": 3.5, "color_clusters": 4.0, "form_shading": 3.5, "animation": 3.0, "handmade_feel": 3.5 },
+  "mean": 3.5,
+  "defects": [
+    { "tag": "stiff_limbs", "clip": "attack", "frames": [2, 3, 4, 5], "critical": true, "note": "Unchanged: off-hand arm is still one rigid bar. Needs the Phase 2 elbow rig." },
+    { "tag": "stiff_limbs", "clip": "dash", "frames": [1, 2, 3, 4, 5], "critical": true, "note": "Unchanged: sword arm has no elbow." },
+    { "tag": "unreadable_pose", "clip": "run", "frames": [3, 4, 5, 6], "critical": true, "note": "Sword and arms still merge with the cape in silhouette; depends on the elbow rig and arm swing." },
+    { "tag": "pillow_shading", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Breastplate now reads as one lit plate; arms and tassets are still flat dark masses." },
+    { "tag": "unreadable_pose", "clip": "death", "frames": [5, 6, 7, 8], "critical": false, "note": "Unchanged from baseline." }
+  ],
+  "resolved_since_baseline": [
+    "noisy_clusters (idle, run): smallClusterRatio max idle 0.217 -> 0.132, run 0.290 -> 0.142, attack 0.251 -> 0.145; Warrior reference max 0.177.",
+    "Dark armor sinking into the background: breastplate is now light steel facing the viewer.",
+    "Broken sel-out crumbs: removed, boot soles keep their grounding line."
+  ],
+  "verdict": "FAIL",
+  "conclusion": "Color noise is solved and below the hand-made reference. The remaining critical defects are all limb/pose problems, so the next lever is the Phase 2 elbow rig."
+}

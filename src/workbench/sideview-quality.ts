@@ -22,6 +22,10 @@ export const WARRIOR_CALIBRATED_TARGETS = {
   maxSinglePixelHighlightNoise: 0,
   minValueHierarchyDelta: 0.15,
   minAttackPeakWidthRatio: 1.65,
+  // Gate v3, calibrated on Warrior-V1.3 (small clusters per-frame max 0.177; doubles clip mean <= 0.011);
+  // see test/fixtures/warrior-metrics.json.
+  maxSmallClusterRatio: 0.19,
+  maxMeanOutlineDoublesRatio: 0.015,
 } as const;
 
 const targets = WARRIOR_CALIBRATED_TARGETS;
@@ -53,7 +57,55 @@ export interface SideviewFrameMetrics {
   eyeDarkPixels: number;
   singlePixelHighlightNoise: number;
   valueHierarchyDelta: number;
+  /** L-shaped outline pixels (one horizontal + one vertical ink neighbor, jaggy "doubles") per silhouette border pixel. */
+  outlineDoublesRatio: number;
+  /** Opaque pixels in same-color 4-connected clusters of at most 2 pixels (color noise). */
+  smallClusterRatio: number;
   weaponThicknessMaxPx?: number;
+}
+
+// Normalized by silhouette border length, not ink count: sel-out art has little ink, so a per-ink ratio
+// would swing on 2–3 corners while a full-outline reference stays flat.
+function outlineDoublesRatio(img: Img, outline: number): number {
+  let border = 0, doubles = 0;
+  for (let y = 0; y < img.h; y++) {
+    for (let x = 0; x < img.w; x++) {
+      if ((img.get(x, y) & 255) === 255 &&
+          [img.get(x - 1, y), img.get(x + 1, y), img.get(x, y - 1), img.get(x, y + 1)].some(p => !(p & 255))) border++;
+      if (img.get(x, y) !== outline) continue;
+      const dx = img.get(x - 1, y) === outline ? -1 : img.get(x + 1, y) === outline ? 1 : 0;
+      const dy = img.get(x, y - 1) === outline ? -1 : img.get(x, y + 1) === outline ? 1 : 0;
+      const horizontal = +(img.get(x - 1, y) === outline) + +(img.get(x + 1, y) === outline);
+      const vertical = +(img.get(x, y - 1) === outline) + +(img.get(x, y + 1) === outline);
+      if (horizontal === 1 && vertical === 1 && img.get(x + dx, y + dy) !== outline) doubles++;
+    }
+  }
+  return border ? doubles / border : 0;
+}
+
+function smallClusterRatio(img: Img): number {
+  const seen = new Uint8Array(img.w * img.h);
+  let opaque = 0, small = 0;
+  for (let start = 0; start < seen.length; start++) {
+    const color = img.data[start];
+    if (seen[start] || (color & 255) !== 255) continue;
+    const stack = [start];
+    let size = 0;
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      size++;
+      const x = i % img.w;
+      for (const j of [x > 0 ? i - 1 : -1, x + 1 < img.w ? i + 1 : -1, i - img.w, i + img.w]) {
+        if (j < 0 || j >= seen.length || seen[j] || img.data[j] !== color) continue;
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+    opaque += size;
+    if (size <= 2) small += size;
+  }
+  return opaque ? small / opaque : 0;
 }
 
 function extremeMedian(values: number[], fraction: number, brightest = false): number {
@@ -72,7 +124,7 @@ export function measureSideviewFrame(
   const metrics: SideviewFrameMetrics = {
     w, h, bbox, footY, uniqueOpaqueColors: 0, offPalettePixels: 0, semiTransparentPixels: 0,
     border120022Ratio: 0, orphan4ConnRatio: 0, headToBodyRatio: 0, faceSkinPixels: 0, eyeDarkPixels: 0,
-    singlePixelHighlightNoise: 0, valueHierarchyDelta: 0,
+    singlePixelHighlightNoise: 0, valueHierarchyDelta: 0, outlineDoublesRatio: 0, smallClusterRatio: 0,
   };
   if (!bbox) return metrics;
 
@@ -154,6 +206,8 @@ export function measureSideviewFrame(
   metrics.border120022Ratio = border ? borderInk / border : 0;
   metrics.orphan4ConnRatio = opaque ? orphan / opaque : 0;
   metrics.headToBodyRatio = headSpan / bbox.h;
+  metrics.outlineDoublesRatio = outlineDoublesRatio(img, roles.outline);
+  metrics.smallClusterRatio = smallClusterRatio(img);
   if (upper.length && lower.length) metrics.valueHierarchyDelta = extremeMedian(upper, 0.2, true) - extremeMedian(lower, 0.3);
   return metrics;
 }
@@ -171,6 +225,8 @@ export interface SideviewClipEvaluation {
     maxSinglePixelHighlightNoise: number;
     minValueHierarchyDelta: number;
     maxOrphan4ConnRatio: number;
+    maxSmallClusterRatio: number;
+    meanOutlineDoublesRatio: number;
     attackPeakWidthRatio?: number;
   };
 }
@@ -203,6 +259,7 @@ export function evaluateSideviewClip(
   const summary: SideviewClipEvaluation['summary'] = {
     frameCount: frames.length, maxWidth: 0, minHeight: 0, maxHeight: 0, maxOffPalettePixels: 0,
     maxSemiTransparentPixels: 0, maxSinglePixelHighlightNoise: 0, minValueHierarchyDelta: 0, maxOrphan4ConnRatio: 0,
+    maxSmallClusterRatio: 0, meanOutlineDoublesRatio: 0,
   };
   const idleWidth = opts?.idleWidth ?? measured[0]?.bbox?.w ?? 0;
   const deltas: number[] = [];
@@ -221,6 +278,8 @@ export function evaluateSideviewClip(
     summary.maxSinglePixelHighlightNoise = Math.max(summary.maxSinglePixelHighlightNoise, m.singlePixelHighlightNoise);
     summary.minValueHierarchyDelta = i === 0 ? m.valueHierarchyDelta : Math.min(summary.minValueHierarchyDelta, m.valueHierarchyDelta);
     summary.maxOrphan4ConnRatio = Math.max(summary.maxOrphan4ConnRatio, m.orphan4ConnRatio);
+    summary.maxSmallClusterRatio = Math.max(summary.maxSmallClusterRatio, m.smallClusterRatio);
+    summary.meanOutlineDoublesRatio += m.outlineDoublesRatio / measured.length;
 
     const fail = (reason: string) => failures.push(`${kind} frame ${i + 1}: ${reason}`);
     if (!m.bbox) fail('empty frame');
@@ -229,6 +288,7 @@ export function evaluateSideviewClip(
     if (m.singlePixelHighlightNoise > targets.maxSinglePixelHighlightNoise) fail('isolated white torso highlights');
     if (m.valueHierarchyDelta < targets.minValueHierarchyDelta) fail('weak value hierarchy');
     if (m.orphan4ConnRatio > targets.maxOrphan4ConnRatio) fail('too many 4-connected color orphans');
+    if (m.smallClusterRatio > targets.maxSmallClusterRatio) fail(`noisy color clusters (${m.smallClusterRatio.toFixed(3)})`);
     if ((kind === 'idle' || (kind === 'attack' && width <= idleWidth)) && !planted) fail('foot is outside the ground tolerance');
     if (kind === 'idle' || kind === 'run') {
       if (m.faceSkinPixels < targets.minFaceSkinPixels) fail('too few face skin pixels');
@@ -250,6 +310,9 @@ export function evaluateSideviewClip(
   }
 
   if (!frames.length) failures.push('Clip has no frames');
+  if (summary.meanOutlineDoublesRatio > targets.maxMeanOutlineDoublesRatio) {
+    failures.push(`${kind}: jaggy outline doubles (mean ${summary.meanOutlineDoublesRatio.toFixed(3)})`);
+  }
   if (kind === 'idle' && frames.length === 1) failures.push('Idle needs consecutive frames to measure motion');
   if (kind === 'run' && grounded < 2) failures.push('Run needs at least two grounded frames');
   if (kind === 'attack') {

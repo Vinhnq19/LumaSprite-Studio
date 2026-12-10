@@ -1,0 +1,42 @@
+{
+  "idle": {
+    "frameCount": 6,
+    "maxWidth": 20,
+    "minHeight": 31,
+    "maxHeight": 33,
+    "maxOffPalettePixels": 0,
+    "maxSemiTransparentPixels": 0,
+    "maxSinglePixelHighlightNoise": 0,
+    "minValueHierarchyDelta": 0.6104913848335606,
+    "maxOrphan4ConnRatio": 0.11979166666666667,
+    "maxSmallClusterRatio": 0.17708333333333334,
+    "meanOutlineDoublesRatio": 0.010793089695746824
+  },
+  "run": {
+    "frameCount": 8,
+    "maxWidth": 29,
+    "minHeight": 26,
+    "maxHeight": 29,
+    "maxOffPalettePixels": 0,
+    "maxSemiTransparentPixels": 0,
+    "maxSinglePixelHighlightNoise": 0,
+    "minValueHierarchyDelta": 0.5297172255321108,
+    "maxOrphan4ConnRatio": 0.10479041916167664,
+    "maxSmallClusterRatio": 0.17101449275362318,
+    "meanOutlineDoublesRatio": 0.007363217025940811
+  },
+  "attack": {
+    "frameCount": 12,
+    "maxWidth": 55,
+    "minHeight": 29,
+    "maxHeight": 42,
+    "maxOffPalettePixels": 0,
+    "maxSemiTransparentPixels": 0,
+    "maxSinglePixelHighlightNoise": 0,
+    "minValueHierarchyDelta": 0.40519459140870273,
+    "maxOrphan4ConnRatio": 0.09848484848484848,
+    "maxSmallClusterRatio": 0.17010309278350516,
+    "meanOutlineDoublesRatio": 0.00818917335362223,
+    "attackPeakWidthRatio": 2.75
+  }
+}

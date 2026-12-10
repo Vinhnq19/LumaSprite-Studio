@@ -43,6 +43,53 @@ export interface SideviewStampSet {
   skipBodyHeadRaster?: boolean;
 }
 
+/**
+ * Merges 1–2px same-color clusters of an ASCII stamp into the dominant neighboring color so the art reads as
+ * planes instead of speckle. Characters in `keep` (eyes, brow ink, specular glints) stay as deliberate accents;
+ * clusters with no colored neighbor (silhouette tips) are left alone.
+ */
+export function consolidateStampRows(rows: readonly string[], keep = '', passes = 3): string[] {
+  // Neighboring specks can vote for each other, so repeat until stable.
+  const once = consolidateOnce(rows, keep);
+  return passes > 1 && once.some((row, i) => row !== rows[i]) ? consolidateStampRows(once, keep, passes - 1) : once;
+}
+
+function consolidateOnce(rows: readonly string[], keep: string): string[] {
+  const grid = rows.map(row => [...row]);
+  const at = (x: number, y: number) => rows[y]?.[x];
+  const seen = new Set<number>();
+  const key = (x: number, y: number) => y * 1024 + x;
+  const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      const ch = rows[y][x];
+      if (ch === '.' || seen.has(key(x, y))) continue;
+      const cluster: [number, number][] = [[x, y]];
+      seen.add(key(x, y));
+      for (let k = 0; k < cluster.length; k++) {
+        for (const [dx, dy] of sides) {
+          const nx = cluster[k][0] + dx, ny = cluster[k][1] + dy;
+          if (at(nx, ny) !== ch || seen.has(key(nx, ny))) continue;
+          seen.add(key(nx, ny));
+          cluster.push([nx, ny]);
+        }
+      }
+      if (cluster.length > 2 || keep.includes(ch)) continue;
+      const votes = new Map<string, number>();
+      for (const [cx, cy] of cluster) {
+        for (const [dx, dy] of sides) {
+          const n = at(cx + dx, cy + dy);
+          if (n && n !== '.' && n !== ch && !keep.includes(n)) votes.set(n, (votes.get(n) ?? 0) + 1);
+        }
+      }
+      let pick = '', best = 0;
+      for (const [n, count] of votes) if (count > best) [pick, best] = [n, count];
+      if (pick) for (const [cx, cy] of cluster) grid[cy][cx] = pick;
+    }
+  }
+  return grid.map(row => row.join(''));
+}
+
 export function applySideviewCraftStamps(
   surface: { colors: Uint32Array; gbuf: ScultaGBuffer; protect: Uint8Array; layers: LayeredMannequinBuffers },
   pose: KnightPose, dir: RigDirection, stampSet: SideviewStampSet = SALLET_KNIGHT_STAMPS, context?: SideviewStampContext,

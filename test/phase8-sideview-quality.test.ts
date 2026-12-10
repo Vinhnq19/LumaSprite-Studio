@@ -12,6 +12,7 @@ import { Img } from '../src/studio/raster.ts';
 import { WorkbenchEngine } from '../src/workbench/session.ts';
 import {
   compareClipPoseTracks, measureRecenteredHeadVariants, measureSmearTipGapPx, renderFilmstripComparisonSheet,
+  WARRIOR_CALIBRATED_TARGETS,
 } from '../src/workbench/sideview-quality.ts';
 
 function stance(shift = 0, steel = 0x7e8e93ff): Img {
@@ -93,6 +94,38 @@ test('accepts stable idle motion, grounded runs, and attacks with a clear width 
   const strong = evaluateSideviewClip([idle, breath, peak], 'attack');
   assert.equal(strong.passed, true, strong.failures.join('\n'));
   assert.equal(strong.summary.attackPeakWidthRatio, 31 / 16);
+});
+
+test('Gate v3 flags noisy color clusters and jaggy L-shaped outline doubles', () => {
+  const clean = stance();
+  assert.ok(measureSideviewFrame(clean).smallClusterRatio < 0.01); // only the 2px eye cluster
+  assert.equal(measureSideviewFrame(clean).outlineDoublesRatio, 0);
+
+  const noisy = stance(), breath = stance(0, 0x3f4b4eff);
+  for (let y = 32; y < 48; y++) {
+    for (let x = 20; x < 36; x++) if ((x + y) % 2 === 0) noisy.set(x, y, 0x3f4b4eff);
+  }
+  assert.ok(measureSideviewFrame(noisy).smallClusterRatio > 0.19);
+  assert.match(evaluateSideviewClip([breath, noisy], 'idle').failures.join('\n'), /noisy color clusters/);
+
+  const ink = 0x120022ff;
+  const stairs = stance();
+  // Diagonal stair outline drawn as L-shaped doubles instead of a clean 1px diagonal.
+  for (let i = 0; i < 8; i++) {
+    stairs.set(36 + i, 21 + i, ink);
+    stairs.set(37 + i, 21 + i, ink);
+  }
+  const doubles = measureSideviewFrame(stairs).outlineDoublesRatio;
+  assert.ok(doubles > 0.045, `doubles=${doubles}`);
+  assert.match(evaluateSideviewClip([breath, stairs], 'idle').failures.join('\n'), /jaggy outline doubles/);
+});
+
+test('Gate v3 thresholds sit above the committed Warrior-V1.3 calibration metrics', () => {
+  const warrior = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/warrior-metrics.json'), 'utf8'));
+  for (const clip of Object.values(warrior) as Array<{ maxSmallClusterRatio: number; meanOutlineDoublesRatio: number }>) {
+    assert.ok(clip.maxSmallClusterRatio <= WARRIOR_CALIBRATED_TARGETS.maxSmallClusterRatio);
+    assert.ok(clip.meanOutlineDoublesRatio <= WARRIOR_CALIBRATED_TARGETS.maxMeanOutlineDoublesRatio);
+  }
 });
 
 test('renders seeded blind columns at 1x, 4x and 4x silhouette in a lossless PNG', () => {

@@ -1,4 +1,5 @@
 import { CRYPT_HALBERDIER_PALETTE_SPEC as paletteSpec } from '../sideview-palettes.ts';
+import { consolidateStampRows } from '../sideview-stamps.ts';
 import type {
   BodyPoseState, CapePoseState, HeadPoseState, SideviewHeadStamp, SideviewStampSet, SocketStamp,
 } from '../sideview-stamps.ts';
@@ -15,7 +16,7 @@ const c = {
 };
 
 function hStamp(rows: readonly string[], anchor: readonly [number, number] = [-7, -3]): SideviewHeadStamp {
-  return { colors: c, anchor, rows };
+  return { colors: c, anchor, rows: consolidateStampRows(rows, 'eobw') };
 }
 
 // Idle: breathing helm + billowing frost crest lag + menacing split cyan eyes
@@ -234,73 +235,51 @@ const headMap: Record<HeadPoseState, readonly SideviewHeadStamp[]> = {
 
 // Sculpted dark-iron ribbed cuirass anchored strictly to measured Halberdier chestCenter bounds
 const armorStamp = (anchor: readonly [number, number], rows: readonly string[], overwrite = false): SocketStamp => ({
-  anchor, rows, colors: c, overwrite,
+  anchor, rows: consolidateStampRows(rows), colors: c, overwrite,
 });
 
-// Sculpted dark-iron ribbed cuirass: crisp 3-step iron ribs (pp -> ll -> ss) recessed by deep grooves (dd/kk) so armor volume pops at 1x
+// Dark-iron lamellar cuirass: three horizontal lames (lit top edge -> mid steel -> dark groove), back band in shadow.
+// Lames read as plates at 1x; the old 2px diagonal ribs speckled after downsampling.
+const halberdierPlate = [
+    '.kkdsllll',
+    'kkdsllppp',
+    'kkdssllll',
+    'kkddddsss',
+    'kkdsllllp',
+    'kkdssllll',
+    'kkddddsss',
+    'kkdssllll',
+    '.kkddddd.',
+    'mmnnggmm.',
+    'mmnnggmm.',
+];
 const bodyClusters: Partial<Record<BodyPoseState, readonly SocketStamp[]>> = {
-  upright: [armorStamp([-6, -1], [
-    '.kkssllpp',
-    'kkddllpps',
-    'kkssllsss',
-    'kkkddllss',
-    'kkssllssd',
-    'kkkddssdd',
-    'kkddssddd',
-    'kkkkdddkk',
-    '..kkkkkk.',
-    'mmnnggmm.',
-    'mmnnggmm.',
-  ])],
-  recoil: [armorStamp([-5, -1], [
-    '.kkssllpp',
-    'kkddllpps',
-    'kkssllsss',
-    'kkkddllss',
-    'kkssllssd',
-    'kkkddssdd',
-    'kkddssddd',
-    'kkkkdddkk',
-    '..kkkkkk.',
-    'mmnnggmm.',
-    'mmnnggmm.',
-  ])],
-  overhead: [armorStamp([-5, -1], [
-    '.kksspppl',
-    'kkddppsss',
-    'kkssllppp',
-    'kkkddllss',
-    'kkssllssd',
-    'kkkddssdd',
-    'kkddssddd',
-    'kkkkdddkk',
-    '..kkkkkk.',
-    'mmnnggmm.',
-    'mmnnggmm.',
-  ])],
+  upright: [armorStamp([-6, -1], halberdierPlate)],
+  recoil: [armorStamp([-5, -1], halberdierPlate)],
+  overhead: [armorStamp([-5, -1], halberdierPlate)],
   lean: [armorStamp([-8, -4], [
-    '..kkkkssll',
-    '.kkkssllpp',
-    'kkkddssllp',
-    'kkkkssllss',
-    'kkkddssll.',
-    'kkkkddssdd',
-    'kkkdddddd.',
-    '.kkkkddkk.',
-    '..kkkkkk..',
+    '..kkdsllll',
+    '.kkdsllppp',
+    'kkkdssllll',
+    'kkkddddsss',
+    'kkkdsllllp',
+    'kkkdssllll',
+    'kkkddddsss',
+    '.kkdssllll',
+    '..kkdddd..',
     '.mmnnggmm.',
     '.mmnnggmm.',
   ])],
   lunge: [armorStamp([-7, -4], [
-    '..kkkssll',
-    '.kkssllpp',
-    'kkddssllp',
-    'kkkssllss',
-    'kkkddllss',
-    'kkkkddssd',
-    'kkkdddddd',
-    '.kkkdddkk',
-    '..kkkkkk.',
+    '..kdsllll',
+    '.kkdsllpp',
+    'kkdssllll',
+    'kkddddsss',
+    'kkdsllllp',
+    'kkdssllll',
+    'kkddddsss',
+    '.kkdsslll',
+    '..kkdddd.',
     '.mmnnggmm',
     '.mmnnggmm',
   ])],
@@ -315,7 +294,7 @@ const bodyClusters: Partial<Record<BodyPoseState, readonly SocketStamp[]>> = {
 
 // Heavy tattered frost-indigo shroud behind shoulders/back (4-connected clusters, qq outer rim for low border ink)
 const capeStamp = (anchor: readonly [number, number], rows: readonly string[]): SocketStamp => ({
-  anchor, rows, colors: c,
+  anchor, rows: consolidateStampRows(rows), colors: c,
 });
 
 const capeClusters: Partial<Record<CapePoseState, readonly SocketStamp[]>> = {

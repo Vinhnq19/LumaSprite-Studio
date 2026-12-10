@@ -118,7 +118,8 @@ export function shadeMaterialBuffer(
     const fill = Math.max(0, 0.77 * nx + 0.35 * ny + 0.53 * nz);
     const gloss = material === 'armor_hi' || material === 'gold' ? 0.10 : material === 'blade_edge' ? 0.22 : 0;
     let light = 0.17 + 0.70 * key + 0.19 * fill + gloss;
-    if (sideview && material === 'cape') {
+    // Tassets reuse the cape ramp but are rigid plates: the cloth fold wave only speckles them.
+    if (sideview && material === 'cape' && !partName.startsWith('part_tasset_')) {
       const scale = gbuf.height / 64;
       const facing = dir === 'left' ? -1 : 1;
       const x = i % gbuf.width - gbuf.width / 2, y = Math.floor(i / gbuf.width);
@@ -217,6 +218,7 @@ export function paintSelectiveOutline(
   viewProfile: ScultaViewProfile = 'topdown-4dir',
 ): void {
   const mask = bodyMask(gbuf), { width, height } = gbuf;
+  const before = colors.slice();
   const border: { i: number; score: number }[] = [];
   let borderCount = 0;
   for (let i = 0; i < mask.length; i++) {
@@ -241,6 +243,43 @@ export function paintSelectiveOutline(
   }
   border.sort((a, b) => b.score - a.score || a.i - b.i);
   for (const { i } of border.slice(0, Math.round(borderCount * 0.19))) colors[i] = paletteSpec.outline;
+  if (viewProfile === 'sideview-platformer') dropOutlineCrumbs(colors, before, width, height, paletteSpec.outline);
+}
+
+// Sel-out picks scattered border pixels; 1–2px ink crumbs read as noise, so restore their shaded color.
+function dropOutlineCrumbs(colors: Uint32Array, before: Uint32Array, width: number, height: number, outline: number): void {
+  const seen = new Uint8Array(colors.length);
+  for (let start = 0; start < colors.length; start++) {
+    if (seen[start] || colors[start] !== outline || before[start] === outline) continue;
+    const component = [start];
+    seen[start] = 1;
+    for (let k = 0; k < component.length && component.length <= 2; k++) {
+      const x = component[k] % width, y = Math.floor(component[k] / width);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = surfaceIndex(x + dx, y + dy, width, height);
+          if (j < 0 || seen[j] || colors[j] !== outline) continue;
+          seen[j] = 1;
+          component.push(j);
+        }
+      }
+    }
+    // Keep crumbs that sit on an underside (e.g. boot soles): they ground the figure.
+    const underside = component.some(i => i + width >= colors.length || !colors[i + width]);
+    if (component.length <= 2 && !underside) for (const i of component) colors[i] = before[i];
+  }
+  // Pixel-perfect pass: an ink pixel bridging one horizontal and one vertical ink neighbor is a redundant L corner.
+  const ink = (x: number, y: number) => {
+    const j = surfaceIndex(x, y, width, height);
+    return j >= 0 && colors[j] === outline;
+  };
+  for (let i = 0; i < colors.length; i++) {
+    if (colors[i] !== outline || before[i] === outline) continue;
+    const x = i % width, y = Math.floor(i / width);
+    const left = ink(x - 1, y), right = ink(x + 1, y), up = ink(x, y - 1), down = ink(x, y + 1);
+    if (+left + +right !== 1 || +up + +down !== 1) continue;
+    if (!ink(x + (left ? -1 : 1), y + (up ? -1 : 1))) colors[i] = before[i];
+  }
 }
 
 interface PixelSurface {
@@ -455,17 +494,34 @@ export function cleanPixelClusters(
 function cleanSideviewRampSingles(
   colors: Uint32Array, gbuf: ScultaGBuffer, protect: Uint8Array, outline: number,
 ): void {
+  // Merges unprotected same-color clusters of 1–2px into the dominant neighboring shade of the same material.
   const { width, height } = gbuf;
   const source = colors.slice();
-  for (let i = 0; i < source.length; i++) {
-    const color = source[i];
-    if (!color || protect[i] || color === outline) continue;
-    const adj = neighbors(i, width, height).filter(j => j >= 0 && source[j]);
-    if (adj.some(j => source[j] === color)) continue;
-    const sameMat = adj.filter(j => !protect[j] && gbuf.materialId[j] === gbuf.materialId[i] && source[j] !== outline);
-    const samePart = adj.filter(j => !protect[j] && gbuf.partId[j] === gbuf.partId[i] && source[j] !== outline);
-    const pick = sameMat[0] ?? samePart[0];
-    if (pick !== undefined) colors[i] = source[pick];
+  const seen = new Uint8Array(source.length);
+  for (let start = 0; start < source.length; start++) {
+    const color = source[start];
+    if (seen[start] || !color || protect[start] || color === outline) continue;
+    const cluster = [start];
+    seen[start] = 1;
+    for (let k = 0; k < cluster.length && cluster.length <= 2; k++) {
+      for (const j of neighbors(cluster[k], width, height)) {
+        if (j < 0 || seen[j] || source[j] !== color) continue;
+        seen[j] = 1;
+        cluster.push(j);
+      }
+    }
+    if (cluster.length > 2 || cluster.some(i => protect[i])) continue;
+    const votes = new Map<number, number>();
+    for (const i of cluster) {
+      for (const j of neighbors(i, width, height)) {
+        if (j < 0 || !source[j] || source[j] === color || source[j] === outline) continue;
+        if (gbuf.materialId[j] !== gbuf.materialId[i] && gbuf.partId[j] !== gbuf.partId[i]) continue;
+        votes.set(source[j], (votes.get(source[j]) ?? 0) + 1);
+      }
+    }
+    let pick = 0, best = 0;
+    for (const [c, n] of votes) if (n > best) [pick, best] = [c, n];
+    if (pick) for (const i of cluster) colors[i] = pick;
   }
 }
 

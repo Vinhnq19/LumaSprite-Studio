@@ -17,6 +17,47 @@ import { Img } from '../src/studio/raster.ts';
 import {
   compareClipPoseTracks, cropNormalizedSideview, measureRecenteredHeadVariants, measureSmearTipGapPx,
 } from '../src/workbench/sideview-quality.ts';
+import { consolidateStampRows } from '../src/workbench/sideview-stamps.ts';
+
+function tinyClusters(rows: readonly string[]): string[] {
+  const seen = new Set<string>(), found: string[] = [];
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      const ch = rows[y][x];
+      if (ch === '.' || seen.has(`${x},${y}`)) continue;
+      const cluster = [[x, y]];
+      seen.add(`${x},${y}`);
+      for (let k = 0; k < cluster.length; k++) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cluster[k][0] + dx, ny = cluster[k][1] + dy;
+          if (rows[ny]?.[nx] !== ch || seen.has(`${nx},${ny}`)) continue;
+          seen.add(`${nx},${ny}`);
+          cluster.push([nx, ny]);
+        }
+      }
+      if (cluster.length <= 2) found.push(`${ch}@${x},${y}`);
+    }
+  }
+  return found;
+}
+
+test('consolidateStampRows merges specks into the dominant neighbor but keeps accents and silhouette tips', () => {
+  assert.deepEqual(consolidateStampRows(['aaa', 'aba', 'aaa']), ['aaa', 'aaa', 'aaa']);
+  assert.deepEqual(consolidateStampRows(['aaa', 'aea', 'aaa'], 'e'), ['aaa', 'aea', 'aaa']);
+  assert.deepEqual(consolidateStampRows(['b..', '.aa', '.aa']), ['b..', '.aa', '.aa']);
+  // The lone `c` joins its majority neighbor; the 3px `b` column is a real cluster and survives.
+  assert.deepEqual(consolidateStampRows(['aaab', 'aacb', 'aaab']), ['aaab', 'aaab', 'aaab']);
+});
+
+test('flagship body and cape stamps carry no 1-2px color clusters', () => {
+  for (const set of [SALLET_KNIGHT_STAMPS, CRYPT_HALBERDIER_STAMPS]) {
+    for (const group of [set.bodyClusters, set.capeClusters]) {
+      for (const [state, stamps] of Object.entries(group ?? {})) {
+        for (const stamp of stamps ?? []) assert.deepEqual(tinyClusters(stamp.rows), [], `${set.id} ${state}`);
+      }
+    }
+  }
+});
 
 function flatten({ layers }: ScultaClipFrame): Img {
   const data = Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((c, name) => layers[name][i] || c, 0));

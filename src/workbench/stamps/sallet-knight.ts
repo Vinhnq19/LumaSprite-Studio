@@ -1,4 +1,5 @@
 import { SALLET_KNIGHT_PALETTE_SPEC as paletteSpec } from '../sideview-palettes.ts';
+import { consolidateStampRows } from '../sideview-stamps.ts';
 import type {
   BodyPoseState, CapePoseState, HeadPoseState, SideviewHeadStamp, SideviewStampSet, SocketStamp,
 } from '../sideview-stamps.ts';
@@ -304,152 +305,149 @@ const openDeath1 = headVariant([
   '.......nnn....',
 ], [-7, -1]);
 
+// Eyes, brow ink and specular glints are deliberate 1–2px accents; everything else is consolidated into planes.
+const HEAD_ACCENTS = 'eop';
+
 function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHeadStamp): Record<HeadPoseState, readonly SideviewHeadStamp[]> {
+  const clean = (s: SideviewHeadStamp, lift: number): SideviewHeadStamp => {
+    const mapped = mapFn(s, lift);
+    return { ...mapped, rows: consolidateStampRows(mapped.rows, HEAD_ACCENTS) };
+  };
   return {
-    idle: [openIdle0, openIdle1, openIdle2, openIdleBlink, openIdle2, openIdle1].map((s, i) => mapFn(s, i % 2)),
-    run: [openRun0, openRun1, openRun2, openRun1].map((s, i) => mapFn(s, i % 2)),
-    windup: [openWindup0, openWindup1].map((s, i) => mapFn(s, i)),
-    impact: [openImpact0, openImpact1].map((s, i) => mapFn(s, i)),
-    air: [openAirJump, openAirFall].map((s, i) => mapFn(s, i)),
-    hurt: [openHurt0, openHurt1].map((s, i) => mapFn(s, i)),
-    death: [openDeath0, openDeath1].map((s, i) => mapFn(s, i)),
+    idle: [openIdle0, openIdle1, openIdle2, openIdleBlink, openIdle2, openIdle1].map((s, i) => clean(s, i % 2)),
+    run: [openRun0, openRun1, openRun2, openRun1].map((s, i) => clean(s, i % 2)),
+    windup: [openWindup0, openWindup1].map((s, i) => clean(s, i)),
+    impact: [openImpact0, openImpact1].map((s, i) => clean(s, i)),
+    air: [openAirJump, openAirFall].map((s, i) => clean(s, i)),
+    hurt: [openHurt0, openHurt1].map((s, i) => clean(s, i)),
+    death: [openDeath0, openDeath1].map((s, i) => clean(s, i)),
   };
 }
 
 // Sculpted cuirass + gorget + gold belt buckle overlays (masked cleanly inside torso/belt bounds)
 const armorStamp = (anchor: readonly [number, number], rows: readonly string[], overwrite = false): SocketStamp => ({
-  anchor, rows, colors: c, overwrite,
+  anchor, rows: consolidateStampRows(rows), colors: c, overwrite,
 });
 
-// Sculpted cylindrical cuirass anchored to real chestCenter bounds (gorget -> bright pectoral -> ribcage shadow -> gold belt)
+// Breastplate read as one curved plate: dark back band -> mid flank -> lit pectoral facing the viewer -> gold belt.
+// Every color cluster is >= 3px so the plate reads as planes, not speckle (guarded by phase8 stamp-cluster test).
+const uprightPlate = [
+  '.iddsssd.',
+  'iddsllllw',
+  'iddslllww',
+  'iddsllwww',
+  'iddssllll',
+  'iiddsssll',
+  'iiddssss.',
+  'iiiddsss.',
+  'iiidddd..',
+  '.iiiiii..',
+  'mmbbgggm.',
+  'mmbbbgbm.',
+];
 const bodyClusters: Partial<Record<BodyPoseState, readonly SocketStamp[]>> = {
-  upright: [armorStamp([-6, -2], [
-    '.iiddssdd',
-    'iiddllwwl',
-    'iiddllwww',
-    'iiiddllss',
-    'iiiiddssd',
-    'iiiiddddi',
-    'iiidddddd',
-    'iiiidddii',
-    'iiiidddii',
-    '..iiiiii.',
-    'mmggbbmm.',
-    'mmggbbmm.',
-  ])],
-  recoil: [armorStamp([-6, -1], [
-    '.iiddssdd',
-    'iiddllwwl',
-    'iiddllwww',
-    'iiiddllss',
-    'iiiiddssd',
-    'iiiiddddi',
-    'iiidddddd',
-    'iiiidddii',
-    'iiiidddii',
-    '..iiiiii.',
-    'mmggbbmm.',
-    'mmggbbmm.',
-  ])],
+  upright: [armorStamp([-6, -2], uprightPlate)],
+  recoil: [armorStamp([-6, -1], uprightPlate)],
   overhead: [armorStamp([-6, -1], [
-    '.iiddwwll',
-    'iiddwwwww',
-    'iiddllwws',
-    'iiiddllss',
-    'iiiiddssd',
-    'iiiiddddi',
-    'iiidddddd',
-    'iiiidddii',
-    'iiiidddii',
-    '..iiiiii.',
-    'mmggbbmm.',
-    'mmggbbmm.',
+    '.iddslll.',
+    'iddslllww',
+    'iddsllwww',
+    'iddslllww',
+    'iddssllll',
+    'iiddsssll',
+    'iiddssss.',
+    'iiiddsss.',
+    'iiidddd..',
+    '.iiiiii..',
+    'mmbbgggm.',
+    'mmbbbgbm.',
   ])],
   lean: [armorStamp([-8, -5], [
-    '..iiiiddss',
-    '.iiiddwwll',
-    'iiiddwwwll',
-    'iiidddllss',
-    'iiiidddssd',
-    'iiiidddddi',
-    'iiidddddd.',
-    '.iiiiddii.',
+    '..iiddsss.',
+    '.iiddsllll',
+    'iiddslllww',
+    'iiddsllwww',
+    'iiddssllll',
+    'iiiddsssll',
+    'iiiddssss.',
+    '.iiidddss.',
     '..iiiddd..',
     '..iiiiii..',
-    '.mmggbbmm.',
-    '.mmggbbmm.',
+    '.mmbbgggm.',
+    '.mmbbbgbm.',
   ])],
   lunge: [armorStamp([-8, -4], [
-    '..iiiiddss',
-    '.iiiddwwll',
-    'iiiddlwwwl',
-    'iiiddllsss',
-    'iiiiddssdd',
-    'iiiidddddi',
-    'iiidddddd.',
-    '.iiiiddii.',
+    '..iiddsss.',
+    '.iiddsllll',
+    'iiddslllww',
+    'iiddsllwww',
+    'iiddssllll',
+    'iiiddsssss',
+    '.iiidddss.',
+    '..iiiddd..',
     '..iiiiii..',
-    '.mmggbbmm.',
-    '.mmggbbmm.',
+    '.mmbbgggm.',
+    '.mmbbbgbm.',
   ])],
-  prone: [armorStamp([-3, -2], ['wwlls', 'iidds', '.mmgg'])],
+  prone: [armorStamp([-3, -2], ['lllww', 'lllww', 'ddsss', 'ddsss', 'mmbbb', 'mmbbb'])],
 };
 
 // Rich crimson-wine cloth folds behind shoulders/back (4-connected multi-pixel clusters)
 const capeStamp = (anchor: readonly [number, number], rows: readonly string[]): SocketStamp => ({
-  anchor, rows, colors: c,
+  anchor, rows: consolidateStampRows(rows), colors: c,
 });
 
 const capeClusters: Partial<Record<CapePoseState, readonly SocketStamp[]>> = {
+  // Folds are long bands (shadow q -> mid t -> lit v) so the cloth reads as hanging/streaming planes.
   rest: [capeStamp([-10, -2], [
-    '....qqqq..',
-    '..qqqqtt..',
-    '.qqqtvvt..',
-    '.qqtzztt..',
-    'qqqttqqq..',
-    'ooqq......',
+    '...qqqtt..',
+    '..qqqtttt.',
+    '.qqqttvvt.',
+    '.qqttvvvt.',
+    'qqqttvvt..',
+    'qqqqtt....',
   ])],
   sway: [capeStamp([-11, -2], [
-    '....qqqq..',
-    '..qqqqtt..',
-    '.qqqtvvvt.',
-    'qqqttzztt.',
-    'qqtttqqq..',
-    'ooqq......',
+    '....qqqtt.',
+    '..qqqqtttt',
+    '.qqqttvvvt',
+    'qqqttvvvt.',
+    'qqqttvvt..',
+    'qqqqtt....',
   ])],
   run: [capeStamp([-13, -3], [
-    '.....ooqqq..',
-    '..ooqqtvvvt.',
-    'ooqtttvvvtt.',
-    'oqtttqqqqq..',
-    'oqq.........',
+    '.....qqqtt..',
+    '..qqqqttvvt.',
+    'qqqqttvvvvtt',
+    'qqqtttttqq..',
+    'qq..........',
   ])],
   coil: [capeStamp([-12, -4], [
     '...qqqqtt..',
-    '.qqqqtvvvt.',
-    'qqqttvzztt.',
+    '.qqqqttvvt.',
+    'qqqttvvvtt.',
     'qqqttqqqq..',
-    'ooqq.......',
+    'qqqq.......',
   ])],
   snap: [capeStamp([-16, -4], [
-    '......ooqqttt..',
-    '..ooqqttvvvvvt.',
-    'ooqqtttvvvvvtt.',
-    'oqqtttvvqqqqq..',
-    'ooqqqq.........',
+    '......qqqqttt..',
+    '..qqqqttvvvvvt.',
+    'qqqqtttvvvvvtt.',
+    'qqqtttvvqqqqq..',
+    'qqqqqq.........',
   ])],
   dash: [capeStamp([-15, -3], [
     '....qqqttt..',
     '.qqqttvvvvtt',
-    'qqqtvvttqq..',
-    'ooqqq.......',
+    'qqqtvvvttt..',
+    'qqqqq.......',
   ])],
   fall: [capeStamp([-10, -7], [
     '.qqtt..',
+    'qqttvt.',
     'qqtvvt.',
-    'qqvttq.',
     '.qqtt..',
-    '..oqq..',
+    '..qqq..',
   ])],
 };
 
@@ -466,68 +464,25 @@ export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
   capeClusters,
   framePatches: {
     'idle:0': [
-      { socket: 'chestCenter', anchor: [-2, 0], rows: ['wwwl', 'llss', 'ddss'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'idle:3': [
-      { socket: 'chestCenter', anchor: [-2, 1], rows: ['wwll', 'llss', 'ddss'], colors: c, overwrite: true },
-    ],
     'run:0': [
-      { socket: 'chestCenter', anchor: [-4, -3], rows: ['wwll', 'ddll'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
     'run:4': [
-      { socket: 'chestCenter', anchor: [-3, -3], rows: ['wwll', 'llss'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
-    ],
-    'attack:3': [
-      { socket: 'chestCenter', anchor: [-3, 1], rows: ['wwll', 'llss', 'ddii'], colors: c, overwrite: true },
     ],
     'attack:5': [
-      { socket: 'chestCenter', anchor: [-4, -2], rows: ['wwwl', 'llss', 'ddii'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [-1, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'attack:6': [
-      { socket: 'chestCenter', anchor: [-4, -1], rows: ['wwll', 'llss'], colors: c, overwrite: true },
-    ],
     'attack:9': [
-      { socket: 'chestCenter', anchor: [-2, 0], rows: ['wwwl', 'llss', 'ddii'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
-    ],
-    'attack:10': [
-      { socket: 'chestCenter', anchor: [-2, 1], rows: ['wwll', 'llss'], colors: c, overwrite: true },
-    ],
-    'jump:1': [
-      { socket: 'chestCenter', anchor: [-4, -3], rows: ['wwll', 'llss'], colors: c, overwrite: true },
     ],
     'jump:2': [
-      { socket: 'chestCenter', anchor: [-4, -3], rows: ['wwwl', 'llss'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
-    ],
-    'fall:0': [
-      { socket: 'chestCenter', anchor: [-2, 0], rows: ['wwll', 'ddss'], colors: c, overwrite: true },
-    ],
-    'fall:2': [
-      { socket: 'chestCenter', anchor: [-2, 1], rows: ['llww', 'ddss'], colors: c, overwrite: true },
     ],
     'dash:1': [
-      { socket: 'chestCenter', anchor: [-4, -2], rows: ['wwwl', 'llss', 'ddii'], colors: c, overwrite: true },
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
-    ],
-    'dash:2': [
-      { socket: 'chestCenter', anchor: [-4, -2], rows: ['wwll', 'ddss'], colors: c, overwrite: true },
-    ],
-    'hurt:1': [
-      { socket: 'chestCenter', anchor: [-3, 1], rows: ['ddll', 'iidd'], colors: c, overwrite: true },
-    ],
-    'death:4': [
-      { socket: 'chestCenter', anchor: [-2, -1], rows: ['wwll', 'ddss'], colors: c, overwrite: true },
-    ],
-    'death:6': [
-      { socket: 'chestCenter', anchor: [-2, -1], rows: ['llss', 'ddii'], colors: c, overwrite: true },
-    ],
-    'death:7': [
-      { socket: 'chestCenter', anchor: [-2, -1], rows: ['ddss', 'iidd'], colors: c, overwrite: true },
     ],
   },
   swordColors: { edge: steel[5], light: steel[4], body: steel[3], guard: gold[3], grip: gold[1] },
