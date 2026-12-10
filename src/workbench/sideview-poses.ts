@@ -149,6 +149,24 @@ export const SIDEVIEW_KEYFRAMES = {
   ], 'death', 'prone', 'fall'),
 } satisfies Record<string, readonly Keyframe[]>;
 
+// Elbow flexion per frame as [off-hand, sword-hand] degrees; negative swings the forearm forward.
+// Knight rig only: the Halberdier GLB has no forearm parts yet, so it keeps straight arms.
+type ElbowTrack = readonly (readonly [number, number])[];
+const knightAttackElbows: ElbowTrack = [
+  [-30, -30], [-60, -55], [-75, -75], [-85, -90], [-85, -92], [-35, -8],
+  [-30, -12], [-30, -25], [-60, -60], [-40, -20], [-35, -25], [-22, -30],
+];
+const KNIGHT_ELBOWS: Readonly<Record<string, ElbowTrack>> = {
+  run: [[-80, -50], [-70, -45], [-60, -40], [-75, -50], [-85, -55], [-75, -50], [-60, -40], [-70, -45]],
+  attack: knightAttackElbows,
+  slash: [0, 3, 5, 6, 7, 11].map(i => knightAttackElbows[i]),
+  jump: [[-35, -30], [-60, -45], [-55, -40], [-40, -35]],
+  fall: [[-50, -35], [-45, -30], [-35, -30]],
+  dash: [[-45, -20], [-50, -15], [-55, -12], [-45, -20], [-40, -30], [-30, -30]],
+  hurt: [[-25, -30], [-15, -20], [-30, -35], [-22, -30]],
+  death: [[-25, -30], [-15, -20], [-30, -25], [-20, -15], [-10, -10], [-5, -5], [-5, -5], [-5, -5]],
+};
+
 const heavyStance: Keyframe = { ...stance, feet: [0.18, -0.18], sword: -120, durationMs: 165 };
 const heavyWindup: Keyframe = { ...heavyStance, durationMs: 110, crouch: 0.09 };
 const heavyCleaveSmear: TaperedSmearSpec = {
@@ -235,6 +253,7 @@ export function evaluateSideviewPose(
     lean = 0, crouch = 0.035, forward = 0, feet = stance.feet, lift = [0, 0],
     arms = stance.arms, sword = stance.sword, cape = 0, fallOver = 0,
   } = keys[Math.max(0, Math.min(keys.length - 1, at))];
+  const elbows = (heavy ? undefined : KNIGHT_ELBOWS[motion]?.[Math.max(0, Math.min(keys.length - 1, at))]) ?? [0, 0];
   const headStyle = options.headStyle ?? 'open-sallet';
   const hips = translation([0, hipY - crouch, forward]);
   const body = joint(hips, [0, fallOver ? 0.54 : 0.65, 0], fallOver - lean);
@@ -247,18 +266,22 @@ export function evaluateSideviewPose(
   const capeHem = joint(capeMid, [0, 0.59, -0.20], -cape * 0.24);
   const armL = joint(body, [0.25, 1.04, 0], arms[0], 0, 5);
   const armR = joint(body, [-0.25, 1.04, 0], arms[1], 0, -5);
-  const hilt = transform(armR, [-0.29, 0.63, 0.09]);
+  // Elbow pivots sit where the upper arm meets the forearm (Z=0.72 in the .sculta rig).
+  const forearmL = joint(armL, [0.23, 0.72, 0.02], elbows[0]);
+  const forearmR = joint(armR, [-0.23, 0.72, 0.02], elbows[1]);
+  const hilt = transform(forearmR, [-0.29, 0.63, 0.09]);
   const reach = heavy
     ? (sword === 4 ? 0.94 : motion === 'attack' && phaseFrame === 4 ? 0.93 : 0.98)
     : headState === 'impact' ? 0.68 : headState === 'windup' ? 0.62 : 0.57;
   const tip = transform(multiply(translation(hilt), rotation(0, sword)), [0, 0, reach]);
-  const weapon = joint(armR, [-0.29, 0.63, 0.09], sword + 31 + lean - fallOver - arms[1]);
+  // The blade angle is authored in world space, so cancel the whole arm chain's rotation.
+  const weapon = joint(forearmR, [-0.29, 0.63, 0.09], sword + 31 + lean - fallOver - arms[1] - elbows[1]);
   const transforms: Record<string, Mat4> = {
     part_torso_cuirass: body, part_belt: hips, part_head_face: head, part_head_helm: head,
     part_plume: joint(head, [0, 1.43, -0.10], cape * 0.4),
     part_cape_upper: capeUpper, part_cape_mid: capeMid, part_cape_hem: capeHem,
-    part_arm_l: armL, part_pauldron_l: armL, part_shield_face: armL, part_shield_rim: armL,
-    part_arm_r: armR, part_pauldron_r: armR,
+    part_arm_l: armL, part_pauldron_l: armL, part_forearm_l: forearmL, part_shield_face: forearmL, part_shield_rim: forearmL,
+    part_arm_r: armR, part_pauldron_r: armR, part_forearm_r: forearmR,
     part_weapon_hilt: weapon, part_weapon_blade: weapon,
   };
   const bend = fallOver >= 65 ? 1 : -1;

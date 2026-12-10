@@ -1,0 +1,21 @@
+{
+  "runId": "p2-elbows",
+  "character": "knight",
+  "reviewer": "claude-opus-5.5",
+  "changes": "Two-segment arms in knight-sideview.sculta (upper arm + forearm with gauntlet); per-frame elbow flexion table for the Knight (run, attack, jump, fall, dash, hurt, death); idle keeps straight arms so the idle width calibration holds.",
+  "scores": { "silhouette": 3.5, "outline": 3.5, "color_clusters": 4.0, "form_shading": 3.5, "animation": 3.5, "handmade_feel": 3.5 },
+  "mean": 3.58,
+  "defects": [
+    { "tag": "unreadable_pose", "clip": "run", "frames": [3, 4, 5, 6], "critical": true, "note": "Still the blocker: the trailing sword lies across the cape, so blade, cape and back arm merge into one mass in silhouette. Needs a sword carry angle that clears the cape, not more elbow." },
+    { "tag": "stiff_limbs", "clip": "dash", "frames": [2, 3, 4], "critical": false, "note": "Off-hand now bends; the trailing sword arm stays nearly straight, which reads as a deliberate trailing pose but still long and rod-like." },
+    { "tag": "stiff_limbs", "clip": "hurt", "frames": [2], "critical": false, "note": "Flung off-hand only slightly bent." },
+    { "tag": "pillow_shading", "clip": "idle", "frames": [1, 2, 3, 4, 5, 6], "critical": false, "note": "Arms and tassets are still flat dark masses." },
+    { "tag": "unreadable_pose", "clip": "death", "frames": [5, 6, 7, 8], "critical": false, "note": "Unchanged." }
+  ],
+  "resolved_since_p3_stamps": [
+    "stiff_limbs attack f2-5: the off-hand now folds into a guard fist instead of a rigid bar.",
+    "Run arm swing reads as bent arms pumping (f1, f2, f8)."
+  ],
+  "verdict": "FAIL",
+  "conclusion": "Elbows remove the attack stiff-arm defect. One critical defect remains: the run silhouette, caused by the sword carry angle over the cape."
+}

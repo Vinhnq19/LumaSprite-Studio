@@ -334,7 +334,7 @@ export function knightPartLayer(name: string, dir: RigDirection): MannequinLayer
   const nearSide = dir === 'left' ? 'l' : 'r';
   if (name.startsWith('part_tasset_')) return name.endsWith(nearSide) ? 'torso' : 'cape-back';
   const leg = /^part_(?:leg_|boot_|knee_)([lr])(?:_|$)/.exec(name);
-  const arm = /^part_(?:arm_|pauldron_)([lr])$/.exec(name);
+  const arm = /^part_(?:arm_|forearm_|pauldron_)([lr])$/.exec(name);
   if (leg) return leg[1] === nearSide ? 'near-leg' : 'far-leg';
   if (arm || name.startsWith('part_shield_')) return (arm?.[1] ?? 'l') === nearSide ? 'near-arm' : 'far-arm';
   return 'torso';
