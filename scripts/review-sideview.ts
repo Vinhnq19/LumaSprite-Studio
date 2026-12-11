@@ -3,9 +3,11 @@
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { encodeGif } from '../src/node/studio/gif.ts';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { MANNEQUIN_LAYERS } from '../src/rig/mannequin.ts';
 import type { RigDirection } from '../src/rig/mannequin.ts';
+import { over } from '../src/studio/pixel/model.ts';
 import { Img } from '../src/studio/raster.ts';
 import { renderScultaClipFrames } from '../src/workbench/pixel-polish.ts';
 import type { ScultaClipFrame, ScultaClipOptions } from '../src/workbench/pixel-polish.ts';
@@ -40,6 +42,15 @@ const gated = new Set(['idle', 'run', 'attack']);
 const flatten = ({ layers }: ScultaClipFrame): Img =>
   new Img(64, 64, Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((c, name) => layers[name][i] || c, 0)));
 
+// Opaque nearest-neighbour preview on a neutral backdrop (GIF has no partial alpha).
+const upscale = (img: Img, k: number): Img => {
+  const out = new Img(img.w * k, img.h * k);
+  for (let i = 0; i < out.data.length; i++) {
+    out.data[i] = over(0x2b2b3bff, img.get(Math.floor((i % out.w) / k), Math.floor(i / out.w / k)));
+  }
+  return out;
+};
+
 const outDir = resolve('docs/reports/quality-64', runId);
 const privateDir = resolve('.cache/quality-64', runId);
 mkdirSync(outDir, { recursive: true });
@@ -56,6 +67,8 @@ for (const dir of ['right', 'left'] as RigDirection[]) {
     if (dir === 'right') {
       ours[action] = imgs;
       writeFileSync(join(outDir, `${character}-${action}.png`), encodePng(renderFilmstripComparisonSheet(imgs)));
+      const gif = imgs.map((img, i) => ({ img: upscale(img, 4), ms: frames[i].sideviewMeta?.durationMs ?? 100 }));
+      writeFileSync(join(outDir, `${character}-${action}.gif`), encodeGif(gif, { loop: true }));
     }
     const frameMetrics = imgs.map(img => measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles }));
     if (!gated.has(action)) {

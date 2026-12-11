@@ -1,6 +1,8 @@
 # LumaSprite-Studio — Side-View Platformer Upgrade & Flagship Character Pass Handoff
 
 > Status: Milestones 0–6 and the Flagship Character Art Pass (C1–C8) are complete on `main`. Legacy Blender rig tooling has been retired in favor of Sculta 3D + Hybrid Heavy-Stamp pixel craft; both top-down `topdown-4dir` Courtyard and side-view `sideview-platformer` Unity `6000.3.21f1` slices compile and pass all tests.
+>
+> **In progress (not yet accepted): Quality-64 Acceptance Pass** — making the side-view characters match or beat Warrior-V1.3 at a single 64px canvas before any other resolution. Sallet Knight passes every automated gate (v3 noise + v4 value structure) but has **not** passed the blind test or the `>= 4.3` Layer 3 bar. See §3.
 
 ---
 
@@ -48,24 +50,55 @@
 
 ---
 
-## 3. Verification Commands
+## 3. Quality-64 Acceptance Pass *(in progress — not accepted)*
+
+Goal: make one resolution (64px canvas) look hand-drawn — clear silhouette, clean outline, no colour noise, not recognisably machine-made — before scaling to other resolutions. Plan: `C:\Users\Vinh\.claude\plans\vi-t-b-n-k-ho-ch-ethereal-curry-of-7f50c365-9959-4c54-b919-f0bea8fcc8f2.md`.
+
+- **Locked decisions:** 64px canvas; Warrior-V1.3 is the only reference (corpus `d:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite`, licensed — never commit its pixels, only derived numbers in `test/fixtures/warrior-metrics.json`; mixed sheets live in gitignored `.cache/quality-64/`); Knight first, Halberdier after; real elbow joints in `.sculta`; shading fixed smallest-step-first and measured before escalating; Unity Pixel Perfect Camera deferred; one commit per phase straight to `main`. Codex CLI is not installed, so Layer 3 is scored by Claude with the fixed rubric, and the owner's blind test is the deciding judge.
+- **Acceptance bar (Definition of Done):** Layer 1 + gate v3/v4 pass both directions; Layer 3 mean `>= 4.3`, `0` critical defects, two consecutive runs; owner blind test cannot pick out the generated sprite; then the same for the Halberdier; `npm run typecheck`, `npm test`, `run-platformer.ps1` and `run-courtyard.ps1` pass.
+- **Commits on `main` (baseline `97b3ffb`):**
+  - `01e413f` — review harness `scripts/review-sideview.ts`, fixed rubric `docs/reports/quality-64/codex-prompt.md`, baseline sheets in `docs/reports/quality-64/baseline-97b3ffb/`.
+  - `4316f4c` — Layer 3 baseline for the Knight: `3.08/5`.
+  - `5d1c6bd` — **gate v3** in `sideview-quality.ts`: `smallClusterRatio` (per-frame max `0.19`) and `outlineDoublesRatio` (per silhouette length, clip mean max `0.015`); `consolidateStampRows` in `sideview-stamps.ts`; redrawn Knight/Halberdier plate and cape stamps; `dropOutlineCrumbs`, pixel-perfect L-corner pass and `cleanSideviewRampSingles` in `pixel-polish.ts`.
+  - `36a8169` — **elbow joints**: `knight-sideview.sculta`/`.glb` split into `part_arm_*` + `part_forearm_*`; `KNIGHT_ELBOWS` per clip in `sideview-poses.ts` (hilt, weapon, shield ride the forearm); `forearm_` layer routing in `sculta-rasterizer.ts`. Halberdier keeps `[0, 0]`.
+  - `f189f7f` — upright sword carry in `run` so the silhouette clears the cape.
+  - `406a715` — 4-step armour ramp (`salletSteel.slice(0, 4)`), tasset value gradient.
+  - `a84ad1d` — per-palette sel-out (`SideviewPaletteSpec.selOut`; Knight `{ inkShare: 0.24, darkenRim: true }`).
+  - `b291683` — owner blind test on `a84ad1d` (`docs/reports/quality-64/blind-a84ad1d/`): Warrior won silhouette, outline, colour, form shading and motion; the Knight only won "hand-made feel"; the owner identified the Knight correctly. Lesson: Claude's self-scores were optimistic and gate v3 does not measure "good colour".
+  - `010bf71` — gap analysis `docs/reports/quality-64/warrior-gap-analysis.md`. Main cause: no dark anchor mass. Warrior's palette has a value gap (nothing between OKLab L `0.31` and `0.39`).
+  - `c200146` — **gate v4** value structure (`darkShare`, `lightShare`, `lowerDarkShare`; clip means `>= 0.30`, `<= 0.30`, `>= 0.38`; dark `L < 0.35`, light `L > 0.70`). Knight value pass: two mid-gap palette colours moved below the gap (`#292f45`, `#561427`), `valueBias` per material, shading never lands on the ink colour, darker helm/plate stamps, mid-steel sword body with a bright edge only.
+- **Current numbers (Knight, `c200146`, right-facing):** dark share `0.38–0.45` (Warrior `0.36–0.41`), light share `0.20–0.29` (Warrior `0.14–0.25`), lower-body dark share `0.47–0.48` (Warrior `0.47–0.52`); diorama contrast gate passes. Layer 3 self-score trend `3.08 → 3.79` (still `FAIL`, below `4.3`). Latest review: `docs/reports/quality-64/p4-value/` (filmstrips, 4× GIFs, `knight-metrics.json`, `review-knight.json` with verdict `PENDING_BLIND_TEST`).
+- **Known remaining gaps (Knight):** attack smears are filled slabs where Warrior uses thin broken arcs; idle silhouette is busy (raggedness `7.91` vs Warrior `4.51`, frame fill `0.47` vs `0.66`); run is less stable (centroid shift `2.9px/frame` vs `1.7`, silhouette overlap `0.50` vs `0.62`).
+- **Halberdier status:** gate v4 is waived for it in `test/phase8-characters.test.ts` (filter on `GATE_V4_VALUE`) with a visible `todo` test, because darkening drops crypt diorama contrast to `~0.207` (< `0.22`); also fails gate v3 on left-facing attack (`~0.206`). Needs a palette/stamp redesign plus its own elbows (Phase 5), not parameter tuning.
+- **Verification at `c200146`:** `npm run typecheck` PASS; `npm test` 182 pass / 0 fail / 1 todo. Unity `run-platformer.ps1` / `run-courtyard.ps1` **not re-run** since the sprite changes.
+
+---
+
+## 4. Verification Commands
 
 - TypeScript & Vite Studio bundle: `npm run typecheck`, `npm run build`
 - Full Node test suite: `npm test` (`test/**/*.test.ts`, including `test/repo-invariants.test.ts` and `test/phase8-*.test.ts`)
 - Unity `6000.3.21f1` Platformer slice: `powershell -ExecutionPolicy Bypass -File integrations/unity/run-platformer.ps1`
 - Unity `6000.3.21f1` Courtyard slice: `powershell -ExecutionPolicy Bypass -File integrations/unity/run-courtyard.ps1`
+- Side-view quality review (filmstrips, 4× GIFs, metrics; blind sheets go to gitignored `.cache/quality-64/` when the Warrior corpus is present): `node --experimental-strip-types scripts/review-sideview.ts --character knight|halberdier --run <id>`
 - Refresh knowledge graph: `& "C:\Users\Vinh\AppData\Roaming\uv\tools\graphifyy\Scripts\graphify.exe" update . --force`
 
 ---
 
-## 4. Next-Step Roadmap (Priority Order)
+## 5. Next-Step Roadmap (Priority Order)
 
-1. **Next Track 1 *(Priority)* — Side-View Environment & Sculta 3D Props (`4.5/10 -> 8+/10`):**
+0. **Finish the Quality-64 Acceptance Pass *(current priority; owner is researching before choosing)*:**
+   - Candidate next steps: (a) owner blind test of `c200146` — sheets ready in `.cache/quality-64/p4-value/`, answers unopened; (b) thin, broken attack smear arcs; (c) tidier idle silhouette plus a raggedness/fill metric in the gate (targets raggedness `<= 5.5`, fill `>= 0.6`, keep attack peak width ratio `>= 1.65`); (d) steadier run (centroid shift `<= 2.0px`, overlap `>= 0.58`); (e) Halberdier Phase 5 (elbows in `crypt-halberdier.sculta`, two-handed grip, value pass that keeps diorama contrast `>= 0.22`, left-facing attack noise, Layer 3).
+   - Before closing: re-run both Unity slices, then rewrite this section as an accepted pass with before/after scores and blind-test results.
+1. **Pixel Perfect Camera & pixel-grid snapping in Unity** (deferred from Quality-64).
+2. **Resolution tiers (32/48/96/128):** ratio-based thresholds and a mixed-density metric, only after 64px is accepted.
+3. **Paint-over layer in Studio** for hand touch-ups on generated frames.
+4. **Next Track 1 — Side-View Environment & Sculta 3D Props (`4.5/10 -> 8+/10`):**
    - Replace the flat `sin`-wave mountains/sky in `src/studio/platformer-environment.ts` with dithered moonlit sky gradients, cloud layers, weathered Gothic silhouettes, and non-repeating `48x48` macro-stonework.
    - Build a reusable Sculta 3D + `pixel-polish.ts` prop library (animated torches/braziers paired with warm URP `Light2D`, hanging chains, wooden barrels/crates, chests, gravestones, and floating dust motes).
-2. **Next Track 2 — Sync Original Track B (Top-Down Courtyard):**
+5. **Next Track 2 — Sync Original Track B (Top-Down Courtyard):**
    - Reuse the Track 1 Sculta 3D props inside `src/studio/rpg-props.ts`, upgrade `src/studio/terrain-biomes.ts` to `32x32`/`48x48` macro-substrates, add 3 environment palette presets, and wire `fgBgContrastRatio` into `src/studio/art-review/rubrics.ts` (see [track-b-environment-art.md](./plans/track-b-environment-art.md)).
-3. **Next Track 3 — Phase 9 Gameplay Content & Studio UI:**
+6. **Next Track 3 — Phase 9 Gameplay Content & Studio UI:**
    - Add a heavy Crypt Boss (Hybrid Heavy-Stamp + telegraph/stagger phases), Biome #2 with 45-degree slope tiles, `sideview-platformer` live preview (`1x`/`6x`, silhouette, hitbox inspector) inside `studio/pixel/`, SFX hooks on `OnLumaAnimationEvent`, and standalone Windows player build verification.
-4. **Next Track 4 *(Optional)* — Backport Heavy-Stamp to `topdown-4dir`:**
+7. **Next Track 4 *(Optional)* — Backport Heavy-Stamp to `topdown-4dir`:**
    - Port cloth-fold stamps, per-character sel-out, and multi-state head variants to the 4-directional top-down generator if shipping both camera modes together.
