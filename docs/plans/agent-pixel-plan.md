@@ -110,7 +110,7 @@ Kiểm H1. Không phụ thuộc agent vẽ giỏi hay không, nên làm trước
 - P0.2 xong: `scripts/pairwise-review.ts` (commit `0446c42`).
 - [r1](../reports/quality-64/pairwise-r1-knight-warrior.md): Knight thua Warrior 36/36 trong mắt chủ dự án; Claude và Codex chọn Knight ~90%, đồng ý với nhau 92%, với chủ dự án 8–11%.
 - [r2](../reports/quality-64/pairwise-r2-knight-versions.md): 96/108 lượt hòa — tinh chỉnh tham số gần như vô hình; Codex đồng ý 0/12 trên các lượt chủ dự án có chọn, xếp hạng ngược.
-- Hệ quả: giám khảo AI với prompt hiện tại bị loại khỏi vòng lặp; mỗi vòng thử phải tạo thay đổi lớn, nhìn thấy được. Còn một thử nghiệm rẻ: prompt giám khảo v2 có khẩu vị viết rõ (khối tối, highlight hiếm, silhouette gọn), kiểm trên dữ liệu r1 + r2 đã có; nếu vẫn dưới chuẩn thì chỉ dùng chủ dự án chấm.
+- Hệ quả: giám khảo AI với prompt hiện tại bị loại khỏi vòng lặp; mỗi vòng thử phải tạo thay đổi lớn, nhìn thấy được. [Prompt giám khảo v2](../reports/quality-64/judge-prompt-v2.md) (khẩu vị viết rõ) nâng đồng ý của Codex lên 72% (r1) và 54% (r2), xếp hạng đúng chiều chủ dự án, nhưng chưa đạt chuẩn (95% / 73%): chỉ dùng làm kiểm tra chiều rẻ trước khi chủ dự án chấm; nghiệm thu vẫn là chủ dự án.
 
 ## 5. Lịch và việc của chủ dự án
 
