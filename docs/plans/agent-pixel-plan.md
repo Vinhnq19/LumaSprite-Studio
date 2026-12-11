@@ -123,6 +123,7 @@ Kiểm H1. Không phụ thuộc agent vẽ giỏi hay không, nên làm trước
 
 - Công cụ [`scripts/pixel-grid.ts`](../../scripts/pixel-grid.ts) và [brief vẽ](./agent-paint-brief.md) (commit `0464f7b`).
 - [r5](../reports/quality-64/pairwise-r5-e1-idle.md): idle vẽ lại bằng lưới chữ — Claude ngang rig về tổng thể (1–1) nhưng thua chuyển động (gần như đứng yên); Codex thua mọi bản. G2 chưa đạt. Bước tiếp: E1b — Claude vẽ lại, bám biên độ chuyển động của rig.
+- [r6](../reports/quality-64/pairwise-r6-e1b-idle.md): Claude E1 và E1b đều thắng rig 4/4; E1b (chuyển động bám rig) thua E1. Cộng dồn với r5, Claude E1 thắng rig 5/8, nhưng 3/4 lượt đổi chiều giữa r5 và r6 → cần chấm lại phiên 2 trước khi coi G2 là đạt.
 - E3 (sửa theo giám khảo agent) bị bỏ vì giám khảo agent đã bị loại sau r3.
 
 ## 5. Lịch và việc của chủ dự án
