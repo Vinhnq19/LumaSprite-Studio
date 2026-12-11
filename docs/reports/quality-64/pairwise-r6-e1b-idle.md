@@ -31,3 +31,22 @@ Ba trên bốn lượt đã đổi chiều giữa hai lần chấm. Hai nguyên 
 - **Thêm chuyển động bám rig không giúp**: E1b thua E1 4/4. Nhịp idle nhẹ của E1 được ưa hơn chuyển động nhiều bộ phận.
 - **Khoảng cách với Warrior vẫn nguyên**: mọi bản thua 100%.
 - **Với các cặp sát nhau, 2 lượt mỗi ô là không đủ.** Cần chấm lại (phiên thứ hai) để đo độ ổn định trước khi coi G2 là đạt.
+
+## Phiên 2 (cùng vòng, chấm lại)
+
+| Cặp | Overall | Motion |
+|---|---|---|
+| Claude E1 vs rig | E1 2–0 | E1 2–0 |
+| Claude E1b vs rig | E1b 2–0 | E1b 2–0 |
+| E1 vs E1b | **E1b 2–0** (đổi chiều) | **E1b 2–0** (đổi chiều) |
+| vs Warrior | Warrior thắng hết | Warrior thắng hết |
+
+Tự đồng ý giữa hai phiên: **20/24 (83%)**; cả 4 lượt lệch đều ở cặp E1 vs E1b.
+
+## Kết luận cuối E1
+
+- **G2 đạt.** Tổng ba lần chấm (r5, r6 phiên 1, r6 phiên 2): Claude E1 thắng rig **9/12 (75%)**, Claude E1b thắng rig **8/8**. Idle do agent vẽ bằng lưới chữ tốt hơn idle render từ rig trong mắt chủ dự án.
+- E1 và E1b ngang nhau (4–4 qua hai phiên): mức chuyển động nhẹ hay bám rig đều được.
+- Theo kế hoạch: **keyframe do agent vẽ trở thành nguồn chính; rig lo pose tham chiếu, timing và hướng.** Bước tiếp là áp cách này cho run và attack.
+- Codex chưa vẽ được ở mức này (r5 thua mọi bản); dùng Claude làm tác giả.
+- Warrior vẫn thắng mọi bản 100%: khoảng cách chất lượng còn lớn.
