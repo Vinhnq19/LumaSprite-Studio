@@ -112,6 +112,12 @@ Kiểm H1. Không phụ thuộc agent vẽ giỏi hay không, nên làm trước
 - [r2](../reports/quality-64/pairwise-r2-knight-versions.md): 96/108 lượt hòa — tinh chỉnh tham số gần như vô hình; Codex đồng ý 0/12 trên các lượt chủ dự án có chọn, xếp hạng ngược.
 - Hệ quả: giám khảo AI với prompt hiện tại bị loại khỏi vòng lặp; mỗi vòng thử phải tạo thay đổi lớn, nhìn thấy được. [Prompt giám khảo v2](../reports/quality-64/judge-prompt-v2.md) (khẩu vị viết rõ) nâng đồng ý của Codex lên 72% (r1) và 54% (r2), xếp hạng đúng chiều chủ dự án, nhưng chưa đạt chuẩn (95% / 73%): chỉ dùng làm kiểm tra chiều rẻ trước khi chủ dự án chấm; nghiệm thu vẫn là chủ dự án.
 
+### Kết quả P1 (2026-12-11)
+
+- P1 commit `294bcf9`; [r3](../reports/quality-64/pairwise-r3-p1.md): so với `c200146`, run P1 thắng 12/12, idle thua 12/12, attack thua 11/12; cả hai vẫn thua Warrior 36/36.
+- Codex v2 ngoài mẫu chỉ đồng ý 38%: giám khảo agent bị loại hẳn; chủ dự án là giám khảo duy nhất, các vòng sau chỉ hỏi tiêu chí *tổng thể* theo clip.
+- Khớp số đo của tham chiếu (compactness, smear mảnh) không làm đẹp hơn: gate v5 chỉ giữ phần run.
+
 ## 5. Lịch và việc của chủ dự án
 
 | Tuần | Agent làm | Chủ dự án làm |
