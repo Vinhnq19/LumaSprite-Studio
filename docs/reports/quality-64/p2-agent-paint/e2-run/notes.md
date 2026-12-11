@@ -1,0 +1,7 @@
+- The upper body is the E1 Claude idle model moved by whole pixels: the head at +9,+4 (4 px ahead of the torso, for the run lean) and the torso with both square pauldrons at +5,+4. Head, torso, plume, sword and the crimson tail are pixel-identical in every frame.
+- Bob follows the underlay exactly: frames 02 and 06 are up 1 px, the others are 0. Only the legs, the near arm (4 poses swinging fwd→back→fwd) and the 1-row knee/hem contacts change.
+- The sword is held at the back hip with the blade up and back, as in the underlay. It is an 'aef' blade like the model's, stepping 2 rows per px, with the gold guard sitting on the brown glove.
+- Legs use the model's vocabulary: an outline, hose with a lit front edge, a steel knee and cuff, a brown boot and a q sole. The near leg is i/j/d and the far leg is the darker h/i/c, so the two read apart at 1x.
+- The legs alternate properly (near plants on 00, far plants on 04). The foot positions follow the underlay: contacts on 00/04 (sole row 53), push-offs with the trailing toe down on 03/07, and passing/tuck on 02/06.
+- I painted the contacts first (00, 04) in two passes: the leg lean on 00, the guard over the hand, and fewer highlights on 04's back shin. Then came the push-offs (03, 07), the downs (01, 05) and the passing frames (02, 06, where I redrew the tuck).
+- I kept the underlay's crimson tail behind the sword and shortened it into a tapered sash. Legs are brown hose under the model's crimson skirt (one fold, gold buckle) rather than the rig's crimson trousers.
