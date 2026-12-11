@@ -119,6 +119,12 @@ Kiểm H1. Không phụ thuộc agent vẽ giỏi hay không, nên làm trước
 - Khớp số đo của tham chiếu (compactness, smear mảnh) không làm đẹp hơn: gate v5 chỉ giữ phần run.
 - [r4](../reports/quality-64/pairwise-r4-attack.md) tách biến attack: smear cung mảnh > gốc > khung giữ dài. Code hiện tại: run P1 + idle `c200146` + attack `c200146` với smear mảnh. Idle P1 chưa tách biến.
 
+### Kết quả P2 — E1 (2026-12-11)
+
+- Công cụ [`scripts/pixel-grid.ts`](../../scripts/pixel-grid.ts) và [brief vẽ](./agent-paint-brief.md) (commit `0464f7b`).
+- [r5](../reports/quality-64/pairwise-r5-e1-idle.md): idle vẽ lại bằng lưới chữ — Claude ngang rig về tổng thể (1–1) nhưng thua chuyển động (gần như đứng yên); Codex thua mọi bản. G2 chưa đạt. Bước tiếp: E1b — Claude vẽ lại, bám biên độ chuyển động của rig.
+- E3 (sửa theo giám khảo agent) bị bỏ vì giám khảo agent đã bị loại sau r3.
+
 ## 5. Lịch và việc của chủ dự án
 
 | Tuần | Agent làm | Chủ dự án làm |
