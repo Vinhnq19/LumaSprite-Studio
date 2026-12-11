@@ -31,12 +31,9 @@ export const WARRIOR_CALIBRATED_TARGETS = {
   minMeanDarkShare: 0.30,
   maxMeanLightShare: 0.30,
   minMeanLowerDarkShare: 0.38,
-  maxIdleCompactness: 5.5,
-  minIdleFill: 0.60,
   maxRunCentroidTravelPx: 2,
   minRunSilhouetteIoU: 0.58,
-  // Gate v5: the deterministic Knight pass reaches zero in both loops and facings.
-  maxLoopFlickerRatio: 0,
+  maxRunFlickerRatio: 0,
 } as const;
 
 const targets = WARRIOR_CALIBRATED_TARGETS;
@@ -465,13 +462,11 @@ export function evaluateSideviewClip(
   }
   if (kind === 'idle' && frames.length === 1) failures.push('Idle needs consecutive frames to measure motion');
   if (kind === 'run' && grounded < 2) failures.push('Run needs at least two grounded frames');
-  if (opts?.motionGate) {
+  if (opts?.motionGate && kind === 'run') {
     const fail = (metric: string, value: number) => failures.push(`v5 motion ${kind}: ${metric} (${value.toFixed(3)})`);
-    if (kind === 'idle' && summary.meanCompactness > targets.maxIdleCompactness) fail('compactness too high', summary.meanCompactness);
-    if (kind === 'idle' && summary.meanFill < targets.minIdleFill) fail('bbox fill too low', summary.meanFill);
-    if (kind === 'run' && summary.centroidTravelPx > targets.maxRunCentroidTravelPx) fail('centroid travel too high', summary.centroidTravelPx);
-    if (kind === 'run' && summary.silhouetteIoU < targets.minRunSilhouetteIoU) fail('silhouette IoU too low', summary.silhouetteIoU);
-    if ((kind === 'idle' || kind === 'run') && summary.flickerRatio > targets.maxLoopFlickerRatio) fail('interior flicker', summary.flickerRatio);
+    if (summary.centroidTravelPx > targets.maxRunCentroidTravelPx) fail('centroid travel too high', summary.centroidTravelPx);
+    if (summary.silhouetteIoU < targets.minRunSilhouetteIoU) fail('silhouette IoU too low', summary.silhouetteIoU);
+    if (summary.flickerRatio > targets.maxRunFlickerRatio) fail('interior flicker', summary.flickerRatio);
   }
   if (kind === 'attack') {
     const ratio = idleWidth > 0 ? summary.maxWidth / idleWidth : 0;

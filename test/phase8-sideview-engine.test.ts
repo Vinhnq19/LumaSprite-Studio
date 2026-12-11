@@ -18,9 +18,8 @@ import { WORKBENCH_TOOL_DEFINITIONS } from '../src/workbench/session.ts';
 const scene = loadKnightGlbScene();
 const sideviewScene = loadKnightGlbScene(DEFAULT_SIDEVIEW_KNIGHT_GLB_PATH);
 const options = { viewProfile: 'sideview-platformer', character: 'knight', stampSet: SALLET_KNIGHT_STAMPS } satisfies ScultaClipOptions;
-const counts = { idle: 6, run: 8, attack: 11, slash: 6, jump: 4, fall: 3, dash: 6, hurt: 4, death: 8 } as const;
-const idleDurations = [240, 170, 195, 215, 180, 155];
-const attackDurations = [95, 90, 95, 240, 60, 55, 160, 230, 65, 55, 170];
+const counts = { idle: 6, run: 8, attack: 12, slash: 6, jump: 4, fall: 3, dash: 6, hurt: 4, death: 8 } as const;
+const attackDurations = [95, 90, 95, 100, 90, 65, 70, 85, 95, 65, 75, 105];
 
 function flatten({ layers }: ScultaClipFrame): Img {
   const data = Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((color, name) => layers[name][i] || color, 0));
@@ -74,7 +73,7 @@ test('side-view clips meet the palette, silhouette, stance and motion requiremen
           assert.ok(metrics.bbox!.h >= 33 && metrics.bbox!.h <= 36, label);
           assert.ok(metrics.headToBodyRatio >= 0.28 && metrics.headToBodyRatio <= 0.38, label);
           assert.equal(shadow.some(Boolean), false, label);
-          assert.equal(frame.sideviewMeta?.durationMs, idleDurations[i], label);
+          assert.equal(frame.sideviewMeta?.durationMs, 145, label);
         }
         if (action === 'run') {
           const airborne = [1, 2, 5, 6].includes(i);
@@ -106,11 +105,10 @@ test('stamp overrides, helmet variants and highlight protection work in side vie
   for (const dir of ['right', 'left'] as const) {
     const [frame] = renderScultaClipFrames(scene, 'idle', dir, { ...options, frameCount: 1, stampSet });
     const [x, y] = frame.sockets.headCenter!.map(Math.round);
-    const [dx, dy] = frame.sideviewMeta?.headOffset ?? [0, 0];
     const sign = dir === 'left' ? -1 : 1;
     assert.equal(frame.layers.head.filter(Boolean).length, 2);
-    assert.equal(frame.layers.head[(y + dy) * 64 + x + (dx + 1) * sign], palette.skin[3]);
-    assert.equal(frame.layers.head[(y + dy) * 64 + x + (dx + 2) * sign], palette.skin[3]);
+    assert.equal(frame.layers.head[y * 64 + x + sign], palette.skin[3]);
+    assert.equal(frame.layers.head[y * 64 + x + 2 * sign], palette.skin[3]);
     assert.ok(frame.layers['weapon-socket'].includes(palette.gold[4]));
     const [visor] = renderScultaClipFrames(scene, 'idle', dir, { ...options, headStyle: 'closed-visor', frameCount: 1 });
     assert.equal(visor.sockets.faceVisible, false);
@@ -140,7 +138,7 @@ test('sculta_bake persists a valid side-view attack with authored timing and piv
     const baked = await engine.execute('sculta_bake', {
       projectId, viewProfile: 'sideview-platformer', action: 'attack', directions: ['right'], replaceFrames: true,
     });
-    assert.equal(baked.data.totalFramesAdded, 11);
+    assert.equal(baked.data.totalFramesAdded, 12);
     assert.equal(baked.data.semiTransparentPixels, 0);
     assert.deepEqual(baked.data.tagsCreated, ['attack-right']);
 

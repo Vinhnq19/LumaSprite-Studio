@@ -28,13 +28,13 @@ const openBase = [
   '...chslppls...',
   '..rrhslppws...',
   '.rrkdllllwsd..',
-  '.rrksssssssd..',
+  'qrrksssssssd..',
   '.qrdssffufuu..',
   '..qddooffoeu..',
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......fff.....',
+  '......nnn.....',
 ];
 
 function headVariant(rows: readonly string[], anchor: readonly [number, number] = [-7, -2]): SideviewHeadStamp {
@@ -49,13 +49,13 @@ const openIdle1 = headVariant([
   '..rrhslppls...',
   '..rkdslppws...',
   '.qrkdllllwsd..',
-  '.rrksssssssd..',
+  'qrrksssssssd..',
   '.qrdssffufuu..',
   '..qddooffoeu..',
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......fff.....',
+  '......nnn.....',
 ], [-7, -2]);
 const openIdle2 = headVariant([
   '.....cyccch...',
@@ -69,7 +69,7 @@ const openIdle2 = headVariant([
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......fff.....',
+  '......nnn.....',
 ], [-7, -2]);
 const openIdleBlink = headVariant([
   openIdle2.rows[0],
@@ -477,10 +477,10 @@ export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
     'run:4': [
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'attack:4': [
+    'attack:5': [
       { socket: 'hilt', anchor: [-1, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'attack:8': [
+    'attack:9': [
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
     'jump:2': [

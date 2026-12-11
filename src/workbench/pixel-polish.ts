@@ -10,7 +10,7 @@ import type {
   GlbMaterialId, GlbScene, KnightPose, KnightPoseOptions, ScultaActionPreset, ScultaGBuffer, ScultaRasterOptions, ScreenPoint,
   ScultaViewProfile,
 } from './sculta-rasterizer.ts';
-import { evaluateSideviewPose, SIDEVIEW_KEYFRAMES } from './sideview-poses.ts';
+import { evaluateSideviewPose } from './sideview-poses.ts';
 import type { SideviewPoseMeta } from './sideview-poses.ts';
 import { applySideviewCraftStamps, CRYPT_HALBERDIER_STAMPS, SALLET_KNIGHT_STAMPS } from './sideview-stamps.ts';
 import type { SideviewStampSet } from './sideview-stamps.ts';
@@ -580,16 +580,11 @@ function allocateLayers(size: number): LayeredMannequinBuffers {
   return Object.fromEntries(MANNEQUIN_LAYERS.map(name => [name, new Uint32Array(size)])) as LayeredMannequinBuffers;
 }
 
-export function defaultScultaFrameCount(action: ScultaActionPreset, options: ScultaClipOptions): number {
-  return options.viewProfile === 'sideview-platformer' && options.character !== 'halberdier' && action === 'attack'
-    ? SIDEVIEW_KEYFRAMES.attack.length : SCULTA_FRAME_COUNTS[action];
-}
-
 export function renderScultaClipFrames(
   scene: GlbScene, action: ScultaActionPreset, dir: RigDirection, options: ScultaClipOptions = {},
 ): ScultaClipFrame[] {
   const {
-    frameCount = defaultScultaFrameCount(action, options),
+    frameCount = SCULTA_FRAME_COUNTS[action],
     edgeStyle = 'warrior-selout',
     supersample = 2,
     clusterClean = true,
@@ -656,7 +651,7 @@ export function renderScultaClipFrames(
     }
     return { layers, sockets: gbuf.sockets, ...(sideviewMeta && { sideviewMeta }) };
   });
-  if (sideview && loop && temporalStabilize && stampSet === SALLET_KNIGHT_STAMPS && (action === 'idle' || action === 'run')) {
+  if (sideview && loop && temporalStabilize && stampSet === SALLET_KNIGHT_STAMPS && action === 'run') {
     const topLayers = rendered.map(({ layers }) => Object.values(layers).reverse());
     const { width, height } = frames[0].gbuf;
     const composite = topLayers.map(layers => new Img(width, height,

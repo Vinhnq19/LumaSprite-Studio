@@ -171,7 +171,6 @@ export function applySideviewCraftStamps(
       const uy = (ty - hy) / length;
       const nx = facing * uy, ny = -facing * ux;
       const { edge, light, body, guard, grip } = stampSet.swordColors;
-      const gripStart = stampSet === SALLET_KNIGHT_STAMPS && pose.action === 'idle' ? -2 : -3;
       const pad = (stampSet.weaponKind === 'halberd' ? 28 : 4) * scale;
       for (let y = Math.max(0, Math.floor(Math.min(hy, ty) - pad)); y <= Math.min(height - 1, Math.ceil(Math.max(hy, ty) + pad)); y++) {
         for (let x = Math.max(0, Math.floor(Math.min(hx, tx) - pad)); x <= Math.min(width - 1, Math.ceil(Math.max(hx, tx) + pad)); x++) {
@@ -196,7 +195,7 @@ export function applySideviewCraftStamps(
             const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
             if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon, 'stack');
             else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon, 'stack');
-            else if (along >= gripStart && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon, 'stack');
+            else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon, 'stack');
           }
         }
       }
@@ -211,10 +210,6 @@ export function applySideviewCraftStamps(
     }, { ...weaponTrail, pivot: sockets.chestCenter }, meta.taperSmear.tone === 'dash'
       ? { outer: smear.mid, mid: smear.inner, inner: paletteSpec.dust[0] } : smear, facing);
     for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
-    if (meta.taperSmear.brokenArc) {
-      const [x, y] = sockets.weaponTrack.tip.map(Math.round);
-      paint(x, y, smear.outer, weapon, 'stack');
-    }
   } else if (meta?.smear && width >= 7 && height >= 7) {
     const { startDeg, endDeg, outerRadius, thickness, forwardX, forwardY, tone } = meta.smear;
     const [cx, cy] = sockets.chestCenter;
@@ -239,9 +234,7 @@ export function applySideviewCraftStamps(
   }
 
   if (context) {
-    const patchFrame = stampSet === SALLET_KNIGHT_STAMPS && pose.action === 'attack'
-      ? meta?.phaseFrame ?? context.frameIndex : context.frameIndex;
-    for (const art of stampSet.framePatches?.[`${pose.action}:${patchFrame}`] ?? []) {
+    for (const art of stampSet.framePatches?.[`${pose.action}:${context.frameIndex}`] ?? []) {
       const socket = art.socket ?? 'chestCenter';
       const point = socket === 'hilt' ? sockets.weaponTrack.hilt : sockets[socket];
       const layer = socket === 'hilt' ? weapon : socket === 'headCenter' ? layers.head : layers.torso;

@@ -20,10 +20,10 @@ test('Platformer vertical slice Unity export builds lumasprite-unity-v1 with her
     ['idle-right', 'run-right', 'attack-right', 'jump-right', 'fall-right', 'dash-right', 'hurt-right', 'death-right'],
   );
   const heroAtk = hero.clips.find(c => c.name === 'attack-right')!;
-  assert.equal(heroAtk.frames.length, 11);
-  assert.deepEqual(heroAtk.frames.flatMap((frame, i) => frame.events?.includes('attack_hit') ? [i] : []), [4, 8]);
-  assert.deepEqual(heroAtk.frames.flatMap((frame, i) => frame.hitbox ? [i] : []), [4, 5, 8, 9]);
-  assert.deepEqual(heroAtk.frames[10].events, ['recover']);
+  assert.equal(heroAtk.frames.length, 12);
+  assert.deepEqual(heroAtk.frames.flatMap((frame, i) => frame.events?.includes('attack_hit') ? [i] : []), [5, 9]);
+  assert.deepEqual(heroAtk.frames.flatMap((frame, i) => frame.hitbox ? [i] : []), [5, 6, 9, 10]);
+  assert.deepEqual(heroAtk.frames[11].events, ['recover']);
 
   assert.equal(enemy.id, 'crypt_halberdier');
   assert.deepEqual(enemy.pivotPx, { x: 32, y: 54 });
