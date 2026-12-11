@@ -81,6 +81,11 @@ Goal: make one resolution (64px canvas) look hand-drawn — clear silhouette, cl
 - Unity `6000.3.21f1` Platformer slice: `powershell -ExecutionPolicy Bypass -File integrations/unity/run-platformer.ps1`
 - Unity `6000.3.21f1` Courtyard slice: `powershell -ExecutionPolicy Bypass -File integrations/unity/run-courtyard.ps1`
 - Side-view quality review (filmstrips, 4× GIFs, metrics; blind sheets go to gitignored `.cache/quality-64/` when the Warrior corpus is present): `node --experimental-strip-types scripts/review-sideview.ts --character knight|halberdier --run <id>`
+- Pairwise (2AFC) blind review, P0.2 of [agent-pixel-plan.md](plans/agent-pixel-plan.md); everything lands in gitignored `.cache/pairwise/<round>/`:
+  - `review-sideview.ts` now also writes raw 64px frames + `durations.json` to `.cache/quality-64/<run>/frames/<character>/<action>/`.
+  - Prepare a round (each source dir has one subfolder per clip): `node --experimental-strip-types scripts/pairwise-review.ts prepare --round <id> --source knight=.cache/quality-64/<run>/frames/knight --source warrior=<reference dir> [--seed N]` (two sources → 36 trials: 3 clips × 6 criteria × both orders). Also writes anonymous agent-judge sheets and `agent/prompt.md`.
+  - Owner judges in the browser: `... pairwise-review.ts serve --round <id> --judge owner` → `http://127.0.0.1:4777` (← A, → B, ↓/Space tie, Backspace undo; resumes per session).
+  - Score: `... pairwise-review.ts score --round <id> --subject knight --opponent warrior` (win-or-tie rate with Wilson 95% CI, position bias, order consistency, judge and self agreement; writes `report.json`/`report.md`).
 - Refresh knowledge graph: `& "C:\Users\Vinh\AppData\Roaming\uv\tools\graphifyy\Scripts\graphify.exe" update . --force`
 
 ---

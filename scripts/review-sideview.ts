@@ -1,8 +1,8 @@
 // Renders a side-view character, measures every clip with the sideview gate and writes review sheets.
 // Usage: node --experimental-strip-types scripts/review-sideview.ts [--character knight|halberdier] [--run <id>]
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { encodeGif } from '../src/node/studio/gif.ts';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { MANNEQUIN_LAYERS } from '../src/rig/mannequin.ts';
@@ -52,8 +52,18 @@ const upscale = (img: Img, k: number): Img => {
 };
 
 const outDir = resolve('docs/reports/quality-64', runId);
-const privateDir = resolve('.cache/quality-64', runId);
+const privateRoot = join(realpathSync('.'), '.cache', 'quality-64');
+const privateDir = resolve(privateRoot, runId);
+const runPath = relative(privateRoot, privateDir);
+if (!runPath || isAbsolute(runPath) || runPath === '..' || runPath.startsWith('..' + sep)) {
+  throw new Error('--run must identify a directory inside .cache/quality-64.');
+}
 mkdirSync(outDir, { recursive: true });
+
+function makeCacheDir(dir: string) {
+  mkdirSync(dir, { recursive: true });
+  if (realpathSync(dir) !== dir) throw new Error(`Output directory must stay inside the local cache: ${dir}.`);
+}
 
 const metrics: Record<string, unknown> = { character, commit, runId };
 const ours: Record<string, Img[]> = {};
@@ -69,6 +79,12 @@ for (const dir of ['right', 'left'] as RigDirection[]) {
       writeFileSync(join(outDir, `${character}-${action}.png`), encodePng(renderFilmstripComparisonSheet(imgs)));
       const gif = imgs.map((img, i) => ({ img: upscale(img, 4), ms: frames[i].sideviewMeta?.durationMs ?? 100 }));
       writeFileSync(join(outDir, `${character}-${action}.gif`), encodeGif(gif, { loop: true }));
+      const frameDir = join(privateDir, 'frames', character, action);
+      makeCacheDir(frameDir);
+      for (const [i, img] of imgs.entries()) {
+        writeFileSync(join(frameDir, `${String(i).padStart(2, '0')}.png`), encodePng(img));
+      }
+      writeFileSync(join(frameDir, 'durations.json'), JSON.stringify(gif.map(frame => frame.ms)) + '\n');
     }
     const frameMetrics = imgs.map(img => measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles }));
     if (!gated.has(action)) {
@@ -90,7 +106,7 @@ writeFileSync(join(outDir, `${character}-metrics.json`), JSON.stringify(metrics,
 // Blind sheets mix in licensed Warrior frames, so they stay in the gitignored cache.
 const warrior = 'd:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite';
 if (existsSync(warrior)) {
-  mkdirSync(privateDir, { recursive: true });
+  makeCacheDir(privateDir);
   const mapping: Record<string, unknown> = {};
   // One seed for every clip, so "A" means the same source on all sheets and per-criterion verdicts stay coherent.
   const seed = Math.floor(Math.random() * 1024);
@@ -109,4 +125,5 @@ if (existsSync(warrior)) {
   writeFileSync(join(privateDir, `blind-${character}-answers.json`), JSON.stringify(mapping, null, 2) + '\n');
 }
 
-console.log(JSON.stringify({ runId, character, passed, outDir, blindSheets: existsSync(privateDir) ? privateDir : null }));
+const hasBlindSheets = existsSync(join(privateDir, `blind-${character}-answers.json`));
+console.log(JSON.stringify({ runId, character, passed, outDir, blindSheets: hasBlindSheets ? privateDir : null }));

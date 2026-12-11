@@ -48,6 +48,12 @@ export function cropNormalizedSideview(img: Img, footY: number = targets.footBas
   return out;
 }
 
+export function normalizeSideviewReviewFrame(frame: Img): Img {
+  const baseline = frame.h === normalizedHeight ? targets.normalizedFootBaselineY
+    : Math.min(targets.footBaselineY, Math.max(0, frame.h - 2));
+  return cropNormalizedSideview(frame, baseline);
+}
+
 export interface SideviewFrameMetrics {
   w: number;
   h: number;
@@ -370,9 +376,13 @@ export function renderBlindABSheet(
   framesA: readonly Img[], framesB: readonly Img[], opts?: { seed?: number; bg?: number },
 ): { png: Buffer; mapping: { A: 'left' | 'right'; B: 'left' | 'right' } } {
   const swapped = ((opts?.seed ?? 0) & 1) === 1;
-  const source = swapped ? [framesB, framesA] : [framesA, framesB];
   const mapping = { A: swapped ? 'right' : 'left', B: swapped ? 'left' : 'right' } as const;
-  const sharedCount = Math.min(framesA.length, framesB.length);
+  const [left, right] = swapped ? [framesB, framesA] : [framesA, framesB];
+  return { png: encodePng(renderSideBySideSheet(left, right, opts)), mapping };
+}
+
+export function renderSideBySideSheet(left: readonly Img[], right: readonly Img[], opts?: { bg?: number }): Img {
+  const sharedCount = Math.min(left.length, right.length);
   const count = Math.min(4, sharedCount);
   const gap = 8, firstRow = 21;
   const slot = normalizedWidth * 4;
@@ -381,22 +391,19 @@ export function renderBlindABSheet(
   const sheet = new Img(2 * section + 3 * gap, firstRow + 9 * normalizedHeight + 3 * gap);
   sheet.data.fill(bg);
   const labels = [['010', '101', '111', '101', '101'], ['110', '101', '110', '101', '110']];
-  for (const [side, frames] of source.entries()) {
-    const left = gap + side * (section + gap);
+  for (const [side, frames] of [left, right].entries()) {
+    const sectionX = gap + side * (section + gap);
     for (const [y, row] of labels[side].entries()) {
       for (let x = 0; x < row.length; x++) {
-        if (row[x] === '1') sheet.set(left + Math.floor((section - 3) / 2) + x, gap + y, 0xffffffff);
+        if (row[x] === '1') sheet.set(sectionX + Math.floor((section - 3) / 2) + x, gap + y, 0xffffffff);
       }
     }
     for (let i = 0; i < count; i++) {
       const index = count === 1 ? 0 : Math.round(i * (sharedCount - 1) / (count - 1));
-      const frame = frames[index];
-      const baseline = frame.h === normalizedHeight ? targets.normalizedFootBaselineY
-        : Math.min(targets.footBaselineY, Math.max(0, frame.h - 2));
-      const img = cropNormalizedSideview(frame, baseline);
+      const img = normalizeSideviewReviewFrame(frames[index]);
       let top = firstRow;
       for (const [row, scale] of [1, 4, 4].entries()) {
-        const startX = left + i * slot + (slot - img.w * scale) / 2;
+        const startX = sectionX + i * slot + (slot - img.w * scale) / 2;
         for (let y = 0; y < img.h; y++) {
           for (let x = 0; x < img.w; x++) {
             const p = img.get(x, y);
@@ -412,7 +419,7 @@ export function renderBlindABSheet(
       }
     }
   }
-  return { png: encodePng(sheet), mapping };
+  return sheet;
 }
 
 export function measureRecenteredHeadVariants(
