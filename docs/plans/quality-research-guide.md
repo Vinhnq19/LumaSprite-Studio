@@ -4,7 +4,7 @@
 > Tài liệu này hướng dẫn chủ dự án tự chạy một vòng nghiên cứu ~2–3 tuần để chọn hướng, thay vì tiếp tục tinh chỉnh từng tham số.
 > Viết ngày 2026-12-11, dựa trên `docs/HANDOFF.md` (commit `bac7215`).
 >
-> **Cập nhật 2026-12-11:** mảng A đã xong ([báo cáo](<../research/reports/Toàn cảnh AI tạo pixel art.md>)). Chủ dự án quyết định **chỉ dùng AI agent (Claude, Antigravity, Codex)**, bỏ các nhánh sinh ảnh C2, C3, C4. Các mục §3.B và §3.D vẫn áp dụng; §3.C được thay bằng kế hoạch agent-pixel-plan.md trong cùng thư mục.
+> **Cập nhật 2026-12-11:** mảng A đã xong ([báo cáo](<../research/reports/Toàn cảnh AI tạo pixel art.md>)). Chủ dự án quyết định **chỉ dùng AI agent (Claude, Antigravity, Codex)**, bỏ các nhánh sinh ảnh C2, C3, C4. Các mục §3.B và §3.D vẫn áp dụng; §3.C được thay bằng [agent-pixel-plan.md](./agent-pixel-plan.md).
 
 ---
 

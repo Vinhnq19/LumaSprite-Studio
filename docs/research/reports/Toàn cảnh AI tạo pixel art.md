@@ -8,7 +8,7 @@
 > **[SL]** là suy luận của người viết báo cáo, chưa ai kiểm chứng.
 > **[Preprint]** là bài arXiv chưa qua bình duyệt (chưa có venue).
 
-> **Quyết định của chủ dự án sau báo cáo (2026-12-11):** bỏ mọi hướng dùng model sinh ảnh (kiến trúc 1 và các nhánh diffusion/video/LoRA; mặc định coi kiến trúc 2 — dịch vụ sinh ảnh thương mại — cũng nằm ngoài phạm vi). Dự án **chỉ dùng AI agent (Claude, Antigravity, Codex)** để tạo pixel. Hướng được chọn là **kiến trúc 3 (agent-authored stamps)**; kế hoạch thực hiện nằm trong thư mục docs/plans (agent-pixel-plan.md). Phần còn lại của báo cáo giữ nguyên làm tư liệu.
+> **Quyết định của chủ dự án sau báo cáo (2026-12-11):** bỏ mọi hướng dùng model sinh ảnh (kiến trúc 1 và các nhánh diffusion/video/LoRA; mặc định coi kiến trúc 2 — dịch vụ sinh ảnh thương mại — cũng nằm ngoài phạm vi). Dự án **chỉ dùng AI agent (Claude, Antigravity, Codex)** để tạo pixel. Hướng được chọn là **kiến trúc 3 (agent-authored stamps)**; kế hoạch thực hiện ở [agent-pixel-plan.md](../../plans/agent-pixel-plan.md). Phần còn lại của báo cáo giữ nguyên làm tư liệu.
 
 Tính đến tháng 12/2026, **chưa có công cụ, model mở hay bài báo nào tạo được nhân vật side-view 64px có animation đạt chất lượng vẽ tay mà không cần họa sĩ sửa lại**. Trần thực tế của ngành như sau. Nhân vật và hướng xoay khá nhất quán. Chuyển động thì cứng, và mọi đầu ra vẫn phải dọn tay. Đó cũng đúng là chỗ LumaSprite đang kẹt.
 
