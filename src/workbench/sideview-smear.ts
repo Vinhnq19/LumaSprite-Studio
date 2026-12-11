@@ -13,6 +13,7 @@ export interface TaperedSmearSpec {
   sparks?: boolean;
   tone?: 'slash' | 'dash';
   reverseSweep?: boolean;
+  brokenArc?: boolean;
 }
 
 function quad(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, t: number): ScreenPoint {
@@ -91,6 +92,7 @@ export function drawTaperedWeaponSmear(
       const t = i / steps;
       const outPt = t <= 0.5 ? quad(tail, mid1, corner, t / 0.5) : quad(corner, mid2, [hx, hy], (t - 0.5) / 0.5);
       outer.push([outPt[0], Math.max(1, outPt[1])]);
+      if (spec.brokenArc) continue;
       if (t <= 0.5) {
         const inPt = quad(tail, inMid1, innerCorner, t / 0.5);
         inner.push([inPt[0], Math.max(1, inPt[1])]);
@@ -130,7 +132,7 @@ export function drawTaperedWeaponSmear(
       const oy = Math.max(1, center[1] + sin * (baseRadius + asymSwell) * squashY + errY * blend);
       outer.push([ox, oy]);
     }
-    for (let i = 0; i <= steps; i++) {
+    for (let i = 0; !spec.brokenArc && i <= steps; i++) {
       const t = i / steps;
       const [ox, oy] = outer[i];
       if (spec.tone === 'dash') {
@@ -155,6 +157,38 @@ export function drawTaperedWeaponSmear(
       }
     }
   }
+  if (spec.brokenArc) {
+    const radius = peakWidth / 2;
+    const gap = (t: number) => (t > 0.14 && t < 0.22) || (t > 0.39 && t < 0.48);
+    const stroke = outer.filter((_, i) => !gap(i / steps));
+    const minX = Math.max(0, Math.floor(Math.min(...stroke.map(p => p[0])) - radius));
+    const maxX = Math.min(width - 1, Math.ceil(Math.max(...stroke.map(p => p[0])) + radius));
+    const minY = Math.max(0, Math.floor(Math.min(...stroke.map(p => p[1])) - radius));
+    const maxY = Math.min(height - 1, Math.ceil(Math.max(...stroke.map(p => p[1])) + radius));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        let nearest = -1, distance = Infinity;
+        for (const [j, [px, py]] of outer.entries()) {
+          const d = (x - px) ** 2 + (y - py) ** 2;
+          if (d < distance) {
+            nearest = j;
+            distance = d;
+          }
+        }
+        const t = nearest / steps;
+        const half = Math.max(0.72 * scale, radius * (0.65 + 0.35 * Math.sin(Math.PI * t)));
+        if (gap(t) || distance > half ** 2) continue;
+        const [px, py] = outer[nearest];
+        const inward = (x - px) * (center[0] - px) + (y - py) * (center[1] - py);
+        const color = t >= 0.58 && inward > 0 && distance > (half * 0.55) ** 2 ? colors.inner
+          : t < 0.23 || (t >= 0.48 && t < 0.68) ? colors.outer : colors.mid;
+        write(x, y, color);
+      }
+    }
+    write(Math.round(hx), Math.round(hy), colors.outer);
+    return;
+  }
+
   const polygon = [...outer, ...inner.slice(1).reverse()];
   const minY = Math.max(0, Math.ceil(polygon.reduce((min, p) => Math.min(min, p[1]), Infinity)));
   const maxY = Math.min(height - 1, Math.floor(polygon.reduce((max, p) => Math.max(max, p[1]), -Infinity)));

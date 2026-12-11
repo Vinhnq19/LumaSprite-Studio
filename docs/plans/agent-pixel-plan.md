@@ -117,6 +117,7 @@ Kiểm H1. Không phụ thuộc agent vẽ giỏi hay không, nên làm trước
 - P1 commit `294bcf9`; [r3](../reports/quality-64/pairwise-r3-p1.md): so với `c200146`, run P1 thắng 12/12, idle thua 12/12, attack thua 11/12; cả hai vẫn thua Warrior 36/36.
 - Codex v2 ngoài mẫu chỉ đồng ý 38%: giám khảo agent bị loại hẳn; chủ dự án là giám khảo duy nhất, các vòng sau chỉ hỏi tiêu chí *tổng thể* theo clip.
 - Khớp số đo của tham chiếu (compactness, smear mảnh) không làm đẹp hơn: gate v5 chỉ giữ phần run.
+- [r4](../reports/quality-64/pairwise-r4-attack.md) tách biến attack: smear cung mảnh > gốc > khung giữ dài. Code hiện tại: run P1 + idle `c200146` + attack `c200146` với smear mảnh. Idle P1 chưa tách biến.
 
 ## 5. Lịch và việc của chủ dự án
 

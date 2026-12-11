@@ -210,6 +210,10 @@ export function applySideviewCraftStamps(
     }, { ...weaponTrail, pivot: sockets.chestCenter }, meta.taperSmear.tone === 'dash'
       ? { outer: smear.mid, mid: smear.inner, inner: paletteSpec.dust[0] } : smear, facing);
     for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
+    if (meta.taperSmear.brokenArc) {
+      const [x, y] = sockets.weaponTrack.tip.map(Math.round);
+      paint(x, y, smear.outer, weapon, 'stack');
+    }
   } else if (meta?.smear && width >= 7 && height >= 7) {
     const { startDeg, endDeg, outerRadius, thickness, forwardX, forwardY, tone } = meta.smear;
     const [cx, cy] = sockets.chestCenter;

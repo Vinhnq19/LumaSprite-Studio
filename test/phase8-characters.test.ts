@@ -90,7 +90,7 @@ test('Chibi Sallet Knight passes all 8 side-view gameplay clips without off-pale
           const smearColors = Object.values(spec.smear);
           for (const fIdx of [5, 6, 9, 10]) {
             const gap = measureSmearTipGapPx(imgs[fIdx], frames[fIdx].sockets.weaponTrack.tip, smearColors);
-            assert.ok(gap !== null && gap <= 2, `knight ${dir} attack#${fIdx} smearTipGap=${gap}`);
+            assert.equal(gap, 0, `knight ${dir} attack#${fIdx} smearTipGap`);
           }
         }
       } else {

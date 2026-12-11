@@ -56,16 +56,16 @@ const finisher: SideviewSmearSpec = {
 };
 
 const taperSlash: TaperedSmearSpec = {
-  profile: 'cleave', sweepExtendPx: 3.5, peakWidthPx: 11, sweepDeg: -162, squashX: 0.96, squashY: 0.62, tailBreakup: false, sparks: false,
+  profile: 'cleave', sweepExtendPx: 3.5, peakWidthPx: 2.8, sweepDeg: -162, squashX: 0.96, squashY: 0.62, brokenArc: true, sparks: false,
 };
 const taperSlashFollow: TaperedSmearSpec = {
-  profile: 'cleave', sweepExtendPx: 3.5, peakWidthPx: 4.5, sweepDeg: -162, squashX: 0.96, squashY: 0.62, tailBreakup: true, sparks: false,
+  ...taperSlash, peakWidthPx: 1.8, squashX: 0.85,
 };
 const taperFinisher: TaperedSmearSpec = {
-  sweepExtendPx: 5.5, peakWidthPx: 11.5, sweepDeg: 152, squashX: 1.08, squashY: 0.62, cornerSharpness: 0.84, tailBreakup: true, sparks: false,
+  sweepExtendPx: 5.5, peakWidthPx: 2.8, sweepDeg: 152, squashX: 1.08, squashY: 0.62, cornerSharpness: 0.84, brokenArc: true, sparks: false,
 };
 const taperFinisherFollow: TaperedSmearSpec = {
-  sweepExtendPx: 2.5, peakWidthPx: 5, sweepDeg: 118, squashX: 1.04, squashY: 0.60, tailBreakup: true, sparks: false,
+  ...taperFinisher, sweepExtendPx: 2.5, peakWidthPx: 1.8, sweepDeg: 118,
 };
 
 function poseStates(
