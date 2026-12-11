@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  cropNormalizedSideview, evaluateSideviewClip, measureSideviewFrame, renderBlindABSheet,
+  cropNormalizedSideview, evaluateSideviewClip, measureSideviewFrame, measureSideviewMotion, measureSilhouetteShape, renderBlindABSheet,
   SALLET_KNIGHT_PALETTE_SPEC,
 } from '../src/index.ts';
 import { decodePng } from '../src/node/studio/png.ts';
@@ -26,6 +26,37 @@ function stance(shift = 0, steel = 0x7e8e93ff): Img {
   for (let x = 28; x < 30; x++) frame.set(x + shift, 26, 0x1b1428ff);
   return frame;
 }
+
+test('measures opaque area, bounding-box fill and exposed edges at the image border', () => {
+  const img = new Img(2, 2, Uint32Array.of(0xffffffff, 0xffffffff, 0xffffffff, 0xffffff80));
+  assert.deepEqual(measureSilhouetteShape(img), { compactness: 8 ** 2 / (4 * Math.PI * 3), fill: 3 / 4 });
+  assert.deepEqual(measureSilhouetteShape(new Img(2, 2)), { compactness: 0, fill: 0 });
+});
+
+test('measures consecutive silhouette motion and includes the last-to-first step only in loops', () => {
+  const frames = [0, 1, 2].map(x => {
+    const img = new Img(4, 1);
+    img.set(x, 0, 0xffffffff);
+    img.set(x + 1, 0, 0xffffffff);
+    return img;
+  });
+  assert.deepEqual(measureSideviewMotion(frames), { centroidTravelPx: 1, silhouetteIoU: 1 / 3, flickerRatio: 0 });
+  assert.deepEqual(measureSideviewMotion(frames, { loop: true }), { centroidTravelPx: 4 / 3, silhouetteIoU: 2 / 9, flickerRatio: 0 });
+});
+
+test('counts color flips only when all three local masks match, including across a loop seam', () => {
+  const frames = [0x000000ff, 0xffffffff, 0xffffffff].map(color => {
+    const img = new Img(3, 3);
+    img.data.fill(0xffffffff);
+    img.set(1, 1, color);
+    return img;
+  });
+  assert.equal(measureSideviewMotion(frames).flickerRatio, 0);
+  assert.equal(measureSideviewMotion(frames, { loop: true }).flickerRatio, 1 / 9);
+  assert.equal(measureSideviewMotion([frames[1], frames[0], frames[2]]).flickerRatio, 1 / 9);
+  frames[1].set(0, 0, 0);
+  assert.equal(measureSideviewMotion(frames, { loop: true }).flickerRatio, 0);
+});
 
 test('normalizes the foot row and crops or pads without shifting x', () => {
   const large = new Img(66, 64);

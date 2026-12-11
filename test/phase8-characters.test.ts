@@ -60,6 +60,7 @@ test('flagship body and cape stamps carry no 1-2px color clusters', () => {
 });
 
 const GATE_V4_VALUE = /dark value mass|dark anchor|too many highlights/;
+const GATE_V5_MOTION = /^v5 motion /;
 
 function flatten({ layers }: ScultaClipFrame): Img {
   const data = Uint32Array.from(layers.head, (_, i) => MANNEQUIN_LAYERS.reduce((c, name) => layers[name][i] || c, 0));
@@ -72,32 +73,34 @@ test('Chibi Sallet Knight passes all 8 side-view gameplay clips without off-pale
   const opts: ScultaClipOptions = {
     viewProfile: 'sideview-platformer', character: 'knight', headStyle: 'open-sallet', stampSet: SALLET_KNIGHT_STAMPS,
   };
-  let idleMaxW = 0;
-  for (const action of ['idle', 'run', 'attack', 'jump', 'fall', 'dash', 'hurt', 'death'] as const) {
-    const frames = renderScultaClipFrames(scene, action, 'right', opts);
-    const imgs = frames.map(flatten);
-    if (action === 'idle' || action === 'run' || action === 'attack') {
-      const norm = imgs.map(img => cropNormalizedSideview(img, 53));
-      const res = evaluateSideviewClip(norm, action, spec.colors, {
-        footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles,
-      });
-      assert.equal(res.passed, true, `${action}: ${res.failures.join('\n')}`);
-      if (action === 'idle') idleMaxW = res.summary.maxWidth;
-      assert.ok(measureRecenteredHeadVariants(imgs, frames.map(f => f.sockets.headCenter), 11) >= 2, `knight ${action} head variants`);
-      if (action === 'attack') {
-        const smearColors = Object.values(spec.smear);
-        for (const fIdx of [5, 6, 9, 10]) {
-          const gap = measureSmearTipGapPx(imgs[fIdx], frames[fIdx].sockets.weaponTrack.tip, smearColors);
-          assert.ok(gap !== null && gap <= 2, `knight attack#${fIdx} smearTipGap=${gap}`);
+  for (const dir of ['right', 'left'] as const) {
+    let idleMaxW = 0;
+    for (const action of ['idle', 'run', 'attack', 'jump', 'fall', 'dash', 'hurt', 'death'] as const) {
+      const frames = renderScultaClipFrames(scene, action, dir, opts);
+      const imgs = frames.map(flatten);
+      if (action === 'idle' || action === 'run' || action === 'attack') {
+        const norm = imgs.map(img => cropNormalizedSideview(img, 53));
+        const res = evaluateSideviewClip(norm, action, spec.colors, {
+          footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles, motionGate: true,
+        });
+        assert.equal(res.passed, true, `${dir} ${action}: ${res.failures.join('\n')}`);
+        if (action === 'idle') idleMaxW = res.summary.maxWidth;
+        assert.ok(measureRecenteredHeadVariants(imgs, frames.map(f => f.sockets.headCenter), 11) >= 2, `knight ${dir} ${action} head variants`);
+        if (action === 'attack') {
+          const smearColors = Object.values(spec.smear);
+          for (const fIdx of [4, 5, 8, 9]) {
+            const gap = measureSmearTipGapPx(imgs[fIdx], frames[fIdx].sockets.weaponTrack.tip, smearColors);
+            assert.equal(gap, 0, `knight ${dir} attack#${fIdx} smearTipGap`);
+          }
         }
-      }
-    } else {
-      for (const [idx, img] of imgs.entries()) {
-        const m = measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles });
-        assert.equal(m.offPalettePixels, 0, `${action}#${idx} offPalette`);
-        assert.equal(m.semiTransparentPixels, 0, `${action}#${idx} semiTransparent`);
-        assert.equal(m.singlePixelHighlightNoise, 0, `${action}#${idx} highlightNoise`);
-        assert.ok(m.orphan4ConnRatio <= 0.13, `${action}#${idx} orphan=${m.orphan4ConnRatio}`);
+      } else {
+        for (const [idx, img] of imgs.entries()) {
+          const m = measureSideviewFrame(img, spec.colors, { footY: 53, roles: spec.roles });
+          assert.equal(m.offPalettePixels, 0, `${dir} ${action}#${idx} offPalette`);
+          assert.equal(m.semiTransparentPixels, 0, `${dir} ${action}#${idx} semiTransparent`);
+          assert.equal(m.singlePixelHighlightNoise, 0, `${dir} ${action}#${idx} highlightNoise`);
+          assert.ok(m.orphan4ConnRatio <= 0.13, `${dir} ${action}#${idx} orphan=${m.orphan4ConnRatio}`);
+        }
       }
     }
   }
@@ -120,10 +123,10 @@ test('Crypt Halberdier reuses side-view pipeline across 5 clips and WorkbenchEng
     if (action === 'idle' || action === 'run' || action === 'attack') {
       const norm = imgs.map(img => cropNormalizedSideview(img, 53));
       const res = evaluateSideviewClip(norm, action, spec.colors, {
-        footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles,
+        footY: 42, idleWidth: idleMaxW || undefined, roles: spec.roles, motionGate: true,
       });
-      // Gate v4 value structure is deferred to the Halberdier pass (Phase 5); tracked by the todo test below.
-      const blocking = res.failures.filter(failure => !GATE_V4_VALUE.test(failure));
+      // The Halberdier's v4 and v5 gates are tracked by the todo tests below.
+      const blocking = res.failures.filter(failure => !GATE_V4_VALUE.test(failure) && !GATE_V5_MOTION.test(failure));
       assert.deepEqual(blocking, [], `halberdier ${action}: ${blocking.join('\n')}`);
       if (action === 'idle') idleMaxW = res.summary.maxWidth;
       assert.ok(measureRecenteredHeadVariants(imgs, frames.map(f => f.sockets.headCenter), 11) >= 2, `halberdier ${action} head variants`);
@@ -189,4 +192,16 @@ test('Crypt Halberdier meets the gate v4 value structure', { todo: 'Phase 5: Hal
       .filter(failure => GATE_V4_VALUE.test(failure));
     assert.deepEqual(valueFailures, [], action);
   }
+});
+
+test('Crypt Halberdier meets the gate v5 motion targets', { todo: 'Halberdier motion pass is deferred' }, () => {
+  const scene = loadKnightGlbScene(DEFAULT_HALBERDIER_GLB_PATH);
+  const spec = CRYPT_HALBERDIER_PALETTE_SPEC;
+  const opts: ScultaClipOptions = { viewProfile: 'sideview-platformer', character: 'halberdier' };
+  const failures = (['idle', 'run'] as const).flatMap(action => {
+    const imgs = renderScultaClipFrames(scene, action, 'right', opts).map(flatten);
+    return evaluateSideviewClip(imgs, action, spec.colors, { roles: spec.roles, motionGate: true }).failures
+      .filter(failure => GATE_V5_MOTION.test(failure));
+  });
+  assert.deepEqual(failures, []);
 });

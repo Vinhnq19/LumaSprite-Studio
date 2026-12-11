@@ -31,6 +31,12 @@ export const WARRIOR_CALIBRATED_TARGETS = {
   minMeanDarkShare: 0.30,
   maxMeanLightShare: 0.30,
   minMeanLowerDarkShare: 0.38,
+  maxIdleCompactness: 5.5,
+  minIdleFill: 0.60,
+  maxRunCentroidTravelPx: 2,
+  minRunSilhouetteIoU: 0.58,
+  // Gate v5: the deterministic Knight pass reaches zero in both loops and facings.
+  maxLoopFlickerRatio: 0,
 } as const;
 
 const targets = WARRIOR_CALIBRATED_TARGETS;
@@ -52,6 +58,93 @@ export function normalizeSideviewReviewFrame(frame: Img): Img {
   const baseline = frame.h === normalizedHeight ? targets.normalizedFootBaselineY
     : Math.min(targets.footBaselineY, Math.max(0, frame.h - 2));
   return cropNormalizedSideview(frame, baseline);
+}
+
+const isOpaque = (color: number) => (color & 255) === 255;
+
+export function measureSilhouetteShape(img: Img): { compactness: number; fill: number } {
+  let area = 0, perimeter = 0;
+  let left = img.w, top = img.h, right = -1, bottom = -1;
+  for (const [i, pixel] of img.data.entries()) {
+    if (!isOpaque(pixel)) continue;
+    const x = i % img.w, y = Math.floor(i / img.w);
+    area++;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+    perimeter += Number(!isOpaque(img.get(x - 1, y))) + Number(!isOpaque(img.get(x + 1, y)))
+      + Number(!isOpaque(img.get(x, y - 1))) + Number(!isOpaque(img.get(x, y + 1)));
+  }
+  return area ? {
+    compactness: perimeter ** 2 / (4 * Math.PI * area),
+    fill: area / ((right - left + 1) * (bottom - top + 1)),
+  } : { compactness: 0, fill: 0 };
+}
+
+export function forEachSideviewColorFlip(
+  frames: readonly Img[], loop: boolean, visit: (frame: number, x: number, y: number, color: number) => void,
+): void {
+  const count = frames.length;
+  if (count < 2) return;
+  for (let i = loop ? 0 : 1; i < (loop ? count : count - 1); i++) {
+    const [prev, mid, next] = [frames[(i + count - 1) % count], frames[i], frames[(i + 1) % count]];
+    for (const [p, color] of mid.data.entries()) {
+      if (!isOpaque(color)) continue;
+      const x = p % mid.w, y = Math.floor(p / mid.w);
+      const before = prev.get(x, y);
+      if (!isOpaque(before) || before === color || before !== next.get(x, y)) continue;
+      let stable = true;
+      for (let dy = -1; dy <= 1 && stable; dy++) {
+        for (let dx = -1; dx <= 1 && stable; dx++) {
+          const opaque = isOpaque(mid.get(x + dx, y + dy));
+          stable = opaque === isOpaque(prev.get(x + dx, y + dy)) && opaque === isOpaque(next.get(x + dx, y + dy));
+        }
+      }
+      if (stable) visit(i, x, y, before);
+    }
+  }
+}
+
+export function measureSideviewMotion(frames: readonly Img[], opts?: { loop?: boolean }): {
+  centroidTravelPx: number; silhouetteIoU: number; flickerRatio: number;
+} {
+  const masks = frames.map(img => {
+    let area = 0, x = 0, y = 0;
+    for (const [i, pixel] of img.data.entries()) {
+      if (!isOpaque(pixel)) continue;
+      area++;
+      x += i % img.w;
+      y += Math.floor(i / img.w);
+    }
+    return { area, x: x / (area || 1), y: y / (area || 1) };
+  });
+  let travel = 0, travelSteps = 0, iou = 0, steps = 0, flips = 0;
+  for (let i = 1; i < frames.length + Number(!!opts?.loop) && frames.length > 1; i++) {
+    const j = i % frames.length;
+    const a = frames[i - 1], b = frames[j];
+    const start = masks[i - 1], end = masks[j];
+    if (start.area && end.area) {
+      travel += Math.hypot(end.x - start.x, end.y - start.y);
+      travelSteps++;
+    }
+    let shared = 0;
+    for (let y = 0; y < Math.min(a.h, b.h); y++) {
+      for (let x = 0; x < Math.min(a.w, b.w); x++) {
+        if (isOpaque(a.get(x, y)) && isOpaque(b.get(x, y))) shared++;
+      }
+    }
+    const union = start.area + end.area - shared;
+    iou += union ? shared / union : 1;
+    steps++;
+  }
+  forEachSideviewColorFlip(frames, opts?.loop ?? false, () => flips++);
+  const area = masks.reduce((sum, mask) => sum + mask.area, 0);
+  return {
+    centroidTravelPx: travel / (travelSteps || 1),
+    silhouetteIoU: iou / (steps || 1),
+    flickerRatio: area ? flips * frames.length / area : 0,
+  };
 }
 
 export interface SideviewFrameMetrics {
@@ -259,6 +352,11 @@ export interface SideviewClipEvaluation {
     meanDarkShare: number;
     meanLightShare: number;
     meanLowerDarkShare: number;
+    meanCompactness: number;
+    meanFill: number;
+    centroidTravelPx: number;
+    silhouetteIoU: number;
+    flickerRatio: number;
     attackPeakWidthRatio?: number;
   };
 }
@@ -280,7 +378,8 @@ function pixelDelta(a: Img, b: Img): number {
 }
 
 export function evaluateSideviewClip(
-  frames: readonly Img[], action: string, palette?: readonly number[], opts?: { footY?: number; idleWidth?: number; roles?: SideviewPaletteRoles },
+  frames: readonly Img[], action: string, palette?: readonly number[],
+  opts?: { footY?: number; idleWidth?: number; roles?: SideviewPaletteRoles; motionGate?: boolean },
 ): SideviewClipEvaluation {
   const kind = action.toLowerCase();
   const measured = frames.map(img => measureSideviewFrame(img, palette, {
@@ -288,10 +387,14 @@ export function evaluateSideviewClip(
     footY: opts?.footY ?? (img.h === normalizedHeight ? targets.normalizedFootBaselineY : targets.footBaselineY),
   }));
   const failures: string[] = [];
+  const normalized = frames.map(img => opts?.footY === undefined
+    ? normalizeSideviewReviewFrame(img) : cropNormalizedSideview(img, opts.footY));
   const summary: SideviewClipEvaluation['summary'] = {
     frameCount: frames.length, maxWidth: 0, minHeight: 0, maxHeight: 0, maxOffPalettePixels: 0,
     maxSemiTransparentPixels: 0, maxSinglePixelHighlightNoise: 0, minValueHierarchyDelta: 0, maxOrphan4ConnRatio: 0,
     maxSmallClusterRatio: 0, meanOutlineDoublesRatio: 0, meanDarkShare: 0, meanLightShare: 0, meanLowerDarkShare: 0,
+    meanCompactness: 0, meanFill: 0,
+    ...measureSideviewMotion(normalized, { loop: kind === 'idle' || kind === 'run' }),
   };
   const idleWidth = opts?.idleWidth ?? measured[0]?.bbox?.w ?? 0;
   const deltas: number[] = [];
@@ -315,6 +418,9 @@ export function evaluateSideviewClip(
     summary.meanDarkShare += m.darkShare / measured.length;
     summary.meanLightShare += m.lightShare / measured.length;
     summary.meanLowerDarkShare += m.lowerDarkShare / measured.length;
+    const shape = measureSilhouetteShape(normalized[i]);
+    summary.meanCompactness += shape.compactness / measured.length;
+    summary.meanFill += shape.fill / measured.length;
 
     const fail = (reason: string) => failures.push(`${kind} frame ${i + 1}: ${reason}`);
     if (!m.bbox) fail('empty frame');
@@ -359,6 +465,14 @@ export function evaluateSideviewClip(
   }
   if (kind === 'idle' && frames.length === 1) failures.push('Idle needs consecutive frames to measure motion');
   if (kind === 'run' && grounded < 2) failures.push('Run needs at least two grounded frames');
+  if (opts?.motionGate) {
+    const fail = (metric: string, value: number) => failures.push(`v5 motion ${kind}: ${metric} (${value.toFixed(3)})`);
+    if (kind === 'idle' && summary.meanCompactness > targets.maxIdleCompactness) fail('compactness too high', summary.meanCompactness);
+    if (kind === 'idle' && summary.meanFill < targets.minIdleFill) fail('bbox fill too low', summary.meanFill);
+    if (kind === 'run' && summary.centroidTravelPx > targets.maxRunCentroidTravelPx) fail('centroid travel too high', summary.centroidTravelPx);
+    if (kind === 'run' && summary.silhouetteIoU < targets.minRunSilhouetteIoU) fail('silhouette IoU too low', summary.silhouetteIoU);
+    if ((kind === 'idle' || kind === 'run') && summary.flickerRatio > targets.maxLoopFlickerRatio) fail('interior flicker', summary.flickerRatio);
+  }
   if (kind === 'attack') {
     const ratio = idleWidth > 0 ? summary.maxWidth / idleWidth : 0;
     summary.attackPeakWidthRatio = ratio;

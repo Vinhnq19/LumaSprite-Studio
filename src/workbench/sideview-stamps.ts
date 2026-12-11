@@ -2,7 +2,7 @@ import { drawCrescentSmear, MANNEQUIN_LAYERS } from '../rig/mannequin.ts';
 import type { LayeredMannequinBuffers, RigDirection } from '../rig/mannequin.ts';
 import { WARRIOR_PALETTE_SPEC } from './sideview-palettes.ts';
 import type { SideviewPaletteSpec } from './sideview-palettes.ts';
-import type { BodyPoseState, CapePoseState, HeadPoseState } from './sideview-poses.ts';
+import type { BodyPoseState, CapePoseState, SideviewPoseMeta } from './sideview-poses.ts';
 import { drawTaperedWeaponSmear } from './sideview-smear.ts';
 import type { KnightPose, ScultaActionPreset, ScultaGBuffer, ScultaHeadStyle, ScreenPoint } from './sculta-rasterizer.ts';
 import { SALLET_KNIGHT_STAMPS } from './stamps/sallet-knight.ts';
@@ -32,7 +32,7 @@ export interface SideviewStampContext {
 export interface SideviewStampSet {
   id: string;
   paletteSpec?: SideviewPaletteSpec;
-  heads: Readonly<Record<ScultaHeadStyle, SideviewHeadStamp | Partial<Record<HeadPoseState, readonly SideviewHeadStamp[]>>>>;
+  heads: Readonly<Record<ScultaHeadStyle, SideviewHeadStamp | Partial<Record<NonNullable<SideviewPoseMeta['headState']>, readonly SideviewHeadStamp[]>>>>;
   bodyClusters?: Partial<Record<BodyPoseState, readonly SocketStamp[]>>;
   capeClusters?: Partial<Record<CapePoseState, readonly SocketStamp[]>>;
   framePatches?: Readonly<Record<string, readonly (SocketStamp & {
@@ -103,7 +103,9 @@ export function applySideviewCraftStamps(
   const { weaponTrail } = context ?? {};
   const meta = pose.sideviewMeta;
   const headEntry = stampSet.heads[pose.headStyle];
-  const headVariants = 'rows' in headEntry ? undefined : headEntry[meta?.headState ?? 'idle'] ?? headEntry.idle;
+  const headState = meta?.headState ?? 'idle';
+  const headVariants = 'rows' in headEntry ? undefined
+    : headEntry[headState] ?? (headState === 'stride' ? headEntry.run : undefined) ?? headEntry.idle;
   const head = 'rows' in headEntry ? headEntry : headVariants?.[(meta?.phaseFrame ?? 0) % headVariants.length];
   const weapon = layers['weapon-socket'];
   function paint(x: number, y: number, color: number, layer: Uint32Array, overwrite: boolean | 'stack' = false): void {
@@ -169,6 +171,7 @@ export function applySideviewCraftStamps(
       const uy = (ty - hy) / length;
       const nx = facing * uy, ny = -facing * ux;
       const { edge, light, body, guard, grip } = stampSet.swordColors;
+      const gripStart = stampSet === SALLET_KNIGHT_STAMPS && pose.action === 'idle' ? -2 : -3;
       const pad = (stampSet.weaponKind === 'halberd' ? 28 : 4) * scale;
       for (let y = Math.max(0, Math.floor(Math.min(hy, ty) - pad)); y <= Math.min(height - 1, Math.ceil(Math.max(hy, ty) + pad)); y++) {
         for (let x = Math.max(0, Math.floor(Math.min(hx, tx) - pad)); x <= Math.min(width - 1, Math.ceil(Math.max(hx, tx) + pad)); x++) {
@@ -193,7 +196,7 @@ export function applySideviewCraftStamps(
             const blade = along >= 2.75 && remaining >= 0 && Math.abs(across) <= Math.min(1.65, 0.5 + remaining);
             if (blade) paint(x, y, across >= 0.25 ? edge : across >= -0.65 || remaining < 1.4 ? light : body, weapon, 'stack');
             else if (along >= 1 && along < 2.75 && Math.abs(across) <= 2.5) paint(x, y, guard, weapon, 'stack');
-            else if (along >= -3 && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon, 'stack');
+            else if (along >= gripStart && along < 1 && Math.abs(across) <= 0.85) paint(x, y, grip, weapon, 'stack');
           }
         }
       }
@@ -208,6 +211,10 @@ export function applySideviewCraftStamps(
     }, { ...weaponTrail, pivot: sockets.chestCenter }, meta.taperSmear.tone === 'dash'
       ? { outer: smear.mid, mid: smear.inner, inner: paletteSpec.dust[0] } : smear, facing);
     for (let i = 0; i < effect.length; i++) paint(i % width, Math.floor(i / width), effect[i], weapon);
+    if (meta.taperSmear.brokenArc) {
+      const [x, y] = sockets.weaponTrack.tip.map(Math.round);
+      paint(x, y, smear.outer, weapon, 'stack');
+    }
   } else if (meta?.smear && width >= 7 && height >= 7) {
     const { startDeg, endDeg, outerRadius, thickness, forwardX, forwardY, tone } = meta.smear;
     const [cx, cy] = sockets.chestCenter;
@@ -232,7 +239,9 @@ export function applySideviewCraftStamps(
   }
 
   if (context) {
-    for (const art of stampSet.framePatches?.[`${pose.action}:${context.frameIndex}`] ?? []) {
+    const patchFrame = stampSet === SALLET_KNIGHT_STAMPS && pose.action === 'attack'
+      ? meta?.phaseFrame ?? context.frameIndex : context.frameIndex;
+    for (const art of stampSet.framePatches?.[`${pose.action}:${patchFrame}`] ?? []) {
       const socket = art.socket ?? 'chestCenter';
       const point = socket === 'hilt' ? sockets.weaponTrack.hilt : sockets[socket];
       const layer = socket === 'hilt' ? weapon : socket === 'headCenter' ? layers.head : layers.torso;

@@ -28,13 +28,13 @@ const openBase = [
   '...chslppls...',
   '..rrhslppws...',
   '.rrkdllllwsd..',
-  'qrrksssssssd..',
+  '.rrksssssssd..',
   '.qrdssffufuu..',
   '..qddooffoeu..',
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......nnn.....',
+  '......fff.....',
 ];
 
 function headVariant(rows: readonly string[], anchor: readonly [number, number] = [-7, -2]): SideviewHeadStamp {
@@ -49,13 +49,13 @@ const openIdle1 = headVariant([
   '..rrhslppls...',
   '..rkdslppws...',
   '.qrkdllllwsd..',
-  'qrrksssssssd..',
+  '.rrksssssssd..',
   '.qrdssffufuu..',
   '..qddooffoeu..',
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......nnn.....',
+  '......fff.....',
 ], [-7, -2]);
 const openIdle2 = headVariant([
   '.....cyccch...',
@@ -69,7 +69,7 @@ const openIdle2 = headVariant([
   '..r.dsefffeu..',
   '....nnffffu...',
   '.....nnffu....',
-  '......nnn.....',
+  '......fff.....',
 ], [-7, -2]);
 const openIdleBlink = headVariant([
   openIdle2.rows[0],
@@ -312,7 +312,7 @@ const openDeath1 = headVariant([
 // Eyes, brow ink and specular glints are deliberate 1–2px accents; everything else is consolidated into planes.
 const HEAD_ACCENTS = 'eop';
 
-function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHeadStamp): Record<HeadPoseState, readonly SideviewHeadStamp[]> {
+function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHeadStamp): Record<HeadPoseState | 'stride', readonly SideviewHeadStamp[]> {
   const clean = (s: SideviewHeadStamp, lift: number): SideviewHeadStamp => {
     const mapped = mapFn(s, lift);
     return { ...mapped, colors: helmColors, rows: consolidateStampRows(mapped.rows, HEAD_ACCENTS) };
@@ -320,6 +320,7 @@ function makeHeadMap(mapFn: (s: SideviewHeadStamp, lift: number) => SideviewHead
   return {
     idle: [openIdle0, openIdle1, openIdle2, openIdleBlink, openIdle2, openIdle1].map((s, i) => clean(s, i % 2)),
     run: [openRun0, openRun1, openRun2, openRun1].map((s, i) => clean(s, i % 2)),
+    stride: [clean(openRun1, 0)],
     windup: [openWindup0, openWindup1].map((s, i) => clean(s, i)),
     impact: [openImpact0, openImpact1].map((s, i) => clean(s, i)),
     air: [openAirJump, openAirFall].map((s, i) => clean(s, i)),
@@ -476,10 +477,10 @@ export const SALLET_KNIGHT_STAMPS: SideviewStampSet = {
     'run:4': [
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'attack:5': [
+    'attack:4': [
       { socket: 'hilt', anchor: [-1, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
-    'attack:9': [
+    'attack:8': [
       { socket: 'hilt', anchor: [0, 0], rows: ['bb'], colors: c, overwrite: true },
     ],
     'jump:2': [

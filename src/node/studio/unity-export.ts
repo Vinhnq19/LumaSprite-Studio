@@ -729,11 +729,11 @@ export function buildPlatformerVerticalSlicePackage(options: {
   const heroClipMeta: UnityCharacterInput['clipFrameMeta'] = {
     'attack-right': {
       0: { events: ['windup'] },
-      5: { hitbox: { x: 30, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
-      6: { hitbox: { x: 30, y: 20, w: 30, h: 32 } },
-      9: { hitbox: { x: 32, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
-      10: { hitbox: { x: 32, y: 20, w: 30, h: 32 } },
-      11: { events: ['recover'] },
+      4: { hitbox: { x: 30, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
+      5: { hitbox: { x: 30, y: 20, w: 30, h: 32 } },
+      8: { hitbox: { x: 32, y: 20, w: 30, h: 32 }, events: ['attack_hit'] },
+      9: { hitbox: { x: 32, y: 20, w: 30, h: 32 } },
+      10: { events: ['recover'] },
     },
   };
   const enemyClipMeta: UnityCharacterInput['clipFrameMeta'] = {

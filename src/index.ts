@@ -56,7 +56,9 @@ export {
 export {
   WARRIOR_CALIBRATED_TARGETS,
   cropNormalizedSideview,
+  measureSilhouetteShape,
   measureSideviewFrame,
+  measureSideviewMotion,
   evaluateSideviewClip,
   renderBlindABSheet,
   type SideviewFrameMetrics,

@@ -7,7 +7,7 @@ import { MANNEQUIN_DIRECTIONS, MANNEQUIN_LAYERS, rigGroundYForHeight } from '../
 import type { RigDirection } from '../rig/mannequin.ts';
 import { celFor, dimensions, newLayer, uid, validateAsset } from '../studio/pixel/model.ts';
 import type { PixelAsset, PixelLayer } from '../studio/pixel/model.ts';
-import { renderScultaClipFrames } from './pixel-polish.ts';
+import { defaultScultaFrameCount, renderScultaClipFrames } from './pixel-polish.ts';
 import type { ScultaClipOptions, ScultaEdgeStyle } from './pixel-polish.ts';
 import { isScultaLoop, MAX_SCULTA_GLB_BYTES, parseGlbScene, SCULTA_FRAME_COUNTS } from './sculta-rasterizer.ts';
 import type { GlbScene, ScultaActionPreset, ScultaHeadStyle } from './sculta-rasterizer.ts';
@@ -221,7 +221,7 @@ function collectPolishFrameMap(
 export function bakeScultaActionSync(asset: PixelAsset, options: ScultaBakeOptions): ScultaBakeResult {
   const startedAt = Date.now();
   const { action, edgeStyle = 'warrior-selout', headStyle = 'open-sallet', replaceFrames = false } = options;
-  const frameCount = options.frameCount ?? SCULTA_FRAME_COUNTS[action];
+  const frameCount = options.frameCount ?? defaultScultaFrameCount(action, options);
   const directions = [...new Set(options.directions?.length ? options.directions : MANNEQUIN_DIRECTIONS)];
   dimensions(asset.w, asset.h);
   if (!Object.hasOwn(SCULTA_FRAME_COUNTS, action)) throw new Error('Unknown Sculta action: ' + action);

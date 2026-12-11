@@ -13,7 +13,12 @@
     "meanOutlineDoublesRatio": 0.010793089695746824,
     "meanDarkShare": 0.36347796361466045,
     "meanLightShare": 0.17869390321764134,
-    "meanLowerDarkShare": 0.4650203201099534
+    "meanLowerDarkShare": 0.4650203201099534,
+    "meanCompactness": 4.511194680631228,
+    "meanFill": 0.6619683619347597,
+    "centroidTravelPx": 0.5240592115437124,
+    "silhouetteIoU": 0.8755692501763699,
+    "flickerRatio": 0.13935810810810811
   },
   "run": {
     "frameCount": 8,
@@ -29,7 +34,12 @@
     "meanOutlineDoublesRatio": 0.007363217025940811,
     "meanDarkShare": 0.41426148220477077,
     "meanLightShare": 0.14442741842184156,
-    "meanLowerDarkShare": 0.5199396667314101
+    "meanLowerDarkShare": 0.5199396667314101,
+    "meanCompactness": 5.668292909973906,
+    "meanFill": 0.48487715093472483,
+    "centroidTravelPx": 2.0392587400165154,
+    "silhouetteIoU": 0.6021165672360961,
+    "flickerRatio": 0.26552462526766596
   },
   "attack": {
     "frameCount": 12,
@@ -46,6 +56,11 @@
     "meanDarkShare": 0.3996199927216523,
     "meanLightShare": 0.25033093575674625,
     "meanLowerDarkShare": 0.5174671654649241,
-    "attackPeakWidthRatio": 2.75
+    "attackPeakWidthRatio": 2.75,
+    "meanCompactness": 10.737358673042383,
+    "meanFill": 0.3955564013011783,
+    "centroidTravelPx": 4.753443112760772,
+    "silhouetteIoU": 0.5444226865905739,
+    "flickerRatio": 0.17042297005248533
   }
 }

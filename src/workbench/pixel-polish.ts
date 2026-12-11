@@ -1,7 +1,7 @@
 import { DEFAULT_MANNEQUIN_PALETTE, drawCrescentSmear, MANNEQUIN_LAYERS } from '../rig/mannequin.ts';
 import type { LayeredMannequinBuffers, RigDirection } from '../rig/mannequin.ts';
 import { cleanOutlineCorners } from '../rig/rotsprite.ts';
-import { channels, pack } from '../studio/raster.ts';
+import { channels, Img, pack } from '../studio/raster.ts';
 import { WARRIOR_RAMPS } from './palette-snapper.ts';
 import {
   createScultaGBuffer, evaluateKnightPose, GLB_MATERIALS, isScultaLoop, rasterizeSceneGBuffer, SCULTA_FRAME_COUNTS,
@@ -10,12 +10,13 @@ import type {
   GlbMaterialId, GlbScene, KnightPose, KnightPoseOptions, ScultaActionPreset, ScultaGBuffer, ScultaRasterOptions, ScreenPoint,
   ScultaViewProfile,
 } from './sculta-rasterizer.ts';
-import { evaluateSideviewPose } from './sideview-poses.ts';
+import { evaluateSideviewPose, SIDEVIEW_KEYFRAMES } from './sideview-poses.ts';
 import type { SideviewPoseMeta } from './sideview-poses.ts';
 import { applySideviewCraftStamps, CRYPT_HALBERDIER_STAMPS, SALLET_KNIGHT_STAMPS } from './sideview-stamps.ts';
 import type { SideviewStampSet } from './sideview-stamps.ts';
 import { WARRIOR_PALETTE_SPEC } from './sideview-palettes.ts';
 import type { SideviewPaletteSpec } from './sideview-palettes.ts';
+import { forEachSideviewColorFlip } from './sideview-quality.ts';
 
 export type ScultaEdgeStyle = 'warrior-selout' | 'ink-outline';
 
@@ -579,11 +580,16 @@ function allocateLayers(size: number): LayeredMannequinBuffers {
   return Object.fromEntries(MANNEQUIN_LAYERS.map(name => [name, new Uint32Array(size)])) as LayeredMannequinBuffers;
 }
 
+export function defaultScultaFrameCount(action: ScultaActionPreset, options: ScultaClipOptions): number {
+  return options.viewProfile === 'sideview-platformer' && options.character !== 'halberdier' && action === 'attack'
+    ? SIDEVIEW_KEYFRAMES.attack.length : SCULTA_FRAME_COUNTS[action];
+}
+
 export function renderScultaClipFrames(
   scene: GlbScene, action: ScultaActionPreset, dir: RigDirection, options: ScultaClipOptions = {},
 ): ScultaClipFrame[] {
   const {
-    frameCount = SCULTA_FRAME_COUNTS[action],
+    frameCount = defaultScultaFrameCount(action, options),
     edgeStyle = 'warrior-selout',
     supersample = 2,
     clusterClean = true,
@@ -635,7 +641,7 @@ export function renderScultaClipFrames(
     frames.push(surface);
   }
   const stable = temporalStabilize ? stabilizeTemporalFrames(frames, loop) : frames.map(f => f.colors);
-  return frames.map(({ gbuf, layers, protect, sideviewMeta }, frame) => {
+  const rendered = frames.map(({ gbuf, layers, protect, sideviewMeta }, frame) => {
     const finalColors = clusterClean
       ? cleanPixelClusters(stable[frame], gbuf.width, gbuf.height, protect, gbuf.materialId, paletteSpec.outline)
       : stable[frame].slice();
@@ -650,4 +656,22 @@ export function renderScultaClipFrames(
     }
     return { layers, sockets: gbuf.sockets, ...(sideviewMeta && { sideviewMeta }) };
   });
+  if (sideview && loop && temporalStabilize && stampSet === SALLET_KNIGHT_STAMPS && (action === 'idle' || action === 'run')) {
+    const topLayers = rendered.map(({ layers }) => Object.values(layers).reverse());
+    const { width, height } = frames[0].gbuf;
+    const composite = topLayers.map(layers => new Img(width, height,
+      Uint32Array.from(layers[0], (_, i) => layers.find(layer => layer[i] & 255)?.[i] ?? 0)));
+    let changed: boolean;
+    // In-place edits reduce color changes around each pixel's loop, including alternating two-color patterns.
+    do {
+      changed = false;
+      forEachSideviewColorFlip(composite, true, (frame, x, y, color) => {
+        const i = y * width + x;
+        topLayers[frame].find(layer => layer[i] & 255)![i] = color;
+        composite[frame].data[i] = color;
+        changed = true;
+      });
+    } while (changed);
+  }
+  return rendered;
 }
