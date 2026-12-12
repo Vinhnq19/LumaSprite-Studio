@@ -1,6 +1,6 @@
 # Pairwise r8: five painting methods on the Knight run, plus the r7 attack replay
 
-Ngày 2026-12-12. Chủ dự án chấm, **phiên 1 (`2026-12-12`)**; chưa có phiên 2. Brief: [agent-paint-brief-v2.md](../../plans/agent-paint-brief-v2.md). Frame của các cách vẽ: [p3-run-methods/](p3-run-methods/) (không có pixel Warrior).
+Ngày 2026-12-12. Chủ dự án chấm hai phiên: **s1** (`2026-12-12`) và **s2**. Vòng run chấm cả hai phiên; vòng attack replay chỉ s1. Brief: [agent-paint-brief-v2.md](../../plans/agent-paint-brief-v2.md). Frame của các cách vẽ: [p3-run-methods/](p3-run-methods/) (không có pixel Warrior).
 
 | Nguồn | Cách | Token | Phút |
 |---|---|---:|---:|
@@ -13,7 +13,7 @@ Ngày 2026-12-12. Chủ dự án chấm, **phiên 1 (`2026-12-12`)**; chưa có 
 | m4 | cắt ghép part + sửa tay | 207 788 | 21,5 |
 | m5 | m3 + xem sheet run Warrior | 175 592 | 15,7 |
 
-## r8-run-methods (seed 88, 112 lượt tính điểm + 4 warm-up)
+## r8-run-methods, phiên s1 (seed 88, 112 lượt tính điểm + 4 warm-up)
 
 Điểm = (thắng + hòa/2) / n; không thua = (thắng + hòa) / n; ngoặc là Wilson 95 %. Bradley–Terry từ `score --rank`.
 
@@ -62,7 +62,7 @@ Ngày 2026-12-12. Chủ dự án chấm, **phiên 1 (`2026-12-12`)**; chưa có 
 | m3 vs m5 (không xem / có xem Warrior) | 2-1-1 | 1 |
 | b1 vs b0 (chỉ đổi value) | 2-1-1 | 1 |
 
-### Ghi chú điểm yếu (phiên 1, 1 lần mỗi nguồn)
+### Ghi chú điểm yếu (phiên s1, 1 lần mỗi nguồn; s2 bỏ trống cả 8 nguồn, 246–12 323 ms)
 
 | Nguồn | Lý do đã tick | Frame tệ nhất | ms |
 |---|---|---|---:|
@@ -76,6 +76,34 @@ Ngày 2026-12-12. Chủ dự án chấm, **phiên 1 (`2026-12-12`)**; chưa có 
 | m5 | flicker, noisy-detail, weapon-smear | — | 3 386 |
 
 Số đo `clip-metrics` của họa sĩ (không phải mục tiêu): dark 0,44–0,46; flicker m1 0,68, m2 0,36, m3 0,42, m4 0,33, m5 0,03; centroid travel 0,45–0,90 (Warrior 2,04).
+
+## r8-run-methods, phiên s2 và gộp hai phiên
+
+| Nguồn | s2 overall | s2 motion | s2 cả hai | Gộp overall | Gộp motion | Gộp cả hai · W-T-L | Gộp điểm | BT gộp |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| warrior | 14-0-0 | 14-0-0 | 28-0-0 | 28-0-0 | 28-0-0 | 56-0-0 | 1,00 [0,94; 1,00] | 0,697 |
+| m3 | 11-0-3 | 12-0-2 | 23-0-5 | 19-3-6 | 23-0-5 | 42-3-11 | 0,78 [0,65; 0,87] | 0,138 |
+| m2 | 8-0-6 | 10-0-4 | 18-0-10 | 15-1-12 | 17-1-10 | 32-2-22 | 0,59 [0,46; 0,71] | 0,055 |
+| m5 | 8-0-6 | 8-0-6 | 16-0-12 | 14-1-13 | 13-2-13 | 27-3-26 | 0,51 [0,38; 0,64] | 0,039 |
+| m4 | 9-0-5 | 6-0-8 | 15-0-13 | 14-1-13 | 11-2-15 | 25-3-28 | 0,47 [0,35; 0,60] | 0,033 |
+| m1 | 4-0-10 | 4-0-10 | 8-0-20 | 12-0-16 | 9-3-16 | 21-3-32 | 0,40 [0,28; 0,53] | 0,025 |
+| b1 | 1-0-13 | 0-0-14 | 1-0-27 | 4-0-24 | 3-1-24 | 7-1-48 | 0,13 [0,07; 0,25] | 0,007 |
+| b0 | 1-0-13 | 2-0-12 | 3-0-25 | 3-0-25 | 3-1-24 | 6-1-49 | 0,12 [0,06; 0,23] | 0,006 |
+
+Gộp motion: m3 0,82 [0,64; 0,92], m2 0,63 [0,44; 0,78].
+
+### m3 đối đầu (cả hai tiêu chí)
+
+| Đối thủ | s1 | s2 | Gộp | Không thua s1 · s2 |
+|---|---:|---:|---:|---|
+| m2 | 2-1-1 | 4-0-0 | 6-1-1 | 3/4 · 4/4 |
+| m5 | 2-1-1 | 4-0-0 | 6-1-1 | 3/4 · 4/4 |
+| m4 | 3-1-0 | 3-0-1 | 6-1-1 | 4/4 · 3/4 |
+| m1 | 4-0-0 | 4-0-0 | 8-0-0 | 4/4 · 4/4 |
+| b0, b1 | 8-0-0 | 8-0-0 | 16-0-0 | 4/4 · 4/4 |
+| warrior | 0-0-4 | 0-0-4 | 0-0-8 | 0/4 · 0/4 |
+
+b1 vs b0: s1 2-1-1, s2 1-0-3, gộp 3-1-4.
 
 ## r8b-replay: attack của r7 (seed 81, 12 lượt + 4 warm-up)
 
@@ -97,25 +125,26 @@ Trùng phán quyết r7 → r8b: 9/12. Ảnh lót rig của r8b giống byte v�
 
 ## Độ tự nhất quán của chủ dự án
 
-| Đo | r8-run-methods | r8b-replay |
-|---|---|---|
-| Cặp chấm cả hai thứ tự | 56 | 6 |
-| Cùng kết quả | 37 (66 %) | 6 (100 %) |
-| Một lần hòa, một lần thắng | 8 (14 %) | 0 |
-| Đổi người thắng | 11 (20 %) | 0 |
-| Cặp có Warrior: cùng kết quả | 14/14 | 4/4 |
-| Cặp không có Warrior: cùng kết quả | 23/42 (55 %) | 2/2 |
-| Warm-up khớp cả hai lượt tính điểm | 4/4 | 4/4 |
-| Thời gian trung vị · nhỏ nhất | 2 754 ms · 708 ms | 1 336 ms · 685 ms |
-| Cảnh báo của `score` | 0 lượt < 300 ms; chuỗi bên trái dài 6 (từ t064) và 9 (từ t074) | không |
+| Đo | run s1 | run s2 | attack r8b |
+|---|---|---|---|
+| Cặp chấm cả hai thứ tự | 56 | 56 | 6 |
+| Cùng kết quả | 37 (66 %) | 51 (91 %) | 6 (100 %) |
+| Cặp không có Warrior: cùng kết quả | 23/42 (55 %) | 37/42 (88 %) | 2/2 |
+| Cặp có Warrior: cùng kết quả | 14/14 | 14/14 | 4/4 |
+| Warm-up khớp cả hai lượt tính điểm | 4/4 | — | 4/4 |
+| Thời gian trung vị · nhỏ nhất | 2 754 · 708 ms | 1 871 · 578 ms | 1 336 · 685 ms |
+| Cảnh báo của `score` | 0 lượt < 300 ms; chuỗi trái 6 (t064) và 9 (t074) | 0 lượt < 300 ms; chuỗi phải 7 (t041) | không |
 
-Cặp đổi người thắng: b0~b1 overall, m2~m5 motion và overall, m2~m3 motion, b0~m2 overall, b1~m2 overall và motion, b0~m4 motion, b1~m4 overall, b1~m5 motion, m2~m4 motion.
+Cùng lượt, s1 so với s2: 82/112 (73 %); cặp không có Warrior 54/84 (64 %). Attack r7 so với r8b: 9/12.
 
-## Kết luận (phiên 1)
+Cặp đổi người thắng ở s1:  b0~b1 overall, m2~m5 motion và overall, m2~m3 motion, b0~m2 overall, b1~m2 overall và motion, b0~m4 motion, b1~m4 overall, b1~m5 motion, m2~m4 motion.
 
-- Nguồn dự án đứng đầu: **m3**, BT 0,152, 19-3-6; motion 11-0-3, chỉ thua Warrior (2) và m2 (1).
-- Hạng 2: m2, BT 0,075, 14-2-12. m3 vs m2 = 2-1-1, chênh 1 phán quyết; Wilson của m3 [0,55; 0,86] chồng Wilson của m2 [0,36; 0,70]. **Theo luật dừng: chưa chốt cách thắng, cần phiên s2.**
-- m5 (có xem Warrior) vs m3: m5 BT 0,056 < m3 0,152; đối đầu m3 2-1-1. Phiên 1 không cho thấy xem Warrior giúp ích.
-- Mọi cách vẽ mới (m1–m5) đều trên b0: 10–19 lượt thắng, b0 có 3.
-- Đổi value riêng (b1 vs b0): 2-1-1, b1 tổng 6-1-21.
-- Warrior: 28-0-0 run, 8-0-0 attack. Lượt hòa attack của r7 không lặp lại.
+## Kết luận
+
+- Luật chọn (BT cao nhất, không thua ≥ 3/4 trước mọi nguồn dự án ở cả hai phiên): **m3 đạt**. BT gộp 0,138, kế tiếp m2 0,055. Đối đầu m3–m2 gộp 6-1-1.
+- Wilson gộp hai tiêu chí: m3 [0,65; 0,87], m2 [0,46; 0,71], chồng nhau 0,06. Theo đối đầu và luật chọn, m3 là cách thắng; dùng cho r9.
+- m5 (có xem Warrior) vs m3: 1-1-6 gộp; BT 0,039 vs 0,138.
+- b1 (chỉ đổi value) vs b0: 3-1-4; tổng 7-1-48 vs 6-1-49.
+- Mọi cách vẽ mới m1–m5 trên b0 và b1: 21–42 lượt thắng gộp, so với 6–7.
+- Warrior: 56-0-0 run, 8-0-0 attack. Lượt hòa attack của r7 không lặp lại.
+- Chi phí m3: 174 509 token, 14,8 phút; rẻ thứ ba sau m2 và m1.

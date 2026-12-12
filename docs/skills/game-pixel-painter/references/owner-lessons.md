@@ -18,25 +18,27 @@ id; delete a lesson that a later round contradicts.
 - **A shiny, highly rendered look loses.** Many highlights and mid tones read worse than thin, clean
   shapes with few highlights.
 
-## r8, session 1 only (`pairwise-r8-run-methods.md`; provisional until s2)
+## r8 (`pairwise-r8-run-methods.md`, sessions s1 and s2)
 
 - **Painting the run without the rig's poses beats painting over them.** All five new methods beat
-  the r7 `e2-run` (b0: 3-1-24 overall+motion). (r8-run-methods)
-- **Sketch passes (silhouette, then 3 tones, then outline) led:** m3 19-3-6, motion 11-0-3. Its
-  lead over the skeleton method m2 is only 2-1-1 head-to-head, inside the noise. (r8-run-methods)
-- **Looking at the Warrior sheet did not help:** m5 (m3 + reference) 11-3-14, lost to m3 2-1-1.
-  Do not assume a reference view raises quality. (r8-run-methods)
-- **A value fix alone is not enough:** recolouring `e2-run` from dark 0.58 to 0.44 (b1) scored
-  6-1-21 and beat b0 only 2-1-1. Fix motion first. (r8-run-methods)
-- **Dark share 0.44-0.46 still read as dark/muddy** on m2, m3 and m4 in the owner's notes; aim for
-  the low end of the value range. Every project run was also ticked noisy-detail. (r8-run-methods)
+  the r7 `e2-run` (b0: 6-1-49 over both sessions). (r8-run-methods)
+- **Sketch passes won the run:** silhouette of all frames first, then 3 value masses, then outline
+  and details (m3). 42-3-11 over both sessions, motion 23-0-5, and at least 3/4 non-loss against
+  every other method in each session (m2 6-1-1, m5 6-1-1, m4 6-1-1, m1 8-0-0). (r8-run-methods)
+- **Looking at the Warrior sheet did not help:** m5 (m3 + reference) lost to m3 1-1-6. Do not
+  assume a reference view raises quality. (r8-run-methods)
+- **A value fix alone is invisible:** recolouring `e2-run` from dark 0.58 to 0.44 (b1) went 3-1-4
+  against the original. Fix motion first. (r8-run-methods)
+- **Dark share 0.44-0.46 still read as dark/muddy** on m2, m3 and m4 in the owner's s1 notes; aim
+  for the low end of the value range. Every project run was also ticked noisy-detail and all but
+  b1 weapon-smear. (r8-run-methods, s1 notes)
 - **Flicker is judged by eye, not by the metric:** m5 measured flicker 0.03 and was still ticked
-  "flicker". (r8-run-methods)
+  "flicker". (r8-run-methods, s1 notes)
 - **The r7 attack tie with Warrior did not repeat:** Warrior 4-0 against the painted attack in
   r8b; the painted attack beat the rig 4-0 again. (r8b-replay)
-- **The owner's verdicts between project sources flip often:** 23/42 both-order pairs without
-  Warrior agreed (55 %); every Warrior pair agreed. Treat a 1-verdict margin as a tie.
-  (r8-run-methods)
+- **Close calls between project sources flip:** the same trial got the same verdict in s1 and s2
+  64 % of the time when Warrior was not in the pair. Treat a 1-verdict margin as a tie; only
+  margins that hold in two sessions count. (r8-run-methods)
 
 ## Known gaps (post-r7 analysis, `docs/plans/post-r7-plan.md`)
 
