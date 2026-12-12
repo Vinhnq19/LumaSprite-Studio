@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
-import { inflateSync } from 'node:zlib';
+import { decodeTestPng, unzipTestStored } from './fixtures/image-assertions.ts';
 import { newDocument, newAsset, newLayer, celFor, composite, duplicateFrame, unlinkCel, deleteFrames, resizeAsset, mergeDown, playback, validateDocument, wireParse, wireStringify, uid, isLocked } from '../src/studio/pixel/model.ts';
 import { PixelHistory, snapshot } from '../src/studio/pixel/history.ts';
 import { line, brush, region, shape, rectangle, combineSelection, copySelection, transformClipboard } from '../src/studio/pixel/tools.ts';
@@ -16,14 +16,6 @@ import { serveStudio } from '../src/node/studio/server.ts';
 const roots: string[] = [];
 const temporary = () => { const p = mkdtempSync(join(tmpdir(), 'pxl-pixel-test-')); roots.push(p); return p; };
 afterEach(() => { for (const root of roots.splice(0)) { assert.equal(resolve(dirname(root)), resolve(tmpdir())); rmSync(root, { recursive: true, force: true }); } });
-function zip(data: Uint8Array): Record<string, Buffer> { const b = Buffer.from(data), files: Record<string, Buffer> = {}; let o = 0; while (o + 30 < b.length && b.readUInt32LE(o) === 0x04034b50) { const size = b.readUInt32LE(o + 18), nl = b.readUInt16LE(o + 26), el = b.readUInt16LE(o + 28), start = o + 30 + nl + el; files[b.toString('utf8', o + 30, o + 30 + nl)] = b.subarray(start, start + size); o = start + size; } return files; }
-function png(data: Uint8Array): { w: number; h: number; pixels: Uint32Array } {
-  const b = Buffer.from(data); let w = 0, h = 0, mode = 0, palette = Buffer.alloc(0), alpha = Buffer.alloc(0); const chunks: Buffer[] = [];
-  for (let o = 8; o + 12 <= b.length;) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8), d = b.subarray(o + 8, o + 8 + n); if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); mode = d[9]; } if (t === 'PLTE') palette = Buffer.from(d); if (t === 'tRNS') alpha = Buffer.from(d); if (t === 'IDAT') chunks.push(d); o += n + 12; }
-  const raw = inflateSync(Buffer.concat(chunks)), out = new Uint32Array(w * h), stride = w * (mode === 3 ? 1 : 4) + 1;
-  for (let y = 0; y < h; y++) { assert.equal(raw[y * stride], 0); for (let x = 0; x < w; x++) { const j = y * stride + 1 + x * (mode === 3 ? 1 : 4); if (mode === 3) { const i = raw[j]; out[y * w + x] = ((palette[i * 3] << 24) | (palette[i * 3 + 1] << 16) | palette[i * 3 + 2] << 8 | (alpha[i] ?? 255)) >>> 0; } else out[y * w + x] = raw.readUInt32BE(j); } }
-  return { w, h, pixels: out };
-}
 
 test('Pixel v2: RGBA wire, groups isolated opacity/visibility and inherited locking', () => {
   const d = newDocument('Mèo', 18, 18), a = d.assets[0], f = a.frames[0].id;
@@ -106,11 +98,11 @@ test('Pixel v2: PNG/atlas match RGBA, Unicode ZIP, tag order/timing, one-shot an
   const d = newDocument('Xuất', 18, 18), a = d.assets[0], first = a.frames[0].id; a.name = 'Mèo'; const c = celFor(a, a.layers[0].id, first, true)!; c.data![0] = 0x12345678; c.data![1] = 0xffffffff;
   const next = duplicateFrame(a, first, 'copy'); a.frames[0].duration = 80; a.frames[1].duration = 170; a.cels[a.layers[0].cels[next]].data![1] = 0xff0000ff; a.metadata = { pivot: { x: .5, y: 1 }, hitbox: { x: 1, y: 2, w: 5, h: 8 }, events: [{ frame: 1, name: 'chạm đất' }] };
   a.tags.push({ id: uid(), name: 'Chạy', from: first, to: next, direction: 'reverse', loop: false });
-  const image = png(exportPixel({ document: d, format: 'png', assetId: a.id }).data); assert.deepEqual(image.pixels, composite(a, first).data); assert.equal(image.w, 18);
-  const atlas = zip(exportPixel({ document: d, format: 'atlas' }).data), atlasImage = png(atlas['image.png']), metadata = JSON.parse(atlas['image.json'].toString());
-  const frame = Object.values(metadata.frames)[0] as any; for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) assert.equal(atlasImage.pixels[(frame.frame.y + y) * atlasImage.w + frame.frame.x + x], image.pixels[y * 18 + x]);
+  const image = decodeTestPng(Buffer.from(exportPixel({ document: d, format: 'png', assetId: a.id }).data)); assert.deepEqual(image.data, composite(a, first).data); assert.equal(image.w, 18);
+  const atlas = unzipTestStored(Buffer.from(exportPixel({ document: d, format: 'atlas' }).data)), atlasImage = decodeTestPng(atlas['image.png']), metadata = JSON.parse(atlas['image.json'].toString());
+  const frame = Object.values(metadata.frames)[0] as any; for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) assert.equal(atlasImage.data[(frame.frame.y + y) * atlasImage.w + frame.frame.x + x], image.data[y * 18 + x]);
   assert.deepEqual(metadata.meta.pxl.assets[a.id].hitbox, a.metadata.hitbox); assert.equal(metadata.meta.frameTags[0].direction, 'reverse');
-  const strip = zip(exportPixel({ document: d, format: 'strip', tagId: a.tags[0].id }).data), info = JSON.parse(strip['image.json'].toString()); assert.deepEqual(info.meta.pxl.playback, [{ frameId: next, duration: 170 }, { frameId: first, duration: 80 }]);
+  const strip = unzipTestStored(Buffer.from(exportPixel({ document: d, format: 'strip', tagId: a.tags[0].id }).data)), info = JSON.parse(strip['image.json'].toString()); assert.deepEqual(info.meta.pxl.playback, [{ frameId: next, duration: 170 }, { frameId: first, duration: 80 }]);
   const gif = decodeTestGif(Buffer.from(exportPixel({ document: d, format: 'gif', tagId: a.tags[0].id }).data));
   assert.equal(gif.loop, false);
   assert.deepEqual(gif.frames.map(f => f.delay), [17, 8]);
@@ -138,7 +130,7 @@ test('Pixel v2 HTTP: Origin, lazy cel, save/reopen, removed code route and backu
     assert.equal((await request(`projects/${d.id}`, 'PUT', { revision: 1, document: d })).status, 409);
     assert.equal((await request(`projects/${d.id}/code-preview`, 'POST', { revision: d.revision })).status, 404);
     const saved = wireParse(await (await request(`projects/${d.id}`, 'PUT', { revision: d.revision, document: { ...d, name: 'Changed' } })).text());
-    const backup = await request(`projects/${d.id}/backup`); assert.equal(backup.status, 200); assert.ok(zip(new Uint8Array(await backup.arrayBuffer()))['pxl.project.json']);
+    const backup = await request(`projects/${d.id}/backup`); assert.equal(backup.status, 200); assert.ok(unzipTestStored(Buffer.from(await backup.arrayBuffer()))['pxl.project.json']);
     const copy = await request('projects', 'POST', { name: 'Copy', document: saved, sourceProjectId: d.id }); assert.equal(copy.status, 201);
     assert.equal(existsSync(join(root, d.id, 'exports')), false);
   } finally { await app.close(); }

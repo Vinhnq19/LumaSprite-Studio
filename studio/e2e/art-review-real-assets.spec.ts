@@ -4,7 +4,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 const ENGINE_RESULTS = resolve(import.meta.dirname, '../../test/fixtures/art-review-assets');
-const HAS_ENGINE_ASSETS = existsSync(join(ENGINE_RESULTS, 'e54', 'packages', 'surveyor', 'walk', 'timing.json'));
+const SCENES = resolve(import.meta.dirname, '../../test/fixtures/native-scene-e8');
+const DAY_SCENE = join(SCENES, 'canal-intake-service-platform', 'day');
+const HAS_ENGINE_ASSETS = existsSync(ENGINE_RESULTS);
 
 async function openWorkbench(page: Page): Promise<void> {
   await page.goto('/');
@@ -50,11 +52,11 @@ test.describe('Art Review Workbench — Real Locked Engine Assets Acceptance (RE
     await openWorkbench(page);
     await page.locator('#arw-family').selectOption('character');
 
-    await loadPng(page, 'baseline', join(ENGINE_RESULTS, 'e44', 'packages', 'r2', 'final.png'), 'surveyor-r2-64.png');
+    await loadPng(page, 'baseline', join(DAY_SCENE, 'layer-surveyor.png'), 'surveyor-r2-64.png');
     await loadPng(
       page,
       'candidate',
-      join(ENGINE_RESULTS, 'e44', 'packages', 'courier-rev', 'final.png'),
+      join(DAY_SCENE, 'layer-courier.png'),
       'courier-rev-64.png',
     );
 
@@ -146,13 +148,13 @@ test.describe('Art Review Workbench — Real Locked Engine Assets Acceptance (RE
     await loadPng(
       page,
       'baseline',
-      join(ENGINE_RESULTS, 'e54', 'packages', 'surveyor', 'walk', 'spritesheet.png'),
+      join(SCENES, 'actor', 'walk.png'),
       'surveyor-w2-walk.png',
     );
     await loadJson(
       page,
       'baseline',
-      join(ENGINE_RESULTS, 'e54', 'packages', 'surveyor', 'walk', 'timing.json'),
+      join(SCENES, 'actor', 'walk.json'),
       'surveyor-timing.json',
     );
 

@@ -1,6 +1,6 @@
 # Pairwise r9: the game-pixel-painter skill as the only variable (Knight run)
 
-Ngày 2026-12-12. Brief: [agent-paint-brief-r9.md](../../plans/agent-paint-brief-r9.md). Bốn agent Claude mới, cùng cách vẽ M3 (thắng r8), cùng lớp lót. A1, A2 không có skill; B1, B2 đọc và làm theo `docs/skills/game-pixel-painter/SKILL.md` (cố định ở `55ddd19`). Frame: [p4-r9-skill/](p4-r9-skill/). Chủ dự án chấm một phiên.
+Ngày 2026-12-12. Brief: [agent-paint-brief-r9.md](../../plans/agent-paint-brief-r9.md). Bốn agent Claude mới, cùng cách vẽ M3 (thắng r8), cùng lớp lót. A1, A2 không có skill; B1, B2 đọc và làm theo `.claude/skills/game-pixel-painter/SKILL.md` (cố định ở `55ddd19`). Frame: [p4-r9-skill/](p4-r9-skill/). Chủ dự án chấm một phiên.
 
 | Nguồn | Skill | Token | Phút | Lượt gọi tool |
 |---|---|---:|---:|---:|

@@ -22,8 +22,8 @@ underlay as r8: the rig run, for proportions only. These changes apply:
 
 | Code | Extra instruction |
 |---|---|
-| A1, A2 | Do not read `docs/skills/`. |
-| B1, B2 | Read and follow `docs/skills/game-pixel-painter/SKILL.md` (and the references it routes you to). The brief wins where they disagree. |
+| A1, A2 | Do not read `.claude/skills/`. |
+| B1, B2 | Read and follow `.claude/skills/game-pixel-painter/SKILL.md` (and the references it routes you to). The brief wins where they disagree. |
 
 The skill is frozen at commit `55ddd19` for this round.
 
