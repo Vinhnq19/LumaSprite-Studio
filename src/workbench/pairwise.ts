@@ -16,6 +16,7 @@ export interface PairwiseTrial {
   left: string;
   right: string;
   pairKey: string;
+  warmup?: true;
 }
 
 export function buildPairwiseTrials(opts: {
@@ -23,6 +24,7 @@ export function buildPairwiseTrials(opts: {
   clips: readonly string[];
   criteria: readonly string[];
   seed: number;
+  warmup?: number;
   pairs?: readonly (readonly [string, string])[];
 }): PairwiseTrial[] {
   const sources = [...new Set(opts.sources)];
@@ -48,12 +50,14 @@ export function buildPairwiseTrials(opts: {
   }
 
   let seed = opts.seed >>> 0;
-  for (let i = trials.length - 1; i > 0; i--) {
+  const random = () => {
     seed = (seed + 0x6d2b79f5) >>> 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    const random = ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
-    const j = Math.floor(random * (i + 1));
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+  for (let i = trials.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
     [trials[i], trials[j]] = [trials[j], trials[i]];
   }
 
@@ -69,7 +73,13 @@ export function buildPairwiseTrials(opts: {
     if (j !== -1) [trials[i], trials[j]] = [trials[j], trials[i]];
   }
   trials.forEach((trial, i) => { trial.id = 't' + String(i + 1).padStart(3, '0'); });
-  return trials;
+  if (!opts.warmup || !trials.length) return trials;
+  const warmups = Array.from({ length: opts.warmup }, (_, i): PairwiseTrial => ({
+    ...trials[Math.floor(random() * trials.length)],
+    id: 'w' + String(i + 1).padStart(2, '0'),
+    warmup: true,
+  }));
+  return warmups.concat(trials);
 }
 
 export interface PairwiseVerdict {
@@ -107,30 +117,35 @@ function tally(counts: Counts) {
 
 export type Tally = ReturnType<typeof tally>;
 
+function latestVerdicts(verdicts: readonly PairwiseVerdict[]) {
+  const latest = new Map<string, PairwiseVerdict>();
+  for (const verdict of verdicts) {
+    latest.set(JSON.stringify([verdict.judge, verdict.session, verdict.trialId]), verdict);
+  }
+  return latest.values();
+}
+
 export function scorePairwise(
   trials: readonly PairwiseTrial[],
   verdicts: readonly PairwiseVerdict[],
   opts: { subject: string; opponent?: string; judge?: string },
 ) {
   const { subject, opponent, judge } = opts;
-  const eligible = new Map(trials.filter(({ left, right }) => {
+  const eligible = new Map(trials.filter(({ left, right, warmup }) => {
+    if (warmup) return false;
     if (left === subject) return opponent === undefined || right === opponent;
     if (right === subject) return opponent === undefined || left === opponent;
     return false;
   }).map(trial => [trial.id, trial]));
-  const latest = new Map<string, PairwiseVerdict>();
-  for (const verdict of verdicts) {
-    if ((judge === undefined || verdict.judge === judge) && eligible.has(verdict.trialId)) {
-      latest.set(JSON.stringify([verdict.judge, verdict.session, verdict.trialId]), verdict);
-    }
-  }
+  const latest = latestVerdicts(verdicts.filter(verdict =>
+    (judge === undefined || verdict.judge === judge) && eligible.has(verdict.trialId)));
 
   const overall = counts();
   const criteria = new Map<string, Counts>();
   const clips = new Map<string, Counts>();
   const orders = new Map<string, Map<string, string>>();
   let leftChoices = 0;
-  for (const verdict of latest.values()) {
+  for (const verdict of latest) {
     const trial = eligible.get(verdict.trialId)!;
     const winner = winnerOf(trial, verdict.choice);
     const outcome = verdict.choice === 'tie' ? 'ties' : winner === subject ? 'wins' : 'losses';
@@ -174,6 +189,7 @@ export function judgeAgreement(
   const second = new Map(b.map(verdict => [verdict.trialId, verdict.choice]));
   let n = 0, agree = 0;
   for (const trial of trials) {
+    if (trial.warmup) continue;
     const x = first.get(trial.id), y = second.get(trial.id);
     if (x === undefined || y === undefined) continue;
     n++;
@@ -186,8 +202,9 @@ export function selfAgreement(
   trials: readonly PairwiseTrial[], verdicts: readonly PairwiseVerdict[], judge: string,
 ): { n: number; agree: number; rate: number } {
   const sessions = new Map<string, PairwiseVerdict[]>();
+  const warmups = new Set(trials.filter(trial => trial.warmup).map(trial => trial.id));
   for (const verdict of verdicts) {
-    if (verdict.judge !== judge || verdict.session === undefined) continue;
+    if (verdict.judge !== judge || verdict.session === undefined || warmups.has(verdict.trialId)) continue;
     const session = sessions.get(verdict.session) ?? [];
     session.push(verdict);
     sessions.set(verdict.session, session);
@@ -195,4 +212,62 @@ export function selfAgreement(
   const ordered = [...sessions.values()];
   if (ordered.length < 2) return { n: 0, agree: 0, rate: 0 };
   return judgeAgreement(trials, ordered[0], ordered[ordered.length - 1]);
+}
+
+export function verdictWarnings(verdicts: readonly PairwiseVerdict[]) {
+  const fast: string[] = [];
+  const runs: { side: 'left' | 'right'; start: string; length: number }[] = [];
+  let run: typeof runs[number] | undefined;
+  for (const { trialId, choice, ms } of verdicts) {
+    if (ms !== undefined && ms < 300) fast.push(trialId);
+    if (choice === run?.side) {
+      run.length++;
+      continue;
+    }
+    if (run && run.length >= 6) runs.push(run);
+    run = choice === 'tie' ? undefined : { side: choice, start: trialId, length: 1 };
+  }
+  if (run && run.length >= 6) runs.push(run);
+  return { fast, runs };
+}
+
+export function pairwiseMatrix(
+  sources: readonly string[], trials: readonly PairwiseTrial[], verdicts: readonly PairwiseVerdict[],
+): Counts[][] {
+  const matrix = sources.map(() => sources.map(counts));
+  const indices = new Map(sources.map((source, i) => [source, i]));
+  const byId = new Map(trials.filter(trial => !trial.warmup).map(trial => [trial.id, trial]));
+  for (const verdict of latestVerdicts(verdicts.filter(verdict => byId.has(verdict.trialId)))) {
+    const trial = byId.get(verdict.trialId)!;
+    const left = indices.get(trial.left), right = indices.get(trial.right);
+    if (left === undefined || right === undefined || left === right) continue;
+    matrix[left][right][verdict.choice === 'tie' ? 'ties' : verdict.choice === 'left' ? 'wins' : 'losses']++;
+    matrix[right][left][verdict.choice === 'tie' ? 'ties' : verdict.choice === 'right' ? 'wins' : 'losses']++;
+  }
+  return matrix;
+}
+
+export function bradleyTerry(
+  sources: readonly string[], trials: readonly PairwiseTrial[], verdicts: readonly PairwiseVerdict[],
+) {
+  const matrix = pairwiseMatrix(sources, trials, verdicts);
+  const totals = matrix.map(row => row.reduce((total, cell) => ({
+    wins: total.wins + cell.wins, ties: total.ties + cell.ties, losses: total.losses + cell.losses,
+  }), counts()));
+  let strengths = sources.map(() => 1 / sources.length);
+  if (sources.length > 1) {
+    const wins = totals.map(total => total.wins + total.ties / 2 + (sources.length - 1) * 0.5);
+    // Hunter (2004), equation (3), with half a virtual win each way per pair.
+    for (let step = 0; step < 10_000; step++) {
+      const next = matrix.map((row, i) => wins[i] / row.reduce((sum, cell, j) =>
+        i === j ? sum : sum + (cell.wins + cell.ties + cell.losses + 1) / (strengths[i] + strengths[j]), 0));
+      const sum = next.reduce((a, b) => a + b, 0);
+      const normalized = next.map(strength => strength / sum);
+      const converged = normalized.every((value, i) => Math.abs(value - strengths[i]) < 1e-10);
+      strengths = normalized;
+      if (converged) break;
+    }
+  }
+  return sources.map((source, i) => ({ source, strength: strengths[i], ...totals[i] }))
+    .sort((a, b) => b.strength - a.strength);
 }

@@ -2,6 +2,7 @@ import {
   appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync,
   rmSync, truncateSync, writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, resolve } from 'node:path';
@@ -9,18 +10,25 @@ import { parseArgs } from 'node:util';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { Img } from '../src/studio/raster.ts';
 import { normalizeSideviewReviewFrame, renderSideBySideSheet } from '../src/workbench/sideview-quality.ts';
-import { buildPairwiseTrials, judgeAgreement, PAIRWISE_CRITERIA, scorePairwise, selfAgreement } from '../src/workbench/pairwise.ts';
+import {
+  bradleyTerry, buildPairwiseTrials, judgeAgreement, pairwiseMatrix, PAIRWISE_CRITERIA, scorePairwise,
+  selfAgreement, verdictWarnings,
+} from '../src/workbench/pairwise.ts';
 import type { PairwiseChoice, PairwiseTrial, PairwiseVerdict, Tally } from '../src/workbench/pairwise.ts';
 
 const usage = `Usage: node --experimental-strip-types scripts/pairwise-review.ts <command> [flags]
   prepare --round <id> --source <id>=<dir> --source <id>=<dir> [--source ...]
           [--clips idle,run,attack] [--criteria overall,silhouette,outline,color,shading,motion]
-          [--seed N] [--pair a:b ...]
+          [--seed N] [--pair a:b ...] [--warmup N]
   serve   --round <id> --judge <name> [--session <s>] [--port 4777]
-  score   --round <id> --subject <id> [--opponent <id>]`;
+  score   --round <id> (--subject <id> [--opponent <id>] | --rank)`;
 
 type Clip = { frames: string[]; durations: number[] };
 type Source = { dir: string; clips: Record<string, Clip> };
+const reasons = ['stiff', 'flicker', 'dark-muddy', 'silhouette', 'proportions', 'noisy-detail', 'weapon-smear'];
+type WeaknessNote = {
+  judge: string; session: string; source: string; clip: string; reasons: string[]; worstFrame: number | null; ms: number;
+};
 type Round = {
   round: string;
   createdAt: string;
@@ -99,7 +107,7 @@ Thay tên giám khảo và phiên bằng giá trị được giao, giữ đúng 
 `;
 
 function prepare(round: string, dest: string, opts: {
-  source?: string[]; clips?: string; criteria?: string; seed?: string; pair?: string[];
+  source?: string[]; clips?: string; criteria?: string; seed?: string; pair?: string[]; warmup?: string;
 }) {
   const inputs = new Map<string, string>();
   const sourceNames = new Set<string>();
@@ -120,6 +128,10 @@ function prepare(round: string, dest: string, opts: {
   }
   const seed = Number(opts.seed ?? 0);
   if (opts.seed?.trim() === '' || !Number.isSafeInteger(seed)) throw new UsageError('--seed requires an integer.');
+  const warmup = Number(opts.warmup ?? 0);
+  if (opts.warmup?.trim() === '' || !Number.isSafeInteger(warmup) || warmup < 0) {
+    throw new UsageError('--warmup requires a non-negative integer.');
+  }
   const pairs = opts.pair?.map(value => {
     const [a, b, ...rest] = value.split(':');
     if (rest.length || !inputs.has(a) || !inputs.has(b) || a === b) {
@@ -127,7 +139,7 @@ function prepare(round: string, dest: string, opts: {
     }
     return [a, b] as const;
   });
-  const trials = buildPairwiseTrials({ sources: [...inputs.keys()], clips, criteria: selected, seed, pairs });
+  const trials = buildPairwiseTrials({ sources: [...inputs.keys()], clips, criteria: selected, seed, pairs, warmup });
 
   for (const dir of [cache, base]) {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -210,6 +222,42 @@ function optionalText(file: string): string {
   }
 }
 
+function isNote(value: unknown, round: Round): value is WeaknessNote {
+  if (!isObject(value) || typeof value.judge !== 'string' || !value.judge.trim() ||
+      typeof value.session !== 'string' || !value.session.trim() ||
+      typeof value.source !== 'string' || !Object.hasOwn(round.sources, value.source) ||
+      typeof value.clip !== 'string' || !round.clips.includes(value.clip) || !isMs(value.ms) ||
+      !Array.isArray(value.reasons) || value.reasons.length > 3 ||
+      new Set(value.reasons).size !== value.reasons.length || !value.reasons.every(reason => reasons.includes(reason))) {
+    return false;
+  }
+  const frameCount = round.sources[value.source].clips[value.clip].frames.length;
+  return value.worstFrame === null || (typeof value.worstFrame === 'number' &&
+    Number.isInteger(value.worstFrame) && value.worstFrame >= 0 && value.worstFrame < frameCount);
+}
+
+function readNotes(file: string, round: Round): WeaknessNote[] {
+  const notes: WeaknessNote[] = [];
+  for (const [i, line] of optionalText(file).replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    let value: unknown;
+    try {
+      value = JSON.parse(line);
+    } catch {
+      // Keep the intact cards if a write was interrupted.
+    }
+    if (isNote(value, round)) notes.push(value);
+    else console.warn(`Skipping invalid note ${file}:${i + 1}`);
+  }
+  return notes;
+}
+
+function appendJsonLine(file: string, value: unknown) {
+  const current = optionalText(file);
+  const separator = current && !current.endsWith('\n') ? '\n' : '';
+  appendFileSync(file, separator + JSON.stringify(value) + '\n');
+}
+
 async function requestJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let length = 0;
@@ -240,16 +288,39 @@ function json(res: ServerResponse, data: unknown) {
 function serve(folder: string, round: Round, judge: string, session: string, port: number) {
   const verdictDir = join(folder, 'verdicts');
   const verdictFile = join(verdictDir, `${judge}-${session}.jsonl`);
+  const notesDir = join(folder, 'notes');
+  const notesFile = join(notesDir, `${judge}-${session}.jsonl`);
+  const hasWarmups = round.trials.some(trial => trial.warmup);
+  const byId = new Map(round.trials.map((trial, i) => [
+    hasWarmups ? 't' + String(i + 1).padStart(3, '0') : trial.id, trial,
+  ]));
+  const publicIds = new Map([...byId].map(([trialId, trial]) => [trial.id, trialId]));
   const judged = () => [...new Set(readVerdicts(verdictFile, optionalText(verdictFile))
-    .filter(v => v.judge === judge && v.session === session).map(v => v.trialId))];
+    .filter(v => v.judge === judge && v.session === session && publicIds.has(v.trialId))
+    .map(v => publicIds.get(v.trialId)!))];
   const clipsFor = (trial: PairwiseTrial, side: 'left' | 'right') => round.sources[trial[side]].clips[trial.clip];
   const timings = ({ frames, durations }: Clip) => ({ frameCount: frames.length, durations });
-  const byId = new Map(round.trials.map(trial => [trial.id, trial]));
-  const publicTrials = round.trials.map(trial => {
-    const { id: trialId, clip, criterion } = trial;
+  const publicTrials = [...byId].map(([trialId, trial]) => {
+    const { clip, criterion } = trial;
     const { label, question } = criteria.get(criterion)!;
     return { trialId, clip, criterion, label, question, left: timings(clipsFor(trial, 'left')), right: timings(clipsFor(trial, 'right')) };
   });
+  // Keep blind labels stable when a judge resumes a session after restarting serve.
+  const sources = Object.keys(round.sources).map(source => ({
+    source, order: createHash('sha256').update(JSON.stringify([round.round, round.seed, judge, session, source])).digest('hex'),
+  })).sort((a, b) => a.order.localeCompare(b.order));
+  const cards = sources.flatMap(({ source }, i) => round.clips.map(clip => ({
+    source, clip, label: `Clip ${i + 1}`, animation: round.sources[source].clips[clip],
+  })));
+  const noteKey = ({ source, clip }: { source: string; clip: string }) => JSON.stringify([source, clip]);
+  const completedNotes = () => new Set(readNotes(notesFile, round)
+    .filter(note => note.judge === judge && note.session === session).map(noteKey));
+  const pendingNotes = () => {
+    const completed = completedNotes();
+    return cards.flatMap((card, cardId) => completed.has(noteKey(card)) ? [] : [{
+      cardId, label: card.label, clip: card.clip, ...timings(card.animation),
+    }]);
+  };
   let authority: string;
 
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
@@ -259,27 +330,48 @@ function serve(folder: string, round: Round, judge: string, session: string, por
     const path = req.url?.split('?', 1)[0];
     if (req.method === 'GET') {
       if (path === '/') return send(res, 200, reviewPage, 'text/html; charset=utf-8');
-      if (path === '/api/trials') return json(res, { trials: publicTrials, judged: judged().filter(id => byId.has(id)) });
+      if (path === '/api/trials') return json(res, { trials: publicTrials, judged: judged() });
+      if (path === '/api/notes') {
+        if (judged().length !== byId.size) return send(res, 409, 'Hãy hoàn thành các lượt chấm.');
+        return json(res, { cards: pendingNotes(), total: cards.length, reasons });
+      }
       const match = path?.match(/^\/api\/frame\/(t\d+)\/(left|right)\/(\d+)\.png$/);
+      const noteFrame = path?.match(/^\/api\/note-frame\/(\d+)\/(\d+)\.png$/);
+      let frame: string | undefined;
       if (match) {
         const trial = byId.get(match[1]);
-        const frame = trial && clipsFor(trial, match[2] as 'left' | 'right').frames[Number(match[3])];
-        if (frame) {
-          const file = join(folder, frame);
-          if (existsSync(file)) return send(res, 200, readFileSync(file), 'image/png');
-        }
+        frame = trial && clipsFor(trial, match[2] as 'left' | 'right').frames[Number(match[3])];
+      } else if (noteFrame) {
+        frame = cards[Number(noteFrame[1])]?.animation.frames[Number(noteFrame[2])];
+      }
+      if (frame) {
+        const file = join(folder, frame);
+        if (existsSync(file)) return send(res, 200, readFileSync(file), 'image/png');
       }
     }
     if (req.method === 'POST' && path === '/api/verdict') {
       const body = await requestJson(req);
       if (!isObject(body) || typeof body.trialId !== 'string' || !byId.has(body.trialId) ||
           !isChoice(body.choice) || !isMs(body.ms)) return send(res, 400, 'Lựa chọn không hợp lệ.');
-      const verdict: PairwiseVerdict = { trialId: body.trialId, judge, session, choice: body.choice, ms: body.ms };
+      const verdict: PairwiseVerdict = { trialId: byId.get(body.trialId)!.id, judge, session, choice: body.choice, ms: body.ms };
       mkdirSync(verdictDir, { recursive: true });
-      const current = optionalText(verdictFile);
-      const separator = current && !current.endsWith('\n') ? '\n' : '';
-      appendFileSync(verdictFile, separator + JSON.stringify(verdict) + '\n');
+      appendJsonLine(verdictFile, verdict);
       return json(res, { judged: judged() });
+    }
+    if (req.method === 'POST' && path === '/api/notes') {
+      const body = await requestJson(req);
+      const card = isObject(body) && typeof body.cardId === 'number' ? cards[body.cardId] : undefined;
+      if (!card || !isObject(body)) return send(res, 400, 'Ghi chú không hợp lệ.');
+      const note = {
+        judge, session, source: card.source, clip: card.clip, reasons: body.reasons, worstFrame: body.worstFrame, ms: body.ms,
+      };
+      if (!isNote(note, round)) return send(res, 400, 'Ghi chú không hợp lệ.');
+      if (judged().length !== byId.size) return send(res, 409, 'Hãy hoàn thành các lượt chấm.');
+      if (!completedNotes().has(noteKey(card))) {
+        mkdirSync(notesDir, { recursive: true });
+        appendJsonLine(notesFile, note);
+      }
+      return json(res, { cards: pendingNotes(), total: cards.length, reasons });
     }
     if (req.method === 'POST' && path === '/api/undo') {
       const current = optionalText(verdictFile).trimEnd();
@@ -311,21 +403,81 @@ function serve(folder: string, round: Round, judge: string, session: string, por
   });
 }
 
-function score(folder: string, round: Round, subject: string, opponent?: string) {
-  if (!Object.hasOwn(round.sources, subject)) throw new Error(`Unknown subject "${subject}".`);
+const label = (value: string) => value.replace(/\s+/g, ' ').replace(/[&<>!\[\]()|*_\\`]/g, char => `&#${char.charCodeAt(0)};`);
+const wtl = ({ wins, ties, losses }: { wins: number; ties: number; losses: number }) => `${wins}-${ties}-${losses}`;
+
+function printRank(round: Round, verdicts: PairwiseVerdict[], notes: WeaknessNote[]) {
+  const sources = Object.keys(round.sources);
+  const ranking = bradleyTerry(sources, round.trials, verdicts);
+  const lines = [
+    `# Pairwise ranking · ${label(round.round)}`, '',
+    '| Source | Strength | W-T-L |', '| --- | ---: | ---: |',
+    ...ranking.map(row => `| ${label(row.source)} | ${row.strength.toPrecision(10)} | ${wtl(row)} |`),
+  ];
+  for (const clip of round.clips) {
+    for (const criterion of round.criteria) {
+      const trials = round.trials.filter(trial => trial.clip === clip && trial.criterion === criterion);
+      const matrix = pairwiseMatrix(sources, trials, verdicts);
+      lines.push('', `## ${label(clip)} · ${label(criterion)} (W-T-L)`, '',
+        `| Source | ${sources.map(label).join(' | ')} |`,
+        `| --- | ${sources.map(() => '---:').join(' | ')} |`);
+      matrix.forEach((row, i) => lines.push(`| ${label(sources[i])} | ${row.map(wtl).join(' | ')} |`));
+    }
+  }
+  lines.push('', '## Weakness notes', '', `| Source | ${reasons.join(' | ')} | Worst-frame indices |`,
+    `| --- | ${reasons.map(() => '---:').join(' | ')} | --- |`);
+  for (const source of sources) {
+    const entries = notes.filter(note => note.source === source);
+    const counts = reasons.map(reason => entries.filter(note => note.reasons.includes(reason)).length);
+    const frames = entries.flatMap(note => note.worstFrame === null ? [] : [`${label(note.clip)} ${note.worstFrame}`]);
+    lines.push(`| ${label(source)} | ${counts.join(' | ')} | ${frames.join(', ') || '—'} |`);
+  }
+  console.log(lines.join('\n'));
+}
+
+function jsonlFiles(dir: string): string[] {
+  return existsSync(dir) ? readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /\.jsonl$/i.test(entry.name)).map(entry => entry.name).sort() : [];
+}
+
+function score(folder: string, round: Round, subject?: string, opponent?: string) {
+  if (subject !== undefined && !Object.hasOwn(round.sources, subject)) throw new Error(`Unknown subject "${subject}".`);
   if (opponent !== undefined && (!Object.hasOwn(round.sources, opponent) || opponent === subject)) {
     throw new Error(`Invalid opponent "${opponent}". Choose a different source in the round.`);
   }
   const dir = join(folder, 'verdicts');
-  const files = existsSync(dir) ? readdirSync(dir, { withFileTypes: true })
-    .filter(entry => entry.isFile() && /\.jsonl$/i.test(entry.name)).map(entry => entry.name).sort() : [];
   const byJudge = new Map<string, PairwiseVerdict[]>();
-  for (const file of files) {
+  const byTrial = new Map(round.trials.map(trial => [trial.id, trial]));
+  const bySession = new Map<string, PairwiseVerdict[]>();
+  for (const file of jsonlFiles(dir)) {
     for (const verdict of readVerdicts(file, readFileSync(join(dir, file), 'utf8'))) {
+      const trial = byTrial.get(verdict.trialId);
+      if (trial?.warmup) continue;
       const entries = byJudge.get(verdict.judge) ?? [];
       entries.push(verdict);
       byJudge.set(verdict.judge, entries);
+      if (!trial) continue;
+      const key = JSON.stringify([verdict.judge, verdict.session]);
+      const session = bySession.get(key) ?? [];
+      session.push(verdict);
+      bySession.set(key, session);
     }
+  }
+  if (bySession.size) {
+    console.log('## Verdict warnings\n');
+    for (const [key, verdicts] of bySession) {
+      const { fast, runs } = verdictWarnings(verdicts);
+      const [judge, session] = JSON.parse(key) as [string, string | null];
+      const ids = fast.length ? ` (${fast.map(label).join(', ')})` : '';
+      console.log(`- ${label(judge)} / ${session === null ? '(no session)' : label(session)} · ${fast.length} verdict${fast.length === 1 ? '' : 's'} under 300 ms${ids}`);
+      for (const { side, start, length } of runs) console.log(`  - ${side} run · start ${label(start)} · length ${length}`);
+    }
+    console.log();
+  }
+  if (subject === undefined) {
+    const notesDir = join(folder, 'notes');
+    const notes = jsonlFiles(notesDir).flatMap(file => readNotes(join(notesDir, file), round));
+    return printRank(round, [...byJudge.values()].flat(), notes);
   }
   const judges = [...byJudge.keys()].sort();
   const scores = judges.map(judge => ({
@@ -344,7 +496,6 @@ function score(folder: string, round: Round, subject: string, opponent?: string)
   });
 
   const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
-  const label = (value: string) => value.replace(/\s+/g, ' ').replace(/[&<>!\[\]()|*_\\`]/g, char => `&#${char.charCodeAt(0)};`);
   const describe = ({ n, wins, ties, losses, winOrTieRate, winOrTieCi }: Tally) =>
     `${n} verdicts, ${wins} wins, ${ties} ties, ${losses} losses, win or tie ${pct(winOrTieRate)} (95% CI ${pct(winOrTieCi.low)}–${pct(winOrTieCi.high)})`;
   const lines = [
@@ -412,6 +563,13 @@ const reviewPage = `<!doctype html>
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   kbd { display: inline-block; font-size: .875rem; }
   #status { min-height: 1.5em; color: var(--muted); }
+  #notes fieldset { margin: 1rem 0; border: 1px solid var(--line); border-radius: .4rem; }
+  .note-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #reasons label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .35rem; }
+  #frames button { padding: .25rem; }
+  #frames button[aria-pressed="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  #frames img { display: block; width: 64px; height: 44px; image-rendering: pixelated; background: var(--stage); }
+  #next { margin-bottom: .75rem; }
   [hidden] { display: none !important; }
 </style>
 <main>
@@ -439,6 +597,15 @@ const reviewPage = `<!doctype html>
       <button type="button" data-choice="right">Chọn B <kbd>→</kbd></button>
     </div>
   </div>
+  <form id="notes" hidden>
+    <section aria-label="Hoạt ảnh của clip">
+      <figure><canvas class="zoom" width="64" height="44" role="img" aria-label="Sprite phóng to 4x"></canvas><figcaption>4x</figcaption></figure>
+      <figure><canvas class="game" width="64" height="44" role="img" aria-label="Sprite ở kích thước trong game"></canvas><figcaption>1x</figcaption></figure>
+    </section>
+    <fieldset><legend>Điểm yếu (tối đa 3)</legend><div class="note-options" id="reasons"></div></fieldset>
+    <fieldset><legend>Khung hình tệ nhất (không bắt buộc)</legend><div class="note-options" id="frames"></div></fieldset>
+    <button type="submit" id="next">Tiếp theo <kbd>Enter</kbd></button>
+  </form>
   <div class="tools">
     <button type="button" id="undo" disabled>Hoàn tác <kbd>Backspace</kbd></button>
     <button type="button" id="pause" hidden>Tạm dừng chuyển động</button>
@@ -451,13 +618,17 @@ const reviewPage = `<!doctype html>
   const choiceButtons = [...document.querySelectorAll('[data-choice]')];
   const contexts = Object.fromEntries(sides.map(side => [side,
     [...el(side).querySelectorAll('canvas')].map(canvas => canvas.getContext('2d'))]));
+  const noteContexts = [...el('notes').querySelectorAll('canvas')].map(canvas => canvas.getContext('2d'));
   let trials = [], judged = new Set(), active, animations = [], timers = [], started = 0;
+  let activeNote, worstFrame = null;
   let ready = false, busy = true;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function controls() {
-    choiceButtons.forEach(button => { button.disabled = busy || !ready; });
+    choiceButtons.forEach(button => { button.disabled = busy || !ready || !active; });
+    el('undo').hidden = !el('notes').hidden;
     el('undo').disabled = busy || !judged.size;
+    el('next').disabled = busy || !ready;
     el('pause').hidden = !ready;
     el('pause').disabled = busy;
     el('pause').textContent = paused ? 'Phát chuyển động' : 'Tạm dừng chuyển động';
@@ -469,15 +640,14 @@ const reviewPage = `<!doctype html>
     return response.json();
   }
 
-  async function load(trial, side) {
-    const { frameCount, durations } = trial[side];
+  async function load({ frameCount, durations }, url, contexts) {
     const images = await Promise.all(Array.from({ length: frameCount }, async (_, i) => {
       const img = new Image();
-      img.src = '/api/frame/' + trial.trialId + '/' + side + '/' + i + '.png';
+      img.src = url + i + '.png';
       await img.decode();
       return img;
     }));
-    return { contexts: contexts[side], images, durations, index: 0 };
+    return { contexts, images, durations, index: 0 };
   }
 
   function stop() {
@@ -499,19 +669,76 @@ const reviewPage = `<!doctype html>
     }
   }
 
-  async function show() {
+  async function showNotes({ cards, total, reasons }) {
+    activeNote = cards[0];
+    if (!activeNote) return;
+    const { cardId, label, clip } = activeNote;
+    el('criterion').textContent = 'Ghi chú điểm yếu';
+    el('question').textContent = label;
+    el('clip').textContent = clip;
+    el('progress').textContent = (total - cards.length + 1) + '/' + total;
+    el('status').textContent = 'Đang tải khung hình…';
+    const animation = await load(activeNote, '/api/note-frame/' + cardId + '/', noteContexts);
+    const boxes = reasons.map(reason => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = reason;
+      label.append(input, reason);
+      return label;
+    });
+    el('reasons').replaceChildren(...boxes);
+    el('reasons').onchange = () => {
+      const limit = el('reasons').querySelectorAll(':checked').length >= 3;
+      for (const input of el('reasons').querySelectorAll('input')) input.disabled = limit && !input.checked;
+    };
+    worstFrame = null;
+    el('frames').replaceChildren(...animation.images.map((img, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Khung hình ' + index);
+      button.setAttribute('aria-pressed', 'false');
+      img.alt = '';
+      button.append(img);
+      button.onclick = () => {
+        worstFrame = worstFrame === index ? null : index;
+        el('frames').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-pressed', String(worstFrame === index));
+      };
+      return button;
+    }));
+    animations = [animation];
+    animations.forEach(play);
+    el('notes').hidden = false;
+    el('status').textContent = '';
+    el('question').tabIndex = -1;
+    el('question').focus();
+    started = performance.now();
+    ready = true;
+  }
+
+  async function show(notes) {
     stop();
     ready = false;
+    activeNote = undefined;
     active = trials.find(trial => !judged.has(trial.trialId));
     el('progress').textContent = (active ? judged.size + 1 : trials.length) + '/' + trials.length;
     el('criterion').textContent = active ? active.label : 'Chấm sprite theo cặp';
     el('question').textContent = active ? active.question : 'Đã chấm xong!';
     el('clip').textContent = active ? 'Clip ' + active.clip : '';
     el('review').hidden = true;
+    el('notes').hidden = true;
     controls();
-    if (!active) return;
+    if (!active) {
+      el('question').textContent = 'Đang tải ghi chú…';
+      const pending = notes ?? await api('/api/notes');
+      el('question').textContent = 'Đã chấm xong!';
+      await showNotes(pending);
+      return;
+    }
     el('status').textContent = 'Đang tải khung hình…';
-    animations = await Promise.all(sides.map(side => load(active, side)));
+    animations = await Promise.all(sides.map(side =>
+      load(active[side], '/api/frame/' + active.trialId + '/' + side + '/', contexts[side])));
     animations.forEach(play);
     el('review').hidden = false;
     el('status').textContent = '';
@@ -543,6 +770,30 @@ const reviewPage = `<!doctype html>
   }
 
   for (const button of choiceButtons) button.onclick = () => update(button.dataset.choice);
+  el('notes').onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !ready || !activeNote) return;
+    busy = true;
+    controls();
+    el('status').textContent = 'Đang lưu…';
+    try {
+      const pending = await api('/api/notes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cardId: activeNote.cardId,
+          reasons: [...el('reasons').querySelectorAll(':checked')].map(input => input.value),
+          worstFrame, ms: Math.round(performance.now() - started),
+        }),
+      });
+      el('status').textContent = '';
+      await show(pending);
+    } catch (error) {
+      el('status').textContent = error.message;
+    } finally {
+      busy = false;
+      controls();
+    }
+  };
   el('undo').onclick = () => update('undo');
   el('pause').onclick = () => {
     paused = !paused;
@@ -553,6 +804,13 @@ const reviewPage = `<!doctype html>
   const keys = new Map([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowDown', 'tie'], [' ', 'tie'], ['Backspace', 'undo']]);
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!el('notes').hidden) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.repeat && !busy) el('notes').requestSubmit();
+      }
+      return;
+    }
     const choice = keys.get(event.key);
     if (!choice) return;
     event.preventDefault();
@@ -588,7 +846,7 @@ function main() {
   if (command === 'prepare') {
     const { values } = parseArgs({ args, options: {
       ...common, source: { type: 'string', multiple: true }, pair: { type: 'string', multiple: true },
-      clips: { type: 'string' }, criteria: { type: 'string' }, seed: { type: 'string' },
+      clips: { type: 'string' }, criteria: { type: 'string' }, seed: { type: 'string' }, warmup: { type: 'string' },
     } });
     const round = id(values.round, '--round');
     prepare(round, join(base, round), values);
@@ -606,11 +864,11 @@ function main() {
     serve(folder, readJson(join(folder, 'round.json')) as Round, judge, session, port);
   } else if (command === 'score') {
     const { values } = parseArgs({ args, options: {
-      ...common, subject: { type: 'string' }, opponent: { type: 'string' },
+      ...common, subject: { type: 'string' }, opponent: { type: 'string' }, rank: { type: 'boolean' },
     } });
     const folder = join(base, id(values.round, '--round'));
-    const subject = id(values.subject, '--subject');
-    const opponent = values.opponent === undefined ? undefined : id(values.opponent, '--opponent');
+    const subject = values.rank ? undefined : id(values.subject, '--subject');
+    const opponent = values.rank || values.opponent === undefined ? undefined : id(values.opponent, '--opponent');
     score(folder, readJson(join(folder, 'round.json')) as Round, subject, opponent);
   } else {
     throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');

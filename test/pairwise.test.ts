@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodePng } from '../src/node/studio/png.ts';
 import { Img } from '../src/studio/raster.ts';
-import { buildPairwiseTrials, judgeAgreement, PAIRWISE_CRITERIA, scorePairwise, selfAgreement, wilsonInterval } from '../src/workbench/pairwise.ts';
+import {
+  bradleyTerry, buildPairwiseTrials, judgeAgreement, pairwiseMatrix, PAIRWISE_CRITERIA, scorePairwise,
+  selfAgreement, verdictWarnings, wilsonInterval,
+} from '../src/workbench/pairwise.ts';
 import type { PairwiseChoice, PairwiseVerdict } from '../src/workbench/pairwise.ts';
 import { renderBlindABSheet, renderSideBySideSheet } from '../src/workbench/sideview-quality.ts';
 
@@ -50,6 +53,70 @@ const trialId = (clip: string, criterion: string, ours: 'left' | 'right') =>
   trials.find(trial => trial.clip === clip && trial.criterion === criterion && trial[ours] === 'ours')!.id;
 const verdict = (trialId: string, choice: PairwiseChoice, judge = 'owner', session = 'first'): PairwiseVerdict =>
   ({ trialId, choice, judge, session });
+
+test('prepends seeded warm-up copies and excludes them from scoring and agreement', () => {
+  const settings = { ...config, warmup: 3 };
+  const round = buildPairwiseTrials(settings);
+  assert.deepEqual(round, buildPairwiseTrials(settings));
+  assert.deepEqual(round.slice(3), buildPairwiseTrials(config));
+  assert.deepEqual(round.slice(0, 3).map(trial => trial.id), ['w01', 'w02', 'w03']);
+  for (const { id, warmup, ...trial } of round.slice(0, 3)) {
+    assert.equal(warmup, true);
+    assert.ok(round.slice(3).some(normal => normal.pairKey === trial.pairKey && normal.left === trial.left));
+  }
+  const choices = [verdict('w01', 'left'), verdict('t001', 'tie')];
+  assert.equal(scorePairwise(round, choices, { subject: 'ours' }).n, 1);
+  assert.deepEqual(judgeAgreement(round, choices, choices), { n: 1, agree: 1, rate: 1 });
+  assert.deepEqual(selfAgreement(round, [verdict('w01', 'left', 'owner', 'warmup-only'), ...choices,
+    verdict('t001', 'tie', 'owner', 'second')], 'owner'), { n: 1, agree: 1, rate: 1 });
+});
+
+test('ranks A > B > C with positive normalized strengths when C never wins', () => {
+  const sources = ['A', 'B', 'C'];
+  const round = buildPairwiseTrials({ sources, clips: ['idle'], criteria: ['overall'], seed: 23, warmup: 1 });
+  const choices = round.map(trial => verdict(trial.id, trial.warmup ? 'tie' : trial.left < trial.right ? 'left' : 'right'));
+  choices.push(verdict(round.find(trial => trial.left === 'A' && trial.right === 'B' && !trial.warmup)!.id,
+    'tie', 'owner', 'second'));
+  const ranking = bradleyTerry(sources, round, choices);
+  assert.deepEqual(ranking.map(row => row.source), sources);
+  assert.ok(ranking[0].strength > ranking[1].strength && ranking[1].strength > ranking[2].strength);
+  assert.ok(ranking.every(row => Number.isFinite(row.strength) && row.strength > 0));
+  assert.ok(Math.abs(ranking.reduce((sum, row) => sum + row.strength, 0) - 1) < 1e-12);
+  assert.deepEqual(ranking.map(({ wins, ties, losses }) => [wins, ties, losses]), [[4, 1, 0], [2, 1, 2], [0, 0, 4]]);
+  const matrix = pairwiseMatrix(sources, round, choices);
+  assert.deepEqual(matrix[0][1], { wins: 2, ties: 1, losses: 0 });
+  assert.deepEqual(matrix[1][0], { wins: 0, ties: 1, losses: 2 });
+});
+
+test('ranks and tallies only the latest verdict per judge, session and trial', () => {
+  const sources = ['ours', 'reference'];
+  const id = trialId('idle', 'overall', 'left');
+  const choices = [
+    verdict(id, 'right'),
+    verdict(id, 'right', 'owner', 'second'),
+    verdict(id, 'tie', 'agent'),
+    verdict(id, 'left'),
+  ];
+  const latest = choices.slice(1);
+  assert.deepEqual(bradleyTerry(sources, trials, choices), bradleyTerry(sources, trials, latest));
+  const matrix = pairwiseMatrix(sources, trials, choices);
+  assert.deepEqual(matrix[0][1], { wins: 1, ties: 1, losses: 1 });
+  assert.deepEqual(matrix[1][0], { wins: 1, ties: 1, losses: 1 });
+});
+
+test('warns about fast verdicts and same-side runs in file order', () => {
+  const choices: PairwiseChoice[] = [
+    'left', 'left', 'left', 'left', 'left', 'tie',
+    ...Array<PairwiseChoice>(7).fill('right'), ...Array<PairwiseChoice>(6).fill('left'),
+  ];
+  const verdicts = choices.map((choice, i) => ({
+    ...verdict('t' + (20 - i), choice), ms: [0, 299, 300][i],
+  }));
+  assert.deepEqual(verdictWarnings(verdicts), {
+    fast: ['t20', 't19'],
+    runs: [{ side: 'right', start: 't14', length: 7 }, { side: 'left', start: 't7', length: 6 }],
+  });
+});
 
 test('scores the chosen source and counts reverse-order agreement within a judge and session', () => {
   const idleLeft = trialId('idle', 'overall', 'left');
