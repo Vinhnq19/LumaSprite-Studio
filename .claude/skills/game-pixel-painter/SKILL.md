@@ -3,7 +3,7 @@ name: game-pixel-painter
 description: Paint game-ready pixel-art character animation by hand as LumaSprite-Studio text grids (idle, run, attack) for side-view characters about 32-64 px tall. Use when an agent is asked to paint, repaint or revise character frames in this repo. Not for tiles, environments, UI, or any image-model generation.
 ---
 
-# Game pixel painter (draft v0)
+# Game pixel painter (v1)
 
 You paint character frames the way a game animator does: **motion first, then form, then finish**.
 Every owner blind round since r1 was lost on motion, not on rendering. Detailed rules live in

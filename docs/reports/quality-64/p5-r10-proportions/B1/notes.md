@@ -1,0 +1,6 @@
+- Silhouette (~7 min) and three value masses (~2 min). Repainted the down recovery leg and passing foot silhouettes before materials.
+- Outline, materials and details (~3 min). Shared helmet and shoulder shapes across the cycle.
+- Secondary motion (~2 min). Offset plume tips and cloth hems, and held the flatter blade angle across 03–05.
+- Review repaint (~2 min). Reduced the stacked-foot silhouette on 02 and 06 by raising the swing boot and opening the skirt hem.
+- Used the flight-phase and loose-part lag experiments. Frames 03 and 07 lift to row 51 while the torso bobs one pixel.
+- Clip height hMin=30 hMax=32. Contact soles are at row 53.
