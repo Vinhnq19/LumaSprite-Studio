@@ -111,6 +111,8 @@ Codex runs through the `codex` MCP server (`gpt-6.2-sol`), using the `codex-orch
 
 ## 6. Next steps (priority order)
 
+> **Superseded on 2026-12-12 by [post-r7-plan.md](plans/post-r7-plan.md)** (Claude + Codex cross-review). It replays r7 first, lifts the rotoscope lock on run and attack, and tests a value-overshoot fix. Items 3–5 below wait until the core clips win repeatably. Item 1's plumbing runs in parallel.
+
 1. **Wire painted frames into the product.** Add a "painted clip" source so `buildPlatformerVerticalSlicePackage` and the Studio can use the grids in `p2-agent-paint/` instead of the rig render for idle and attack (and run, if a repaint wins). Decide where the canonical painted assets live, for example `assets/characters/sallet-knight/<clip>/`. Then re-run both Unity slices (owed since P1).
 2. **Run repaint v2.** Keep the leaning torso and per-frame upper-body variation of the rig run, which the owner liked, instead of the rigid copied torso. Judge it against the rig run and `e2-run`. Optionally re-judge r7 in a second session first.
 3. **Remaining Knight clips and facing:** paint jump, fall, dash, hurt and death. Decide whether left-facing is mirrored (the usual practice for side-view pixel art) or painted, and check the asymmetric details (sword hand, plume).
