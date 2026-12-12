@@ -55,6 +55,7 @@ All reports are in `docs/reports/quality-64/`.
   - `scripts/review-sideview.ts` renders review sheets and also writes raw frames to `.cache/quality-64/<run>/frames/`.
   - `measureSilhouetteShape` and `measureSideviewMotion` are in `sideview-quality.ts`.
 - **Plans:** [agent-pixel-plan.md](plans/agent-pixel-plan.md) holds the phases and every result. [agent-paint-brief.md](plans/agent-paint-brief.md) is the shared painting brief.
+- **Painter skill draft (2026-12-12):** [`docs/skills/game-pixel-painter/`](skills/game-pixel-painter/README.md) packs animation craft (adapted from the MIT `with-pebbly/aseprite-ai-artist` rules) plus the owner's blind-round lessons. It is deliberately **not installed** until the M1–M5 round finishes; then test it as one variable (README). The sources Codex found are listed in [pixel-skill-sources.md](research/reports/pixel-skill-sources.md).
 - **Verification at the last code commit (`3bd9d0c`):**
   - `npm run typecheck` passes.
   - `npm test` gives 195 pass, 0 fail, 2 todo after the grid tool commit `0464f7b`.
