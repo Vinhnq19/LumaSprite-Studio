@@ -1,0 +1,6 @@
+# m2 (skeleton first) - Knight run
+- Poses (~15 min, 5 skeleton rounds): bob 0/+1 on down frames only; planted foot slides 40>37>33>28 then swings fast; near arm pumps against legs (fwd at 04), shoulder +-1; far sword hand swings small. Moved passing foot behind the support shin, eased the reach foot, then moved the sword hand back so it stopped colliding with the near fist.
+- Paint (~25 min): `paint.mjs` paints around the sticks using the e1 idle vocabulary: model head, square pauldron, navy torso, crimson skirt with one fold, hose/steel knee/boot legs, aef sword with gold guard and brown glove. 4-ring outline, but only on the silhouette (the near leg keeps internal lines).
+- Value pass (~10 min): dark was 0.58, which the model itself also measures. Moved to 0.44 by dropping internal outlines, lightening the skirt (t/u, 1 px fold), the helmet brim, the far leg and the pauldron undersides, and adding thicker thighs.
+- Overlap: comma plume flicks back/up a frame after each push, then settles; the skirt back hem flares (2/1/0/1 px) as the trailing tail (replaced a sash that cluttered the blade).
+- Cleanup: the blade moved behind the skirt with a model-style guard; the toe-off boot touches row 53; stray outline pixels removed. The 1x preview reads cleanly. offPalette 0.

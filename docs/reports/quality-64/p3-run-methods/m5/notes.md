@@ -1,0 +1,7 @@
+# m5 — Knight run, method M5 (reference study, then M3 passes)
+- Study (~10 min): watched the reference run sheet for motion only: strong constant lean, wide contact stride, back heel kicked high on the down frame, near fist punching far forward, cloth/hair trailing a frame. Copied nothing.
+- Pass 1 silhouettes (~15 min, 2 rounds): all 8 frames in `a` only. Round 2 added more lean (head +6 px over the hips), a wider stride and a knee-forward passing pose, because round 1 read as a walk.
+- Pass 2 values (~15 min): dark/mid/light masses. First try was 0.62 dark (all-navy torso, all-shade skirt). Fix: navy torso split into a b/w back and a v-lit front, skirt mostly t with a u rim, far leg in m instead of h. Down to 0.50.
+- Pass 3 detail (~30 min): hand-drew every leg pose (8 shapes; far leg = the near pose shifted 2 px and darkened), 8 near-arm poses in the model's 3-wide `adeda`, the model's glove/guard/`aef` sword, and its head and pauldrons unchanged. Near-side lit outlines (m on hose, t on skirt) brought dark to 0.45.
+- Motion fixes in pass 3: bob changed from 2 px to 1 px (low on contact+down, high on passing+up) so the upper body stops shimmering; plume and skirt tail lag the bob by one frame (up/mid/low/mid); near pauldron slides ±1 px with the arm swing; the far sword hand swings ±1 px against it; the back foot on contact was 1 row too low; the kicked heel was redrawn as a diagonal shin and boot.
+- Rig underlay was not traced; I used only the model's proportions and kept the figure at x 17–49.
