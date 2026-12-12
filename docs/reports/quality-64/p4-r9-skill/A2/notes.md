@@ -1,0 +1,6 @@
+# A2 — Knight run, method M3 (arm A, no skill)
+- Pass 1 (~25 min): 'a' silhouettes as hand-written spans: head, 3 plume states, torso, 3 skirt states, sword arm, 5 near-arm poses (B/BM/M/FM/F), 8 leg poses. Each leg pose is used once as the near leg and once as the far leg. After the first preview I moved the head and near arm +1 x and slanted the torso for a forward lean, shortened the plume, and pushed the up-frame legs (L7 further back, L8 knee higher).
+- Pass 2 (~15 min): three value masses (a/d/e) hand-written over every silhouette. Found a dotted-looking blade and a dark torso block.
+- Pass 3 (~35 min): materials and outline from the e1-idle vocabulary. Values: dark was 0.59, then 0.45. Changes: steel shadows c to d on the arms and brim, navy torso w with a lit front plane in d (a purple v plane was tried and dropped because it read as a shirt), mid-tone (m) outline on the lit edge of the near hose, far leg recoloured to m/h, def blade.
+- Shared parts are painted once and only shifted: bob [0,1,0,0,0,1,0,0], sword hand dx [0,0,-1,-1,-2,-1,-1,0]. The plume and skirt use lagged states (up on the down frames, down on the passing frames).
+- Scripts only stamp, shift and recolour the parts. compose.py and the part files are in scratch.
