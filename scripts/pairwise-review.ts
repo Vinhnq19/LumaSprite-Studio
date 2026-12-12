@@ -26,6 +26,36 @@ const usage = `Usage: node --experimental-strip-types scripts/pairwise-review.ts
 type Clip = { frames: string[]; durations: number[] };
 type Source = { dir: string; clips: Record<string, Clip> };
 const reasons = ['stiff', 'flicker', 'dark-muddy', 'silhouette', 'proportions', 'noisy-detail', 'weapon-smear'];
+const reasonText = {
+  stiff: {
+    label: 'Cứng',
+    hint: 'Thân và tay chân gần như không đổi giữa các frame: thiếu nhún, thiếu vung tay, chùm lông và váy không đung đưa.',
+  },
+  flicker: {
+    label: 'Nhấp nháy',
+    hint: 'Những phần lẽ ra đứng yên (mũ, thân, viền) đổi pixel lung tung giữa các frame nên trông rung, lấp lánh.',
+  },
+  'dark-muddy': {
+    label: 'Tối / đục',
+    hint: 'Quá nhiều mảng tối, màu bết vào nhau; khó tách thân, tay, váy.',
+  },
+  silhouette: {
+    label: 'Hình bóng khó đọc',
+    hint: 'Nếu tô đen cả nhân vật thì khó nhận ra tư thế: tay chân dính vào thân, không rõ chân nào trước.',
+  },
+  proportions: {
+    label: 'Tỉ lệ',
+    hint: 'Đầu, thân, tay hoặc chân to nhỏ, dài ngắn sai so với nhau, hoặc đổi kích thước giữa các frame.',
+  },
+  'noisy-detail': {
+    label: 'Chi tiết rối',
+    hint: 'Nhiều pixel lẻ, chấm nhỏ, mảng màu vụn; ở cỡ 1x trông lốm đốm thay vì mảng gọn.',
+  },
+  'weapon-smear': {
+    label: 'Vũ khí / vệt chém',
+    hint: 'Kiếm khó nhìn, nhòe hoặc nhảy chỗ giữa các frame; vệt chém (nếu có) khó đọc.',
+  },
+};
 type WeaknessNote = {
   judge: string; session: string; source: string; clip: string; reasons: string[]; worstFrame: number | null; ms: number;
 };
@@ -333,7 +363,7 @@ function serve(folder: string, round: Round, judge: string, session: string, por
       if (path === '/api/trials') return json(res, { trials: publicTrials, judged: judged() });
       if (path === '/api/notes') {
         if (judged().length !== byId.size) return send(res, 409, 'Hãy hoàn thành các lượt chấm.');
-        return json(res, { cards: pendingNotes(), total: cards.length, reasons });
+        return json(res, { cards: pendingNotes(), total: cards.length, reasons, reasonText });
       }
       const match = path?.match(/^\/api\/frame\/(t\d+)\/(left|right)\/(\d+)\.png$/);
       const noteFrame = path?.match(/^\/api\/note-frame\/(\d+)\/(\d+)\.png$/);
@@ -371,7 +401,7 @@ function serve(folder: string, round: Round, judge: string, session: string, por
         mkdirSync(notesDir, { recursive: true });
         appendJsonLine(notesFile, note);
       }
-      return json(res, { cards: pendingNotes(), total: cards.length, reasons });
+      return json(res, { cards: pendingNotes(), total: cards.length, reasons, reasonText });
     }
     if (req.method === 'POST' && path === '/api/undo') {
       const current = optionalText(verdictFile).trimEnd();
@@ -565,7 +595,8 @@ const reviewPage = `<!doctype html>
   #status { min-height: 1.5em; color: var(--muted); }
   #notes fieldset { margin: 1rem 0; border: 1px solid var(--line); border-radius: .4rem; }
   .note-options { display: flex; flex-wrap: wrap; gap: .5rem; }
-  #reasons label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .35rem; }
+  #reasons label { display: inline-flex; flex: 1 1 18rem; align-items: flex-start; gap: .5rem; min-height: 44px; padding: .35rem; }
+  #reasons small { display: block; color: var(--muted); }
   #frames button { padding: .25rem; }
   #frames button[aria-pressed="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
   #frames img { display: block; width: 64px; height: 44px; image-rendering: pixelated; background: var(--stage); }
@@ -602,7 +633,7 @@ const reviewPage = `<!doctype html>
       <figure><canvas class="zoom" width="64" height="44" role="img" aria-label="Sprite phóng to 4x"></canvas><figcaption>4x</figcaption></figure>
       <figure><canvas class="game" width="64" height="44" role="img" aria-label="Sprite ở kích thước trong game"></canvas><figcaption>1x</figcaption></figure>
     </section>
-    <fieldset><legend>Điểm yếu (tối đa 3)</legend><div class="note-options" id="reasons"></div></fieldset>
+    <fieldset><legend>Điểm yếu (tối đa 3, có thể bỏ trống nếu không thấy lỗi)</legend><div class="note-options" id="reasons"></div></fieldset>
     <fieldset><legend>Khung hình tệ nhất (không bắt buộc)</legend><div class="note-options" id="frames"></div></fieldset>
     <button type="submit" id="next">Tiếp theo <kbd>Enter</kbd></button>
   </form>
@@ -669,7 +700,7 @@ const reviewPage = `<!doctype html>
     }
   }
 
-  async function showNotes({ cards, total, reasons }) {
+  async function showNotes({ cards, total, reasons, reasonText }) {
     activeNote = cards[0];
     if (!activeNote) return;
     const { cardId, label, clip } = activeNote;
@@ -684,7 +715,13 @@ const reviewPage = `<!doctype html>
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.value = reason;
-      label.append(input, reason);
+      const copy = document.createElement('span');
+      const name = document.createElement('strong');
+      const hint = document.createElement('small');
+      name.textContent = reasonText[reason].label;
+      hint.textContent = reasonText[reason].hint;
+      copy.append(name, hint);
+      label.append(input, copy);
       return label;
     });
     el('reasons').replaceChildren(...boxes);
