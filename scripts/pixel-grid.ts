@@ -3,7 +3,9 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { Img } from '../src/studio/raster.ts';
+import { composeParts, parsePartGrid } from '../src/workbench/part-compose.ts';
 import { gridToImg, imgToGrid, paletteLegend } from '../src/workbench/pixel-grid.ts';
+import { renderPoseSkeleton } from '../src/workbench/pose-skeleton.ts';
 import { CRYPT_HALBERDIER_PALETTE_SPEC, SALLET_KNIGHT_PALETTE_SPEC } from '../src/workbench/sideview-palettes.ts';
 import {
   evaluateSideviewClip, measureSideviewFrame, measureSideviewMotion, normalizeSideviewReviewFrame,
@@ -29,6 +31,22 @@ function write(path: string, data: string | Buffer) {
   writeFileSync(path, data);
 }
 
+function writeFrames(out: string, frames: Img[], legend: ReturnType<typeof paletteLegend>) {
+  if (existsSync(out)) {
+    const stale = readdirSync(out, { withFileTypes: true }).filter(entry => {
+      if (!entry.isFile() && !entry.isSymbolicLink()) return false;
+      const match = /^(\d{2,})\.(?:png|txt)$/i.exec(entry.name);
+      return match && Number(match[1]) >= frames.length;
+    }).map(entry => entry.name).sort();
+    if (stale.length) throw new Error(`Stale frames in ${out}: ${stale.join(', ')}.`);
+  }
+  for (const [i, frame] of frames.entries()) {
+    const name = String(i).padStart(2, '0');
+    write(join(out, `${name}.png`), encodePng(frame));
+    write(join(out, `${name}.txt`), imgToGrid(frame, legend));
+  }
+}
+
 function diff(img: Img, base: Img) {
   const w = Math.max(img.w, base.w), h = Math.max(img.h, base.h);
   let changedPixels = 0;
@@ -49,14 +67,18 @@ function diff(img: Img, base: Img) {
 function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { in: { type: 'string' }, out: { type: 'string' }, base: { type: 'string' }, palette: { type: 'string' } },
+    options: {
+      in: { type: 'string' }, out: { type: 'string' }, base: { type: 'string' }, palette: { type: 'string' },
+      parts: { type: 'string' }, track: { type: 'string' },
+    },
   });
   const [command] = positionals;
-  if (positionals.length !== 1 || !['to-grid', 'from-grid', 'preview', 'lint', 'diff'].includes(command)) {
-    throw new Error('Usage: node --experimental-strip-types scripts/pixel-grid.ts <to-grid|from-grid|preview|lint|diff>');
+  if (positionals.length !== 1 || !['to-grid', 'from-grid', 'preview', 'lint', 'diff', 'skeleton', 'compose'].includes(command)) {
+    throw new Error('Usage: node --experimental-strip-types scripts/pixel-grid.ts <to-grid|from-grid|preview|lint|diff|skeleton|compose>');
   }
-  const { in: input, out, base, palette } = values;
-  if (!input) throw new Error('--in is required.');
+  const { out, base, parts } = values;
+  const input = command === 'compose' ? values.track : values.in;
+  if (!input) throw new Error(command === 'compose' ? '--track is required.' : '--in is required.');
 
   if (command === 'diff') {
     if (!base) throw new Error('--base is required.');
@@ -71,6 +93,7 @@ function main() {
     return;
   }
 
+  const palette = values.palette ?? (command === 'skeleton' || command === 'compose' ? 'knight' : undefined);
   if (palette !== 'knight' && palette !== 'halberdier') throw new Error('--palette must be knight or halberdier.');
   const spec = palette === 'knight' ? SALLET_KNIGHT_PALETTE_SPEC : CRYPT_HALBERDIER_PALETTE_SPEC;
   const legend = paletteLegend([...spec.colors, spec.outline]);
@@ -96,6 +119,30 @@ function main() {
   }
 
   if (!out) throw new Error('--out is required.');
+  if (command === 'skeleton') {
+    const { frames, table } = renderPoseSkeleton(JSON.parse(readFileSync(input, 'utf8')), colors);
+    writeFrames(out, frames, legend);
+    console.log(table);
+    return;
+  }
+  if (command === 'compose') {
+    if (!parts) throw new Error('--parts is required.');
+    const grids = new Map<string, ReturnType<typeof parsePartGrid>>();
+    for (const entry of readdirSync(parts, { withFileTypes: true })) {
+      if (!entry.isFile() || extname(entry.name) !== '.txt') continue;
+      const path = join(parts, entry.name);
+      try {
+        grids.set(basename(entry.name, '.txt'), parsePartGrid(readFileSync(path, 'utf8'), legend));
+      } catch (error) {
+        throw new Error(`${path}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    const { frames, clipped } = composeParts(JSON.parse(readFileSync(input, 'utf8')), grids);
+    writeFrames(out, frames, legend);
+    if (clipped) console.warn(`Warning: clipped ${clipped} opaque ${clipped === 1 ? 'pixel' : 'pixels'} outside the canvas.`);
+    return;
+  }
+
   const toGrid = command === 'to-grid';
   const fromExtension = toGrid ? '.png' : '.txt';
   const toExtension = toGrid ? '.txt' : '.png';

@@ -49,6 +49,12 @@ Nguyên tắc:
 
 ### R1 — Gỡ trần rotoscope cho run và attack (Claude vẽ, mỗi clip một agent)
 
+> **Cập nhật 2026-12-12:** R1 trên run được thay bằng **vòng so sánh 5 cách vẽ** (M1 vẽ từng frame liên tiếp, M2 dựng khung xương trước, M3 phác thảo trước, M4 cắt ghép part, M5 là M3 có xem tham chiếu Warrior), theo [agent-paint-brief-v2.md](agent-paint-brief-v2.md).
+>
+> - Vòng chấm `r8-run-methods` gồm Warrior, B0 (`e2-run`), B1 (`e2-run` đã đổi value, tức R2) và M1–M5.
+> - Hai cách đứng đầu sẽ áp sang attack ở r9.
+> - Lệnh mới: `pixel-grid.ts skeleton` và `pixel-grid.ts compose`.
+
 Brief v2: rig chỉ còn là *gợi ý*. Agent được đặt lại pose chính và timing, nhưng phải giữ số frame, hàng chân, palette và phong cách E1.
 
 - **R1a, run có sức sống:** giữ đầu ổn định và nhún 0/1 px (bài học P1). Thêm vung tay ngược pha chân, vai lệch ±1 px, dải sash và chùm lông trễ 1 frame. Không để thân trên đông cứng.
