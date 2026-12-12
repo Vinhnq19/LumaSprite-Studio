@@ -1,13 +1,33 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-11. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-12. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. The quality track has moved from tuning a rule-based renderer to **AI agents painting pixels by hand**. Two pieces of evidence support the move:
+> **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. The quality track now has **AI agents paint pixels by hand** with a project skill, judged only by the owner in blind pairwise rounds.
 >
-> - Blind pairwise tests judged by the owner show Claude-painted frames beat the rig render on idle (9/12 and 8/8) and attack (2–0), and tie on run.
-> - A Claude-painted attack is the first project sprite to take any judgment from the hand-drawn reference Warrior-V1.3 (1–1 overall).
->
-> The painted frames are not yet wired into the export pipeline (see §6).
+> - Painted frames beat the rig render on idle, run and attack (r5–r8). No project sprite has yet taken a verdict from the reference Warrior-V1.3 since r7's single tie (r8: 0/56, r9: 0/20).
+> - The `game-pixel-painter` skill is installed (`.claude/skills/`) after it beat the same brief without it 14-2-0 (r9).
+> - **Paused 2026-12-12 with round `r10-proportions` prepared and not yet judged** (§6, step 1).
+> - The painted frames are not yet wired into the export pipeline.
+
+## 0. Master plan (the whole project)
+
+The product is reached in this order. Each phase ends at an owner gate; nothing later starts until the gate before it passes, except the plumbing in phase B, which may run in parallel.
+
+| Phase | Goal | Gate (owner, blind pairwise unless stated) | State |
+|---|---|---|---|
+| **A. Quality bar on one character** | Knight idle, run and attack that read as hand-made game art | **G3:** each core clip takes ≥ 1/4 non-loss against Warrior in two sessions, *or* the owner declares it shippable | in progress (run: r8–r10; idle/attack: earlier E1/E2 paintings) |
+| **B. Productise the painted art** | Painted clips flow through the exporter into Unity | Unity slices re-run with painted idle/run/attack; owner accepts the in-game look | not started (owed since P1) |
+| **C. Complete the character** | Jump, fall, dash, hurt, death; left-facing rule (mirror or paint) | each new clip beats the rig render; G3 for at least one action clip | not started |
+| **D. Repeatable for new characters** | Crypt Halberdier, then an unarmoured character, from a text brief + rig underlay + the skill | ≤ 1 agent-day and ≤ 1 owner-hour for 8 clips; clips beat the rig | not started |
+| **E. Studio workflow** | Agent-paint panel / MCP tool around `pixel-grid.ts`; paint-over layer for owner touch-ups; built-in blind rounds | owner can produce a clip end to end inside the Studio | not started |
+| **F. World art** | Side-view environments and Sculta props, resolution tiers (32/48/96/128), top-down Track B, Phase 9 content | per-asset blind rounds against a licensed reference | parked |
+
+**How phase A works now (the loop that is working):**
+
+1. One change at a time, as a skill rule or a brief rule, tested on **two paintings per arm** (painter variance is large, r9).
+2. Owner blind round with Warrior and the best earlier paintings in the pool; `overall` + `motion`; weakness notes after the trials.
+3. Keep a change only if it passes its pre-written rule in two sessions; record it in [owner-lessons.md](../.claude/skills/game-pixel-painter/references/owner-lessons.md).
+4. In production, paint **several candidates per clip and let the owner pick** in a blind round, rather than trusting one painting.
 
 ---
 
@@ -20,7 +40,10 @@
 | **Acceptance by pairwise blind test (2AFC)** | This replaces the old "Layer 3 self-score ≥ 4.3" bar. Owner verdicts are collected in both A/B orders with `scripts/pairwise-review.ts`. Numeric gates (v1–v5) are hygiene filters only. |
 | **Agent-painted keyframes are the primary art source** (gate G2 passed, r5/r6) | The Sculta rig supplies reference poses, timing and directions as an underlay. A Claude agent paints the frames as text grids. Codex writes code and tooling but paints worse (r5: lost every pair). |
 | Warrior-V1.3 is the reference; its pixels are licensed | Corpus at `d:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite`. Never commit its pixels. Derived numbers go in `test/fixtures/warrior-metrics.json`, and mixed or blind sheets go in gitignored `.cache/`. |
-| One commit per phase, straight to `main` | Commit messages end with the Co-Authored-By line. Nothing has been pushed yet. |
+| **Claude painters may view Warrior locally; Codex never** (2026-12-12) | Viewing for an experiment only; nothing committed, design not copied. r8 m5 showed viewing it did not help (lost to m3 1-1-6). Codex gets derived numbers only. |
+| **Painters use the `game-pixel-painter` skill and method M3** (2026-12-12, r8 + r9) | Sketch passes (silhouette → 3 values → outline/details). Brief: [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md). Painters author pixels; scripts may stamp, shift or recolour painted shapes but not generate body shapes. |
+| **No external image-model skill repos** (2026-12-12) | `0x0funky/agent-sprite-forge` was checked and not installed: its main route calls image APIs. Its text rules may be mined as a later one-variable test. |
+| One commit per phase, straight to `main` | Commit messages end with the Co-Authored-By line. Do not push unless the owner asks. |
 
 ## 2. What the blind tests taught (do not relearn these)
 
@@ -33,6 +56,9 @@ All reports are in `docs/reports/quality-64/`.
   - What won: the P1 run motion (stable torso, 0/1 px bob, 12/12) and thin broken smear arcs (r4).
 - **Hand-painted beats rule-based polish.** Claude's text-grid idle beat the rig render ([r5](reports/quality-64/pairwise-r5-e1-idle.md) and [r6](reports/quality-64/pairwise-r6-e1b-idle.md), two sessions). Its attack beat the rig and tied Warrior once ([r7](reports/quality-64/pairwise-r7-e2-run-attack.md)).
 - **Close pairs are noisy.** The same pair flipped 3 of 4 judgments between r5 and r6. The owner's self-agreement across sessions is 20/24, and every flip was between near-equal versions. Re-judge close results in a second session (`--session s2`) before acting on them.
+- **Painting without the rig's poses beats painting over them; sketch passes win** ([r8](reports/quality-64/pairwise-r8-run-methods.md), two sessions). A value-only fix was invisible (3-1-4).
+- **The skill helps, but single paintings vary a lot** ([r9](reports/quality-64/pairwise-r9-skill.md)): with skill 14-2-0 against without, yet the r8 m3 painting beat all four r9 paintings 4-0.
+- **Weakness notes need explanations on screen.** With Vietnamese labels and hints (r9) the owner filled them in; "proportions" was ticked on every project run.
 - **The owner answers every criterion the same way within a clip,** so rounds can ask only `overall` and `motion`, which takes about 2–4 minutes per round.
 
 ## 3. Current state of the code (`main`)
@@ -54,11 +80,13 @@ All reports are in `docs/reports/quality-64/`.
   - [`scripts/pixel-grid.ts`](../scripts/pixel-grid.ts) with [`src/workbench/pixel-grid.ts`](../src/workbench/pixel-grid.ts) converts frames to and from text grids and runs preview, lint and diff.
   - `scripts/review-sideview.ts` renders review sheets and also writes raw frames to `.cache/quality-64/<run>/frames/`.
   - `measureSilhouetteShape` and `measureSideviewMotion` are in `sideview-quality.ts`.
-- **Plans:** [agent-pixel-plan.md](plans/agent-pixel-plan.md) holds the phases and every result. [agent-paint-brief.md](plans/agent-paint-brief.md) is the shared painting brief.
+- **More painted runs:** [p3-run-methods/](reports/quality-64/p3-run-methods/) (r8 m1–m5, b1; **m3 is the best run so far**), [p4-r9-skill/](reports/quality-64/p4-r9-skill/), [p5-r10-proportions/](reports/quality-64/p5-r10-proportions/) (Codex-painted). Each has `costs.json`.
+- **Plans:** [agent-pixel-plan.md](plans/agent-pixel-plan.md) (phases P0–P4), [post-r7-plan.md](plans/post-r7-plan.md) (diagnosis after r7). Briefs: v1 [agent-paint-brief.md](plans/agent-paint-brief.md), v2 (methods, r8), r9, **v3 (current)**, r10 (coordinator-only).
+- **Tools added 2026-12-12:** `pairwise-review.ts prepare --warmup N`, blind weakness notes with Vietnamese hints, `score --rank` (Bradley–Terry, matrices, notes tally, warnings); `pixel-grid.ts skeleton` and `compose`; `scripts/clip-metrics.ts` (one line per clip).
 - **Painter skill (installed 2026-12-12):** [`.claude/skills/game-pixel-painter/`](../.claude/skills/game-pixel-painter/README.md) packs animation craft (adapted from the MIT `with-pebbly/aseprite-ai-artist` rules) plus the owner's blind-round lessons. It passed r9 (14-2-0 with vs without). Paint briefs point to it ([agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md)). The sources Codex found are listed in [pixel-skill-sources.md](research/reports/pixel-skill-sources.md).
-- **Verification at the last code commit (`3bd9d0c`):**
-  - `npm run typecheck` passes.
-  - `npm test` gives 195 pass, 0 fail, 2 todo after the grid tool commit `0464f7b`.
+- **Verification at the last code commit (`c3df647`):**
+  - `npm run typecheck` passes; `test/pairwise.test.ts` 10/10.
+  - Full `npm test` at `0b83667`: 204 tests, 202 pass, 0 fail, 2 todo.
   - **The Unity slices have not been re-run since P1** (`294bcf9`): run `run-platformer.ps1` and `run-courtyard.ps1` before closing the quality pass.
 
 ## 4. How to work in this repo
@@ -66,29 +94,30 @@ All reports are in `docs/reports/quality-64/`.
 ### Blind round (owner-judged)
 
 ```
-node --experimental-strip-types scripts/pairwise-review.ts prepare --round <id> --source a=<dir> --source b=<dir> [--source warrior="d:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite"] --clips idle,run,attack --criteria overall,motion --seed N
+node --experimental-strip-types scripts/pairwise-review.ts prepare --round <id> --source a=<dir> --source b=<dir> [--source warrior="d:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite"] --clips idle,run,attack --criteria overall,motion --seed N --warmup 4
 node --experimental-strip-types scripts/pairwise-review.ts serve --round <id> --judge owner [--session s2]   # http://127.0.0.1:4777  ← A  → B  ↓/Space tie  Backspace undo
-node --experimental-strip-types scripts/pairwise-review.ts score --round <id> --subject a --opponent b
+node --experimental-strip-types scripts/pairwise-review.ts score --round <id> --rank
 ```
 
 - Each source directory has one subfolder per clip containing `NN.png` and an optional `durations.json`.
 - Round data lives in `.cache/pairwise/<id>/`, which is gitignored.
-- With 3 or more sources, per-pair tallies are easiest to read with a short script over `round.json` and `verdicts/*.jsonl`; earlier sessions did this inline.
+- `score --rank` prints Bradley–Terry strengths, per-pair W-T-L for each criterion, the weakness-notes tally and verdict warnings (< 300 ms, same-side runs ≥ 6). Wilson intervals and session-to-session agreement were computed with a scratch script in r8–r9.
 - Write each round's result to `docs/reports/quality-64/pairwise-<id>.md` as numbers only.
 
 ### Agent painting
 
-1. Render the underlay with `review-sideview.ts --run <id>`, then convert it with `pixel-grid.ts to-grid --palette knight`.
-2. Spawn one Claude subagent per clip. Point it at `docs/plans/agent-paint-brief.md`, the underlay folder, and the style model `docs/reports/quality-64/p2-agent-paint/e1-idle/00.txt`.
-3. Outputs go to `.cache/p2/...`. After each one, check `lint` (offPalette must be 0) and `preview`.
+1. Point each painter at [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md); the skill does the rest. Give each its own output folder in `.cache/` and its own scratch folder. For an A/B test, keep the round brief coordinator-only and put the one B-only line in the B prompts.
+2. After each painter: `from-grid` from its grids must reproduce its PNGs, `lint` offPalette 0, 8 frames, durations, no frame copied from the one before, `preview`. Check transcripts for forbidden reads. Never look at or rate the art yourself.
+3. Record tokens and minutes in a `costs.json` next to the outputs.
 
-A clip takes about 15–20 minutes and about 200k subagent tokens. Long jobs can hit the 5-hour usage limit; resume the same agent with SendMessage instead of restarting it.
+Costs so far per run (8 frames): Claude Opus subagent about 165–210k tokens and 14–21 minutes; Codex `gpt-6.2-sol` (effort medium) about 1.1–1.3M input tokens (95 % cached), 9–10k output, about 4 minutes. Codex lost every pair as an idle painter in r5; r10 is its first test with the skill.
 
 ### Codex as code executor
 
-Codex runs through the `codex` MCP server (`gpt-6.2-sol`), using the `codex-orchestrator` skill:
+Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra` reviews read-only (`gpt-6.3-astra` is listed but refused for a ChatGPT account, checked twice on 2026-12-12):
 
 - Write long briefs to `.cache/briefs/<name>.md` and submit a one-line prompt pointing to the file. A very long inline prompt made `submit_task` fail once.
+- At most two Codex tasks run at once; a third `submit_task` errors. A task can also fail at start with `CreateProcessAsUserW` error 5: check each task's status with `get_task`, not only its output files.
 - Codex's sandbox blocks child processes (`EPERM`), so about 10 tests fail inside it, and it blocks `git` inside `review-sideview.ts`. Always re-run `npm test` yourself. Verify claimed byte-equality yourself with `cmp` on the frames.
 
 ### Other commands
@@ -109,26 +138,20 @@ Codex runs through the `codex` MCP server (`gpt-6.2-sol`), using the `codex-orch
 | r4 | Attack variants | Thin smear > base > long holds. |
 | r5 + r6 (2 sessions) | Claude/Codex idle repaint vs rig | Claude E1 beat the rig 9/12 and E1b 8/8; Codex lost everything; gate G2 passed. |
 | r7 | Claude run and attack repaint | Attack: beat the rig 2–0 and tied Warrior 1–1 overall. Run: tied the rig. |
+| r8 + r8b (2 sessions) | Five painting methods on run; r7 attack replay | m3 (sketch passes) 42-3-11, first in both sessions; m5 (saw Warrior) and b1 (value only) did not help; Warrior 56-0-0. Attack replay: Warrior 4-0, painted beat rig 4-0. |
+| r9 | Skill as one variable (run, 2+2 paintings) | With skill 14-2-0 against without; m3 (r8) beat all four; Warrior 20-0-0. Skill installed. |
+| r10 | Crouched-run rule (Codex painters, 2+2) | **Prepared, not judged.** |
 
-## 6. Next steps (priority order)
+## 6. Next steps (where to resume)
 
-> **Superseded on 2026-12-12 by [post-r7-plan.md](plans/post-r7-plan.md)** (Claude + Codex cross-review). It replays r7 first, lifts the rotoscope lock on run and attack, and tests a value-overshoot fix. Items 3–5 below wait until the core clips win repeatably. Item 1's plumbing runs in parallel.
->
-> **r8 (2026-12-12, sessions s1 + s2):** [pairwise-r8-run-methods.md](reports/quality-64/pairwise-r8-run-methods.md). Sketch passes (m3) win the run: 42-3-11, at least 3/4 non-loss against every other method in both sessions. Viewing Warrior (m5) and a value-only fix (b1) did not help. Warrior still 56-0-0. Next: r9 tests the `game-pixel-painter` skill as the only variable, with m3 as the method.
-> **r9 (2026-12-12):** [pairwise-r9-skill.md](reports/quality-64/pairwise-r9-skill.md). The `game-pixel-painter` skill passed: with skill 14-2-0 against without (motion 8-0-0). The r8 m3 painting still beat all four r9 paintings, so painter variance is large; proportions are the common complaint.
-
-1. **Wire painted frames into the product.** Add a "painted clip" source so `buildPlatformerVerticalSlicePackage` and the Studio can use the grids in `p2-agent-paint/` instead of the rig render for idle and attack (and run, if a repaint wins). Decide where the canonical painted assets live, for example `assets/characters/sallet-knight/<clip>/`. Then re-run both Unity slices (owed since P1).
-2. **Run repaint v2.** Keep the leaning torso and per-frame upper-body variation of the rig run, which the owner liked, instead of the rigid copied torso. Judge it against the rig run and `e2-run`. Optionally re-judge r7 in a second session first.
-3. **Remaining Knight clips and facing:** paint jump, fall, dash, hurt and death. Decide whether left-facing is mirrored (the usual practice for side-view pixel art) or painted, and check the asymmetric details (sword hand, plume).
-4. **Cost per new character (P3):** paint the Crypt Halberdier, and then a third, unarmoured character, from a text brief plus a rig underlay, using `e1-idle` as the style reference. Measure agent time and owner time per character. The plan's target is ≤ 1 agent-day and ≤ 1 owner-hour for 8 clips.
-5. **Studio workflow (P4):** an agent-paint panel or MCP tool around `pixel-grid.ts`, and a paint-over layer for owner touch-ups.
-6. Later, unchanged from before:
-   - Unity Pixel Perfect Camera and pixel-grid snapping.
-   - Resolution tiers (32/48/96/128).
-   - Side-view environment and Sculta props: replace the flat `sin`-wave mountains in `src/studio/platformer-environment.ts`, build a prop library.
-   - Top-down Track B sync ([track-b-environment-art.md](plans/track-b-environment-art.md)).
-   - Phase 9 gameplay content (Crypt Boss, Biome #2, live preview in `studio/pixel/`).
-   - An optional `topdown-4dir` backport.
+1. **Owner judges `r10-proportions`** (88 trials, about 5–6 minutes plus notes):
+   `node --experimental-strip-types scripts/pairwise-review.ts serve --round r10-proportions --judge owner`
+   Sources: a1, a2 (skill), b1, b2 (skill + [run-proportions.md](../.claude/skills/game-pixel-painter/references/run-proportions.md)), all four painted by Codex; m3 (r8) and r9b1 (Claude); Warrior.
+2. **Score r10** with `score --rank` and the pass rule in [agent-paint-brief-r10.md](plans/agent-paint-brief-r10.md): each B painting overall wins − losses ≥ 2 against A1+A2; pooled motion B vs A not negative; fewer B paintings ticked "proportions". If it passes, confirm in session s2, then link the rule from `run.md`; if it fails, name the suspect rule from the notes and propose one change. Write `pairwise-r10-proportions.md` and update owner-lessons.
+3. **Pick the run to keep** from the r10 pool (highest Bradley–Terry among project sources) as the canonical Knight run.
+4. **Idle and attack with the skill, best-of-N:** paint 3 candidates per clip (Claude or Codex, whichever r10 favours on cost and quality), one blind round per clip with the current painted clip and Warrior; keep the winner. This closes phase A's G3 check.
+5. **Phase B:** add a "painted clip" source so `buildPlatformerVerticalSlicePackage` and the Studio use the kept grids instead of the rig render; choose the canonical location (for example `assets/characters/sallet-knight/<clip>/`); re-run both Unity slices.
+6. Then phases C–F of §0. Optional one-variable tests queued: mine `agent-sprite-forge`'s `animation-planning.md` / `action-recipes.md` (near/far leg value contrast, duplicate half-cycle check); a lower dark target (Codex runs measure 0.48–0.51, the owner ticked dark/muddy at 0.44–0.46 in r8).
 
 ## 7. History (compressed)
 
@@ -154,3 +177,9 @@ Codex runs through the `codex` MCP server (`gpt-6.2-sol`), using the `codex-orch
   - Pairwise tool P0.2 (`0446c42`) and judge calibration P0.3 (`200938c`, `472c786`, `753f068`).
   - P1 motion layer (`294bcf9`), P1b combine (`6c7fc5c`) and P1c thin smears (`3bd9d0c`).
   - Grid tool and paint brief (`0464f7b`), E1/E1b/E2 painting with rounds r5–r7.
+- **2026-12-12:**
+  - Claude + Codex cross-review of r7 and the post-r7 plan (`c86512f`).
+  - T0 tooling: warm-ups, weakness notes, warnings, Bradley–Terry (`e86165c`); Vietnamese reason hints (`c3df647`).
+  - Skeleton/compose tools and brief v2 (`0b83667`); skill draft and source survey (`a4785c8`).
+  - r8 methods round, two sessions (`836f21b`, `55ddd19`); r9 skill test (`0a4f849`, `5681d1c`).
+  - Skill installed, brief v3, r10 prepared with Codex painters (`3cc3e70`).
