@@ -1,6 +1,6 @@
 # game-pixel-painter: status
 
-**Draft v0, 2026-12-12. Not installed and not yet tested.** It lives under `docs/` on purpose, so
+**Draft v0, 2026-12-12. Passed its first test (r9: with skill 14-2-0 against without, [pairwise-r9-skill.md](../../reports/quality-64/pairwise-r9-skill.md)). Not installed yet.** It lives under `docs/` on purpose, so
 that Claude sessions and subagents do not load it by accident during the M1-M5 methods round
 ([agent-paint-brief-v2.md](../../plans/agent-paint-brief-v2.md)). Adding it now would mix a second
 variable into that round.

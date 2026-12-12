@@ -1,6 +1,6 @@
 # What the owner's blind rounds showed
 
-These lessons come from owner-judged pairwise rounds r1-r8 (`docs/reports/quality-64/`). They
+These lessons come from owner-judged pairwise rounds r1-r9 (`docs/reports/quality-64/`). They
 **override** the generic rules in the other files. Update this file after each round, with the round
 id; delete a lesson that a later round contradicts.
 
@@ -39,6 +39,16 @@ id; delete a lesson that a later round contradicts.
 - **Close calls between project sources flip:** the same trial got the same verdict in s1 and s2
   64 % of the time when Warrior was not in the pair. Treat a 1-verdict margin as a tie; only
   margins that hold in two sessions count. (r8-run-methods)
+
+## r9 (`pairwise-r9-skill.md`, one session)
+
+- **This skill helped:** two painters with it beat two without it 14-2-0 (motion 8-0-0), same
+  method (M3) and brief. Neither arm took a verdict from Warrior. (r9-skill)
+- **Two paintings with the same method vary a lot:** the r8 m3 painting beat all four r9
+  paintings 4-0, and the two no-skill r9 paintings scored 0.13. Judge a method or a skill on two or
+  more paintings, never one. (r9-skill)
+- **Proportions are now the common complaint:** ticked on every project run in r9 (m3, a1, a2,
+  b1, b2), not on Warrior. (r9-skill notes)
 
 ## Known gaps (post-r7 analysis, `docs/plans/post-r7-plan.md`)
 
