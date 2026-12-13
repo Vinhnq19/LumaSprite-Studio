@@ -4,9 +4,9 @@
 >
 > **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
-> - Painted frames beat the rig render on idle, run and attack (r5–r8). No project sprite has yet taken a verdict from the reference Warrior-V1.3 since r7's single tie (r8: 0/56, r9: 0/20).
+> - Painted frames beat the rig render on idle, run and attack (r5–r8). In the historical hand-painted rounds, no project sprite took a verdict from Warrior-V1.3 after r7's single tie (r8: 0/56, r9: 0/20).
 > - The `game-pixel-painter` skill is installed (`.claude/skills/`) after it beat the same brief without it 14-2-0 (r9).
-> - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. The next comparison is the new Knight sprite against m3 and Warrior (§6).
+> - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. The first still comparison is complete. The owner split the Knight versus Warrior votes 1–1. The new chibi workflow still needs owner review (§6).
 > - The painted frames are not yet wired into the export pipeline.
 
 ## 0. Master plan (the whole project)
@@ -151,7 +151,18 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-1. **Phase A uses ImageGen master + pixel-harmony + manual agent touch-ups.** Prepare a blind Knight comparison with [pairwise-review.ts](../scripts/pairwise-review.ts), m3 and Warrior. Compare a matching run pose at the same display scale first. Stage one PNG per source under separate `run/` folders in the ignored cache, use `--clips run --criteria overall` and follow §4. Keep Warrior local and out of Codex's visual context. A still cannot test motion.
+1. **Review the new red-plume knight with the owner.** The [earlier run still](reports/quality-64/pairwise-knight-run-still-01.md) beat m3 2–0 and split 1–1 against Warrior. That result predates the chibi and metal changes and does not establish motion quality or G3. For a fresh blind round, use matching poses and scales with [pairwise-review.ts](../scripts/pairwise-review.ts). Keep Warrior local and outside Codex's visual context.
+
+   The 2026-12-13 standing trial used separate chibi (48×63) and standard (75×140) masters. The local sheet is at `out/review/red-plume-knight-sheet.png` and the retained prompts, masters, grids and final PNGs are in `.cache/sprites/red-plume-knight/`. These files are ignored by Git. Older preview PNGs and intermediate renders were removed. Run `$sprite-pipeline subject="red-plumed sallet knight, standing idle, facing right" name=red-plume-knight sizes=32,64,128` for a new sample on another machine.
+
+   | Canvas | Colours | Lone pixels after edits |
+   |---|---:|---:|
+   | 32 px | 10 | 2.99% |
+   | 64 px | 12 | 4.18% |
+   | 128 px | 13 | 2.24% |
+
+   The chibi needed manual eye and silhouette repairs despite passing the noise threshold. All three sizes passed technical checks. No asset import or art approval yet.
+
 2. **Then animate from the master** using Forge `pixel_look.py ask-pose` / `pose` and evaluate video2dsprite `pixel_motion.py` for motion processing. Preserve palette, framing, contact and timing. Test full clips with `overall,motion` against m3 (run) and Warrior. Complete the G3 checks for idle, run and attack.
 3. **Optional historical r10 only.** The owner can still judge the prepared `r10-proportions` pool (88 trials including warm-ups). No r11+ hand-painting skill rounds. If the local round cache exists, use `node scripts/pairwise-review.ts serve --round r10-proportions --judge owner`, then `score --round r10-proportions --rank`. Otherwise recover the frame inputs below and prepare the pool per [the r10 brief](plans/agent-paint-brief-r10.md) with four warm-ups. A rebuilt pool has a new order unless the original seed is available.
 4. After G3, connect the approved clips to `buildPlatformerVerticalSlicePackage` and Studio, then re-run both Unity slices before phases C–F.
