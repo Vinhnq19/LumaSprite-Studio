@@ -1,7 +1,8 @@
 """T10 gate: technical checks for a run or jump sheet (64x64 cells, left to right).
 
-Usage: python -I docs/tasks/T10/gate.py run|jump|air SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64]
+Usage: python -I docs/tasks/T10/gate.py run|jump|air|staged SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64]
 air checks Jump (3) + UptoFall (2) + Fall (3) in playback order, including the two loop seams.
+staged also applies every graphics gate to the three lead-in and three landing frames.
 
 T10 = T09 gate + rhythm rules taken from the licensed reference run (numbers only, see T10 task file).
 Any NaN measurement is a FAIL.
@@ -74,9 +75,24 @@ def frame(a):
             if tuple(rgb[y, x]) == OUTLINE: edge_dark += 1
             else: breaks.append([int(x), int(y)])
     d = m & np.all(rgb == OUTLINE, -1)
+    # Count every non-outline colour, including intentional glints. Four-neighbour components.
+    counts = {}
+    tiny = 0
+    for colour in np.unique(rgb[m], axis=0):
+        key = tuple(colour)
+        if key == OUTLINE:
+            continue
+        region = m & (rgb == colour).all(axis=-1)
+        counts[key] = int(region.sum())
+        tiny += sum(n for n in components(region, diag=False) if n <= 3)
+    fill = sum(counts.values())
+    visible = int(m.sum())
     clumps = int((d[:-1, :-1] & d[1:, :-1] & d[:-1, 1:] & d[1:, 1:]).sum())
     parts = components(m, diag=False)
-    return dict(top=top, bot=bot, h=h, w=int(xs.max() - xs.min() + 1), n=int(m.sum()),
+    return dict(top=top, bot=bot, h=h, w=int(xs.max() - xs.min() + 1), n=visible, eye_x=ex,
+                tiny_pct=100*tiny/fill if fill else float('nan'), tiny_visible_pct=100*tiny/visible,
+                ink_pct=100*int(d.sum())/visible, banned=counts.get((34,35,68), 0),
+                top3_pct=100*sum(sorted(counts.values(), reverse=True)[:3])/fill if fill else float('nan'),
                 lean=ex - float(np.mean(feet)), rear=ex - float(low.min()),
                 lone_pct=100 * lone / int(m.sum()), lone_xy=lone_xy,
                 outline_pct=100 * edge_dark / edge, outline_breaks=breaks, dark_clumps=clumps,
@@ -91,16 +107,18 @@ def change_pct(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['run', 'jump', 'air']); ap.add_argument('sheet')
-    ap.add_argument('--joints', help='Blender measurements before projection, for jump or air')
+    ap.add_argument('kind', choices=['run', 'jump', 'air', 'staged']); ap.add_argument('sheet')
+    ap.add_argument('--joints', help='Blender joint measurements for jump, air or staged')
     ap.add_argument('--palette'); ap.add_argument('--json')
     ap.add_argument('--H', type=int, default=47); ap.add_argument('--ground', type=int, default=53); ap.add_argument('--cell-h', type=int, default=64)
     o = ap.parse_args()
     global H, GROUND, CELL_H
     H, GROUND, CELL_H = o.H, o.ground, o.cell_h
     fr = cells(o.sheet)
-    if len(fr) != {'run': 8, 'jump': 10, 'air': 8}[o.kind]:
-        ap.error('expected 8 run, 10 jump or 8 segmented air frames')
+    if len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14}[o.kind]:
+        ap.error('expected 8 run, 10 jump, 8 segmented air or 14 staged frames')
+    if o.kind == 'staged' and not o.joints:
+        ap.error('staged requires --joints for J9-J12')
     F = [frame(a) for a in fr]
     pal = set().union(*(frame(a)['colours'] for a in cells(o.palette))) if o.palette else None
     used = set().union(*(f['colours'] for f in F))
@@ -113,6 +131,13 @@ def main():
     def gate(id, text, value, ok): g.append(dict(id=id, rule=text, value=value, pass_=bool(ok) and finite(value)))
     bad = [i+1 for i,f in enumerate(F) if not finite(f)]
     gate('G0', 'all measurements finite (invalid frame numbers)', bad, not bad and finite(ch))
+    for code, key, text, ok in [
+        ('N1','tiny_visible_pct','non-outline 1-3 px components <= 18% of visible pixels',lambda x: x <= 18),
+        ('N2','ink_pct','#13122b <= 28% of visible pixels',lambda x: x <= 28),
+        ('N3','top3_pct','top three cover >= 40% of non-outline pixels',lambda x: x >= 40),
+        ('N4','banned','zero #222344 pixels',lambda x: x == 0)]:
+        values = [f[key] for f in F]
+        gate(code, text, [round(x,2) for x in values], all(map(ok, values)))
     # ---- graphics (both kinds)
     gate('G1', 'palette: 0 colours outside the reference palette', sorted(used - pal) if pal else 'no --palette', pal is None or not (used - pal))
     gate('G2', 'mean lone px (8-dir) <= 8.0 %', round(float(np.mean([f['lone_pct'] for f in F])), 2), np.mean([f['lone_pct'] for f in F]) <= 8.0)
@@ -163,14 +188,18 @@ def main():
         flight_changes = ch[3:6]
         gate('J8', 'changes during flight 4-5, 5-6, 6-7 between 7 and 25 %',
              [round(float(x), 2) for x in flight_changes], all(7 <= x <= 25 for x in flight_changes))
-    if o.kind == 'air':
-        gate('J7', 'air height <= 0.94 H', [f['h'] for f in F], all(f['h'] <= 0.94*H for f in F))
+    if o.kind in ('air','staged'):
+        start = 3 if o.kind == 'staged' else 0
+        poses = F[start:start+8]
+        flight = fr[start:start+8]
+        changes = ch[start:start+7]
+        gate('J7', 'air height <= 0.94 H', [f['h'] for f in poses], all(f['h'] <= 0.94*H for f in poses))
         gate('J8', 'air changes including both segment boundaries, 7-25 %',
-             [round(float(x), 2) for x in ch], all(7 <= x <= 25 for x in ch))
-        seams = [change_pct(fr[2], fr[0]), change_pct(fr[7], fr[5])]
+             [round(float(x), 2) for x in changes], all(7 <= x <= 25 for x in changes))
+        seams = [change_pct(flight[2], flight[0]), change_pct(flight[7], flight[5])]
         gate('J8b', 'Jump and Fall loop seams, 7-25 %', [round(float(x), 2) for x in seams],
              all(7 <= x <= 25 for x in seams))
-    if o.joints and o.kind in ('jump', 'air'):
+    if o.joints and o.kind in ('jump', 'air', 'staged'):
         with open(o.joints, encoding='utf-8') as source:
             rows = json.load(source)
         expected = list(range(14,18) if o.kind == 'jump' else range(21,29))
@@ -182,6 +211,15 @@ def main():
              valid and all(len(pair)==2 and all(0 < x <= 160 for x in pair) for pair in angles))
         gate('J10', 'ankle rows differ by <= 3 px', ankles,
              valid and all(len(pair)==2 and abs(pair[0]-pair[1]) <= 3 for pair in ankles))
+        if o.kind in ('air','staged'):
+            if valid and all(len(pair)==2 for pair in angles):
+                gain = float(np.mean(angles[-3:]) - np.mean(angles[:3]))
+                leans = [f['eye_x'] - r.get('hip_x', float('nan')) for f,r in zip(poses,selected)]
+                shift = float(np.mean(leans[:3]) - np.mean(leans[-3:]))
+            else:
+                gain = shift = float('nan')
+            gate('J11', 'mean Fall knee angle exceeds Jump by >= 20 degrees', round(gain,3), gain >= 20)
+            gate('J12', 'mean eye minus hip moves back >= 3 px in Fall', round(shift,3), shift >= 3)
     out = dict(sheet=o.sheet, kind=o.kind, gates=g,
                frames=[{k: (v if k != 'colours' else len(v)) for k, v in f.items()} for f in F])
     for x in g: print(('PASS ' if x['pass_'] else 'FAIL ') + x['id'], x['rule'], '->', x['value'])

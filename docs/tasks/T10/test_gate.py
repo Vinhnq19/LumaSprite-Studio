@@ -13,12 +13,14 @@ import numpy as np
 from PIL import Image
 
 
-def measure(kind, lifts, missing_eye=None, joints=None):
+def measure(kind, lifts, missing_eye=None, joints=None, texture=None):
     sheet = np.zeros((64, 64 * len(lifts), 4), dtype=np.uint8)
     for i, lift in enumerate(lifts):
         cell = sheet[:, i * 64:(i + 1) * 64]
         bottom = 53 - lift
         cell[bottom-39:bottom+1, 15:48] = (19, 18, 43, 255)
+        if texture is not None:
+            texture(cell[bottom-38:bottom, 16:47], i)
         if i != missing_eye:
             cell[bottom-35, 43] = (54, 244, 255, 255)
     gate = Path(__file__).with_name("gate.py")
@@ -43,6 +45,56 @@ def measure(kind, lifts, missing_eye=None, joints=None):
 
 
 class Rhythm(unittest.TestCase):
+    def test_noise_per_frame_four_way_components_and_palette(self):
+        def solid(tile, i):
+            tile[:] = (53,56,99,255)
+        def checker(tile, i):
+            solid(tile, i)
+            if i == 7:
+                tile[np.indices(tile.shape[:2]).sum(axis=0) % 2 == 0] = (150,174,202,255)
+        def bands(tile, i):
+            solid(tile, i)
+            if i == 0:
+                for k, band in enumerate(np.array_split(tile, 10)):
+                    band[:] = (100+k,20,120,255)
+        def banned(tile, i):
+            solid(tile, i)
+            if i == 1:
+                tile[0,0] = (34,35,68,255)
+        for kind, n in [('run',8), ('air',8), ('jump',10)]:
+            def check(texture):
+                return measure(kind, [0]*n, texture=texture)
+            ok = check(solid)
+            self.assertTrue(all(ok['N'+str(i)] for i in range(1,5)))
+            self.assertFalse(check(checker)['N1'])
+            self.assertFalse(check(None)['N2'])
+            self.assertFalse(check(bands)['N3'])
+            self.assertFalse(check(banned)['N4'])
+
+    def test_air_knee_gain_and_signed_torso_shift(self):
+        rows = [dict(frame=i, knee_deg_NF=[80 if i<26 else 100]*2,
+                     ankle_row_NF=[43,43], hip_x=31 if i<26 else 34) for i in range(21,29)]
+        def check():
+            return measure('air', [0]*8, joints=rows)
+        ok = check()
+        self.assertTrue(ok['J11'] and ok['J12'])
+        def grounded_ink(tile, i):
+            if i not in (2,11):
+                tile[:] = (53,56,99,255)
+        staged = measure('staged', [0]*3+[0,2,4,6,8,6,4,2]+[0]*3, joints=rows, texture=grounded_ink)
+        self.assertFalse(staged['N2'])
+        self.assertTrue(staged['J8'] and staged['J8b'] and staged['J11'] and staged['J12'])
+        rows[-1].update(knee_deg_NF=[99,100], hip_x=33)
+        bad = check()
+        self.assertFalse(bad['J11'] or bad['J12'])
+        for row in rows[-3:]:
+            row['hip_x'] = 28
+        self.assertFalse(check()['J12'])
+        rows[0].pop('hip_x')
+        self.assertFalse(check()['J12'])
+        rows.pop()
+        self.assertFalse(check()['J11'])
+
     def test_run_phase_and_lift(self):
         correct = measure('run', [0, 4, 3, 0] * 2)
         self.assertTrue(correct['R4'] and correct['R4b'] and correct['R8'])

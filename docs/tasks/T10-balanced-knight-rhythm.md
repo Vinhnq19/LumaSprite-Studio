@@ -80,3 +80,15 @@ Chủ dự án duyệt Run T10 trong chat ngày 13/12/2026, không cung cấp đ
 - Đợi duyệt Jump trước khi làm Idle. Không suy diễn quyết định từ số đo.
 
 Thêm luật riêng vào gate khi bắt đầu mỗi clip mới. Idle 6 khung, Attack khoảng 9, Hurt 4, Death 11, Crouch 6, Dash 7 và Slide 5. Mặc định 100 ms mỗi khung, riêng nhát chém 60–80 ms. Khi tới Attack cần chốt vùng hiển thị vệt chém vì 1,45–1,52 H tương ứng khoảng 68–71 px, rộng hơn ô 64 px. Không tự cắt hình hay hạ ngưỡng.
+
+### 13/12/2026 · Đã chọn cấu trúc B, đang đợi duyệt bản dựng lại
+
+Run cũ vẫn là bản đã duyệt. Chọn cấu trúc B không đồng nghĩa duyệt tư thế mới. Mở `out/review/balanced-knight-03/index.html` để so từng cặp, phóng 1–8× và xem cảnh cầu. Ảnh cũ còn nguyên. Bản trang trước và bảng băm nằm trong `.cache/sprites/balanced-knight-03/denoise/previous/`.
+
+Nguồn cục bộ trong `.cache/sprites/balanced-knight-03/denoise/`. Blender 5.3.0 mở bản sao `input.blend`, `source.py` ghi thang màu, `flight.py` đặt khớp. `run/poses.blend` giữ Run, `flight3/poses.blend` là cảnh B cuối, SHA-256 EA13D4C030E32893C38A764E9B9C395C44D0EB43CAF29D2893470852E4E26ABB. `paint.mjs` dùng lưới gốc và bảng màu xuất từ Blender. Mỗi thư mục có `merges.json`, đọc theo thứ tự mảng vì ba đoạn dùng chung chỉ số tư thế cơ sở khi vẽ. `export.mjs` ghép GIF, `page.mjs` dựng báo cáo, `verify.py` kiểm GIF và SHA cũ. Chạy Python với -I -B, Pillow và NumPy.
+
+Trong thư mục duyệt con `denoise/`, kiểm `gate.py run run-sheet.png`, `gate.py air jump-air-sheet.png --joints joints.json` và `gate.py staged jump-after.png --joints joints.json`. Cả ba dùng thêm `--palette ../../balanced-knight-01/Sau-khi-cham/jump-68F97E.png`. N1 chia số pixel thuộc cụm 4 hướng 1–3 px trừ viền cho tổng pixel hiện, tối đa 18%. N2 màu viền tối đa 28%. N3 ba màu lớn nhất ít nhất 40% phần không viền. N4 cấm #222344. J11 lấy trung bình hai gối trong ba khung cuối trừ ba khung đầu của phần bay, tối thiểu 20°. J12 lấy trung bình x mắt trừ x hông khi đi lên trừ khi rơi, tối thiểu 3 px. Giữ G7 theo trung vị từng clip. Bản ghép áp G và N lên cả 14 khung, chỉ tính J7–J12 trên khung 4–11. Đã dừng ở vòng 3 với N2 vượt ngưỡng tại 3 và 12. Không sửa tiếp khi chưa có quyết định mới.
+
+SHA-256 Run giảm nhiễu 84B5996264E79314854FBC3C78318A9669CA36A165978257515773B9EE9E0F91. Bản ghép 8262618E36DADE6B19DCAC7B6996832017FF36FD882DEABE2CA2506EAF08577A. Bảng băm nguồn 70176BE7CCC5CA36A6CC47D76BCDD910E9631F3D7B95D021B1FA704FBC1F985D. Bảng băm thư mục duyệt 3B4449AE35BB5336D72EF6068B36DD4817ECAC153FC7F63EE77E5843F8DBEFB4.
+
+Sau khi duyệt Jump mới làm Idle 6 × 100 ms lặp, I1–I4 cho đầu 2–3 px, cao 0,94–1 H và rộng 0,55–0,61 H, chân cố định, đổi 18–62%. Sau duyệt Idle mới làm Attack, đã chốt 96 × 64, x tâm 48, chân y 53. A1–A5 theo yêu cầu mới nhất, 2+3+2+1+1 khung, chém 60–80 ms, cao tối đa 1,12–1,27 H, vệt liền 1,45–1,52 H, với 1–1,1 H, khoảng 1,8 lần số pixel Idle, đổi 68–145%. Giữ N1–N4 cho mọi clip. Mỗi bước dừng chờ chủ dự án.
