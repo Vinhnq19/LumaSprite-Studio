@@ -134,3 +134,9 @@ Tọa độ (x,y) từ 0 ở góc trái trên ô gốc, trước dịch Jump. Kh
 | jump 8 | (40,15) | (37,16) | (37,20) | — |
 | jump 9 | (40,24) | (37,25) | (38,29) | — |
 | jump 10 | (40,16) | (37,17) | (38,21) | — |
+
+## 2026-12-13 19:56 · Codex · T09 · Xem chuyển động liên tục
+- Done: Bổ sung `run-jump-run.gif` vào đầu `out/review/balanced-knight-02/index.html` sau f6fafb0. Mỗi vòng chạy hai chu kỳ, nhảy một lần, chạy tiếp hai chu kỳ. Nền cầu cuộn minh họa ở 320 × 112, giữ nguyên hình và lịch T09. Nguồn ở `.cache/sprites/balanced-knight-02/sequence.mjs`. Tra commit bằng `git log -1 --format=%h --grep="^docs(T09): record continuous"`.
+- Checks: `verify-sequence.py` xác minh 42/42 khung, 3.460 ms, vị trí tiếp đất, đỉnh nhảy, chế độ lặp và SHA gốc. Kiểm ngoại tuyến 3 GIF nhúng trùng tệp, cú pháp JS và 4 nhóm điểm để trống. Chrome DevTools không mở lại được trang vì chrome-profile đang chạy. Typecheck đạt, 51/51 kiểm thử liên quan đạt.
+- State: waiting-owner — chưa có điểm mới.
+- Next: Mở bản mới của index.html, xem đoạn liên tục rồi chấm riêng Run và Jump như trước. Nếu trang cũ có điểm chưa lưu, tải phiếu trước khi tải lại.
