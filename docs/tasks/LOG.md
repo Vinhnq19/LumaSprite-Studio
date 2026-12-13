@@ -58,6 +58,12 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - State: waiting-owner — owner looks at v2b, then judges idle-04.
 - Next: idle-04 prepare with knight-v2b added (task file).
 
+## 2026-12-13 09:10 · Claude (project thread) · T03 v2c
+- Done: owner approved the idle and a new sword look (silver blade, gold guard). docs/tasks/T03/knight-key-a-v2c.txt (v2b key with sword pixels recoloured), frames assets/characters/red-plume-knight/idle/00–05.png + durations.json from the v2b spec; T03 task file v2c section; BOARD T03 done, T04 ready.
+- Checks: layer-shift: 12 colours/frame, 0 new colours, no repeated frame, lone px 7.07–8.42 %; frames byte-identical to the previews the owner saw. No code changed, so typecheck/tests not re-run.
+- State: done — owner approved via GIF review (no idle-04 blind round).
+- Next: T04 (wire the approved idle into the Unity exporter). Run/attack v3 (ImageGen keys) are in review in the project thread; they will get their own task files once approved.
+
 ## 2026-12-13 06:00 · Claude (project thread) · T06
 - Done: knight run without ImageGen: 7 hand-painted leg poses (docs/tasks/T06/legs.py) stamped into T03 key A v2b by docs/tasks/T06/build_keys.py → 8 keys + part labels (docs/tasks/T06/keys, parts); knight presets run4-knight.json (A, 4 keys) and run8-knight.json (B, 8 keys) for scripts/animate.ts. Task file docs/tasks/T06-animate-run.md. GIFs and strips in the project's previews/run/ (not in git).
 - Checks: build_keys.py reproduces the committed keys/parts byte for byte; animate.ts A and B: 9 colours/frame, 0 new colours, no repeated frame, 0 torn. Stock run preset tears the plume (dx −1); lean preset tore the neck, dropped. No TS changed, so no typecheck/test run.
