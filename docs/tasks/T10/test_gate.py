@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 
-def measure(kind, lifts, missing_eye=None):
+def measure(kind, lifts, missing_eye=None, joints=None):
     sheet = np.zeros((64, 64 * len(lifts), 4), dtype=np.uint8)
     for i, lift in enumerate(lifts):
         cell = sheet[:, i * 64:(i + 1) * 64]
@@ -25,6 +25,10 @@ def measure(kind, lifts, missing_eye=None):
     with tempfile.TemporaryDirectory() as folder:
         result = Path(folder) / 'report.json'
         args = [str(gate), kind, 'fixture', '--json', str(result)]
+        if joints is not None:
+            path = Path(folder) / 'joints.json'
+            path.write_text(json.dumps(joints))
+            args.extend(['--joints', str(path)])
         with patch.object(sys, 'argv', args), patch.object(Image, 'open', return_value=Image.fromarray(sheet)):
             with contextlib.redirect_stdout(io.StringIO()):
                 try:
@@ -55,6 +59,27 @@ class Rhythm(unittest.TestCase):
 
     def test_missing_eye_outside_j6_still_fails(self):
         self.assertFalse(measure('jump', [0] * 10, missing_eye=0)['G0'])
+
+    def test_air_checks_internal_changes_boundaries_and_loop_seams(self):
+        passing = measure('air', [0,2,4,6,8,6,4,2])
+        self.assertTrue(passing['J8'] and passing['J8b'])
+        self.assertNotIn('G8', passing)
+        self.assertFalse(measure('air', [0,2,4,4,8,6,4,2])['J8'])
+        self.assertFalse(measure('air', [0,2,0,2,4,6,4,2])['J8b'])
+
+    def test_joint_thresholds_and_missing_or_nonfinite_data(self):
+        rows = [dict(frame=i, knee_deg_NF=[85,160], ankle_row_NF=[41,44]) for i in range(14,18)]
+        def check():
+            return measure('jump', [0] * 10, joints=rows)
+        valid = check()
+        self.assertTrue(valid['J9'] and valid['J10'])
+        rows[0].update(knee_deg_NF=[161,86], ankle_row_NF=[40,44])
+        invalid = check()
+        self.assertFalse(invalid['J9'] or invalid['J10'])
+        rows[0].update(knee_deg_NF=[float('nan'),86], ankle_row_NF=[44,44])
+        self.assertFalse(check()['J9'])
+        rows.pop(0)
+        self.assertFalse(check()['J10'])
 
 
 if __name__ == '__main__':

@@ -70,8 +70,13 @@ Lấy hai tệp T10 từ 48dd069fa1ac206c6f345d5447dbd8a50b82dfb1. Chỉ thực 
 - SHA-256 cảnh T10 `373BFEBE44A1FDA86AA156E39655EB6F4F36A363AF72536B8F80343870A87A32`. Sheet Run `D94369EF5D0CB5D2744DBF61DA74DD7100F089D7DBBF0A809D80B05E50BAE044`.
 - Chạy `python -I docs/tasks/T10/test_gate.py` với môi trường có Pillow và NumPy. Báo cáo kết quả thật ở LOG.
 
-### Sau khi được duyệt
+### Run đã duyệt · Jump chờ chủ dự án
 
-Jump giữ lịch T08, xuất cả bản 10 khung và ba đoạn Jump 3, UptoFall 2, Fall 3. Đo góc gối ≤ 160° và chênh độ cao mắt cá ≤ 3 px trước chiếu. Cảnh T09 bắt đầu Jump ở 9 nên khung Jump 4–7 ứng với Blender 12–15. Ghi cả vùng 14–17 chủ dự án yêu cầu, phân biệt rõ hai cách đánh số. Chỉ cập nhật cảnh liên tục bằng Jump T10 sau khi có clip đó.
+Chủ dự án duyệt Run T10 trong chat ngày 13/12/2026, không cung cấp điểm số. Giữ bản duyệt trong `.cache/sprites/balanced-knight-03/run/`. Trang hiện hành ở `out/review/balanced-knight-03/index.html`. Vẫn có thể xem Run cũ qua trình chọn cặp. Bản trước khi thêm Jump được lưu trong `.cache/sprites/balanced-knight-03/jump/previous/`.
+
+- A là `jump.gif`, 10 khung 900 ms theo T08. B là `jump-staged.gif`, 3 khung chuẩn bị của A + 8 khung trên không + 3 khung đáp của A, 1.360 ms. Các đoạn độc lập nằm trong `segments/Jump`, `segments/UptoFall` và `segments/Fall` với 100 ms/khung. Trên trang chọn nhịp thật hoặc đồng bộ pha. Đồng bộ chỉ đổi nhịp xem. GIF đối chiếu `jump-variants.gif` giữ khung cuối A chờ B. Cảnh cầu A và B lần lượt ở `run-jump-run.gif` và `run-jump-run-staged.gif`.
+- Trong bản sao Blender ở `.cache/sprites/balanced-knight-03/jump/poses.blend`, giữ Run 1–8, không xuất 9–10. Dời mốc đầu Jump từ 9 ở T09 sang 11 ở T10 để 4–7 của A đúng với 14–17. Jump đi lên ở 21–23, UptoFall 24–25, Fall 26–28. Đo trên khớp 3D trước khi chiếu, kiểm lại sau khi mở cảnh. Cảnh SHA-256 `BA7A06C9717DCAE266E1A96FB5A60CA2AEF2A99855B2B9F3EA94D82C12542719`.
+- Chạy gate với `jump jump-sheet.png` và `air jump-air-sheet.png`, cùng `--palette ../balanced-knight-01/Sau-khi-cham/jump-68F97E.png --joints jump-joints.json` từ thư mục duyệt. J9 và J10 cần tệp khớp. Tệp `jump-verification.json` ghi số khung GIF và toàn bộ điểm lẻ. A SHA-256 `7F5B848615316A51E4FA6301ADCAC56916B2228BADC985E3C99EB94BDF4264F8`, sheet 8 khung B `10F9C529DD9D237B98B966315B1BF4F2FF2EFFAE2D46EB1BF4C7A51D2D9E8A32`.
+- Đợi duyệt Jump trước khi làm Idle. Không suy diễn quyết định từ số đo.
 
 Thêm luật riêng vào gate khi bắt đầu mỗi clip mới. Idle 6 khung, Attack khoảng 9, Hurt 4, Death 11, Crouch 6, Dash 7 và Slide 5. Mặc định 100 ms mỗi khung, riêng nhát chém 60–80 ms. Khi tới Attack cần chốt vùng hiển thị vệt chém vì 1,45–1,52 H tương ứng khoảng 68–71 px, rộng hơn ô 64 px. Không tự cắt hình hay hạ ngưỡng.

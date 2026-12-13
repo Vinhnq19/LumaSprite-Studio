@@ -1,6 +1,7 @@
 """T10 gate: technical checks for a run or jump sheet (64x64 cells, left to right).
 
-Usage: python -I docs/tasks/T10/gate.py run|jump SHEET.png [--palette REF.png] [--json OUT.json] [--H 47 --ground 53 --cell-h 64]
+Usage: python -I docs/tasks/T10/gate.py run|jump|air SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64]
+air checks Jump (3) + UptoFall (2) + Fall (3) in playback order, including the two loop seams.
 
 T10 = T09 gate + rhythm rules taken from the licensed reference run (numbers only, see T10 task file).
 Any NaN measurement is a FAIL.
@@ -90,19 +91,20 @@ def change_pct(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['run', 'jump']); ap.add_argument('sheet')
+    ap.add_argument('kind', choices=['run', 'jump', 'air']); ap.add_argument('sheet')
+    ap.add_argument('--joints', help='Blender measurements before projection, for jump or air')
     ap.add_argument('--palette'); ap.add_argument('--json')
     ap.add_argument('--H', type=int, default=47); ap.add_argument('--ground', type=int, default=53); ap.add_argument('--cell-h', type=int, default=64)
     o = ap.parse_args()
     global H, GROUND, CELL_H
     H, GROUND, CELL_H = o.H, o.ground, o.cell_h
     fr = cells(o.sheet)
-    if len(fr) != {'run': 8, 'jump': 10}[o.kind]:
-        ap.error('expected 8 run frames or 10 jump frames')
+    if len(fr) != {'run': 8, 'jump': 10, 'air': 8}[o.kind]:
+        ap.error('expected 8 run, 10 jump or 8 segmented air frames')
     F = [frame(a) for a in fr]
     pal = set().union(*(frame(a)['colours'] for a in cells(o.palette))) if o.palette else None
     used = set().union(*(f['colours'] for f in F))
-    ch = [change_pct(fr[i], fr[(i + 1) % len(fr)]) for i in range(len(fr) - (o.kind == 'jump'))]
+    ch = [change_pct(fr[i], fr[(i + 1) % len(fr)]) for i in range(len(fr) - (o.kind != 'run'))]
     g = []
     def finite(v):
         if isinstance(v, dict): return all(map(finite, v.values()))
@@ -148,7 +150,7 @@ def main():
         gate('R9', 'second half is not a copy of the first (head y or lean differs in >= 2 of 4 pairs)',
              sum(F[i]['top'] != F[i + 4]['top'] or abs(F[i]['lean'] - F[i + 4]['lean']) >= 1 for i in range(4)),
              sum(F[i]['top'] != F[i + 4]['top'] or abs(F[i]['lean'] - F[i + 4]['lean']) >= 1 for i in range(4)) >= 2)
-    else:
+    elif o.kind == 'jump':
         tops = [f['top'] for f in F]
         gate('J1', 'take-off squash: head drops >= 0.15 H (7 px) in frames 2-3', max(tops[1:3]) - tops[0], max(tops[1:3]) - tops[0] >= 0.15 * H)
         gate('J2', 'apex (frame 6): feet >= 16 px above ground after world offset', 53 - F[5]['bot'] - JUMP_WORLD_Y[5], 53 - F[5]['bot'] - JUMP_WORLD_Y[5] >= 16)
@@ -161,6 +163,25 @@ def main():
         flight_changes = ch[3:6]
         gate('J8', 'changes during flight 4-5, 5-6, 6-7 between 7 and 25 %',
              [round(float(x), 2) for x in flight_changes], all(7 <= x <= 25 for x in flight_changes))
+    if o.kind == 'air':
+        gate('J7', 'air height <= 0.94 H', [f['h'] for f in F], all(f['h'] <= 0.94*H for f in F))
+        gate('J8', 'air changes including both segment boundaries, 7-25 %',
+             [round(float(x), 2) for x in ch], all(7 <= x <= 25 for x in ch))
+        seams = [change_pct(fr[2], fr[0]), change_pct(fr[7], fr[5])]
+        gate('J8b', 'Jump and Fall loop seams, 7-25 %', [round(float(x), 2) for x in seams],
+             all(7 <= x <= 25 for x in seams))
+    if o.joints and o.kind in ('jump', 'air'):
+        with open(o.joints, encoding='utf-8') as source:
+            rows = json.load(source)
+        expected = list(range(14,18) if o.kind == 'jump' else range(21,29))
+        selected = [r for r in rows if r['frame'] in expected]
+        angles = [r['knee_deg_NF'] for r in selected]
+        ankles = [r['ankle_row_NF'] for r in selected]
+        valid = [r['frame'] for r in selected] == expected and finite(selected)
+        gate('J9', 'both knee angles <= 160 degrees', angles,
+             valid and all(len(pair)==2 and all(0 < x <= 160 for x in pair) for pair in angles))
+        gate('J10', 'ankle rows differ by <= 3 px', ankles,
+             valid and all(len(pair)==2 and abs(pair[0]-pair[1]) <= 3 for pair in ankles))
     out = dict(sheet=o.sheet, kind=o.kind, gates=g,
                frames=[{k: (v if k != 'colours' else len(v)) for k, v in f.items()} for f in F])
     for x in g: print(('PASS ' if x['pass_'] else 'FAIL ') + x['id'], x['rule'], '->', x['value'])
@@ -173,4 +194,5 @@ def main():
             json.dump(clean(out), target, indent=1, allow_nan=False)
     sys.exit(0 if all(x['pass_'] for x in g) else 1)
 
-main()
+if __name__ == '__main__':
+    main()
