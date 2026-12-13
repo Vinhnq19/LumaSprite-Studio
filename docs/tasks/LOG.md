@@ -140,3 +140,38 @@ Tọa độ (x,y) từ 0 ở góc trái trên ô gốc, trước dịch Jump. Kh
 - Checks: `verify-sequence.py` xác minh 42/42 khung, 3.460 ms, vị trí tiếp đất, đỉnh nhảy, chế độ lặp và SHA gốc. Kiểm ngoại tuyến 3 GIF nhúng trùng tệp, cú pháp JS và 4 nhóm điểm để trống. Chrome DevTools không mở lại được trang vì chrome-profile đang chạy. Typecheck đạt, 51/51 kiểm thử liên quan đạt.
 - State: waiting-owner — chưa có điểm mới.
 - Next: Mở bản mới của index.html, xem đoạn liên tục rồi chấm riêng Run và Jump như trước. Nếu trang cũ có điểm chưa lưu, tải phiếu trước khi tải lại.
+
+## 2026-12-13 20:31 · Codex · T10 Run
+- Done: Commit checkpoint `eea10424a893712a36256ad1b3753e2bfa243893` gồm tài liệu, gate và kiểm thử. Dựng Blender trên bản sao cảnh T09 trong `.cache/sprites/balanced-knight-03/run/`. Xuất `out/review/balanced-knight-03/` gồm ảnh đầu tiên, ảnh gốc T08, 8 PNG, sheet, GIF đơn, so sánh T09 | T10 và cảnh kết hợp Jump T09. Chỉ thay key 1–8. Không mở ảnh Warrior.
+- Checks: Chạy gate gốc 48dd069 trên T09 trượt R3 R4 R5c R7. Bản kiểm tra siết nhịp còn phát hiện R6 và R8 trên T09. Run T10 vòng 1 PASS 20/20 nhưng còn điểm tối ở (40,38) khung 4. Vòng 2 vẽ lại từ cùng phép chiếu, nối bóng giáp gối tại (40,39), chênh đúng một pixel, giữ alpha. Chạy `gate.py run` với bảng T08 jump-68F97E trên sheet cuối PASS 20/20.
+- Checks: Mở lại Blender 5.3.0 khớp 198 vị trí và 180 đoạn nối. Giữ đủ 18 màu mỗi khung. 8/8 khung đơn, 8/8 cặp và 42/42 khung trên cầu trùng nguồn, đủ thời lượng. Kiểm 91 SHA nội bộ và 21 SHA bàn giao. Typecheck đạt, 51/51 kiểm thử Studio, 3/3 kiểm thử gate. Mô phỏng JS ngoại tuyến đạt zoom, dừng, bước, phát chậm, lặp, phiếu trống và 6 ảnh nhúng. Chrome DevTools báo hồ sơ đang chạy kể cả khi yêu cầu phiên tách biệt, chưa xác nhận bố cục trên Chrome.
+- State: waiting-owner — chờ duyệt riêng Run. Chưa làm Jump T10, Idle, Attack hoặc các clip sau.
+- Next: Mở `out/review/balanced-knight-03/index.html`, xem 1× rồi soi từng khung, gửi hai điểm từ 1 đến 5 cho chuyển động và tổng thể kèm quyết định duyệt hoặc yêu cầu sửa. Chỉ sang Jump nếu được duyệt.
+
+### T10 Run · Số đo cuối
+
+| Mã | Kết quả | Mã | Kết quả |
+|---|---|---|---|
+| G0 | PASS mọi số hữu hạn | G1 | PASS 0 màu ngoài bảng |
+| G2 | PASS 0,50% | G3 | PASS tối đa 0,62% |
+| G4 | PASS 100% viền | G5 | PASS 1 vùng mỗi khung |
+| G6 | PASS 0 cụm 2 × 2 | G7 | PASS 18 màu mỗi khung |
+| G8 | PASS tối thiểu 78,9% | R2 | PASS 14,5 px |
+| R3 | PASS 6 px | R4 | PASS bay 2–3 và 6–7 |
+| R4b | PASS cả hai chân 4, 3, 4, 3 px | R6 | PASS đầu cao nhất 2, thấp nhất 4 và 8 |
+| R5 | PASS 0,856 H | R5c | PASS cao 39–41 px, chênh 2 |
+| R7 | PASS ngang chân 23, 25, 29, 29, 27, 23, 26, 27 | R8 | PASS rộng 32, 36, 40, 38, 34, 37, 41, 39 |
+| R5b | PASS dao động rộng 28% | R9 | PASS khác 3/4 cặp |
+
+27 điểm lẻ giữ lại theo chức năng. Tọa độ (x,y) từ 0 ở góc trên trái. Ánh mắt và nếp cổ bắt sáng dùng #6aebce, cạnh mũ và phần giáp gối lộ ra dùng #fff1ce để phản sáng.
+
+| Khung | Ánh mắt | Cạnh mũ | Nếp cổ | Giáp gối |
+|---|---|---|---|---|
+| 1 | (45,21) | (42,22) | (42,26) | (36,41) |
+| 2 | (46,17) | (43,18) | (42,22) | — |
+| 3 | (46,19) | (43,20) | (43,23) | — |
+| 4 | (46,23) | (43,24) | (43,27) | — |
+| 5 | (46,21) | (43,22) | (42,26) | — |
+| 6 | (46,18) | (43,19) | (42,23) | (40,35) |
+| 7 | (45,18) | (42,19) | (42,23) | (40,35) |
+| 8 | (46,23) | (43,24) | (43,27) | — |
