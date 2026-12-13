@@ -79,3 +79,20 @@ The owner has judged, the report exists, and the next tasks are on the board.
    node --experimental-strip-types scripts/pairwise-review.ts serve --round idle-03 --judge owner
    ```
 3. Then any agent: `score --round idle-03 --rank` and step 6.
+
+## v2 after idle-03 (2026-12-13)
+
+Owner's note after judging idle-03: "Idle đã tốt hơn, nhưng cần thêm chuyển động giữa các bộ phận" (better, but needs more
+movement between the parts). v2 ([T03/knight-idle-v2-spec.json](T03/knight-idle-v2-spec.json)) keeps key A and adds two
+parts, 6 frames, 180/120/120/180/120/120 ms: torso → head and sword hand (1 frame later) → plume curl and cape
+(2 frames later). Frame 00 is now exactly the master; frame 03 is the full inhale. Checks: 9 colours per frame, 0 new
+colours, no repeated frame, lone px 5.52/5.67/4.80/4.87/4.51/5.39 %, no enclosed holes beyond the master's one.
+Staged as `.cache/pairwise-inputs/idle-04/knight-v2` (and v1 copied as `knight-v1`).
+
+Owner steps for idle-04 (Warrior already staged for idle-03):
+```powershell
+Copy-Item -Recurse .cache/pairwise-inputs/idle-03/warrior .cache/pairwise-inputs/idle-04/warrior
+node --experimental-strip-types scripts/pairwise-review.ts prepare --round idle-04 --source knight-v2=.cache/pairwise-inputs/idle-04/knight-v2 --source knight-v1=.cache/pairwise-inputs/idle-04/knight-v1 --source warrior=.cache/pairwise-inputs/idle-04/warrior --clips idle --criteria overall,motion --seed 2026121304 --warmup 4
+node --experimental-strip-types scripts/pairwise-review.ts serve --round idle-04 --judge owner
+```
+Also run `score --round idle-03 --rank` (and later idle-04) so the numbers can go in the report.

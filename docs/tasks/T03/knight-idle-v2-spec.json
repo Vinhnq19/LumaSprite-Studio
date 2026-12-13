@@ -1,0 +1,18 @@
+{
+  "note": "v2 after the owner's idle-03 note 'needs more movement between the parts'. Same key A as v1 (size 42, margin 1). 6 frames; each part follows the one it hangs from one frame later: torso -> head, sword hand -> plume curl, cape. Legs and belt never move.",
+  "regions": [
+    { "name": "cape", "rects": [[10, 21, 14, 24], [12, 20, 14, 20]] },
+    { "name": "hand", "rects": [[15, 26, 18, 30], [0, 30, 16, 38]] },
+    { "name": "torso", "rects": [[0, 15, 41, 22], [15, 23, 18, 25]] },
+    { "name": "tail", "rects": [[0, 5, 17, 12]] },
+    { "name": "head", "rects": [[0, 0, 41, 14]] }
+  ],
+  "frames": [
+    { "torso": 0, "head": 0, "hand": 0, "tail": 0, "cape": 0 },
+    { "torso": -1, "head": 0, "hand": 0, "tail": 0, "cape": 0 },
+    { "torso": -1, "head": -1, "hand": -1, "tail": 0, "cape": 0 },
+    { "torso": -1, "head": -1, "hand": -1, "tail": -1, "cape": -1 },
+    { "torso": 0, "head": -1, "hand": -1, "tail": -1, "cape": -1 },
+    { "torso": 0, "head": 0, "hand": 0, "tail": -1, "cape": -1 }
+  ]
+}

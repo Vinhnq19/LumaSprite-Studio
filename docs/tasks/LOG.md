@@ -39,3 +39,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 
 ## 2026-12-13 · Codex · T03 decision
 - Owner completed all 16 idle-03 trials. Knight beat E1 2–0 on motion and lost to Warrior 0–2 on overall. T03 needs revision. See [idle-03](../reports/quality-64/pairwise-idle-03.md).
+
+## 2026-12-13 05:35 · Claude (project thread) · T03 v2
+- Done: owner judged idle-03 and said motion is better but needs more movement between parts. docs/tasks/T03/knight-idle-v2-spec.json: 6 frames, torso -> head + sword hand -> plume curl + cape, frame 00 = master. Staged .cache/pairwise-inputs/idle-04/ (knight-v2, knight-v1).
+- Checks: layer-shift 9 colours/frame, 0 new colours, no repeated frame, lone px 4.51–5.67 %; no new enclosed holes. No code changed.
+- State: waiting-owner — idle-03 score not in the repo yet; idle-04 to judge.
+- Next: owner runs `score --round idle-03 --rank`, then the idle-04 steps in the T03 file; then any agent writes the report.
