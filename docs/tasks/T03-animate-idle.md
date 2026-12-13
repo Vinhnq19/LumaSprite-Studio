@@ -95,4 +95,4 @@ Copy-Item -Recurse .cache/pairwise-inputs/idle-03/warrior .cache/pairwise-inputs
 node --experimental-strip-types scripts/pairwise-review.ts prepare --round idle-04 --source knight-v2=.cache/pairwise-inputs/idle-04/knight-v2 --source knight-v1=.cache/pairwise-inputs/idle-04/knight-v1 --source warrior=.cache/pairwise-inputs/idle-04/warrior --clips idle --criteria overall,motion --seed 2026121304 --warmup 4
 node --experimental-strip-types scripts/pairwise-review.ts serve --round idle-04 --judge owner
 ```
-Also run `score --round idle-03 --rank` (and later idle-04) so the numbers can go in the report.
+Then `score --round idle-04 --rank` and write pairwise-idle-04.md. Pass rule unchanged: the knight is not 0–2 against Warrior on overall (idle-03: [report](../reports/quality-64/pairwise-idle-03.md), lost 0–2).
