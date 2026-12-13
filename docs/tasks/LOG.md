@@ -64,6 +64,12 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - State: done — owner approved via GIF review (no idle-04 blind round).
 - Next: T04 (wire the approved idle into the Unity exporter). Run/attack v3 (ImageGen keys) are in review in the project thread; they will get their own task files once approved.
 
+## 2026-12-13 17:06 · Codex · T08
+- Done: Balanced Knight Run and Jump from three pose sources. Local data in `.cache/sprites/balanced-knight-01/`, blind pack and report in `out/review/balanced-knight-01/`. Studio code at baf69b5 unchanged. Handoff in docs/tasks/T08-balanced-knight.md. Resolve this documentation commit with `git log -1 --format=%h -- docs/tasks/T08-balanced-knight.md` at handoff.
+- Checks: npm run typecheck passed, node --test on nine targeted files 51/51 passed. check.py --blind verified 54 PNG/GIF/sheet cells, 108 comparison frames and all 12 ordered pairs. Blender reopened with 198/198 locator projections. SHA checks on 425 internal and 27 review files. No game integration.
+- State: waiting-owner — blank ballot. No art verdict.
+- Next: Owner opens out/review/balanced-knight-01/DOC-TRUOC.md and votes on 01–12. Decode only after receiving the ballot, separately for motion and overall per action.
+
 ## 2026-12-13 06:00 · Claude (project thread) · T06
 - Done: knight run without ImageGen: 7 hand-painted leg poses (docs/tasks/T06/legs.py) stamped into T03 key A v2b by docs/tasks/T06/build_keys.py → 8 keys + part labels (docs/tasks/T06/keys, parts); knight presets run4-knight.json (A, 4 keys) and run8-knight.json (B, 8 keys) for scripts/animate.ts. Task file docs/tasks/T06-animate-run.md. GIFs and strips in the project's previews/run/ (not in git).
 - Checks: build_keys.py reproduces the committed keys/parts byte for byte; animate.ts A and B: 9 colours/frame, 0 new colours, no repeated frame, 0 torn. Stock run preset tears the plume (dx −1); lean preset tore the neck, dropped. No TS changed, so no typecheck/test run.

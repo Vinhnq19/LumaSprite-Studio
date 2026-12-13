@@ -11,3 +11,4 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T04 | [Phase B: approved clips into the Unity exporter](T04-phase-b-export.md) | T03 approved by owner | ready | | idle approved; run/attack follow later |
 | T05 | [One animation pipeline for every character](T05-generic-animate.md) | T02 done | done | Claude (project thread) · 2026-12-13 | `scripts/animate.ts`: auto parts + presets idle/run/attack; idle checked on knight 42/64/128 and Amber 42/64 (0 new colours, 0 torn). Run/attack wait for pose keys (T06/T07) |
 | T06 | [Knight run cycle](T06-animate-run.md) | T03 idle, T05 | waiting-owner | Claude (project thread) · 2026-12-13 | painted leg keys + `animate.ts`; candidates A (4 keys) and B (8 keys) as GIFs, owner picks |
+| T08 | [Balanced Knight · Run và Jump](T08-balanced-knight.md) | T02, T05 | waiting-owner | Codex · 2026-12-13 | 6 clip, 54 khung đã kiểm. Chờ 12 lượt chấm mù tại `out/review/balanced-knight-01/`. |
