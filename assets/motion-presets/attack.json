@@ -1,0 +1,13 @@
+{
+  "name": "attack",
+  "note": "Needs 3 pose keys from pixel_look (00 wind-up, 01 strike, 02 follow-through), registered on one canvas and rendered together (render-clip). Timing follows the r4/r7 lessons: short strike, no long held poses. The preset adds anticipation (body and head lean back one unit before the strike), a one-unit lunge on the strike, and tail and cape lagging one frame behind the body. Legs come from the keys.",
+  "keys": 3,
+  "frames": [
+    { "key": 0, "ms": 120, "offsets": {} },
+    { "key": 0, "ms": 100, "offsets": { "body": [-1, 0], "head": [-1, 0], "arm": [-1, -1] } },
+    { "key": 1, "ms": 60, "offsets": { "body": [1, 0], "head": [1, 0], "arm": [1, 0], "tail": [-1, 0], "cape": [-1, 0] } },
+    { "key": 2, "ms": 120, "offsets": { "body": [1, 0], "head": [1, 0], "arm": [1, 0] } },
+    { "key": 2, "ms": 100, "offsets": { "tail": [1, 0], "cape": [1, 0] } },
+    { "key": 0, "ms": 120, "offsets": {} }
+  ]
+}

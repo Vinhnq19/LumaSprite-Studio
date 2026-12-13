@@ -45,3 +45,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: layer-shift 9 colours/frame, 0 new colours, no repeated frame, lone px 4.51–5.67 %; no new enclosed holes. No code changed.
 - State: waiting-owner — idle-04 to judge.
 - Next: owner runs the idle-04 steps in the T03 file; then any agent scores it and writes pairwise-idle-04.md with the same pass rule (knight-v2 vs Warrior not 0–2 overall).
+
+## 2026-12-13 06:30 · Claude (project thread) · T05
+- Done: generic animation pipeline — src/workbench/part-segment.ts (auto part labels), src/workbench/motion-preset.ts (presets, tear check), assets/motion-presets/ (idle, run, attack), scripts/animate.ts (master/keys → render with one palette → parts → preset → clip), layer-shift label grids + multi-px gap fill + optional diagonal joints; test/animate-pipeline.test.ts (7 tests); section 7 in both sprite-pipeline SKILL.md copies; task file docs/tasks/T05-generic-animate.md. T03 knight files untouched.
+- Checks: npm run typecheck clean; scripts/animate.ts + layer-shift.ts typecheck clean; npm test 230: 227 pass, 0 fail, 1 skipped, 2 todo (Halberdier, known). layer-shift with the T03 v2 spec: 6/6 frames byte-identical to before. animate idle: knight 42/64/128 and Amber 42/64 → 0 new colours, 0 repeated, 0 torn frames.
+- State: done — tooling; run/attack need pose keys.
+- Next: after T03 passes, T06 (run) and T07 (attack): pose keys with pixel_look, then `animate.ts --preset run|attack`, blind round. Run/attack task ids moved from T05/T06 to T06/T07 because T05 is this task.

@@ -154,3 +154,26 @@ node $cli render-clip $clip --materials "$clip/materials.json" --sizes $sizes --
 ```
 
 Kết quả `<out>/<size>/NN.png`, `durations.json` và `sheet.png`. Bảng màu dựng từ số màu của mọi frame, cùng tỉ lệ và vị trí, nên phần không đổi giữ đúng pixel giữa các frame. Kiểm tra số màu chung in ra cuối mỗi size, xem sheet ở 1× và phóng lớn. Sửa grid từng frame như bước 4 nếu cần, nhưng sửa giống nhau ở những vùng không chuyển động.
+
+## 7. Animation cho mọi nhân vật (`scripts/animate.ts`)
+
+Một lệnh dùng chung cho mọi nhân vật: tự tách bộ phận, áp một preset chuyển động có sẵn, xuất clip một bảng màu. Không vẽ lại và không resample: mọi pixel của frame là bản sao pixel của key, chỉ dời nguyên khối theo pixel nguyên, chỗ khớp được kéo giãn để không hở.
+
+Preset nằm ở `assets/motion-presets/` (`idle`, `run`, `attack`), là dữ liệu JSON: mỗi frame có `key`, `ms` và độ dời theo bộ phận chung `body`, `head`, `arm`, `tail` (lông vũ, tóc), `cape`, `legs`. Đơn vị dời = 1 px cho mỗi 40 px chiều cao nhân vật (64 px → 2, 128 px → 3), `dx > 0` luôn là về phía trước nên preset tự lật khi nhân vật quay trái.
+
+- `idle` cần 1 key: master. Thân lên trước, đầu và tay trễ một frame, đuôi và áo choàng trễ thêm một frame. Chân đứng yên.
+- `run` cần 4 key, `attack` cần 3 key (thứ tự ghi trong `note` của preset). Làm key bằng `pixel_look.py ask-pose`/`pose` từ master, căn chung canvas, đặt vào thư mục `NN.png`. Preset chỉ thêm nhịp nhún, độ trễ và quán tính, dáng chân lấy từ key.
+
+```powershell
+$anim="$run/anim-idle"
+# 1. Render key ở size đích (cùng bảng màu với render-clip) và tách bộ phận, chưa animate:
+node scripts/animate.ts "$run/standard/master/master.png" --size 42 --margin 1 --materials "$run/standard/master/materials.json" --preset idle --out $anim --parts-only
+# 2. Mở $anim/parts-00.png (vàng đầu, hồng đuôi, xanh dương thân, cam tay, xanh lá áo choàng, xám chân).
+#    Nếu sai (ví dụ cán kiếm bị gán vào chân), sửa ký tự trong $anim/parts-00.txt: h đầu, t đuôi, b thân, a tay, c áo choàng, l chân.
+# 3. Animate với nhãn đã sửa:
+node scripts/animate.ts "$run/standard/master/master.png" --size 42 --margin 1 --materials "$run/standard/master/materials.json" --preset idle --out $anim --parts $anim
+```
+
+Với run hoặc attack, thay đường dẫn master bằng thư mục key và `--preset run` hoặc `attack`, tách bộ phận cho từng key (`parts-NN.txt`). Nếu đầu vào đã là frame ở size đích (grid đã sửa tay), bỏ `--size` và `--materials`.
+
+Lệnh in số màu, % pixel lẻ, số lỗ kín và số mảnh rời của từng frame so với key, và dừng lỗi khi có màu mới, hai frame liền nhau giống hệt, hoặc frame bị **TORN** (một bộ phận tách khỏi phần đứng yên): sửa nhãn ở chỗ đó rồi chạy lại. Kết quả `NN.png`, `NN.txt`, `durations.json`, `sheet.png` dùng thẳng cho `stage-still.ts` và vòng mù. Muốn đổi nhịp thì sao chép preset thành file mới và truyền `--preset <file.json>`; chỉ đổi theo kết quả vòng mù của chủ dự án, không theo cảm nhận của agent.
