@@ -175,3 +175,46 @@ Tọa độ (x,y) từ 0 ở góc trái trên ô gốc, trước dịch Jump. Kh
 | 6 | (46,18) | (43,19) | (42,23) | (40,35) |
 | 7 | (45,18) | (42,19) | (42,23) | (40,35) |
 | 8 | (46,23) | (43,24) | (43,27) | — |
+
+## 2026-12-13 20:44 · Codex · T10 Jump
+- Done: Chủ dự án duyệt Run T10 qua chat ngày 13/12, không ghi điểm. Checkpoint Jump `3bd1293b048da0e3c95139c5a76947f6ef039233`. Dùng bản sao cảnh Run, giữ nguyên cả 8 key đã duyệt. Nguồn `.cache/sprites/balanced-knight-03/jump/`, bàn giao `out/review/balanced-knight-03/index.html`. A 10 khung 900 ms, B dùng chung đà và đáp, thay 4 khung bay bằng Jump 3 + UptoFall 2 + Fall 3, 14 khung 1.360 ms. Hai cảnh cầu lần lượt 42 khung 3.460 ms và 46 khung 3.920 ms.
+- Checks: T09 FAIL J7 J8. Vòng 1 A qua gate hình nhưng còn hai điểm bóng lẻ. B đổi 25,56% khi vào UptoFall và 25,33% giữa hai khung UptoFall, FAIL J8. Vòng 2 ghép bóng tại (34,40) khung 3 và (29,24) khung 8, sửa góc cánh tay trong Blender, điều chỉnh khăn. Chốt cả hai sau 2 vòng. Mở lại Blender 5.3.0 khớp 198/198 mốc, 180/180 đoạn nối, số đo 12 khung trên không và 8 tư thế Run đã duyệt.
+- Checks: Gate Run 20/20 trùng hash cũ. A 16/16, B 13/13 theo bảng dưới. 157/157 khung của 10 GIF đúng pixel, thứ tự, lịch và chế độ lặp. Đủ 18 màu từng khung. Kiểm 134 SHA nội bộ và 66 SHA bàn giao. Typecheck đạt, 51/51 bài Studio và 5/5 bài gate đạt. Chrome kiểm cặp A/B, T09/A, Run, 5 mức zoom, chuyển mốc, đồng bộ pha, hai cảnh trên cầu, phiếu trống.
+- State: waiting-owner — chưa có phán quyết mỹ thuật cho Jump.
+- Next: Chủ dự án mở trang T10, chọn nhịp thật để đánh giá thời lượng, đồng bộ pha để soi dáng, rồi cho biết duyệt A, B, cả hai hay cần sửa. Chưa làm Idle hoặc clip tiếp theo.
+
+### T10 Jump · Số đo cuối
+
+| Gate | A · 10 khung | B · 8 khung bay |
+|---|---|---|
+| G0 | PASS hữu hạn | PASS hữu hạn |
+| G1 | PASS 0 màu ngoài bảng | PASS 0 |
+| G2 | PASS 0,57% | PASS 0,67% |
+| G3 | PASS 0,68% | PASS 0,69% |
+| G4 | PASS 100% viền | PASS 100% |
+| G5 | PASS 1 vùng | PASS 1 vùng |
+| G6 | PASS 0 cụm 2 × 2 | PASS 0 |
+| G7 | PASS 18 màu | PASS 18 màu |
+| J1 | PASS 11 px | — |
+| J2 | PASS 18 px | — |
+| J3 | PASS 7 px | — |
+| J6 | PASS 13,7 / 13,7 / 11,8 / 13,7 px | — |
+| J7 | PASS 41 px | PASS 41 px |
+| J8 | PASS 8,13 / 16,17 / 17,54% | PASS 10,63 / 12,34 / 17,27 / 16,36 / 14,06 / 17,97 / 13,13% |
+| J8b | — | PASS vòng Jump 12,67%, Fall 10,95% |
+| J9 | PASS 85,891° / 72,963° | PASS 85,891° / 72,963° |
+| J10 | PASS chênh 1 px | PASS chênh 1 px |
+
+Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21–28 (B), gối gần/xa 85,891°/72,963°, mắt cá Z 20/21, tức hàng 44/43. Bắt đầu A tại 11. Xem `jump-joints.json`.
+
+Điểm lẻ giữ lại theo thứ tự ánh mắt, phản sáng mũ, nếp cổ bắt sáng và phản sáng giáp gối. Ánh mắt và cổ màu #6aebce, mũ và gối #fff1ce. Tọa độ từ 0 trước dịch chuyển. Tất cả 34 điểm của A và 32 điểm của ba đoạn B nằm trong `jump-verification.json`.
+
+| Khung | Mắt | Mũ | Cổ | Gối |
+|---|---|---|---|---|
+| A1 | (41,17) | (38,18) | (38,22) | — |
+| A2 | (48,28) | (45,29) | (44,33) | — |
+| A3 | (41,16) | (38,17) | (38,21) | — |
+| A4–7 và từng khung Jump, UptoFall, Fall | (40,16) | (37,17) | (38,21) | (40,34) |
+| A8 | (40,18) | (37,19) | (37,23) | — |
+| A9 | (40,24) | (37,25) | (38,29) | — |
+| A10 | (40,17) | (37,18) | (38,22) | — |
