@@ -6,7 +6,7 @@
 >
 > - Painted frames beat the rig render on idle, run and attack (r5–r8). In the historical hand-painted rounds, no project sprite took a verdict from Warrior-V1.3 after r7's single tie (r8: 0/56, r9: 0/20).
 > - The `game-pixel-painter` skill is installed (`.claude/skills/`) after it beat the same brief without it 14-2-0 (r9).
-> - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. The first still comparison is complete. The owner split the Knight versus Warrior votes 1–1. The new chibi workflow still needs owner review (§6).
+> - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. In the idle still round, Knight tied Warrior and Chibi in both swaps, and Warrior beat Chibi 2–0 (§6).
 > - The painted frames are not yet wired into the export pipeline.
 
 ## 0. Master plan (the whole project)
@@ -153,7 +153,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 > Work is split into task files for rotating agents: start at [docs/tasks/BOARD.md](tasks/BOARD.md) and follow [AGENTS.md](../AGENTS.md). Step 1 below is task T01.
 
-1. **Review the new red-plume knight with the owner.** The [earlier run still](reports/quality-64/pairwise-knight-run-still-01.md) beat m3 2–0 and split 1–1 against Warrior. That result predates the chibi and metal changes and does not establish motion quality or G3. For a fresh blind round, use matching poses and scales with [pairwise-review.ts](../scripts/pairwise-review.ts). Keep Warrior local and outside Codex's visual context.
+1. **Idle still review complete.** In [still-02](reports/quality-64/pairwise-still-02.md), Knight tied Warrior twice, tied Chibi twice and beat E1 twice. Warrior beat Chibi 2–0. The [earlier run still](reports/quality-64/pairwise-knight-run-still-01.md) beat m3 2–0 and split 1–1 against Warrior. Both rounds evaluated still frames. For subsequent rounds, use matching poses and scales with [pairwise-review.ts](../scripts/pairwise-review.ts). Keep Warrior local and outside Codex's visual context.
 
    The 2026-12-13 standing trial used separate chibi (48×63) and standard (75×140) masters. The local sheet is at `out/review/red-plume-knight-sheet.png` and the retained prompts, masters, grids and final PNGs are in `.cache/sprites/red-plume-knight/`. These files are ignored by Git. Older preview PNGs and intermediate renders were removed. Run `$sprite-pipeline subject="red-plumed sallet knight, standing idle, facing right" name=red-plume-knight sizes=32,64,128` for a new sample on another machine.
 
