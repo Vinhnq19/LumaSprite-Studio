@@ -106,3 +106,13 @@ Same motion as v2 ([T03/knight-idle-v2b-spec.json](T03/knight-idle-v2b-spec.json
 Checks: 9 colours, 0 new colours, no repeated frame; lone px 6.87–8.02 % (higher than v2 because the thinner outline
 leaves more single stair-step pixels; frame 01 is just over the 8 % flag). Staged as `idle-04/knight-v2b`; add
 `--source knight-v2b=.cache/pairwise-inputs/idle-04/knight-v2b` to the idle-04 `prepare` command.
+
+## v2c — approved (owner, 2026-12-13)
+
+The owner approved the v2b idle and then a new sword look for every clip: silver blade `#d8e1f2`, gold guard
+`#fab732`, dark-gold grip `#a26123`. Key A with only those sword pixels recoloured:
+[T03/knight-key-a-v2c.txt](T03/knight-key-a-v2c.txt) (grip 1 px, guard 4 px, blade 8 px; nothing else changed).
+Same motion: `node --experimental-strip-types scripts/layer-shift.ts docs/tasks/T03/knight-key-a-v2c.txt --spec docs/tasks/T03/knight-idle-v2b-spec.json --out <dir>`.
+Approved frames committed at `assets/characters/red-plume-knight/idle/` (00–05.png + durations.json, 100 ms each),
+the location T04 proposed. Checks: 12 colours per frame (9 + 3 sword), 0 new colours across the clip, no repeated
+frame, lone px 7.07–8.42 %. The idle-04 blind round is no longer needed (owner reviews GIFs directly).

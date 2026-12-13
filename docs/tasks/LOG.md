@@ -63,3 +63,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: npm run typecheck clean; test/weapon-swing.test.ts 2/2 pass; A and B: 9 colours per frame, 0 new colours, frame 00 = idle key A; C (animate.ts preset) fails the tear check on frame 02.
 - State: waiting-owner — owner looks at the GIFs (no blind round) and picks A/B/C.
 - Next: after the pick, port the spec to 64 px and hand the clip to T04.
+
+## 2026-12-13 09:10 · Claude (project thread) · T03 v2c
+- Done: owner approved the idle and a new sword look (silver blade, gold guard). docs/tasks/T03/knight-key-a-v2c.txt (v2b key with sword pixels recoloured), frames assets/characters/red-plume-knight/idle/00–05.png + durations.json from the v2b spec; T03 task file v2c section; BOARD T03 done, T04 ready.
+- Checks: layer-shift: 12 colours/frame, 0 new colours, no repeated frame, lone px 7.07–8.42 %; frames byte-identical to the previews the owner saw. No code changed, so typecheck/tests not re-run.
+- State: done — owner approved via GIF review (no idle-04 blind round).
+- Next: T04 (wire the approved idle into the Unity exporter). Run/attack v3 (ImageGen keys) are in review in the project thread; they will get their own task files once approved.
