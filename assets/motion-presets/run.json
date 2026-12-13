@@ -1,0 +1,11 @@
+{
+  "name": "run",
+  "note": "Needs 4 pose keys from pixel_look (00 contact, 01 passing, 02 contact other leg, 03 passing other leg), registered on one canvas and rendered together (render-clip). The preset adds only what the poses lack: a 0/1 unit body bob (up on passing; the r3 lesson: stable torso, 0/1 px bob), the head one frame late, and tail and cape trailing backwards one more frame late. Legs come from the keys and are never shifted.",
+  "keys": 4,
+  "frames": [
+    { "key": 0, "ms": 100, "offsets": { "head": -1, "tail": [-1, -1], "cape": [-1, 0] } },
+    { "key": 1, "ms": 100, "offsets": { "body": -1, "arm": -1, "tail": [-1, 0], "cape": [-1, 0] } },
+    { "key": 2, "ms": 100, "offsets": { "head": -1, "tail": [-1, -1], "cape": [-1, 0] } },
+    { "key": 3, "ms": 100, "offsets": { "body": -1, "arm": -1, "tail": [-1, 0], "cape": [-1, 0] } }
+  ]
+}

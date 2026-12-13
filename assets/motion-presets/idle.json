@@ -1,0 +1,13 @@
+{
+  "name": "idle",
+  "note": "Breathing from ONE key (the master). Offsets are in motion units (1 unit = 1 px per 40 px of figure height), [dx, dy] with dx > 0 = towards the facing side, dy < 0 = up; a plain number is dy. Each part follows the one it hangs from one frame later: body -> head and arm -> tail and cape. Legs never move. Same timing as knight idle v2 (T03, idle-04).",
+  "keys": 1,
+  "frames": [
+    { "key": 0, "ms": 180, "offsets": {} },
+    { "key": 0, "ms": 120, "offsets": { "body": -1 } },
+    { "key": 0, "ms": 120, "offsets": { "body": -1, "head": -1, "arm": -1 } },
+    { "key": 0, "ms": 180, "offsets": { "body": -1, "head": -1, "arm": -1, "tail": -1, "cape": -1 } },
+    { "key": 0, "ms": 120, "offsets": { "head": -1, "arm": -1, "tail": -1, "cape": -1 } },
+    { "key": 0, "ms": 120, "offsets": { "tail": -1, "cape": -1 } }
+  ]
+}
