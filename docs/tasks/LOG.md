@@ -69,3 +69,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: npm run typecheck passed, node --test on nine targeted files 51/51 passed. check.py --blind verified 54 PNG/GIF/sheet cells, 108 comparison frames and all 12 ordered pairs. Blender reopened with 198/198 locator projections. SHA checks on 425 internal and 27 review files. No game integration.
 - State: waiting-owner — blank ballot. No art verdict.
 - Next: Owner opens out/review/balanced-knight-01/DOC-TRUOC.md and votes on 01–12. Decode only after receiving the ballot, separately for motion and overall per action.
+
+## 2026-12-13 18:10 · Claude (project thread) · T08 → T09
+- Done: owner scored T08 on a labelled GIF page (not blind): A 2D run 3/3 jump 3/3, B video run 3/3 jump 2/2, C Blender run 4/4 jump 3/3; jump A and C "trailing leg should tuck". Recorded in T08 file, BOARD T08 done. New task docs/tasks/T09-balanced-knight-blender-fix.md (Blender only: jump leg tuck, run lean/down, graphics cleanup) with gate script docs/tasks/T09/gate.py (graphics G1–G8, run R2–R9, jump J1–J6; Pillow + NumPy only).
+- Checks: gate.py run on the T08 sheets: C run fails G2 G3 G6 R2 R3 R5 R5b, C jump fails G2 G3 G6 J6, as expected; baselines in the T09 table. No Studio code changed, so typecheck/tests not re-run.
+- State: ready — T09.
+- Next: a local agent with Blender takes T09, edits poses in poses.blend, re-renders, cleans every frame, loops on gate.py until all PASS, then waiting-owner.

@@ -17,3 +17,8 @@ Mở `out/review/balanced-knight-01/DOC-TRUOC.md`, xem 01–12 ở 100% trong `0
 Đã kiểm 54 PNG với GIF và sheet, 108 hình ghép, 198 mốc Blender. Có sai lệch mắt cá khi giả định nền dịch 6 px mỗi khung Run. Có khớp khuất trong phim và thay đổi vị trí vẽ chân xa tối đa 3 px để tách dáng. Báo cáo tại `BAO-CAO-KY-THUAT.md` trong thư mục duyệt. Tất cả hình và khóa chỉ lưu cục bộ, không có trong bản clone Git.
 
 Sau khi nhận đủ phiếu mới đọc `.cache/sprites/balanced-knight-01/blind-key.json` và `NHAT-KY.md`. Đối chiếu hai lượt đổi bên cho từng tiêu chí. Chỉ ghi ưu tiên khi cùng bản được chọn cả hai lần. Hai lần hòa ghi hòa, còn lại chưa phân định. Giữ riêng Run và Jump, giữ nguyên vòng đối đầu nếu có. Chưa có quyết định mỹ thuật hoặc tích hợp game.
+
+## Kết quả · 13/12/2026
+
+Chủ dự án chấm qua trang GIF có ghi nguồn (bỏ vòng mù), chuyển động / tổng thể: A (2D) run 3/3, jump 3/3; B (phim) run 3/3, jump 2/2;
+C (Blender) run 4/4, jump 3/3. Ghi chú: jump A và C "chân sau nên co lại". Quyết định: giữ Blender. Việc tiếp theo ở [T09](T09-balanced-knight-blender-fix.md).
