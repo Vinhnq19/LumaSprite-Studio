@@ -36,3 +36,6 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: layer-shift output 9 colours per frame, 0 new colours, no repeated frame, lone px 5.81/5.30/4.80/5.30 %; npm run typecheck clean; scripts typecheck clean; npm test 223: 220 pass, 0 fail, 1 skipped, 2 todo (Halberdier, known).
 - State: waiting-owner — Warrior idle must be staged locally, then the owner judges idle-03.
 - Next: owner runs "Owner steps" in docs/tasks/T03-animate-idle.md; then any agent scores idle-03 and does step 6 (report pairwise-idle-03.md, HANDOFF §5/§6, open T05 run / T06 attack).
+
+## 2026-12-13 · Codex · T03 decision
+- Owner completed all 16 idle-03 trials. Knight beat E1 2–0 on motion and lost to Warrior 0–2 on overall. T03 needs revision. See [idle-03](../reports/quality-64/pairwise-idle-03.md).

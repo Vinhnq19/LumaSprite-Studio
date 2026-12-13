@@ -137,6 +137,8 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 5. Pairwise results so far (owner)
 
+- [idle-03](reports/quality-64/pairwise-idle-03.md): Knight beat E1 2–0 on overall and motion. Warrior beat Knight 2–0 on both criteria.
+
 | Round | Question | Result |
 |---|---|---|
 | r1 | Knight `c200146` vs Warrior | Warrior 36/36. Claude and Codex judges picked the Knight in about 90% of trials. |
@@ -165,7 +167,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
    The chibi needed manual eye and silhouette repairs despite passing the noise threshold. All three sizes passed technical checks. No asset import or art approval yet.
 
-2. **Then animate from the master** using Forge `pixel_look.py ask-pose` / `pose` and evaluate video2dsprite `pixel_motion.py` for motion processing. Preserve palette, framing, contact and timing. Test full clips with `overall,motion` against m3 (run) and Warrior. Complete the G3 checks for idle, run and attack.
+2. **Revise the Knight idle.** T03 missed its overall gate against Warrior in idle-03. The owner flagged stiffness. Revisit the idle and repeat the blind test before advancing. Animate from the master using Forge `pixel_look.py ask-pose` / `pose` and evaluate video2dsprite `pixel_motion.py` for motion processing. Preserve palette, framing, contact and timing. Test full clips with `overall,motion` against m3 (run) and Warrior. Complete the G3 checks for idle, run and attack.
 3. **Optional historical r10 only.** The owner can still judge the prepared `r10-proportions` pool (88 trials including warm-ups). No r11+ hand-painting skill rounds. If the local round cache exists, use `node scripts/pairwise-review.ts serve --round r10-proportions --judge owner`, then `score --round r10-proportions --rank`. Otherwise recover the frame inputs below and prepare the pool per [the r10 brief](plans/agent-paint-brief-r10.md) with four warm-ups. A rebuilt pool has a new order unless the original seed is available.
 4. After G3, connect the approved clips to `buildPlatformerVerticalSlicePackage` and Studio, then re-run both Unity slices before phases C–F.
 
