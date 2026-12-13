@@ -15,7 +15,7 @@ motion presets as data, and one command. It does not touch T03's knight files.
   the centre run widens into shoulders (20–50 % of the height), waist at a third of neck→feet, facing from the side
   that holds the head-band mass. The result is an editable text grid (`parts-NN.txt`) plus a tinted preview
   (`parts-NN.png`); like `autoMaterials`, it is a first guess the agent checks.
-- `assets/motion-presets/{idle,run,attack}.json` — timing and part offsets as data, in motion units (1 px per 40 px of
+- `assets/motion-presets/idle.json`, `run.json`, `attack.json` — timing and part offsets as data, in motion units (1 px per 40 px of
   figure height), `dx > 0` = forward, mirrored for left-facing characters. `idle` = the T03 v2 timing (1 key). `run`
   needs 4 pose keys, `attack` 3 (from `pixel_look ask-pose/pose`); the preset only adds bob, lag and follow-through.
 - `src/workbench/motion-preset.ts` — `animate(keys, labels, preset)` and `shapeCounts()` (enclosed holes, separate
