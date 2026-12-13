@@ -1,0 +1,14 @@
+{
+  "note": "red-plume-knight standard master rendered by pixel-harmony at size 42, margin 1 (21x40 figure, same as still-02). torso = chest, shoulders, sword arm and sword; head = helmet, face and plume base; tail = the plume curl. Legs and belt never move. Torso up 1 px, head 1 frame later, plume curl 1 more frame later.",
+  "regions": [
+    { "name": "torso", "rects": [[0, 15, 41, 22], [0, 23, 18, 30], [0, 31, 16, 38]] },
+    { "name": "tail", "rects": [[0, 5, 17, 12]] },
+    { "name": "head", "rects": [[0, 0, 41, 14]] }
+  ],
+  "frames": [
+    { "torso": 0, "head": 0, "tail": -1 },
+    { "torso": -1, "head": 0, "tail": 0 },
+    { "torso": -1, "head": -1, "tail": 0 },
+    { "torso": 0, "head": -1, "tail": -1 }
+  ]
+}

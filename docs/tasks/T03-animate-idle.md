@@ -32,3 +32,50 @@ their own tasks only after idle passes.
 ## Done when
 
 The owner has judged, the report exists, and the next tasks are on the board.
+
+## State 2026-12-13 (Claude, project thread) — steps 1–4 done, step 5 waits for the owner
+
+- **Size:** the clip is made at the still-02 size (standard master, pixel-harmony `render --sizes 42 --margin 1`,
+  21×40 figure, 9 colours), so it lines up with the frame that passed T01. Other sizes later, once idle passes.
+- **Key B without ImageGen.** "Chest and shoulders 1 px higher" is a whole-pixel move, so key B and the in-betweens
+  are made by moving parts of the key A grid, not by a new pose image: `scripts/layer-shift.ts` with
+  [T03/knight-idle-spec.json](T03/knight-idle-spec.json). Every output pixel is a copy of a key A pixel, so the
+  palette cannot grow and nothing is resampled. Parts: `torso` (chest, shoulders, sword arm, sword), `head`
+  (helmet, face, plume base), `tail` (plume curl). Legs, belt and feet never move.
+- **Frames** (offsets in px, up = −1), 160/120/160/120 ms:
+
+  | Frame | torso | head | plume curl |
+  |---|---:|---:|---:|
+  | 00 | 0 | 0 | −1 |
+  | 01 | −1 | 0 | 0 |
+  | 02 | −1 | −1 | 0 |
+  | 03 | 0 | −1 | −1 |
+
+  Head follows the torso one frame later and the curl one more frame later, as a loop, so frame 00 is the master
+  except that the curl is still up from the previous breath. Where a part moves off a still part it stretches by
+  one row (no holes); where it moves over a part, the part listed later in the spec is drawn on top.
+- **Technical checks** (`layer-shift.ts` output): every frame 9 colours, 0 new colours; lone px 5.81 / 5.30 / 4.80 /
+  5.30 %; no frame equals the previous one; legs and feet identical in all frames.
+- **Staged** (one shared offset per clip, feet on y=42): `.cache/pairwise-inputs/idle-03/knight-idle/idle/` (4 frames)
+  and `.cache/pairwise-inputs/idle-03/e1/idle/` (the 6-frame E1 clip recovered from `d915b1d^`, 145 ms each).
+  `scripts/stage-still.ts` now takes a frames folder.
+
+### Owner steps (Windows, repo root)
+
+1. Stage Warrior's idle clip (licensed, stays local). Copy its idle frames to a scratch folder as `00.png`, `01.png`, …
+   in play order, then stage them:
+   ```powershell
+   $src = 'd:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite'   # the folder with the idle frames
+   $tmp = '.cache/t03/warrior-idle'; New-Item -ItemType Directory -Force $tmp | Out-Null
+   $i = 0; Get-ChildItem $src -Filter '*idle*.png' | Sort-Object { [int]($_.BaseName -replace '\D', '') } |
+     ForEach-Object { Copy-Item $_.FullName (Join-Path $tmp ('{0:D2}.png' -f $i)); $i++ }
+   node --experimental-strip-types scripts/stage-still.ts $tmp .cache/pairwise-inputs/idle-03/warrior
+   ```
+   Check that it reports 6 frames (Warrior idle has 6). If the pack gives a frame time, put it in
+   `$tmp/durations.json` before staging; otherwise the tool plays 100 ms per frame.
+2. Prepare and judge:
+   ```powershell
+   node --experimental-strip-types scripts/pairwise-review.ts prepare --round idle-03 --source knight-idle=.cache/pairwise-inputs/idle-03/knight-idle --source e1=.cache/pairwise-inputs/idle-03/e1 --source warrior=.cache/pairwise-inputs/idle-03/warrior --clips idle --criteria overall,motion --seed 2026121303 --warmup 4
+   node --experimental-strip-types scripts/pairwise-review.ts serve --round idle-03 --judge owner
+   ```
+3. Then any agent: `score --round idle-03 --rank` and step 6.

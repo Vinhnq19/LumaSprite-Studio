@@ -30,3 +30,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: decision is a direct read of the pass rule in T01 against the report table; no code changed.
 - State: T01 done — pass. T03 ready.
 - Next: any agent takes T03 (animate idle from the knight master, keyframes via pixel_look, in-betweens on grid, render-clip for one palette), then a blind motion round with the owner.
+
+## 2026-12-13 05:40 · Claude (project thread) · T03
+- Done: src/workbench/layer-shift.ts + scripts/layer-shift.ts (in-betweens by moving parts of a finished grid by whole pixels, stretch at joints, technical checks); test/layer-shift.test.ts (3 tests); scripts/stage-still.ts accepts a frames folder (one shared offset, copies durations.json; single-frame output byte-identical to before). Knight idle = 4 frames at the still-02 size from docs/tasks/T03/knight-idle-spec.json, 160/120/160/120 ms. Staged idle-03 inputs for knight-idle and e1 (force-added under .cache/pairwise-inputs/idle-03/).
+- Checks: layer-shift output 9 colours per frame, 0 new colours, no repeated frame, lone px 5.81/5.30/4.80/5.30 %; npm run typecheck clean; scripts typecheck clean; npm test 223: 220 pass, 0 fail, 1 skipped, 2 todo (Halberdier, known).
+- State: waiting-owner — Warrior idle must be staged locally, then the owner judges idle-03.
+- Next: owner runs "Owner steps" in docs/tasks/T03-animate-idle.md; then any agent scores idle-03 and does step 6 (report pairwise-idle-03.md, HANDOFF §5/§6, open T05 run / T06 attack).
