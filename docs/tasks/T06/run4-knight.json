@@ -1,0 +1,39 @@
+{
+ "name": "run4-knight",
+ "note": "Stock run preset with the plume and cape kept at dx 0 (dx -1 tears the knight plume off the helmet). 4 painted keys: contact, pass, contact, pass.",
+ "keys": 4,
+ "frames": [
+  {
+   "key": 0,
+   "ms": 100,
+   "offsets": {
+    "head": -1,
+    "tail": -1
+   }
+  },
+  {
+   "key": 1,
+   "ms": 100,
+   "offsets": {
+    "body": -1,
+    "arm": -1
+   }
+  },
+  {
+   "key": 2,
+   "ms": 100,
+   "offsets": {
+    "head": -1,
+    "tail": -1
+   }
+  },
+  {
+   "key": 3,
+   "ms": 100,
+   "offsets": {
+    "body": -1,
+    "arm": -1
+   }
+  }
+ ]
+}

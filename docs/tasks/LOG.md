@@ -57,3 +57,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: 9 colours/frame, 0 new colours, no repeated frame, lone px 6.87–8.02 %.
 - State: waiting-owner — owner looks at v2b, then judges idle-04.
 - Next: idle-04 prepare with knight-v2b added (task file).
+
+## 2026-12-13 06:00 · Claude (project thread) · T06
+- Done: knight run without ImageGen: 7 hand-painted leg poses (docs/tasks/T06/legs.py) stamped into T03 key A v2b by docs/tasks/T06/build_keys.py → 8 keys + part labels (docs/tasks/T06/keys, parts); knight presets run4-knight.json (A, 4 keys) and run8-knight.json (B, 8 keys) for scripts/animate.ts. Task file docs/tasks/T06-animate-run.md. GIFs and strips in the project's previews/run/ (not in git).
+- Checks: build_keys.py reproduces the committed keys/parts byte for byte; animate.ts A and B: 9 colours/frame, 0 new colours, no repeated frame, 0 torn. Stock run preset tears the plume (dx −1); lean preset tore the neck, dropped. No TS changed, so no typecheck/test run.
+- State: waiting-owner — owner looks at the GIFs (no blind round).
+- Next: owner's pick; if the upper body should swing, paint 2 torso/arm run keys (or pixel_look on the owner's machine) and reuse these legs.

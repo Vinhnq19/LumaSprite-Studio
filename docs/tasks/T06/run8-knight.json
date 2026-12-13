@@ -1,0 +1,65 @@
+{
+ "name": "run8",
+ "note": "8 painted keys (contact, down, pass, up for each leg). Legs come from the keys and never move. Body 0/1 bob (down after contact), sword hand one frame behind the body, head one frame late, plume a frame after the head.",
+ "keys": 8,
+ "frames": [
+  {
+   "key": 0,
+   "ms": 90,
+   "offsets": {}
+  },
+  {
+   "key": 1,
+   "ms": 90,
+   "offsets": {
+    "body": 1,
+    "arm": 1
+   }
+  },
+  {
+   "key": 2,
+   "ms": 90,
+   "offsets": {
+    "head": 1,
+    "arm": 1
+   }
+  },
+  {
+   "key": 3,
+   "ms": 90,
+   "offsets": {
+    "tail": 1,
+    "cape": 1
+   }
+  },
+  {
+   "key": 4,
+   "ms": 90,
+   "offsets": {}
+  },
+  {
+   "key": 5,
+   "ms": 90,
+   "offsets": {
+    "body": 1,
+    "arm": 1
+   }
+  },
+  {
+   "key": 6,
+   "ms": 90,
+   "offsets": {
+    "head": 1,
+    "arm": 1
+   }
+  },
+  {
+   "key": 7,
+   "ms": 90,
+   "offsets": {
+    "tail": 1,
+    "cape": 1
+   }
+  }
+ ]
+}
