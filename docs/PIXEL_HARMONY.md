@@ -73,3 +73,13 @@ The run exposed three gaps in the draft. Supply the subject explicitly, separate
 the two master directories and measure the saved PNGs after edits. The local
 Claude Code executor skill is user-scoped. Its Codex MCP call accepts paths in
 the prompt. The actual image tool receives the two PNGs as image references.
+
+## Clips: one palette for every frame
+
+`node scripts/pixel-harmony.ts render-clip <frames-dir> --materials <json> --sizes 64 --out <dir>`
+renders registered frames (`NN.png` on one canvas, optional `durations.json`) with **one** set of ramps built
+from the colour counts of all frames, one scale and one placement (frames are cropped to their union bounding
+box). A part that does not change between frames keeps exactly the same pixels and shades, so the clip does not
+flicker. Output: `<dir>/<size>/NN.png`, `durations.json`, `sheet.png`. `analyze <frames-dir>` groups the colours
+of all frames. API: `harmonizeClip()` in the workbench; tests in `test/pixel-harmony-clip.test.ts`.
+The Python mirror has no clip mode yet; the TypeScript CLI is the reference.

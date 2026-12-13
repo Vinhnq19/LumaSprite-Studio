@@ -512,11 +512,48 @@ export function missingColours(master: Img, spec: HarmonySpec): string[] {
 
 export function harmonize(master: Img, spec: HarmonySpec, canvas: number,
   options: { margin?: number; hueShift?: boolean } = {}): HarmonyResult {
+  return renderFrames([master], colourCounts(master), spec, canvas, options)[0];
+}
+
+/**
+ * Harmonize the frames of one clip with ONE palette: the ramps come from the summed colour counts of all
+ * frames, every frame uses the same scale and the same placement (frames are cropped to their union
+ * bounding box first), so nothing shifts or changes shade between frames except what the artist changed.
+ * All frames must share one canvas size (registered frames, e.g. from pixel_look pose).
+ */
+export function harmonizeClip(frames: readonly Img[], spec: HarmonySpec, canvas: number,
+  options: { margin?: number; hueShift?: boolean } = {}): HarmonyResult[] {
+  if (!frames.length) throw new Error('A clip needs at least one frame.');
+  const { w, h } = frames[0];
+  if (frames.some(f => f.w !== w || f.h !== h)) throw new Error('All frames of a clip must have the same size (register them first).');
+  let left = w, top = h, right = -1, bottom = -1;
+  for (const f of frames) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if ((f.get(x, y) & 255) <= 127) continue;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < 0) throw new Error('The clip has no opaque pixels.');
+  const cw = right - left + 1, ch = bottom - top + 1;
+  const cropped = frames.map(f => {
+    const out = new Img(cw, ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) out.set(x, y, f.get(left + x, top + y));
+    return out;
+  });
+  const cnt = new Map<number, number>();
+  for (const f of cropped) for (const [k, v] of colourCounts(f)) cnt.set(k, (cnt.get(k) ?? 0) + v);
+  return renderFrames(cropped, cnt, spec, canvas, options);
+}
+
+function renderFrames(frames: readonly Img[], cnt: Map<number, number>, spec: HarmonySpec, canvas: number,
+  options: { margin?: number; hueShift?: boolean }): HarmonyResult[] {
   const colours = Object.values(spec.materials).flat().map(c => c.toLowerCase());
   if (new Set(colours).size !== colours.length) throw new Error('Duplicate material colour. Assign each colour exactly once.');
-  const missing = missingColours(master, spec);
-  if (missing.length) throw new Error(`Colours not in any material: ${missing.join(', ')}`);
-  const W = master.w, H = master.h;
+  for (const f of frames) {
+    const missing = missingColours(f, spec);
+    if (missing.length) throw new Error(`Colours not in any material: ${missing.join(', ')}`);
+  }
+  const W = frames[0].w, H = frames[0].h;
   const margin = options.margin ?? Math.max(1, pyRound(canvas * 0.03));
   const avail = canvas - 2 * margin;
   if (!Number.isSafeInteger(canvas) || !Number.isSafeInteger(margin) || margin < 0 || avail < 1) {
@@ -531,31 +568,32 @@ export function harmonize(master: Img, spec: HarmonySpec, canvas: number,
   const line = idx(spec.line ?? 'line');
   const skin = new Set((spec.skin ?? []).map(idx));
   const protect = new Set((spec.protect ?? []).map(idx));
-  const cnt = colourCounts(master);
   const targetH = pyRound(H * s);
   const { cmap, ramps } = buildRamps(spec, names, cnt, targetH, options.hueShift ?? true);
-  let L: Grid = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
-    const p = master.get(x, y);
-    return (p & 255) > 127 ? cmap.get(p >>> 8) ?? NONE : NONE;
-  }));
-  L = cleanNative(L, W, H, line, protect);
-  let TW = W, TH = H;
-  if (s < 1) ({ out: L, TW, TH } = downscale(L, W, H, s, line, protect, 0.45 + Math.max(0, 0.8 - s) * 0.5));
-  const small = TH <= 40;
-  const maxc = small ? 2 : TH <= 48 ? 2 : 3;
-  L = outlineAndClean(L, TW, TH, line, skin, protect, maxc, small);
-  const image = new Img(canvas, canvas);
-  const ox = Math.floor((canvas - TW) / 2), oy = canvas - margin - TH;
-  for (let y = 0; y < TH; y++) {
-    for (let x = 0; x < TW; x++) {
-      const l = L[y][x];
-      if (l === NONE) continue;
-      const r = ramps[mat(l)];
-      const [cr, cg, cb] = r[Math.min(tone(l), r.length - 1)];
-      image.set(ox + x, oy + y, pack(cr, cg, cb));
+  return frames.map(master => {
+    let L: Grid = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
+      const p = master.get(x, y);
+      return (p & 255) > 127 ? cmap.get(p >>> 8) ?? NONE : NONE;
+    }));
+    L = cleanNative(L, W, H, line, protect);
+    let TW = W, TH = H;
+    if (s < 1) ({ out: L, TW, TH } = downscale(L, W, H, s, line, protect, 0.45 + Math.max(0, 0.8 - s) * 0.5));
+    const small = TH <= 40;
+    const maxc = small ? 2 : TH <= 48 ? 2 : 3;
+    L = outlineAndClean(L, TW, TH, line, skin, protect, maxc, small);
+    const image = new Img(canvas, canvas);
+    const ox = Math.floor((canvas - TW) / 2), oy = canvas - margin - TH;
+    for (let y = 0; y < TH; y++) {
+      for (let x = 0; x < TW; x++) {
+        const l = L[y][x];
+        if (l === NONE) continue;
+        const r = ramps[mat(l)];
+        const [cr, cg, cb] = r[Math.min(tone(l), r.length - 1)];
+        image.set(ox + x, oy + y, pack(cr, cg, cb));
+      }
     }
-  }
-  return { size: canvas, image, colours: countColours(image), loneRate: loneRate(image) };
+    return { size: canvas, image, colours: countColours(image), loneRate: loneRate(image) };
+  });
 }
 
 /** Review sheet: each size zoomed, then 1x on light, dark and grass backgrounds. */

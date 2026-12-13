@@ -141,3 +141,16 @@ node $cli review master --sizes $sizes --out "$run/out"
 ## 5. Giao kết quả
 
 Tổng hợp cả concept đã dùng và PNG cuối ở 1× và phóng lớn trên nền sáng, tối, kèm số màu và % pixel lẻ từng size vào `out/review/<tên>-sheet.png`. Ghi report.md trong thư mục chạy và trả sheet cuối, bảng size / màu / % pixel lẻ / đạt kỹ thuật, mặc định, lý do chọn concept, chiều cao master, thay đổi nhóm màu, vùng sửa tay từng size, lỗi và điểm cần xem lại. Chủ dự án là người duyệt thẩm mỹ duy nhất. Không import vào LumaSprite, ghi đè asset hay commit sprite trước khi được duyệt.
+
+## 6. Clip nhiều frame (một bảng màu chung)
+
+Khi đã có các frame của một động tác (idle, run, attack), không render từng frame riêng bằng `render`, vì mỗi frame sẽ có bảng màu và vị trí khác nhau và clip bị nháy. Đặt các frame đã căn chung một canvas vào một thư mục `NN.png` (`00.png`, `01.png`...), thêm `durations.json` nếu có, rồi chạy:
+
+```powershell
+$clip="$run/clip-idle" # thư mục chứa 00.png, 01.png..., durations.json
+node $cli analyze $clip --out "$clip/materials.json"
+# Nhóm màu như bước 3, lưu JSON, rồi:
+node $cli render-clip $clip --materials "$clip/materials.json" --sizes $sizes --out "$run/out-clip"
+```
+
+Kết quả `<out>/<size>/NN.png`, `durations.json` và `sheet.png`. Bảng màu dựng từ số màu của mọi frame, cùng tỉ lệ và vị trí, nên phần không đổi giữ đúng pixel giữa các frame. Kiểm tra số màu chung in ra cuối mỗi size, xem sheet ở 1× và phóng lớn. Sửa grid từng frame như bước 4 nếu cần, nhưng sửa giống nhau ở những vùng không chuyển động.

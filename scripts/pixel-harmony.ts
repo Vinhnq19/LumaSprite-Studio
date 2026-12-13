@@ -4,14 +4,18 @@
 //   node --experimental-strip-types scripts/pixel-harmony.ts to-grid <sprite.png> --out <sprite.txt>     (legend = the sprite's own colours)
 //   node --experimental-strip-types scripts/pixel-harmony.ts from-grid <sprite.txt> --out <sprite.png>   (legend read from the grid header)
 //   node --experimental-strip-types scripts/pixel-harmony.ts review <stem> --sizes 32,64,128 --out <dir>
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+//   node --experimental-strip-types scripts/pixel-harmony.ts render-clip <frames-dir> --materials <json> --sizes 64 --out <dir>
+//     frames-dir holds registered NN.png frames (same canvas) and optional durations.json; one palette for the
+//     whole clip, same scale and placement in every frame. Writes <out>/<size>/NN.png, durations.json, sheet.png.
+//   analyze also accepts a frames dir (materials from the colours of all frames).
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { Img, parseHex } from '../src/studio/raster.ts';
 import { gridToImg, imgToGrid, paletteLegend } from '../src/workbench/pixel-grid.ts';
 import {
-  autoMaterials, colourCounts, countColours, harmonize, harmonySheet, loneRate, type HarmonyResult, type HarmonySpec, unhex,
+  autoMaterials, colourCounts, countColours, harmonize, harmonizeClip, harmonySheet, loneRate, type HarmonyResult, type HarmonySpec, unhex,
 } from '../src/workbench/pixel-harmony.ts';
 
 const { positionals, values } = parseArgs({
@@ -26,13 +30,30 @@ const { positionals, values } = parseArgs({
 });
 
 const [command, masterPath] = positionals;
-if (!command || !masterPath || !['analyze', 'render', 'to-grid', 'from-grid', 'review'].includes(command)) {
-  console.error('usage: pixel-harmony.ts analyze|render|to-grid|from-grid <file> [options] or review <stem> [options]');
+if (!command || !masterPath || !['analyze', 'render', 'render-clip', 'to-grid', 'from-grid', 'review'].includes(command)) {
+  console.error('usage: pixel-harmony.ts analyze|render|to-grid|from-grid <file> [options], render-clip <frames-dir> [options] or review <stem> [options]');
   process.exit(2);
 }
 function readImage(path: string): Img {
   const { w, h, data } = decodePng(readFileSync(path));
   return new Img(w, h, data);
+}
+
+function readFrames(dir: string): { names: string[]; frames: Img[] } {
+  const names = readdirSync(dir).filter(n => /^\d{2,}\.png$/i.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  if (!names.length) throw new Error(`No NN.png frames in ${dir}`);
+  return { names, frames: names.map(n => readImage(join(dir, n))) };
+}
+/** All frames stacked vertically: one image whose colour counts are the clip's. */
+function stack(frames: Img[]): Img {
+  const w = Math.max(...frames.map(f => f.w));
+  const out = new Img(w, frames.reduce((s, f) => s + f.h, 0));
+  let oy = 0;
+  for (const f of frames) {
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) out.set(x, oy + y, f.get(x, y));
+    oy += f.h;
+  }
+  return out;
 }
 
 const sizes = values.sizes!.split(',').map(Number);
@@ -67,7 +88,32 @@ if (command === 'from-grid') {
   writeFileSync(values.out ?? masterPath.replace(/\.txt$/i, '.png'), encodePng(gridToImg(text, legend)));
   process.exit(0);
 }
-const master = readImage(masterPath);
+const isDir = statSync(masterPath).isDirectory();
+if (command === 'render-clip') {
+  if (!isDir) throw new Error('render-clip expects a folder of NN.png frames.');
+  const { names, frames } = readFrames(masterPath);
+  const spec: HarmonySpec = values.materials ? JSON.parse(readFileSync(values.materials, 'utf8')) : autoMaterials(stack(frames));
+  for (const size of sizes) {
+    const dir = join(outDir, String(size));
+    mkdirSync(dir, { recursive: true });
+    const results = harmonizeClip(frames, spec, size, {
+      margin: values.margin === undefined ? undefined : Number(values.margin),
+      hueShift: !values['no-hue-shift'],
+    });
+    const palette = new Set<number>();
+    results.forEach((r, i) => {
+      writeFileSync(join(dir, names[i]), encodePng(r.image));
+      for (const p of r.image.data) if (p & 255) palette.add(p);
+      console.log(`${size}/${names[i]}: ${r.colours} colours, ${(r.loneRate * 100).toFixed(2)}% lone px`);
+    });
+    const durations = join(masterPath, 'durations.json');
+    if (existsSync(durations)) copyFileSync(durations, join(dir, 'durations.json'));
+    writeFileSync(join(dir, 'sheet.png'), encodePng(harmonySheet(results)));
+    console.log(`${size}: ${frames.length} frames, ${palette.size} colours in the shared palette, sheet ${join(dir, 'sheet.png')}`);
+  }
+  process.exit(0);
+}
+const master = isDir ? stack(readFrames(masterPath).frames) : readImage(masterPath);
 
 if (command === 'to-grid') {
   const colours = [...new Set([...master.data].filter(p => (p & 255) !== 0))];
