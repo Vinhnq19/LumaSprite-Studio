@@ -1,6 +1,7 @@
 # T07 — Knight attack (sword slash)
 
 - **Status / owner:** see [BOARD.md](BOARD.md) · **Depends on:** T03 (idle key A v2b), T05 (animate.ts)
+- **Owner verdict (2026-12-13, GIF review):** none of A/B/C is up to standard; the attack is redone from ImageGen keys (v3) in another thread.
 - **Owner time:** look at the GIFs and pick one (no blind round, owner's call 2026-12-13) · **Agent:** any
 
 ## Goal
