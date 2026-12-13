@@ -1,0 +1,57 @@
+{
+  "materials": {
+    "line": [
+      "#160c0c",
+      "#170d0d"
+    ],
+    "skin": [
+      "#fcc996"
+    ],
+    "hair": [
+      "#400e0b",
+      "#771d14",
+      "#972b19",
+      "#b43c23",
+      "#d85f35",
+      "#ed8248"
+    ],
+    "gold": [
+      "#78471a",
+      "#ac6b22",
+      "#dd9e34"
+    ],
+    "cloth_purple": [
+      "#2e1f2b",
+      "#3e363c",
+      "#573246"
+    ],
+    "cloth_teal": [
+      "#192e3e",
+      "#386879"
+    ],
+    "steel": [
+      "#48515e",
+      "#7a8592",
+      "#89919e",
+      "#b0b8c0",
+      "#ced1d3",
+      "#eaebea"
+    ],
+    "eye": [
+      "#315b99"
+    ]
+  },
+  "line": "line",
+  "skin": [
+    "skin"
+  ],
+  "protect": [
+    "eye"
+  ],
+  "note": "Rename/move colours between groups as needed. Colours in one group = one material ramp, dark to light.",
+  "max_tones": {
+    "cloth_purple": 2,
+    "cloth_teal": 2,
+    "gold": 2
+  }
+}

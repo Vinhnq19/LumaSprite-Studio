@@ -1,12 +1,12 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-12. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-13. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. The quality track now has **AI agents paint pixels by hand** with a project skill, judged only by the owner in blind pairwise rounds.
+> **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
 > - Painted frames beat the rig render on idle, run and attack (r5–r8). No project sprite has yet taken a verdict from the reference Warrior-V1.3 since r7's single tie (r8: 0/56, r9: 0/20).
 > - The `game-pixel-painter` skill is installed (`.claude/skills/`) after it beat the same brief without it 14-2-0 (r9).
-> - **Paused 2026-12-12 with round `r10-proportions` prepared and not yet judged** (§6, step 1).
+> - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. The next comparison is the new Knight sprite against m3 and Warrior (§6).
 > - The painted frames are not yet wired into the export pipeline.
 
 ## 0. Master plan (the whole project)
@@ -15,19 +15,18 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 
 | Phase | Goal | Gate (owner, blind pairwise unless stated) | State |
 |---|---|---|---|
-| **A. Quality bar on one character** | Knight idle, run and attack that read as hand-made game art | **G3:** each core clip takes ≥ 1/4 non-loss against Warrior in two sessions, *or* the owner declares it shippable | in progress (run: r8–r10; idle/attack: earlier E1/E2 paintings) |
+| **A. Quality bar on one character** | Knight idle, run and attack that read as hand-made game art | **G3:** each core clip takes ≥ 1/4 non-loss against Warrior in two sessions, *or* the owner declares it shippable | in progress with ImageGen master + pixel-harmony + manual agent touch-ups |
 | **B. Productise the painted art** | Painted clips flow through the exporter into Unity | Unity slices re-run with painted idle/run/attack; owner accepts the in-game look | not started (owed since P1) |
 | **C. Complete the character** | Jump, fall, dash, hurt, death; left-facing rule (mirror or paint) | each new clip beats the rig render; G3 for at least one action clip | not started |
-| **D. Repeatable for new characters** | Crypt Halberdier, then an unarmoured character, from a text brief + rig underlay + the skill | ≤ 1 agent-day and ≤ 1 owner-hour for 8 clips; clips beat the rig | not started |
+| **D. Repeatable for new characters** | Crypt Halberdier, then an unarmoured character, from a text brief with `sprite-pipeline` | ≤ 1 agent-day and ≤ 1 owner-hour for 8 clips; clips beat the rig | not started |
 | **E. Studio workflow** | Agent-paint panel / MCP tool around `pixel-grid.ts`; paint-over layer for owner touch-ups; built-in blind rounds | owner can produce a clip end to end inside the Studio | not started |
 | **F. World art** | Side-view environments and Sculta props, resolution tiers (32/48/96/128), top-down Track B, Phase 9 content | per-asset blind rounds against a licensed reference | parked |
 
-**How phase A works now (the loop that is working):**
+**Phase A after the 2026-12-12 decision**
 
-1. One change at a time, as a skill rule or a brief rule, tested on **two paintings per arm** (painter variance is large, r9).
-2. Owner blind round with Warrior and the best earlier paintings in the pool; `overall` + `motion`; weakness notes after the trials.
-3. Keep a change only if it passes its pre-written rule in two sessions; record it in [owner-lessons.md](../.claude/skills/game-pixel-painter/references/owner-lessons.md).
-4. In production, paint **several candidates per clip and let the owner pick** in a blind round, rather than trusting one painting.
+1. Start with a brief and an original concept. Use a built-in image tool and Agent Sprite Forge for a master large enough for the largest target. Hand-authored text grids plateaued against Warrior. Stop new hand-painting skill rounds (r11 onward).
+2. Use pixel-harmony to group colours by material, clean at master resolution, downsample by area and rebuild the outline. Agents edit only local defects on the resulting grids. A small sprite may need a dedicated master.
+3. Check technical hygiene at every size. The owner alone judges quality in blind rounds. A still comparison guides the next animation pass. G3 still requires the clips or explicit owner acceptance.
 
 ---
 
@@ -36,13 +35,14 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 | Decision (date) | What it means |
 |---|---|
 | **Agents only, no image models** (2026-12-11) | Only Claude, Antigravity and Codex create pixels. No diffusion, LoRA or video models, no GPU-cloud branches, and by default no hosted image generators (PixelLab, Retro Diffusion). The local GPU is a GTX 1650 with 4 GB. Background research: [Track A report](<research/reports/Toàn cảnh AI tạo pixel art.md>), [research guide](plans/quality-research-guide.md). |
+| **Built-in image tools for concept and master** (2026-12-12, owner approved) | Supersedes the image-model ban in “Agents only, no image models” for these two stages only. Use Codex `image_gen` or built-in Antigravity, via the existing Claude Code executor skill when starting there. No local AI, paid APIs or external generation services. Use Forge locally for deterministic processing. Agents only touch up pixelized art. |
 | **The owner is the only judge** (r1–r3) | Claude and Codex judges agree with each other (92%) but with the owner only 8–16%, and rank in reverse. An explicit-taste prompt v2 raised in-sample agreement to 72% and 54%, then fell to 38% out of sample. AI judges are **not** used for acceptance or as a direction check. Never let an agent score its own work. |
 | **Acceptance by pairwise blind test (2AFC)** | This replaces the old "Layer 3 self-score ≥ 4.3" bar. Owner verdicts are collected in both A/B orders with `scripts/pairwise-review.ts`. Numeric gates (v1–v5) are hygiene filters only. |
-| **Agent-painted keyframes are the primary art source** (gate G2 passed, r5/r6) | The Sculta rig supplies reference poses, timing and directions as an underlay. A Claude agent paints the frames as text grids. Codex writes code and tooling but paints worse (r5: lost every pair). |
+| **Historical source through r10, agent-painted keyframes** (gate G2 passed, r5/r6) | The Sculta rig supplies reference poses, timing and directions as an underlay. A Claude agent paints the frames as text grids. Codex writes code and tooling but paints worse (r5: lost every pair). |
 | Warrior-V1.3 is the reference; its pixels are licensed | Corpus at `d:/Download/Knight pack/Warrior-V1.3/Warrior/Individual Sprite`. Never commit its pixels. Derived numbers go in `test/fixtures/warrior-metrics.json`, and mixed or blind sheets go in gitignored `.cache/`. |
 | **Claude painters may view Warrior locally; Codex never** (2026-12-12) | Viewing for an experiment only; nothing committed, design not copied. r8 m5 showed viewing it did not help (lost to m3 1-1-6). Codex gets derived numbers only. |
-| **Painters use the `game-pixel-painter` skill and method M3** (2026-12-12, r8 + r9) | Sketch passes (silhouette → 3 values → outline/details). Brief: [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md). Painters author pixels; scripts may stamp, shift or recolour painted shapes but not generate body shapes. |
-| **No external image-model skill repos** (2026-12-12) | `0x0funky/agent-sprite-forge` was checked and not installed: its main route calls image APIs. Its text rules may be mined as a later one-variable test. |
+| **Historical hand-painting method through r10, `game-pixel-painter` and M3** (2026-12-12, r8 + r9) | Sketch passes (silhouette → 3 values → outline/details). Brief: [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md). Painters author pixels; scripts may stamp, shift or recolour painted shapes but not generate body shapes. |
+| **Agent Sprite Forge scope** (2026-12-12) | The earlier rejection applied to its image API route. Use the local `pixel_look.py` request and extraction steps with the approved built-in generator. Never run its paid routing commands. |
 | One commit per phase, straight to `main` | Commit messages end with the Co-Authored-By line. Do not push unless the owner asks. |
 
 ## 2. What the blind tests taught (do not relearn these)
@@ -63,28 +63,31 @@ All reports are in `docs/reports/quality-64/`.
 
 ## 3. Current state of the code (`main`)
 
+- **[pixel-harmony](PIXEL_HARMONY.md)** in [the workbench](../src/workbench/pixel-harmony.ts) and [CLI](../scripts/pixel-harmony.ts) provides material ramps, area reduction, grid edits and final PNG review. Amber fixtures cover 32/48/64 px. The earlier nearest 70→58 reduction broke outlines and 24 proximity-based colours left speckles. The approved 64 px version has 17 colours and 5.0% lone pixels (previously 10.6%), the 32 px version 12 and 5.2%.
+- **[sprite-pipeline for Claude Code](../.claude/skills/sprite-pipeline/SKILL.md)** and [the identical agent skill](../.agents/skills/sprite-pipeline/SKILL.md) take a brief through concept, two-reference redraw, cleanup, local edits and report. Keep all trials in `.cache/sprites/` pending owner approval.
+
 - **Sallet Knight render (rig pipeline):**
   - Run comes from P1 (`294bcf9`).
   - Idle is the `c200146` version.
   - Attack uses the `c200146` timing (12 frames) with thin broken arc smears (`3bd9d0c`).
   - Gate v5 (run centroid travel, IoU and flicker) applies to the Knight only. The Halberdier is waived with `todo` tests for v4 and v5.
-- **Agent-painted Knight frames (best art so far, not yet used by the exporter):** [`docs/reports/quality-64/p2-agent-paint/`](reports/quality-64/p2-agent-paint/). Each folder holds the text grids (`NN.txt`), the PNGs, `durations.json` and the painter's `notes.md`:
+- **Agent-painted Knight history (outside the exporter):** [`docs/reports/quality-64/p2-agent-paint/`](reports/quality-64/p2-agent-paint/). The cleanup retained notes. Retrieve earlier frame PNGs from `19c1870` into the ignored cache when needed.
   - `e1-idle/` is the style model for the character;
   - `e1b-idle/` is idle with motion matched to the rig (ties `e1-idle`);
   - `e2-run/` ties the rig run;
   - `e2-attack/` beats the rig attack.
 
-  The `*-sheet.png` files are 1x/4x/silhouette filmstrips.
+  Historical `*-sheet.png` files were 1x/4x/silhouette filmstrips.
 - **Tools:**
   - [`scripts/pairwise-review.ts`](../scripts/pairwise-review.ts) with [`src/workbench/pairwise.ts`](../src/workbench/pairwise.ts) runs blind rounds.
   - [`scripts/pixel-grid.ts`](../scripts/pixel-grid.ts) with [`src/workbench/pixel-grid.ts`](../src/workbench/pixel-grid.ts) converts frames to and from text grids and runs preview, lint and diff.
   - `scripts/review-sideview.ts` renders review sheets and also writes raw frames to `.cache/quality-64/<run>/frames/`.
   - `measureSilhouetteShape` and `measureSideviewMotion` are in `sideview-quality.ts`.
-- **More painted runs:** [p3-run-methods/](reports/quality-64/p3-run-methods/) (r8 m1–m5, b1; **m3 is the best run so far**), [p4-r9-skill/](reports/quality-64/p4-r9-skill/), [p5-r10-proportions/](reports/quality-64/p5-r10-proportions/) (Codex-painted). Each has `costs.json`.
-- **Plans:** [agent-pixel-plan.md](plans/agent-pixel-plan.md) (phases P0–P4), [post-r7-plan.md](plans/post-r7-plan.md) (diagnosis after r7). Briefs: v1 [agent-paint-brief.md](plans/agent-paint-brief.md), v2 (methods, r8), r9, **v3 (current)**, r10 (coordinator-only).
+- **More painted runs:** [p3-run-methods/](reports/quality-64/p3-run-methods/) (r8 m1–m5, b1; **m3 is the best run so far**), [p4-r9-skill/](reports/quality-64/p4-r9-skill/), [p5-r10-proportions/](reports/quality-64/p5-r10-proportions/) (Codex-painted).
+- **Plans:** [agent-pixel-plan.md](plans/agent-pixel-plan.md) (phases P0–P4), [post-r7-plan.md](plans/post-r7-plan.md) (diagnosis after r7). Briefs: v1 [agent-paint-brief.md](plans/agent-paint-brief.md), v2 (methods, r8), r9, v3 (historical), r10 (coordinator-only).
 - **Tools added 2026-12-12:** `pairwise-review.ts prepare --warmup N`, blind weakness notes with Vietnamese hints, `score --rank` (Bradley–Terry, matrices, notes tally, warnings); `pixel-grid.ts skeleton` and `compose`; `scripts/clip-metrics.ts` (one line per clip).
 - **Painter skill (installed 2026-12-12):** [`.claude/skills/game-pixel-painter/`](../.claude/skills/game-pixel-painter/README.md) packs animation craft (adapted from the MIT `with-pebbly/aseprite-ai-artist` rules) plus the owner's blind-round lessons. It passed r9 (14-2-0 with vs without). Paint briefs point to it ([agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md)). The sources Codex found are listed in [pixel-skill-sources.md](research/reports/pixel-skill-sources.md).
-- **Verification at the last code commit (`c3df647`):**
+- **Historical verification (`c3df647`):**
   - `npm run typecheck` passes; `test/pairwise.test.ts` 10/10.
   - Full `npm test` at `0b83667`: 204 tests, 202 pass, 0 fail, 2 todo.
   - **The Unity slices have not been re-run since P1** (`294bcf9`): run `run-platformer.ps1` and `run-courtyard.ps1` before closing the quality pass.
@@ -104,7 +107,11 @@ node --experimental-strip-types scripts/pairwise-review.ts score --round <id> --
 - `score --rank` prints Bradley–Terry strengths, per-pair W-T-L for each criterion, the weakness-notes tally and verdict warnings (< 300 ms, same-side runs ≥ 6). Wilson intervals and session-to-session agreement were computed with a scratch script in r8–r9.
 - Write each round's result to `docs/reports/quality-64/pairwise-<id>.md` as numbers only.
 
-### Agent painting
+### Current sprite workflow
+
+Invoke `$sprite-pipeline` or `/sprite-pipeline` once with the subject, name, view and sizes. Follow [Pixel harmony](PIXEL_HARMONY.md). Technical review is allowed. Keep acceptance blind and separate. Never import or commit the generated sprites before owner approval.
+
+### Agent painting (historical r1–r10 protocol only)
 
 1. Point each painter at [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md); the skill does the rest. Give each its own output folder in `.cache/` and its own scratch folder. For an A/B test, keep the round brief coordinator-only and put the one B-only line in the B prompts.
 2. After each painter: `from-grid` from its grids must reproduce its PNGs, `lint` offPalette 0, 8 frames, durations, no frame copied from the one before, `preview`. Check transcripts for forbidden reads. Never look at or rate the art yourself.
@@ -144,14 +151,21 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-1. **Owner judges `r10-proportions`** (88 trials, about 5–6 minutes plus notes):
-   `node --experimental-strip-types scripts/pairwise-review.ts serve --round r10-proportions --judge owner`
-   Sources: a1, a2 (skill), b1, b2 (skill + [run-proportions.md](../.claude/skills/game-pixel-painter/references/run-proportions.md)), all four painted by Codex; m3 (r8) and r9b1 (Claude); Warrior.
-2. **Score r10** with `score --rank` and the pass rule in [agent-paint-brief-r10.md](plans/agent-paint-brief-r10.md): each B painting overall wins − losses ≥ 2 against A1+A2; pooled motion B vs A not negative; fewer B paintings ticked "proportions". If it passes, confirm in session s2, then link the rule from `run.md`; if it fails, name the suspect rule from the notes and propose one change. Write `pairwise-r10-proportions.md` and update owner-lessons.
-3. **Pick the run to keep** from the r10 pool (highest Bradley–Terry among project sources) as the canonical Knight run.
-4. **Idle and attack with the skill, best-of-N:** paint 3 candidates per clip (Claude or Codex, whichever r10 favours on cost and quality), one blind round per clip with the current painted clip and Warrior; keep the winner. This closes phase A's G3 check.
-5. **Phase B:** add a "painted clip" source so `buildPlatformerVerticalSlicePackage` and the Studio use the kept grids instead of the rig render; choose the canonical location (for example `assets/characters/sallet-knight/<clip>/`); re-run both Unity slices.
-6. Then phases C–F of §0. Optional one-variable tests queued: mine `agent-sprite-forge`'s `animation-planning.md` / `action-recipes.md` (near/far leg value contrast, duplicate half-cycle check); a lower dark target (Codex runs measure 0.48–0.51, the owner ticked dark/muddy at 0.44–0.46 in r8).
+1. **Phase A uses ImageGen master + pixel-harmony + manual agent touch-ups.** Prepare a blind Knight comparison with [pairwise-review.ts](../scripts/pairwise-review.ts), m3 and Warrior. Compare a matching run pose at the same display scale first. Stage one PNG per source under separate `run/` folders in the ignored cache, use `--clips run --criteria overall` and follow §4. Keep Warrior local and out of Codex's visual context. A still cannot test motion.
+2. **Then animate from the master** using Forge `pixel_look.py ask-pose` / `pose` and evaluate video2dsprite `pixel_motion.py` for motion processing. Preserve palette, framing, contact and timing. Test full clips with `overall,motion` against m3 (run) and Warrior. Complete the G3 checks for idle, run and attack.
+3. **Optional historical r10 only.** The owner can still judge the prepared `r10-proportions` pool (88 trials including warm-ups). No r11+ hand-painting skill rounds. If the local round cache exists, use `node scripts/pairwise-review.ts serve --round r10-proportions --judge owner`, then `score --round r10-proportions --rank`. Otherwise recover the frame inputs below and prepare the pool per [the r10 brief](plans/agent-paint-brief-r10.md) with four warm-ups. A rebuilt pool has a new order unless the original seed is available.
+4. After G3, connect the approved clips to `buildPlatformerVerticalSlicePackage` and Studio, then re-run both Unity slices before phases C–F.
+
+To recover m3 and the optional r10 project sources after cleanup, extract **only** historical project frames to scratch space from the repo root. Use a fresh destination. No licensed reference is included.
+
+```powershell
+$dest = '.cache/pairwise-inputs'
+New-Item -ItemType Directory -Path $dest
+git archive -o "$dest/frames.zip" 19c1870 docs/reports/quality-64/p3-run-methods/m3 docs/reports/quality-64/p4-r9-skill/B1 docs/reports/quality-64/p5-r10-proportions
+Expand-Archive "$dest/frames.zip" "$dest/history"
+```
+
+For a full run, copy each candidate's numbered PNGs into its own source's `run/` directory. Match timing across sources (the tool defaults to 100 ms per frame).
 
 ## 7. History (compressed)
 
