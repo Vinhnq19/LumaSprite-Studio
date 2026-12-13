@@ -24,8 +24,8 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 
 **Phase A after the 2026-12-12 decision**
 
-1. Start with a brief and an original concept. Use a built-in image tool and Agent Sprite Forge for a master large enough for the largest target. Hand-authored text grids plateaued against Warrior. Stop new hand-painting skill rounds (r11 onward).
-2. Use pixel-harmony to group colours by material, clean at master resolution, downsample by area and rebuild the outline. Agents edit only local defects on the resulting grids. A small sprite may need a dedicated master.
+1. Start with a brief and an original pixel art concept. Use a built-in image tool and Agent Sprite Forge for each master. Sizes ≤40 px get their own chibi concept and master. Hand-authored text grids plateaued against Warrior. Stop new hand-painting skill rounds (r11 onward).
+2. Use pixel-harmony to group colours by material, clean at master resolution, downsample by area and rebuild the outline. Agents edit local defects on the resulting grids. Grid edits are mandatory at ≤40 px.
 3. Check technical hygiene at every size. The owner alone judges quality in blind rounds. A still comparison guides the next animation pass. G3 still requires the clips or explicit owner acceptance.
 
 ---
@@ -64,7 +64,7 @@ All reports are in `docs/reports/quality-64/`.
 ## 3. Current state of the code (`main`)
 
 - **[pixel-harmony](PIXEL_HARMONY.md)** in [the workbench](../src/workbench/pixel-harmony.ts) and [CLI](../scripts/pixel-harmony.ts) provides material ramps, area reduction, grid edits and final PNG review. Amber fixtures cover 32/48/64 px. The earlier nearest 70→58 reduction broke outlines and 24 proximity-based colours left speckles. The approved 64 px version has 17 colours and 5.0% lone pixels (previously 10.6%), the 32 px version 12 and 5.2%.
-- **[sprite-pipeline for Claude Code](../.claude/skills/sprite-pipeline/SKILL.md)** and [the identical agent skill](../.agents/skills/sprite-pipeline/SKILL.md) take a brief through concept, two-reference redraw, cleanup, local edits and report. Keep all trials in `.cache/sprites/` pending owner approval.
+- **[sprite-pipeline for Claude Code](../.claude/skills/sprite-pipeline/SKILL.md)** and [the identical agent skill](../.agents/skills/sprite-pipeline/SKILL.md) start with direct pixel art. Sizes ≤40 px require a separate chibi concept and grid edits. Keep trials in `.cache/sprites/` and review sheets in `out/review/` pending owner approval.
 
 - **Sallet Knight render (rig pipeline):**
   - Run comes from P1 (`294bcf9`).

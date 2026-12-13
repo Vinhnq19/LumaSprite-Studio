@@ -11,7 +11,7 @@ Chạy liền mạch, không hỏi giữa chừng. Mặc định `view=side` (c�
 
 ## Chuẩn bị
 
-PowerShell từ gốc repo. Thay ví dụ bằng dữ liệu đầu vào (với một size vẫn dùng chuỗi), xác thực tên chỉ gồm a-z, số và dấu gạch nối. Dùng hậu tố mới nếu đã có thư mục. Giữ mọi đầu ra trong vùng bỏ qua của Git.
+PowerShell từ gốc repo. Thay ví dụ bằng dữ liệu đầu vào (với một size vẫn dùng chuỗi), xác thực tên chỉ gồm a-z, số và dấu gạch nối. Dùng hậu tố mới nếu đã có thư mục. Giữ dữ liệu chạy trong `.cache/sprites/` và sheet giao trong `out/review/`, cả hai đều được Git bỏ qua.
 
 ```powershell
 $subject='young male ranger, green hood, leather armor, brown boots, short bow'
@@ -22,22 +22,31 @@ $forge='D:/LumaSprite-Tools/Agent-Sprite-Forge'
 $py="$forge/.venv/Scripts/python.exe"
 $look="$forge/skills/generate2dsprite/scripts/pixel_look.py"
 $cli='scripts/pixel-harmony.ts'
-$largest=($sizes.Split(',') | ForEach-Object { [int]$_ } | Measure-Object -Maximum).Maximum
-$height=$largest-2*[Math]::Max(1.0,[Math]::Round($largest*0.03))
-$r="$run/ruler"
-$m="$run/master"
-New-Item -ItemType Directory -Path "$run/concept","$run/out","$run/fix"
-& $py $look ask-redraw --help
-& $py $look redraw --help
+$targets=$sizes.Split(',') | ForEach-Object { [int]$_ }
+$groups=[ordered]@{
+  standard=($targets | Where-Object { $_ -gt 40 }) -join ','
+  chibi=($targets | Where-Object { $_ -le 40 }) -join ','
+}
+New-Item -ItemType Directory -Path "$run/out","$run/fix","$run/standard","$run/chibi"
+& $py $look master --help
 ```
 
-Dùng Node >=22.18. Forge cần Pillow và NumPy. Kiểm tra mã thoát và file đầu ra từng lệnh. Để Forge tự tạo thư mục ruler và master.
+Dùng Node >=22.18. Forge cần Pillow và NumPy. Kiểm tra mã thoát và file đầu ra từng lệnh. Chạy các bước 1–3 riêng cho từng nhóm có size, standard trước rồi chibi. Với mỗi nhóm đặt các biến sau.
 
-## Gọi tạo ảnh cho cả hai bước
+```powershell
+$group='standard' # hoặc 'chibi'
+$batch=$groups[$group]
+$d="$run/$group"
+$m="$d/master"
+$largest=($batch.Split(',') | ForEach-Object { [int]$_ } | Measure-Object -Maximum).Maximum
+$height=$largest-2*[Math]::Max(1.0,[Math]::Round($largest*0.03))
+```
 
-- Trong Codex dùng skill `$imagegen` ở `D:/CodexData/codex-home/skills/.system/imagegen/SKILL.md` với công cụ tích hợp `image_gen`. Concept không đính kèm ảnh. Khi redraw, đọc từng PNG bằng `view_image`, rồi truyền **cả hai** đường dẫn tuyệt đối theo thứ tự trong `referenced_image_paths`, không dùng đồng thời `num_last_images_to_include`. Nền đặc ở cả hai lần. Sao chép PNG công cụ vừa trả về từ thư mục generated_images vào đích, kiểm tra được ảnh. Không đoán file mới nhất.
+## Gọi tạo ảnh
+
+- Trong Codex dùng skill `$imagegen` ở `D:/CodexData/codex-home/skills/.system/imagegen/SKILL.md` với công cụ tích hợp `image_gen`. Concept đầu không đính kèm ảnh. Nếu đã có concept standard, truyền riêng đường dẫn tuyệt đối của ảnh đó cho chibi sau khi xem bằng `view_image`. Chỉ tham khảo nhận diện và màu sắc. Khi redraw, đọc từng PNG bằng `view_image`, rồi truyền **cả hai** đường dẫn tuyệt đối theo thứ tự trong `referenced_image_paths`, không dùng đồng thời `num_last_images_to_include`. Nền đặc ở cả hai lần. Sao chép PNG công cụ vừa trả về từ thư mục generated_images vào đích, kiểm tra được ảnh. Không đoán file mới nhất.
 - Từ Claude Code đọc skill người dùng `~/.claude/skills/trio-orchestrator/SKILL.md`, nhánh Codex trong `references/codex.md`. Repo không có skill tạo ảnh riêng. Dùng `ToolSearch` với `select:mcp__codex__submit_task,mcp__codex__get_task`. Gọi `mcp__codex__submit_task(workspace="D:/LumaSprite-Studio", sandbox="workspace-write", wait_seconds=25, prompt=...)`. Gửi đúng một việc tạo ảnh mỗi lần. Nếu running, gọi `mcp__codex__get_task(task_id=..., wait_seconds=30)` đến trạng thái cuối. Kiểm tra file đích. MCP nhận đường dẫn trong prompt, không có tham số images.
-- Mẫu prompt cho Codex từ Claude (điền đường dẫn tuyệt đối, bỏ dòng ảnh ở bước concept và ghi rõ không có tham chiếu):
+- Mẫu prompt cho Codex từ Claude (điền đường dẫn tuyệt đối, không tham chiếu thì bỏ hai dòng về ảnh, chibi có tham chiếu thì chỉ gửi một ảnh standard, hai ảnh chỉ dùng cho redraw dự phòng):
 
 ```text
 Dùng $imagegen, chỉ image_gen tích hợp. Đọc nguyên văn <prompt.txt> làm prompt.
@@ -55,37 +64,26 @@ không gọi pipeline con, không dùng API, không commit.
 
 Không dùng AI local, API trả phí, CLI image_gen.py hoặc lệnh route_media.py gợi ý trong JSON của Forge.
 
-## 1. Concept
+## 1. Concept pixel art trực tiếp
 
-Lưu prompt đã điền vào `concept/prompt.txt`, tạo `concept/concept.png`.
+Lưu prompt đã điền vào `$d/prompt.txt`, tạo `$d/concept.png`. Dùng nguyên câu đầu làm mặc định cho cả hai nhánh.
 
 ```text
-Full-body game character concept: {subject}. {view} view, standing neutral pose, whole body visible
-with empty space around it. Flat solid magenta background #FF00FF, no shadow on the ground.
-Simple readable design: big shapes, few overlapping layers, at most 3 flat tones per material
-(cel shading), dark clean outline, no gradients, no blur, no glow, no texture noise, no text.
+pixel art sprite, each pixel a clear square block, about 100 pixels tall, 1px dark outline, flat #FF00FF background, big flat shapes, max 3 tones per material
+One full-body game character: {subject}. {view} view, standing neutral pose, whole silhouette visible
+with empty space around it. Clear eyes. No ground shadow, gradients, anti-aliasing, texture noise, text or grid lines.
 ```
 
-Chọn hình đủ toàn thân, mắt rõ, dáng dễ nhận. Tách nền và cắt sát theo alpha bằng Python của Forge.
+- **Standard (>40 px)**. Nếu vùng vẽ lớn gần hoặc vượt 100 px, tăng số hàng yêu cầu ngay trong prompt lên khoảng 1,3 lần `$height` (ví dụ 156 hàng cho 128 px). Vẫn kiểm tra kích thước thật.
+- **Chibi (≤40 px)**. Bắt buộc tạo concept mới, kể cả khi chỉ yêu cầu 32 px. Thêm `Redesign as a chibi, about 2.5 heads tall excluding headwear, oversized head, thick short limbs, chunky hands and feet, bold silhouette, one or two tones per material, omit small trim. Keep identity, pose and colours only.` Không dùng master standard để render size nhỏ.
+
+## 2. Master riêng từ từng concept
 
 ```powershell
-& $py -c "from PIL import Image; import sys,numpy as np; a=np.array(Image.open(sys.argv[1]).convert('RGBA')); a[:,:,3]=np.where(np.max(abs(a[:,:,:3].astype(int)-[255,0,255]),axis=2)<=60,0,255); im=Image.fromarray(a); assert im.getbbox(); im.crop(im.getbbox()).save(sys.argv[2])" "$run/concept/concept.png" "$run/concept/cutout.png"
+& $py $look master --image "$d/concept.png" --proportions blocks --colors 32 --output-dir $m
 ```
 
-## 2. Master
-
-```powershell
-& $py $look ask-redraw --design "$run/concept/cutout.png" --subject $subject --height $height --ruler pixel --output-dir $r
-Get-Content -Raw "$r/request.json","$r/prompt.txt"
-```
-
-Kiểm tra `heightMade` và `lowered`. Cần `--subject` khi dùng PNG. Đọc size và references từ request. Gọi tạo ảnh theo mục trên với prompt của Forge, ảnh 1 là `reference.png` (thước pixel và vị trí), ảnh 2 là `design.png` (nhân vật). Lưu `$r/generated.png`.
-
-```powershell
-& $py $look redraw --image "$r/generated.png" --request $r --output-dir $m
-```
-
-Chờ lệnh hoàn tất kể cả khi chưa in gì trong vài phút. Xem master.png, master-review.png và master-grounds.png trong thư mục master. Kiểm tra mắt, dáng, thiết kế và kích thước thực. Cần cạnh dài ít nhất bằng vùng vẽ (30/60/120 cho 32/64/128). Nếu mất mắt, cắt thân hay sai thiết kế, tạo lại ảnh từ hai tham chiếu. Nếu Forge hạ thước hoặc master thiếu kích thước, thử lại với thước lớn hơn từ concept. Với yêu cầu vượt giới hạn thước, lần thử thứ hai dùng ảnh đơn mới từ ImageGen. Dùng concept làm một tham chiếu, yêu cầu một nhân vật trên nền magenta phẳng, lưới pixel vuông rõ, ít nhất H hàng pixel thật. Lưu vào `$run/large.png` và chạy `& $py $look master --image "$run/large.png" --proportions blocks --output-dir "$run/master-large"`. Đặt `$m="$run/master-large"`, kiểm tra lại kích thước thực, báo lỗi nếu vẫn thiếu. Không tính một size bị bỏ qua là thành công. Không ép trần 140, không phóng to, không resize bằng nearest. Phóng đại chỉ để xem trên sheet.
+Khối pixel ImageGen không đều. Dùng Forge như trên hoặc lấy màu đa số theo diện tích vùng, tuyệt đối không lấy mẫu điểm theo lưới cố định. Không thu bằng nearest, không phóng to sprite. Chỉ phóng đại để xem. Kiểm tra master.png, master-review.png và master-grounds.png, dáng, mắt và cạnh dài thực ≥ `$height` (30/60/120 cho 32/64/128). Nếu thiếu, tạo lại concept cùng nhánh với nhiều hàng pixel hơn và dùng thư mục mới. Không coi size bị bỏ qua là thành công.
 
 ## 3. Chất liệu và xuất ảnh
 
@@ -93,26 +91,44 @@ Chờ lệnh hoàn tất kể cả khi chưa in gì trong vài phút. Xem master
 node $cli analyze "$m/master.png" --out "$m/materials.json"
 ```
 
-Xem master và nhóm lại từng màu đúng một lần, tối đến sáng theo chất liệu. Gộp các nhóm bị tách, tách các chất liệu bị trộn. Đặt tên dễ hiểu, cập nhật `line`, danh sách `skin`, `protect` cho mắt/điểm nhấn và `max_tones` bằng 2 cho vải phẳng. Không bảo vệ cả mảng lớn. Nếu mắt dùng chung màu viền, chỉ bảo vệ màu phản sáng riêng nếu có, kiểm tra và sửa mắt trên grid. Khi nhóm tự động gộp cả da thuộc, vải và quần, đối chiếu vị trí trên master để tách. Có thể ghim `ramps` theo số tông để giữ nhận diện giữa các master. Lưu JSON trước khi chạy tiếp.
+Xem master và nhóm lại từng màu đúng một lần, tối đến sáng theo chất liệu. Gộp các nhóm bị tách, tách các chất liệu bị trộn. Khai báo `metal` là danh sách tên nhóm kim loại, ví dụ `"metal":["steel","gold"]`. Tách vải trắng khỏi kim loại. Ở size nhỏ dành gần trắng cho điểm lóe, dùng tông sáng kế tiếp cho mảng giáp. Đặt tên dễ hiểu, cập nhật `line`, danh sách `skin`, `protect` cho mắt/điểm nhấn và `max_tones` bằng 2 cho vải phẳng. Không bảo vệ cả mảng lớn. Nếu mắt dùng chung màu viền, chỉ bảo vệ màu phản sáng riêng nếu có, kiểm tra và sửa mắt trên grid. Khi nhóm tự động gộp cả da thuộc, vải và quần, đối chiếu vị trí trên master để tách. Có thể ghim `ramps` theo số tông để giữ nhận diện giữa các master. Lưu JSON trước khi chạy tiếp.
 
 ```powershell
-node $cli render "$m/master.png" --materials "$m/materials.json" --sizes $sizes --out "$run/out"
+node $cli render "$m/master.png" --materials "$m/materials.json" --sizes $batch --out "$run/out"
 ```
 
 Kiểm tra đủ từng master-N.png và mã thoát. `skip` do thiếu độ phân giải cần quay lại bước master. Lưu bản trước sửa vào thư mục riêng. Nếu nhóm màu sai, sửa JSON và render lại trước khi sửa grid. Không ghi đè ảnh sửa tay bằng render.
 
-## 4. Kiểm tra và sửa
+## 4. Kiểm tra và sửa trên lưới
+
+Mỗi lần render chỉ tạo sheet của nhóm vừa chạy. Sau khi đủ PNG của các nhóm, chạy `node $cli review master --sizes $sizes --out "$run/out"` để xem chung trước khi sửa.
+
+**Mỗi size ≤40 px bắt buộc sửa tay trên grid**, kể cả khi tỷ lệ pixel lẻ đã đạt. Lưu grid trước và sau, so sánh thay đổi thật ở mắt, viền, tay chân hoặc cụm màu. Với size lớn sửa các vùng bị lỗi.
 
 Xem master-sheet.png ở mức phóng đại và 1× trên nền sáng, tối, cỏ. Từng size phải có pixel lẻ ≤ 8%, viền ngoài 1 px liền, không chập đôi, mắt và mặt rõ, giáp/vải không lấm tấm, dáng đọc được trên ba nền. Với ≤ 40 px chỉ 1–2 tông mỗi chất liệu, khoảng ≤ 14 màu, bỏ viền trang trí và nét trong thừa.
 
 ```powershell
-$n=32 # thay bằng size cần sửa
-node $cli to-grid "$run/out/master-$n.png" --out "$run/fix/master-$n.txt"
+$n=32 # lặp cho mọi size nhỏ và từng size lớn cần sửa
+node $cli to-grid "$run/out/master-$n.png" --out "$run/fix/master-$n-raw.txt"
+Copy-Item "$run/fix/master-$n-raw.txt" "$run/fix/master-$n.txt"
 # Sửa vùng lỗi bằng ký tự có sẵn trong legend, dấu chấm là trong suốt.
 node $cli from-grid "$run/fix/master-$n.txt" --out "$run/out/master-$n.png"
 ```
 
-Giữ nguyên kích thước, chỉ sửa cục bộ trên nền đã pixel hóa. Không vẽ lại cả nhân vật từ trắng. Đo lại sau sửa bằng lệnh dưới. Nếu **32px** vẫn rối, lặp bước 2 với `--height 30` (đặt `$height=30`), dùng chung concept, đặt `$r="$run/ruler32"` và `$m="$run/master32"`, thay `--out "$run/out"` bằng `--out "$run/out32"` cho render và review riêng. Phân nhóm lại, render `--sizes 32`, kiểm tra và chép bản sạch hơn vào `out/master-32.png` và tạo lại grid từ bản đó nếu cần sửa thêm, ghi lý do và cả hai sheet.
+Giữ nguyên kích thước, chỉ sửa cục bộ trên nền đã pixel hóa. Nếu 32 px vẫn rối sau sửa, dùng **concept chibi** để tạo master riêng bằng thước 30 hàng. Tách nền trước khi gửi cho Forge.
+
+```powershell
+$d="$run/chibi"
+$r="$run/ruler32"
+$m="$run/master32"
+& $py -c "from PIL import Image; import sys,numpy as np; a=np.array(Image.open(sys.argv[1]).convert('RGBA')); a[:,:,3]=np.where(np.max(abs(a[:,:,:3].astype(int)-[255,0,255]),axis=2)<=60,0,255); im=Image.fromarray(a); assert im.getbbox(); im.crop(im.getbbox()).save(sys.argv[2])" "$d/concept.png" "$d/cutout.png"
+& $py $look ask-redraw --design "$d/cutout.png" --subject $subject --height 30 --ruler pixel --output-dir $r
+Get-Content -Raw "$r/request.json","$r/prompt.txt"
+# Kiểm tra heightMade, lowered. Gửi prompt kèm reference.png rồi design.png như hướng dẫn trên, lưu generated.png.
+& $py $look redraw --image "$r/generated.png" --request $r --output-dir $m
+```
+
+Kiểm tra kích thước, lặp bước 3 với `$batch='32'` và thư mục xuất riêng. Sửa grid của bản này, so sánh và giữ bản sạch hơn trong `$run/out/master-32.png`.
 
 Sau mỗi lần sửa hoặc thay bản 32, dựng lại sheet từ **PNG cuối**. Tham số `master` ở đây là tiền tố tên file. Dùng lại đúng danh sách kích thước, kể cả khi trộn hai master.
 
@@ -124,4 +140,4 @@ node $cli review master --sizes $sizes --out "$run/out"
 
 ## 5. Giao kết quả
 
-Ghi report.md trong thư mục chạy và trả sheet cuối, bảng size / màu / % pixel lẻ / đạt kỹ thuật, mặc định, lý do chọn concept, chiều cao master, thay đổi nhóm màu, vùng sửa tay từng size, lỗi và điểm cần xem lại. Chủ dự án là người duyệt thẩm mỹ duy nhất. Không import vào LumaSprite, ghi đè asset hay commit sprite trước khi được duyệt.
+Tổng hợp cả concept đã dùng và PNG cuối ở 1× và phóng lớn trên nền sáng, tối, kèm số màu và % pixel lẻ từng size vào `out/review/<tên>-sheet.png`. Ghi report.md trong thư mục chạy và trả sheet cuối, bảng size / màu / % pixel lẻ / đạt kỹ thuật, mặc định, lý do chọn concept, chiều cao master, thay đổi nhóm màu, vùng sửa tay từng size, lỗi và điểm cần xem lại. Chủ dự án là người duyệt thẩm mỹ duy nhất. Không import vào LumaSprite, ghi đè asset hay commit sprite trước khi được duyệt.

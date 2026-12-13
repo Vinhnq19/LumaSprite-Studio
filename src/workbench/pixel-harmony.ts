@@ -7,7 +7,7 @@
  * interior line removal (eyes and face lines protected) -> hue-shifted ramps.
  * Sizes larger than the master are refused: a bigger sprite needs a bigger master.
  *
- * Port of /pixelharmony/pixelharmony.py (same algorithm and rounding, byte-identical output).
+ * Mirrors .claude/skills/pixelharmony/pixelharmony.py (same pixel data and rounding).
  */
 import { Img, pack } from '../studio/raster.ts';
 
@@ -15,6 +15,7 @@ export interface HarmonySpec {
   materials: Record<string, string[]>;
   line?: string;
   skin?: string[];
+  metal?: string[];
   protect?: string[];
   max_tones?: Record<string, number>;
   ramps?: Record<string, Record<string, string[]>>;
@@ -187,12 +188,27 @@ function buildRamps(spec: HarmonySpec, names: string[], cnt: Map<number, number>
   names.forEach((name, mi) => {
     const cols = spec.materials[name].map(c => key(unhex(c))).filter(c => cnt.has(c));
     if (!cols.length) return;
-    const share = cols.reduce((s, c) => s + cnt.get(c)!, 0) / total;
+    const materialPixels = cols.reduce((s, c) => s + cnt.get(c)!, 0);
+    const share = materialPixels / total;
     let k = tonesFor(height, share, cols.length, name === spec.line);
     if (spec.max_tones && name in spec.max_tones) k = Math.max(1, Math.min(k, spec.max_tones[name]));
     const labs = new Map(cols.map(c => [c, oklab(unkey(c))]));
     const lab = (c: number) => labs.get(c)!;
     cols.sort((a, b) => lab(a)[0] - lab(b)[0]);
+    // Keep a specular white only if it occupies a small accent and has its
+    // own tone. Otherwise fold it into the next lightest metal BEFORE fitting
+    // so the white cannot take a centroid away from the base or shadow.
+    const metal = spec.metal?.includes(name) ??
+      /(^|[-_ ])(steel|metal|iron|silver|armou?r|gold|neutral)($|[-_ ])/i.test(name);
+    if (height <= 40 && k <= 2 && metal && name !== spec.line) {
+      const white = cols.filter(c => lab(c)[0] >= 0.88 && chroma(lab(c)) <= 0.06);
+      const body = cols.filter(c => !white.includes(c));
+      const glints = white.reduce((sum, c) => sum + cnt.get(c)!, 0);
+      if (glints && body.length && (body.length >= k || glints * 20 > materialPixels)) {
+        for (const c of white) labs.set(c, lab(body[body.length - 1]));
+        cols.sort((a, b) => lab(a)[0] - lab(b)[0]);
+      }
+    }
     const cent = k > 1
       ? Array.from({ length: k }, (_, i) => lab(cols[pyRound((i * (cols.length - 1)) / Math.max(1, k - 1))])[0])
       : [0];
