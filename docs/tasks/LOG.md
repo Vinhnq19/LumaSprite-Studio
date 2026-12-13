@@ -75,3 +75,62 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: gate.py run on the T08 sheets: C run fails G2 G3 G6 R2 R3 R5 R5b, C jump fails G2 G3 G6 J6, as expected; baselines in the T09 table. No Studio code changed, so typecheck/tests not re-run.
 - State: ready — T09.
 - Next: a local agent with Blender takes T09, edits poses in poses.blend, re-renders, cleans every frame, loops on gate.py until all PASS, then waiting-owner.
+
+## 2026-12-13 19:50 · Codex · T09
+- Done: Sửa khớp, đoạn nối và keyframe trong bản sao Blender 5.3.0 của T08-C. Run hạ trọng tâm, nghiêng thân, đổi nhịp đánh tay. Jump co gối sau ở khung 6–9, chỉnh cả tư thế chuẩn bị, tay ở khung 5 và chân lúc hồi ở khung 10 để giữ liên tục. Chiếu lại, vẽ trên lưới 64 × 64 cùng bảng 18 màu, giữ lịch và neo. Gói cục bộ ở `.cache/sprites/balanced-knight-02/`, trang chấm và GIF ở `out/review/balanced-knight-02/`. Nền Git 148986d. Tra commit bàn giao bằng `git log -1 --format=%h --grep="^docs(T09):"`.
+- Checks: Gate gốc với `--palette out/review/balanced-knight-01/Sau-khi-cham/jump-68F97E.png`. Run đạt 14/14 sau 2 vòng, Jump đạt 12/12 sau 3 vòng. Mở lại cảnh khớp 198/198 vị trí, 180/180 đoạn nối. 18/18 PNG trùng sheet, giải mã đúng 36/36 khung đơn và ghép gồm thời lượng, lặp và độ dịch Jump. 8/8 đầu vào giữ nguyên SHA-256, gồm gate.py. `npm run typecheck` đạt. `node --test` 9 tệp liên quan đạt 51/51, 0 bỏ qua. Chrome phát lại cả hai ảnh đúng 1×, 4 nhóm điểm chưa chọn.
+- State: waiting-owner — chủ dự án duyệt chuyển động và tổng thể riêng cho từng clip.
+- Next: Mở `out/review/balanced-knight-02/index.html` ở 100%. T08-C trái, T09 phải. Bấm Phát lại cho Jump, chấm T09 từ 1–5, tải phiếu JSON hoặc gửi bốn điểm. Không cần máy chủ.
+
+### T09 · Các lần kiểm
+
+- Bản gốc T08-C trượt G2 G3 G6 R2 R3 R5 R5b ở Run và G2 G3 G6 J6 ở Jump.
+- Vòng 1 trượt G5 ở Run, G4 G5 J6 ở Jump. Lỗi chọn pixel trong suốt khi gộp màu và khăn xuống vùng đo thấp. Ở Jump 5 tay che mắt, máy đo trả về NaN. Tệp đo vòng 1 chỉ lưu chẩn đoán.
+- Vòng 2 sửa quy tắc gộp, chỉnh cung khăn, tay và chân trong cảnh rồi chiếu lại. Hai clip đạt mọi cổng. Chốt Run. Jump còn một điểm tối lẻ ở (32,41) khung 4.
+- Vòng 3 chỉ Jump. Gộp bóng gối bằng một pixel (33,41) từ o sang n qua `pixel-harmony.ts from-grid`, giữ nguyên alpha và khớp. Chạy lại gate trên cả hai sheet giao. Các số sau dùng H = 47 theo gate. G8 đo theo diện tích trung bình nên có thể vượt 100%.
+
+| Cổng | Run | Jump |
+|---|---|---|
+| G1 | PASS 0 màu ngoài bảng | PASS 0 |
+| G2 | PASS 0,49% | PASS 0,46% |
+| G3 | PASS 0,60% | PASS 0,60% |
+| G4 | PASS 100% | PASS 100% |
+| G5 | PASS 1 vùng mỗi khung | PASS 1 vùng mỗi khung |
+| G6 | PASS 0 cụm 2 × 2 | PASS 0 |
+| G7 | PASS 18 màu mỗi khung | PASS 18 màu mỗi khung |
+| G8 | PASS 109,6% | PASS 85,6% |
+| R2 | PASS 14,3 px | — |
+| R3 | PASS 9 px ở 2 và 6 | — |
+| R4 | PASS 2 khung | — |
+| R5 | PASS 0,888 H | — |
+| R5b | PASS 46% | — |
+| R9 | PASS 3/4 cặp | — |
+| J1 | — | PASS 12 px |
+| J2 | — | PASS 19 px |
+| J3 | — | PASS 9 px |
+| J6 | — | PASS 13,7 / 13,0 / 13,8 / 13,0 px |
+
+### T09 · Toàn bộ điểm lẻ giữ lại
+
+Tọa độ (x,y) từ 0 ở góc trái trên ô gốc, trước dịch Jump. Khung đếm từ 1. 26 điểm Run và 27 điểm Jump. Ghi cả màu mắt mà `gate.py` bỏ khỏi `lone_xy`. Màu i (#6aebce) đánh dấu ánh mắt và nếp cổ bắt sáng. Màu w (#fff1ce) đánh dấu phản sáng cạnh má kim loại và phần giáp gối còn lộ khi hai chân chồng nhau. Dấu — là không có điểm lẻ ở vị trí đó.
+
+| Khung | Ánh mắt | Phản sáng mũ | Nếp cổ | Giáp gối |
+|---|---|---|---|---|
+| run 1 | (45,18) | (42,19) | (42,23) | — |
+| run 2 | (46,24) | (43,25) | (43,29) | — |
+| run 3 | (46,20) | (43,21) | (42,24) | — |
+| run 4 | (44,15) | (41,16) | (41,20) | — |
+| run 5 | (45,18) | (42,19) | (42,23) | (23,37) |
+| run 6 | (46,24) | (43,25) | (43,29) | — |
+| run 7 | (45,19) | (42,20) | (42,24) | — |
+| run 8 | (44,16) | (41,17) | (41,21) | (40,34) |
+| jump 1 | (39,15) | (36,16) | (36,20) | — |
+| jump 2 | (48,27) | (45,28) | (44,32) | — |
+| jump 3 | (40,15) | (37,16) | (37,19) | — |
+| jump 4 | (36,16) | (33,17) | — | — |
+| jump 5 | (38,16) | (35,17) | — | — |
+| jump 6 | (40,16) | (37,17) | — | — |
+| jump 7 | (41,16) | (38,17) | (39,21) | — |
+| jump 8 | (40,15) | (37,16) | (37,20) | — |
+| jump 9 | (40,24) | (37,25) | (38,29) | — |
+| jump 10 | (40,16) | (37,17) | (38,21) | — |
