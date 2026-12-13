@@ -57,3 +57,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: 9 colours/frame, 0 new colours, no repeated frame, lone px 6.87–8.02 %.
 - State: waiting-owner — owner looks at v2b, then judges idle-04.
 - Next: idle-04 prepare with knight-v2b added (task file).
+
+## 2026-12-13 09:10 · Claude (project thread) · T03 v2c
+- Done: owner approved the idle and a new sword look (silver blade, gold guard). docs/tasks/T03/knight-key-a-v2c.txt (v2b key with sword pixels recoloured), frames assets/characters/red-plume-knight/idle/00–05.png + durations.json from the v2b spec; T03 task file v2c section; BOARD T03 done, T04 ready.
+- Checks: layer-shift: 12 colours/frame, 0 new colours, no repeated frame, lone px 7.07–8.42 %; frames byte-identical to the previews the owner saw. No code changed, so typecheck/tests not re-run.
+- State: done — owner approved via GIF review (no idle-04 blind round).
+- Next: T04 (wire the approved idle into the Unity exporter). Run/attack v3 (ImageGen keys) are in review in the project thread; they will get their own task files once approved.
