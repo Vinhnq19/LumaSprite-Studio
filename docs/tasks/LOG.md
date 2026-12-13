@@ -140,3 +140,9 @@ Tọa độ (x,y) từ 0 ở góc trái trên ô gốc, trước dịch Jump. Kh
 - Checks: `verify-sequence.py` xác minh 42/42 khung, 3.460 ms, vị trí tiếp đất, đỉnh nhảy, chế độ lặp và SHA gốc. Kiểm ngoại tuyến 3 GIF nhúng trùng tệp, cú pháp JS và 4 nhóm điểm để trống. Chrome DevTools không mở lại được trang vì chrome-profile đang chạy. Typecheck đạt, 51/51 kiểm thử liên quan đạt.
 - State: waiting-owner — chưa có điểm mới.
 - Next: Mở bản mới của index.html, xem đoạn liên tục rồi chấm riêng Run và Jump như trước. Nếu trang cũ có điểm chưa lưu, tải phiếu trước khi tải lại.
+
+## 2026-12-13 20:40 · Claude (project thread) · T09 → T10
+- Done: cross-review T09 (pack uploaded by owner). Re-ran T09 gate independently: identical to Codex (run 14/14, jump 12/12). Owner: run/jump "nhảy lò cò". Measured the reference run/jump (numbers only) and wrote docs/tasks/T10-balanced-knight-rhythm.md + docs/tasks/T10/gate.py (NaN = FAIL, eye in head only, new R3 R4 R4b R5c R6 R7 J7, --H/--ground/--cell-h options).
+- Checks: T10 gate on T09 sheets: run fails R3 R4 R5c R7, jump fails J7; reference run passes R3–R7. No Studio code changed, so typecheck/tests not re-run.
+- State: ready — T10.
+- Next: local agent with Blender takes T10 (re-time run to 4 flight frames in 2 pairs, keep hips low, legs never together; jump air frames with both knees bent), loops on T10/gate.py, then waiting-owner.
