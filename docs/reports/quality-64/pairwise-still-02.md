@@ -21,3 +21,10 @@ Mỗi nguồn có một frame idle. Người chấm xem ở 1× và 4× theo ti�
 | Warrior – E1 | Warrior thắng 2–0 |
 
 E1 nhận ba ghi chú, mỗi loại một lần: dáng cứng, mảng tối đục và vũ khí khó đọc. Kết quả áp dụng cho dáng idle tĩnh trong phiên này.
+
+## Quyết định theo luật T01 (viết trước khi chấm)
+
+- Knight thắng E1 ở cả hai thứ tự (2–0): đạt.
+- Knight – Warrior không phải 0–2 (ngang cả hai lượt): đạt. Đây không phải trường hợp 1–1 nên không cần chấm lại phiên s2.
+- **Kết luận: T01 đạt, T03 (hoạt hình idle) được bắt đầu.**
+- Chibi – Knight ngang 2 lượt, Chibi không thắng rõ nên không thêm ghi chú về tỉ lệ chibi. Chỉ là thông tin, không chặn việc gì.

@@ -24,3 +24,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: dry `prepare` with knight/chibi/e1 gave 10 trials (folder removed afterwards).
 - State: waiting for the owner. Warrior is not staged here (licensed).
 - Next: owner runs `stage-still.ts <warrior idle frame> .cache/pairwise-inputs/still-02/warrior`, then `prepare --round still-02` with all four sources (seed 2026121302, warmup 4, criteria overall, clips idle), then `serve --round still-02 --judge owner`; after judging, `score` and write docs/reports/quality-64/pairwise-still-02.md per the T01 pass rule.
+
+## 2026-12-13 05:05 · Claude (project thread) · T01 decision, T02 close
+- Done: owner judged still-02 (16/16 votes); report docs/reports/quality-64/pairwise-still-02.md written by Codex (8650d02). Added the pass-rule decision to the report and HANDOFF §6; BOARD: T01 done, T02 done (skill sync landed in PR #4), T03 ready.
+- Checks: decision is a direct read of the pass rule in T01 against the report table; no code changed.
+- State: T01 done — pass. T03 ready.
+- Next: any agent takes T03 (animate idle from the knight master, keyframes via pixel_look, in-betweens on grid, render-clip for one palette), then a blind motion round with the owner.
