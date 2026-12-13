@@ -51,3 +51,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: npm run typecheck clean; scripts/animate.ts + layer-shift.ts typecheck clean; npm test 230: 227 pass, 0 fail, 1 skipped, 2 todo (Halberdier, known). layer-shift with the T03 v2 spec: 6/6 frames byte-identical to before. animate idle: knight 42/64/128 and Amber 42/64 → 0 new colours, 0 repeated, 0 torn frames.
 - State: done — tooling; run/attack need pose keys.
 - Next: after T03 passes, T06 (run) and T07 (attack): pose keys with pixel_look, then `animate.ts --preset run|attack`, blind round. Run/attack task ids moved from T05/T06 to T06/T07 because T05 is this task.
+
+## 2026-12-13 05:55 · Claude (project thread) · T03 v2b
+- Done: owner asked for an even outline and a redrawn sword after seeing v2 previews. docs/tasks/T03/knight-key-a-v2b.txt (edited key A), knight-idle-v2b-spec.json; staged .cache/pairwise-inputs/idle-04/knight-v2b. Previews in the project chat.
+- Checks: 9 colours/frame, 0 new colours, no repeated frame, lone px 6.87–8.02 %.
+- State: waiting-owner — owner looks at v2b, then judges idle-04.
+- Next: idle-04 prepare with knight-v2b added (task file).

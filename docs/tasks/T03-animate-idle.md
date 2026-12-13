@@ -96,3 +96,13 @@ node --experimental-strip-types scripts/pairwise-review.ts prepare --round idle-
 node --experimental-strip-types scripts/pairwise-review.ts serve --round idle-04 --judge owner
 ```
 Then `score --round idle-04 --rank` and write pairwise-idle-04.md. Pass rule unchanged: the knight is not 0–2 against Warrior on overall (idle-03: [report](../reports/quality-64/pairwise-idle-03.md), lost 0–2).
+
+## v2b (owner: "Sửa lại outline cho đều, vẽ lại thanh kiếm")
+
+Key A edited on the grid: [T03/knight-key-a-v2b.txt](T03/knight-key-a-v2b.txt). The outer outline is rebuilt as one even
+1 px line (old outer layer removed, new outline on every transparent pixel 4-adjacent to colour; feet rows kept as they
+were). The sword is redrawn: a steel guard under the hand and a light-steel blade at a clean 1:2 slope with outline.
+Same motion as v2 ([T03/knight-idle-v2b-spec.json](T03/knight-idle-v2b-spec.json), hand region covers the new blade).
+Checks: 9 colours, 0 new colours, no repeated frame; lone px 6.87–8.02 % (higher than v2 because the thinner outline
+leaves more single stair-step pixels; frame 01 is just over the 8 % flag). Staged as `idle-04/knight-v2b`; add
+`--source knight-v2b=.cache/pairwise-inputs/idle-04/knight-v2b` to the idle-04 `prepare` command.
