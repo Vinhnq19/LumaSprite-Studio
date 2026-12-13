@@ -1,0 +1,233 @@
+{
+ "note": "T07 approach A (weapon-swing): body from key A v2b with the sword arm removed (knight-base-noarm.txt), moved by layer-shift; arm, sword and smear drawn per frame with palette characters and clean blade ratios. Overhead slash, facing right. Beat: ready, wind-up (sword behind the head), smear, hit (held, blade past the target line, 1 px longer), follow-through, recover, overshoot back into the idle key.",
+ "base": "docs/tasks/T07/knight-base-noarm.txt",
+ "keys": [
+  "docs/tasks/T03/knight-key-a-v2b.txt"
+ ],
+ "pad": [
+  8,
+  10,
+  14,
+  0
+ ],
+ "blade": 12,
+ "colours": {
+  "outline": "a",
+  "arm": "d",
+  "armShade": "e",
+  "hand": "e",
+  "blade": "d",
+  "guard": "e",
+  "grip": "f",
+  "smear": [
+   "d",
+   "e"
+  ],
+  "sleeve": [
+   "b",
+   "c"
+  ]
+ },
+ "regions": [
+  {
+   "name": "torso",
+   "rects": [
+    [
+     0,
+     15,
+     41,
+     24
+    ]
+   ]
+  },
+  {
+   "name": "tail",
+   "rects": [
+    [
+     0,
+     5,
+     17,
+     12
+    ]
+   ]
+  },
+  {
+   "name": "head",
+   "rects": [
+    [
+     0,
+     0,
+     41,
+     14
+    ]
+   ]
+  }
+ ],
+ "frames": [
+  {
+   "ms": 120,
+   "key": 0
+  },
+  {
+   "ms": 110,
+   "offsets": {
+    "torso": [
+     -1,
+     0
+    ],
+    "head": [
+     -1,
+     0
+    ]
+   },
+   "shoulder": [
+    19,
+    20
+   ],
+   "hand": [
+    15,
+    11
+   ],
+   "dir": [
+    -2,
+    -1
+   ],
+   "behind": true
+  },
+  {
+   "ms": 50,
+   "offsets": {
+    "torso": [
+     1,
+     0
+    ],
+    "head": [
+     1,
+     0
+    ],
+    "tail": [
+     -1,
+     0
+    ]
+   },
+   "shoulder": [
+    19,
+    20
+   ],
+   "hand": [
+    26,
+    12
+   ],
+   "dir": [
+    2,
+    -1
+   ],
+   "smearFrom": [
+    -2,
+    -1
+   ],
+   "smearWidth": 4,
+   "behind": true
+  },
+  {
+   "ms": 110,
+   "offsets": {
+    "torso": [
+     1,
+     0
+    ],
+    "head": [
+     1,
+     0
+    ],
+    "tail": [
+     -1,
+     0
+    ]
+   },
+   "shoulder": [
+    19,
+    20
+   ],
+   "hand": [
+    29,
+    20
+   ],
+   "dir": [
+    2,
+    1
+   ],
+   "blade": 13,
+   "smearFrom": [
+    2,
+    -1
+   ],
+   "smearWidth": 3,
+   "behind": true
+  },
+  {
+   "ms": 80,
+   "offsets": {
+    "torso": [
+     1,
+     0
+    ],
+    "head": [
+     1,
+     0
+    ]
+   },
+   "shoulder": [
+    19,
+    20
+   ],
+   "hand": [
+    27,
+    24
+   ],
+   "dir": [
+    1,
+    2
+   ],
+   "smearFrom": [
+    2,
+    1
+   ],
+   "smearWidth": 1,
+   "smearBroken": true,
+   "behind": true
+  },
+  {
+   "ms": 90,
+   "offsets": {
+    "tail": [
+     1,
+     0
+    ]
+   },
+   "shoulder": [
+    19,
+    20
+   ],
+   "hand": [
+    18,
+    26
+   ],
+   "dir": [
+    -1,
+    2
+   ],
+   "behind": true
+  },
+  {
+   "ms": 70,
+   "key": 0,
+   "offsets": {
+    "tail": [
+     1,
+     0
+    ]
+   }
+  }
+ ]
+}

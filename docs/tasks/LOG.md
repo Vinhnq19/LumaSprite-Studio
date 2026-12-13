@@ -57,3 +57,9 @@ Newest entries at the bottom. Format in AGENTS.md. Never rewrite old entries.
 - Checks: 9 colours/frame, 0 new colours, no repeated frame, lone px 6.87–8.02 %.
 - State: waiting-owner — owner looks at v2b, then judges idle-04.
 - Next: idle-04 prepare with knight-v2b added (task file).
+
+## 2026-12-13 06:40 · Claude (project thread) · T07
+- Done: src/workbench/weapon-swing.ts + scripts/weapon-swing.ts (base still without the weapon arm, layer-shift body offsets, arm + clean-ratio sword + smear arc drawn with palette characters; optional RotSprite weapon), scripts/clip-gif.ts (6x GIF + strip previews from any frames dir), test/weapon-swing.test.ts (2 tests), docs/tasks/T07-animate-attack.md, T07/knight-base-noarm.txt, T07/knight-attack-a-spec.json, -b-spec.json. Previews in /mnt/project-files/previews/attack/.
+- Checks: npm run typecheck clean; test/weapon-swing.test.ts 2/2 pass; A and B: 9 colours per frame, 0 new colours, frame 00 = idle key A; C (animate.ts preset) fails the tear check on frame 02.
+- State: waiting-owner — owner looks at the GIFs (no blind round) and picks A/B/C.
+- Next: after the pick, port the spec to 64 px and hand the clip to T04.
