@@ -218,3 +218,15 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 | A8 | (40,18) | (37,19) | (37,23) | — |
 | A9 | (40,24) | (37,25) | (38,29) | — |
 | A10 | (40,17) | (37,18) | (38,22) | — |
+
+## 2026-12-13 21:09 · Codex · T10 · Run giảm nhiễu
+- Done: c8336a4aaa18457c4737e7a8a0b4425fd136eb1e. Nguồn ở `.cache/sprites/balanced-knight-03/denoise/`, kết quả ở `out/review/balanced-knight-03/denoise/`. Hai vòng, vòng 1 FAIL N2 tối đa 30,98%. Vòng 2 giữ nguyên 88 khớp chiếu, alpha 8/8 và số đo R2–R9. Run đã duyệt vẫn ở chỗ cũ.
+- Checks: `gate.py run` vòng 2 PASS 24/24 gồm G0 G1 G2 G3 G4 G5 G6 G7 G8 N1 N2 N3 N4 R2 R3 R4 R4b R5 R5b R5c R6 R7 R8 R9. N1 0,73–1,01%, N2 23,30–26,01%, N3 62,96–71,43%, N4 bằng 0. Gộp 691 cụm, 426 cùng thang và 265 vào mảng đỡ khác thang do không có mảng cùng thang kề phù hợp. Còn 4 cụm khăn nhỏ bị cô lập theo bốn hướng. Ngoại lệ này và việc gộp khác thang lệch quy tắc c. Hai điểm lẻ tám hướng mỗi khung là i giữ hướng nhìn và w giữ phản sáng mũ. Tọa độ từng điểm của mọi clip ở `denoise/verification.json`, trường singles.
+- State: waiting-owner — chưa thay bản đã duyệt.
+- Next: Mở `out/review/balanced-knight-03/index.html`, chọn Run, so bản duyệt và bản giảm nhiễu, chốt màu.
+
+## 2026-12-13 21:09 · Codex · T10 · Jump B
+- Done: c8336a4aaa18457c4737e7a8a0b4425fd136eb1e. Đã chọn cấu trúc B. Dựng lại 21–28 trong Blender, kiểm sau mở lại 198 mốc và 180 đoạn. Ba vòng, vòng 1 FAIL J8 tối đa 68,82%, vòng 2 FAIL J8 tối đa 31,88% và J8b 32,62/33,60%. Vòng 3 xuất Jump, UptoFall, Fall và B 14 khung. Gộp phần bay 743 cụm (455 cùng thang, 288 khác thang), phần nén/đáp 505 (331 và 174). Còn 7 và 13 cụm nhỏ bốn hướng ngoài viền, mắt và phản sáng. Hai điểm lẻ tám hướng mỗi khung cùng lý do với Run. Gộp khác thang là ngoại lệ như trên.
+- Checks: `gate.py air` PASS 19/19 gồm G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 J7 J8 J8b J9 J10 J11 J12. J11 +20,684°, J12 lùi 3 px, mắt cá lệch tối đa 1 px. `gate.py staged` 18/19, exit 1. PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N3 N4 J7 J8 J8b J9 J10 J11 J12. FAIL N2 ở khung 3 (179/630 = 28,41%) và 12 (176/624 = 28,21%). Không hạ ngưỡng. `test_gate.py` 7/7, `npm run typecheck` exit 0, Node 9 tệp liên quan 51/51. Giải mã 8 GIF khớp PNG và lịch, trong đó cảnh cầu 46 khung 3.920 ms. SHA cũ 66/66 kể cả trang trước đã lưu, nguồn 204/204, duyệt 118/118. Chrome đã kiểm 8×, nhảy đến hai khung và phiếu trống.
+- State: waiting-owner — hết ba vòng, bản ghép chưa qua N2.
+- Next: Xem cặp B trong cùng trang và cảnh chạy → nhảy → chạy. Chốt bản B hoặc cho phép sửa thêm hai khung chuyển tiếp. Chưa làm Idle hay Attack.
