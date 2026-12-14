@@ -266,3 +266,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: test_gate.py 15/15 sau sửa dữ liệu giả tại phép thử cột 95. npm run typecheck exit 0, Node 51/51. Run và Jump B kết quả trùng SHA gốc ở n2, gồm FAIL N1–N4 của Run đã duyệt. Không đổi hai clip đó.
 - State: waiting-owner — chỉ chờ duyệt Attack. Chưa làm Hurt, Death, Crouch, Dash, Slide.
 - Next: Mở `out/review/balanced-knight-03/attack/index.html`, xem clip riêng và bản ghép, phản hồi trong chat hoặc gửi T10-Attack-owner.json.
+
+## 2026-12-14 14:42 · Codex · T10 · Sửa nhịp Attack
+- Done: Theo phiếu v3 yêu cầu sửa. Mốc 2b124949c8191c6a272743d655561c9d1e4aa280. Tham khảo hai bài AdamCYounis, lấy hướng từ Sculta, chỉnh khớp trong Blender và dùng cùng một cung qua khung 6–7. Lưu ba vòng riêng ở .cache/sprites/balanced-knight-03/attack-continuous/. Giữ bản v3.
+- Checks: V4 FAIL A3 A5. V5 FAIL N2. Các mã khác PASS. V6 PASS G0 G1 G2 G3 G4 G5 G6 G7 G8 N1 N2 N3 N4 A1 A2 A3 A4 A5. Không thay gate. Vệt 6 → 7 trùng 417/441 vị trí, khung 1–5 không đảo hướng xoay. Ba cảnh mở lại khớp 117 mốc và 90 đoạn mỗi cảnh. pixel-harmony khứ hồi và ba GIF 9, 9, 25 khung khớp PNG, lịch. Kiểm 152 mục SHA cũ và 138 mới. Chrome kiểm phát đoạn, mốc tay, mặt nạ, 8×, phiếu trống. test_gate.py 15/15, typecheck exit 0, Node 51/51.
+- State: waiting-owner — chờ duyệt riêng Attack v6.
+- Next: Mở `out/review/balanced-knight-03/attack-continuous/index.html`, thử Xem 1–5, Xem 5–8 và phản hồi trong chat hoặc gửi T10-Attack-v6-owner.json.
