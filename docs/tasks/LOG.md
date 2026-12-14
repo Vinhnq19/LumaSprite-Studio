@@ -310,3 +310,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 63/63, T10/test_gate.py 21/21. Knight mở lại 78 key, khớp 78/78. check-motion --knight exit 1 đúng ngoại lệ Idle I1 I4 theo bài cũ, Run N1 N2 N3 N4, Hurt H1 H2, Death D3. Cổng còn lại đã chạy đạt. Ranger Blender mở lại 20 + 20 key. Sáu đoạn PASS G0 N1 N2 N3 N4. Ba lượt chỉnh lưới, 113/220 vị trí khớp và 19/20 khung khác. 15 sheet qua pixel-harmony RGBA khớp. Kiểm đủ 118 khung GIF đơn và 60 khung GIF nối. Replay từ ZIP ở thư mục mới exit 0, sáu sheet trùng byte. Kiểm 484 SHA mới. Chrome kiểm 9 + 3 tab, đoạn nối, zoom, tua, hiệu ứng, khớp, đổi A/B, phiếu trống.
 - State: waiting-owner — duyệt mỹ thuật ba animation Ranger lần 2/2. Chưa xác nhận Unity hay production.
 - Next: Mở out/review/forest-ranger-new/animation/index.html. Chọn từng clip rồi gửi T11-Ranger-owner.json hoặc nêu tên bản sau khi bật Xem phương pháp. Chỉ sửa tiếp các mục được yêu cầu.
+
+## 2026-12-14 21:07 · Codex · T11 · Forest Ranger R2
+- Done: 665857830d424b35de589ab5dee640dccdffb2eb. Đọc phiếu T11-Ranger-owner, khớp đủ sáu SHA. Chỉnh Idle và Run từ A (art), giữ Hurt ngang nhau. Hai vòng Blender, ba lượt lưới ở .cache/sprites/forest-ranger-new/animation-r2. Báo cáo chỉ có hai mục cần duyệt. Chưa thay ZIP hoặc bản gốc.
+- Checks: Blender mở lại đủ 16 pose, 176 khớp trong hình. Idle và Run PASS G0 N1 N2 N3 N4. Giữ lịch 1.600 và 640 ms. Kiểm đủ 16 khung GIF và khứ hồi lưới. Idle có 2 cột hở, tối thiểu 8 điểm chạm cổ. Run chạm đất 1,4,5,8, biên độ dọc chân sau 2→11 px. Kiểm 257 SHA cũ và 119 SHA mới. test_gate.py 21/21, Node 63/63, npm run typecheck exit 0. Chrome kiểm đổi A/B, quỹ đạo, zoom, tua, tốc độ 0,25× và phiếu trống.
+- State: waiting-owner — chờ duyệt R2.
+- Next: Mở out/review/forest-ranger-new/animation-r2/index.html. Gửi T11-Ranger-R2-owner.json hoặc bật Xem phương pháp và nêu quyết định theo tên phiên bản.
