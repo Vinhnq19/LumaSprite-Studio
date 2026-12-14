@@ -1,4 +1,33 @@
-# T10 · Balanced Knight · Run và Jump theo nhịp của mẫu tham chiếu
+# T10 · Balanced Knight · Nhịp chuyển động
+
+## 14/12/2026 · Jump B vòng 4 đã duyệt, chờ xét Idle
+
+Chủ dự án xác nhận Jump trong chat. Giữ nguyên Run gốc và Jump B vòng 4. Không làm Attack trước khi duyệt Idle.
+
+Mở `out/review/balanced-knight-03/idle/index.html`. Xem bốn clip cùng lúc hoặc từng cặp. Mỗi clip lặp 6 × 100 ms. Ô nhỏ hiển thị 1×. Bản gốc trong thử nghiệm là kết quả chuyển tư thế sang Knight trước tinh chỉnh. Chế độ soi vùng sửa chỉ đánh dấu trên khung lớn, không đổi GIF.
+
+| Bản | Nguồn và cách xử lý | Kết quả kỹ thuật |
+|---|---|---|
+| A1 | [RGS_Dev](https://rgsdev.itch.io/animated-stick-figure-character-2d-free-cc0) CC0, Grease Pencil, 16 xương, Action idle 8 khung ở 12 fps. Lấy 1, 2, 4, 5, 6, 8. | 14/16, đầu nhún 1 px, đổi 6,25–33,01% |
+| B1 | [KinemIQ v1.0](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) CC0 từ Quaternius. Idle_relaxed ở 30 fps, 66 kênh nhập thành nút. Lấy 0, 6, 13, 19, 25, 31 ở nhịp thở đầu. | 14/16, đầu nhún 0 px, đổi 5,22–19,63% |
+| A2 | Một lượt sửa riêng sau khi đã khóa A1 và B1. Đầu giữ cực trị, vai dẫn một khung. | 16/16, nhún 2 px, đổi 25,13–51,66% |
+| B2 | Một lượt sửa riêng, tăng biên độ theo dữ liệu nguồn, vai trễ một khung. | 16/16, nhún 2 px, đổi 30,85–57,95% |
+
+Các bản dùng chung góc chiếu, lưới T10, vật liệu, khăn và hai mốc cổ chân. A2 và B2 chỉnh cả 6 khung, gồm hông, đầu, vai, khuỷu, bàn tay và độ trễ khăn. Không sửa gối hoặc chân. Đọc A và B bằng Blender 5.3.0 với autoexec tắt. Driver expressionsOffset của nguồn 2D có cảnh báo khi mở bản cũ. Không dùng lớp nét mặt đó. Trích khớp trực tiếp từ cả hai nguồn. Không phải đánh dấu thủ công. Có thể tái tạo hai bản dữ liệu khớp từ thư viện. Chưa thử lại trên nhân vật khác.
+
+### Áp lại mẫu
+
+Chạy từ gốc repo với tệp đích mới. Đổi A thành B ở cả tên nguồn và đích nếu muốn dùng mẫu 3D. Mẫu lưu các vị trí khớp chia cho chiều cao nguồn tính từ cổ chân đến đầu. Khi áp, lấy chênh lệch so với vị trí trung bình của từng khớp trong sáu tư thế và nhân chiều cao mục tiêu. Tệp đích chỉ chứa khớp của bản trực tiếp, không có lớp chỉnh riêng cho Knight.
+
+```powershell
+$v='out/review/balanced-knight-03/idle'
+python -I -B docs/tasks/T10/apply_idle.py "$v/motion-A.json" "$v/knight.json" .cache/sprites/balanced-knight-03/idle/reuse-A.json
+python -I -B docs/tasks/T10/gate.py idle "$v/A2/sheet.png" --palette out/review/balanced-knight-01/Sau-khi-cham/jump-68F97E.png
+```
+
+Nguồn thử nghiệm cục bộ trong `.cache/sprites/balanced-knight-03/idle/`. Xem `extract.py`, `motion.py`, `render.ps1`, `project.py`, `paint.mjs`, `refine.py`, `verify.py`, `review.mjs`. Không chạy lại vào thư mục đã khóa. Mỗi bản có `poses.blend` với Idle ở 31–36, `lock.json`, thời gian, kiểm tra mở lại, lưới và nhật ký gộp. Tọa độ và lý do điểm lẻ ở `<bản>/singles.json` trong thư mục duyệt. Số khớp thay đổi ở A2 theo thứ tự là 6, 5, 6, 6, 6, 6 và B2 là 6, 5, 5, 6, 5, 3. Tính theo vị trí chiếu nguyên pixel, không tính khăn.
+
+SHA-256 của manifest nguồn Idle là `81602A7B1F1474E08B25ECD8388A99E487A3830E112F58F870135B036E667205`. Manifest duyệt riêng là `E8C20BE2863F7E67091D5F5028F13CBECD55F89DE9CF778A10559067F1753A37`. Tài liệu bên dưới ghi lại các vòng trước.
 
 ## 14/12/2026 · Chờ duyệt Jump B vòng bổ sung
 

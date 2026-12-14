@@ -17,6 +17,8 @@ description: Dựng, sửa và kiểm clip pixel art nhân vật LumaSprite từ
 
 ## Vật liệu và cổng chung
 
+- Sau khi phần bay đạt, kiểm cả pha nén và tiếp đất bằng `staged`. Nếu chỉ trượt N2, đếm số pixel mực vượt ngưỡng theo từng khung. Giữ biên ngoài và alpha, thay nét thừa nằm trong cùng khối bằng bậc tối có sẵn rồi so toàn bộ chênh lệch với phạm vi cho phép.
+
 - Tối đa 3 bậc mỗi vật liệu và 1 điểm sáng có chủ ý. Giữ bậc khi mảng không xoay. Với Balanced Knight, lấy tập con bảng T08, thép tối/giữa/sáng, #fff1ce chỉ trên mũ, khăn 3 bậc, vàng 2 bậc và nâu. Gộp #222344 vào #353863.
 - Viền ngoài 1 px liên tục. Chỉ giữ nét mực trong ở chỗ che nhau cần tách tay/thân hoặc chân gần/xa. Nối hai mảng cùng vật liệu bằng bậc tối. Gộp cụm ≤3 px theo bốn hướng vào mảng cùng chất liệu lớn nhất kề cạnh. Bảo vệ mắt và phản sáng. Nếu không có láng giềng phù hợp, ghi ngoại lệ để xử lý tại nguồn, không tự chuyển chất liệu.
 - N1 tổng pixel thuộc cụm 1–3 px cùng màu, bốn hướng, trừ viền ≤18% pixel hiện. N2 #13122b ≤28% pixel hiện. N3 ba màu lớn nhất ≥40% pixel không viền. N4 không có #222344. Kiểm từng khung trên số chưa làm tròn, kể cả điểm nhấn. G2/G3 dùng tám hướng, trung bình ≤8%, tối đa ≤9%. Không ép về 0. Ghi tọa độ và lý do từng điểm giữ lại. Không lẫn với mảnh alpha rời (G5).
@@ -48,3 +50,5 @@ python -I -B $gate staged "$out/jump-after.png" --palette $ref --joints "$out/jo
 ```
 
 `noise` chạy G0 và N1–N4 cho số khung bất kỳ, không cần mắt hay khớp. Đặt `--cell-w 96` với Attack. Các chế độ T10 `run`, `jump`, `air`, `staged` chạy thêm G và R/J cho 8, 10, 8, 14 khung. Luôn truyền bảng màu và với Jump truyền JSON mảng theo thứ tự Blender, trường `frame` (14–17 cho A, 21–28 cho B), `knee_deg_NF`, `ankle_row_NF` (cặp gần/xa), `hip_x` cho B. J12 đo trung bình x mắt trừ x hông của Jump trừ Fall. Mã thoát khác 0 hoặc số không hữu hạn là lỗi. Chế độ noise chưa kiểm nhịp các clip khác. Thêm cổng riêng khi bắt đầu từng clip.
+
+Với Idle T10, chạy `python -I -B $gate idle "$out/sheet.png" --palette $ref --json "$out/gate.json"`. Đo I1 bằng biên độ y trung bình của màu mắt trong 30% trên của hình. I2 kiểm cao và rộng từng ô. I3 cần hai khoảng đế giày tách nhau ở y=53 và alpha hai hàng cuối chân cố định. Kiểm thêm tọa độ chân ở nguồn. I4 đo cả mối nối 6→1. Kiểm riêng thời lượng 6 × 100 ms trên GIF. Khi so nguồn, giữ bản chuyển trực tiếp đã khóa, ghi thời gian chuẩn bị và lần chỉnh riêng.

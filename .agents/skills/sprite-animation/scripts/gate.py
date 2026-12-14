@@ -1,6 +1,6 @@
 """Check any single-row sheet for noise, or use a Balanced Knight motion profile.
 
-Usage: python -I gate.py noise|run|jump|air|staged SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
+Usage: python -I gate.py noise|run|jump|air|staged|idle SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
 air checks Jump (3) + UptoFall (2) + Fall (3) in playback order, including the two loop seams.
 staged also applies every graphics gate to the three lead-in and three landing frames.
 
@@ -111,9 +111,34 @@ def change_pct(a, b):
     diff = (ma != mb) | (ma & mb & (a[..., :3] != b[..., :3]).any(-1))
     return 100 * diff.sum() / ((ma.sum() + mb.sum()) / 2)
 
+def idle_checks(gate, frames, measurements, changes):
+    from fractions import Fraction
+    # Track the visor, so a moving scarf alone cannot count as head motion.
+    rows = []
+    for a, f in zip(frames, measurements):
+        mask = (a[..., 3] > 0) & (np.arange(a.shape[0])[:, None] < f['top'] + .3*f['h'])
+        eyes = mask & np.logical_or.reduce([(a[..., :3] == colour).all(-1) for colour in EYE])
+        ys = np.nonzero(eyes)[0]
+        rows.append(Fraction(int(ys.sum()), len(ys)) if len(ys) else None)
+    # Subtract before conversion: e.g. 52/3 minus 46/3 is exactly two pixels.
+    bob = float(max(rows) - min(rows)) if None not in rows else float('nan')
+    gate('I1', 'head bob 2-3 px at H=47 (visor)',
+         dict(rows=[float(r) if r is not None else float('nan') for r in rows], bob=bob), 2 <= bob <= 3)
+    sizes = [[f['h'], f['w']] for f in measurements]
+    gate('I2', 'height 0.94-1.00 H, width 0.55-0.61 H', sizes,
+         all(.94*H <= h <= H and .55*H <= w <= .61*H for h,w in sizes))
+    soles = [np.flatnonzero(a[GROUND,:,3]).tolist() for a in frames]
+    contacts = [len(components(a[GROUND:GROUND+1,:,3]>0, False)) for a in frames]
+    boots = [a[GROUND-1:GROUND+1,:,3] for a in frames]
+    gate('I3', 'two stationary sole contacts and fixed bottom two alpha rows', soles,
+         all(f['bot']==GROUND for f in measurements) and all(n==2 for n in contacts)
+         and all(np.array_equal(b, boots[0]) for b in boots))
+    gate('I4', '18-62% pixel change including last to first',
+         [round(float(x),2) for x in changes], len(changes)==6 and all(18<=x<=62 for x in changes))
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged']); ap.add_argument('sheet')
+    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged', 'idle']); ap.add_argument('sheet')
     ap.add_argument('--cell-w', type=int, default=64, help='cell width in noise mode')
     ap.add_argument('--joints', help='Blender joint measurements for jump, air or staged')
     ap.add_argument('--palette'); ap.add_argument('--json')
@@ -126,8 +151,10 @@ def main():
     if o.kind != 'noise' and o.cell_w != 64:
         ap.error('T10 Run and Jump profiles require 64 px cells')
     fr = cells(o.sheet, o.cell_w)
-    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14}[o.kind]:
-        ap.error('expected 8 run, 10 jump, 8 segmented air or 14 staged frames')
+    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6}[o.kind]:
+        ap.error('expected 8 run, 10 jump, 8 segmented air, 14 staged or 6 idle frames')
+    if o.kind == 'idle' and not 1 <= GROUND < CELL_H:
+        ap.error('idle ground outside the cell')
     if o.kind == 'staged' and not o.joints:
         ap.error('staged requires --joints for J9-J12')
     F = [frame(a, noise_only=o.kind == 'noise') for a in fr]
@@ -135,7 +162,7 @@ def main():
     if o.kind != 'noise':
         pal = set().union(*(frame(a)['colours'] for a in cells(o.palette))) if o.palette else None
         used = set().union(*(f['colours'] for f in F))
-        ch = [change_pct(fr[i], fr[(i + 1) % len(fr)]) for i in range(len(fr) - (o.kind != 'run'))]
+        ch = [change_pct(fr[i], fr[(i + 1) % len(fr)]) for i in range(len(fr) - (o.kind not in ('run','idle')))]
     g = []
     def finite(v):
         if isinstance(v, dict): return all(map(finite, v.values()))
@@ -165,6 +192,8 @@ def main():
          max(abs(len(f['colours']) - np.median([len(x['colours']) for x in F])) for f in F) <= 3)
     if o.kind in ('run', 'attack'):
         gate('G8', 'pixel change between neighbour frames >= 70 % (min)', round(min(ch), 1), min(ch) >= 70)
+    if o.kind == 'idle':
+        idle_checks(gate, fr, F, ch)
     if o.kind == 'run':
         tops = [f['top'] for f in F]
         gate('R2', 'mean lean (eye x - feet x) >= 0.25 H (12 px)', round(float(np.mean([f['lean'] for f in F])), 1), np.mean([f['lean'] for f in F]) >= 0.25 * H)

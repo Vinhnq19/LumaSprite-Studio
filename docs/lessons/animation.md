@@ -19,4 +19,5 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 ## Quyết định cần giữ
 
 - Phiếu T10 ngày 14/12/2026 giữ Run bản đã duyệt và duyệt Jump B trước vòng bổ sung. Không tự thay Run bằng bản giảm nhiễu dù các cổng mới đạt. Vòng bổ sung tách riêng để chủ dự án duyệt.
+- Ngày 14/12/2026 chủ dự án duyệt Jump B vòng 4 trong chat. Kiểm tra bản ghép và giữ đối chiếu alpha đã xác nhận sửa đúng 5 pixel nét trong ở hai khung trượt. Áp dụng cách kiểm phạm vi này cho các clip sau khi chỉ sửa màu.
 - Dùng `sprite-animation/scripts/gate.py` trong thư mục skill của từng agent. Sau mỗi clip được duyệt, ghi nhận phiên bản cụ thể, cập nhật hai bản skill cùng lúc nếu bài học áp dụng lại được và ghi thay đổi vào LOG.

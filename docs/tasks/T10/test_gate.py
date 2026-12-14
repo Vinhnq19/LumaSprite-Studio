@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 
-def measure(kind, lifts, missing_eye=None, joints=None, texture=None, width=64):
+def measure(kind, lifts, missing_eye=None, joints=None, texture=None, width=64, fixture=None):
     sheet = np.zeros((64, width * len(lifts), 4), dtype=np.uint8)
     for i, lift in enumerate(lifts):
         cell = sheet[:, i * width:(i + 1) * width]
@@ -29,6 +29,8 @@ def measure(kind, lifts, missing_eye=None, joints=None, texture=None, width=64):
             texture(cell[bottom-38:bottom, 16:47], i)
         if i != missing_eye:
             cell[bottom-35, 43] = (54, 244, 255, 255)
+        if fixture:
+            fixture(cell, i)
     gate = Path(__file__).with_name("gate.py")
     with tempfile.TemporaryDirectory() as folder:
         result = Path(folder) / 'report.json'
@@ -53,6 +55,47 @@ def measure(kind, lifts, missing_eye=None, joints=None, texture=None, width=64):
 
 
 class Rhythm(unittest.TestCase):
+    def test_idle_motion_is_relative_and_keeps_foot_anchors(self):
+        transfer = runpy.run_path(str(Path(__file__).with_name('apply_idle.py')))['apply_idle']
+        source = dict(samples=[0,1], frames=[
+            dict(head=[.1,-.8], footN=[.1,0], footF=[.2,0]),
+            dict(head=[.1,-.9], footN=[.2,0], footF=[.3,0])])
+        neutral = dict(head=[20,10], footN=[12,36], footF=[21,36])
+        for height in (20, 40):
+            a,b = transfer(source, dict(height=height, rest=neutral))
+            self.assertAlmostEqual(a['head'][1] - b['head'][1], .1*height)
+            self.assertEqual(a['footN'], b['footN'])
+            self.assertEqual(a['footF'], neutral['footF'])
+        source['frames'][0]['head'][0] = float('nan')
+        with self.assertRaises(ValueError):
+            transfer(source, dict(height=40, rest=neutral))
+
+    def test_idle_visor_height_locked_contacts_and_seam(self):
+        def check(fault=''):
+            def pose(cell, i):
+                cell[:] = 0
+                x = 25 if fault == 'drift' and i == 4 else 24
+                cell[8:50, 19:46] = (53,56,99,255)
+                cell[50:54,x:x+5] = cell[50:54,36:41] = (53,56,99,255)
+                y = 16 if fault == 'still' else [15,15,16,17,17,16][i]
+                cell[y:y+2,33] = cell[y,34] = (54,244,255,255)
+                if i%2 and not (fault=='seam' and i==5):
+                    cell[23:38,20:45] = (150,174,202,255)
+                if fault == 'wide' and i==2:
+                    cell[19,46:49] = (53,56,99,255)
+                if fault == 'lift' and i==2:
+                    cell[53,36:41] = 0
+                # Frame 5 differs from frame 6 even though 6 loops back to 1.
+                if fault == 'seam' and i==4:
+                    cell[23:38,20:45] = (207,221,231,255)
+            return measure('idle', [0]*6, fixture=pose)
+        valid = check()
+        self.assertNotIn('G8', valid)
+        for rule in ('I1','I2','I3','I4'):
+            self.assertTrue(valid[rule], rule)
+        for case,rule in [('still','I1'),('wide','I2'),('drift','I3'),('lift','I3'),('seam','I4')]:
+            self.assertFalse(check(case)[rule], case)
+
     def test_generic_noise_is_per_cell_and_checks_last_column_of_wide_cells(self):
         ok = measure('noise', [28] * 9, width=96)
         self.assertEqual(ok, dict(G0=True, N1=True, N2=True, N3=True, N4=True))
