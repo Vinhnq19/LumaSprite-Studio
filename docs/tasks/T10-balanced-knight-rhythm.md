@@ -1,5 +1,27 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · B8 · Sửa Thở có nghỉ theo phiếu, chờ duyệt
+
+Chủ dự án chọn Breath để **sửa thêm** trong `T10-Idle-breath-owner.json`. Yêu cầu ổn định chi tiết, giảm nhiễu màu và rút còn 7–8 khung. Mở `out/review/balanced-knight-03/idle-8/index.html` để xem đồng bộ bản 13 khung với B8. Chế độ so sánh bước theo B8. Có thể mở riêng mỗi bản, soi 1–8× hoặc xem `compare.gif` (trái cũ, phải mới). Phiếu mới `T10-Idle-8-owner.json` đang trống.
+
+Giữ chu kỳ 2,5 giây, chia 8 khung dài 1100, 160, 160, 170, 270, 200, 220 và 220 ms. Chỉnh khớp trên bản sao cảnh Breath, chiếu lại và dựng các mảng giáp theo tọa độ cục bộ. Chuyển ngực, vai, găng và khăn lệch pha. Khóa chân, hông và hàng 38–63. Hình mới rộng 28 px so với 27 px trước đó, cao 46–47 px, chân y=53, 14 màu trong bảng T08.
+
+| Kiểm tra | Breath 13 | B8 |
+|---|---:|---:|
+| N1 cao nhất | 7,21% | 1,46% |
+| Vị trí đổi trong vùng mũ / giáp vai / găng gần sau khi căn theo khớp | 8 / 5 / 4 | 0 / 0 / 0 |
+| Lượt A → B → A tại cùng tọa độ có màu trong 3 khung liền, tính cả mối lặp | 13 | 0 |
+| Mức đổi pixel lớn nhất | 24,39% | 18,61% |
+
+Số lượt A → B → A phụ thuộc số khung, có thể bao gồm chuyển động có chủ ý. Vùng so theo khớp chỉ bao phủ những phần được chỉ định trong `stability.py`. Mắt, găng xa, đai và chân đều có 0 vị trí đổi ở cả hai bản. Mỗi khung B8 giữ một điểm sáng lẻ ở mắt. Đã gộp tổng cộng 110 cụm theo chất liệu.
+
+Chạy `docs/tasks/T10/gate.py noise` với `sheet.png` cho G0 và N1–N4. Dùng `verify.py` kiểm các luật G1–G7 và gọi trực tiếp `idle_checks` của skill để đối chiếu I1–I4. Bản 8 khung nằm ngoài lịch 6 × 100 ms. Giữ hai kết quả FAIL của tiêu chí cũ, I1 nhún 1 px và I4 có 8 chuyển tiếp với mức đổi 0,54–18,61%. Chưa thay luật chung hoặc bắt đầu Attack.
+
+Nguồn cục bộ `.cache/sprites/balanced-knight-03/idle-8/` gồm `B8/poses.blend` (khung 31–38), `keys.py`, `project.py`, `compose.mjs`, `paint.mjs`, `review.mjs` và các phép kiểm. Lịch GIF lấy từ `durations.json`. Giữ nguồn vòng trước vì có dùng lại bộ vẽ và mẫu trang. SHA-256 của các danh sách `SHA256.txt` đã kiểm
+
+- Nguồn · 40 tệp · `E942ED0302E3518CD1A599DAB1475617EE440F494F521BE452DA490431CFC086`
+- Duyệt · 16 tệp · `DB53CF72942C8B7B984FF4C0C34E569E3DBEDF05B804CD79CE16423247C55CDC`
+
 ## 14/12/2026 · Idle sửa theo phản hồi, chờ chủ dự án
 
 Phiếu `T10-Idle-owner.json` ghi “Chưa chọn được bản phù hợp” và “Các chuyển động vẫn chưa được tự nhiên, cần sửa thêm”. Giữ nguyên A1/A2/B1/B2. Mở `out/review/balanced-knight-03/idle-breath/index.html` để xem 1×, phóng tới 8×, dừng, bước từng khung hoặc so từng cặp. Phiếu mới là `T10-Idle-breath-owner.json`.
