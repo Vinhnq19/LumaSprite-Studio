@@ -174,7 +174,7 @@ def attack_checks(gate, fr, stats, changes, idle, trail, ms):
 EXTRA = {'hurt':4, 'death':11, 'crouch':6, 'dash':7, 'slide':5}
 
 
-def action_checks(gate, kind, frames, stats, changes, ms):
+def action_checks(gate, kind, frames, stats, changes, ms, brake=False):
     h = [s['h'] for s in stats]
     w = [s['w'] for s in stats]
     lifts = [GROUND-s['bot'] for s in stats]
@@ -182,9 +182,20 @@ def action_checks(gate, kind, frames, stats, changes, ms):
         return abs(v-round(H*target)) <= tolerance
     def between(values, low, high):
         return [round(float(v),2) for v in values], all(low<=v<=high for v in values)
-    gate('T1', '100 ms per frame', ms, ms == [100]*EXTRA[kind] and all(type(t) is int for t in ms))
+    count = EXTRA[kind]
+    gate('T1', '100 ms per frame', ms, ms == [100]*(count + (3 if brake else 0))
+         and all(type(t) is int for t in ms))
     if kind != 'death':
         gate('T2', 'ground contact every frame', lifts, not any(lifts))
+    if brake:
+        # Measure the recovery after the reference action. Keep its original windows.
+        end = h[count-1:]
+        gate('BR1', 'compress, then two stages of recovery to standing', end,
+             len(end)==4 and end[0]>end[1]<end[2]<end[3] and .94*H<=end[3]<=H)
+        gate('BR2', 'head checks back, then recovers over the last two frames',
+             [s['eye_x'] for s in stats[count-1:]],
+             stats[count-1]['eye_x']>stats[count]['eye_x']<stats[count+1]['eye_x']<=stats[count+2]['eye_x'])
+        h,w = h[:count],w[:count]
     if kind == 'hurt':
         gate('H1', 'height .94-.97 H, width .58-.64 H', [h,w],
              all(.94*H<=n<=.97*H for n in h) and all(.58*H<=n<=.64*H for n in w))
@@ -227,9 +238,12 @@ def main():
     ap.add_argument('--cell-w', type=int, default=64, help='cell width in noise mode')
     ap.add_argument('--idle-sheet'); ap.add_argument('--trail'); ap.add_argument('--timing')
     ap.add_argument('--joints', help='Blender joint measurements for jump, air or staged')
+    ap.add_argument('--brake',action='store_true',help='three additional braking poses on the clean Dash or Slide body sheet')
     ap.add_argument('--palette'); ap.add_argument('--json')
     ap.add_argument('--H', type=int, default=47); ap.add_argument('--ground', type=int, default=53); ap.add_argument('--cell-h', type=int, default=64)
     o = ap.parse_args()
+    if o.brake and o.kind not in ('dash','slide'):
+        ap.error('--brake only applies to dash or slide')
     global H, GROUND, CELL_H
     H, GROUND, CELL_H = o.H, o.ground, o.cell_h
     if min(o.cell_w, CELL_H, H) < 1:
@@ -253,7 +267,7 @@ def main():
         if not isinstance(ms,list):
             ap.error('expected a duration list')
     fr = cells(o.sheet, o.cell_w)
-    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6, 'attack': 9, **EXTRA}[o.kind]:
+    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6, 'attack': 9, **EXTRA}[o.kind]+(3 if o.brake else 0):
         ap.error('unexpected number of frames for this action')
     if o.kind == 'idle' and not 1 <= GROUND < CELL_H:
         ap.error('idle ground outside the cell')
@@ -300,7 +314,7 @@ def main():
     if o.kind == 'attack':
         attack_checks(gate, fr, F, ch, idle, trail, ms)
     if o.kind in EXTRA:
-        action_checks(gate, o.kind, fr, F, ch, ms)
+        action_checks(gate, o.kind, fr, F, ch, ms, brake=o.brake)
     if o.kind == 'run':
         tops = [f['top'] for f in F]
         gate('R2', 'mean lean (eye x - feet x) >= 0.25 H (12 px)', round(float(np.mean([f['lean'] for f in F])), 1), np.mean([f['lean'] for f in F]) >= 0.25 * H)

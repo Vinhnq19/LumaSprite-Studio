@@ -1,5 +1,29 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · Vòng sửa theo T10-Finish-owner.json
+
+Xem `out/review/balanced-knight-03/finish-2/index.html`. Bản cũ bên trái, bản sửa bên phải. Hurt ẩn bản cũ có chớp sáng, chỉ hiện khi chọn Bản trước. Bật tắt Gió và bụi cho Dash và Slide. Bên dưới có mô phỏng dịch chuyển ngang, 1 vạch ứng với 16 px. Mô phỏng chỉ dùng để xem, không thay đổi tâm trên sheet. GIF tổng hợp 96 khung trong 14,34 giây. Phiếu mới `T10-Finish-2-owner.json` để trống.
+
+| Clip | Khung | Thay đổi | Kiểm tra |
+|---|---:|---|---|
+| Attack | 9 | Giữ nguyên tư thế v6, alpha, vệt và 840 ms. 1.012 vị trí đổi RGB so với finish. Mặt nạ trong Attack/edit-mask.png. | 18/18 |
+| Hurt | 4 | Bỏ đổi màu toàn thân, đặt lại khuỷu, tay, hông và khăn. Đổi 93,67 / 78,76 / 82,05% giữa các khung. | 18/18 |
+| Crouch | 6 | Thu tay trước ngực, phân lớp vai và mép đai. Rộng 30 px, giữ cao 32 px ở 2–4. | 16/16 |
+| Dash | 7+3 | Hãm, nén và hồi về cao 40 → 43 → 45 px ở ba khung mới. | 19/19 |
+| Slide | 5+3 | Chọn thêm ba khung như Dash. Hồi 37 → 42 → 45 px. | 19/19 |
+| Death | 11 | Khung 1–7 giữ nguyên pixel. 8–11 hạ gối xa từ y=33 xuống y=39, 41, 43, 44, chỉnh ống chân và giảm nhấc đầu ở khung 9. | 16/17, D3 trượt |
+
+Giữ nguyên D3. Chiều rộng 56 px đạt, chiều cao 24, 22, 18 và 17 px dưới khoảng 26–31 px. Chờ chủ dự án xem dáng nằm và quyết định có giữ yêu cầu chiều cao cũ. D4 đạt 35,10% và 22,81%. Chưa phê duyệt bất cứ clip mới nào.
+
+Đối chiếu số đo Warrior do chủ dự án cung cấp ở T10, không mở ảnh. Dash giữ 40 × 40 px bốn khung đầu, đổi 29,40 / 26,70 / 19,95%. Slide giữ cao 26 px ba khung đầu, đổi 9,33 / 9,33%. Các mốc phanh là phần bổ sung mới. Tham khảo [Alan Becker về quán tính khi dừng](https://www.youtube.com/watch?v=uDqjIdI4bF4&t=597s) cho độ trễ tay và khăn, [Mislav về bụi](https://www.youtube.com/watch?v=itF0TCa_PpI&t=47s) cho hướng tản ngược và cụm bụi sát mặt đất. Dùng cụm thu dần để giữ alpha nhị phân.
+
+Chạy lại `docs/tasks/T10/gate.py` như các vòng trước. Với Dash và Slide thêm `--brake` trên sheet nhân vật, `--timing` và `--palette` như cũ. Không truyền `--brake` cho bản gốc. Dùng `noise` trên `fx/sheet.png` để kiểm N1–N4 sau ghép. Wind và dust là lớp tách rời có chủ đích. Không áp tiêu chí thân liền khối cho bụi.
+
+Nguồn ở `.cache/sprites/balanced-knight-03/finish-2/`. Hai lượt dựng, mở Blender 5.3 tại `r2/poses.blend` từ khung 31–34 Hurt, 35–45 Death, 46–51 Crouch, 52–61 Dash và 62–69 Slide. Attack dùng lại phép chiếu v6. Xem build.py, project.py, style.py, fx.mjs, sequence.mjs, verify.py, report.py và thư mục từng lượt. Chạy Python với `-X utf8 -I -B`. SHA-256 của hai tệp SHA256.txt
+
+- Nguồn · 331 tệp · `BEEDDBECF8464CE9066E399E86AA0970F76E72947117469EC76B3F28634D3726`
+- Bàn giao · 126 tệp · `AFD6A8BD06789BB7C9BE5A80BF8F0D720350E195D01576CFD6591F7B6D59D3BD`
+
 ## 14/12/2026 · Động tác Attack v6 đã duyệt, chờ xem màu và năm clip mới
 
 Mở `out/review/balanced-knight-03/finish/index.html`. Ở Attack, so màu với v6 và Idle B8, bật đánh dấu pixel sửa. Chọn từng clip để xem riêng hoặc bật Nối với Idle. Chọn Tổng hợp rồi bấm Phát để xem 90 khung trong 13,74 giây. Hurt có hai nhịp sáng. Death giữ khung cuối. Gửi phản hồi trong chat hoặc tải phiếu `T10-Finish-owner.json`.

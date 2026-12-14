@@ -76,3 +76,5 @@ Chọn một trong `hurt`, `death`, `crouch`, `dash`, `slide` làm `$kind`. Dùn
 - H1–H4 kiểm kích thước Hurt, mắt và đỉnh đầu, hai đế giày và độ đổi giữa các khung. Phát một lần nếu có nháy sáng.
 - D1–D4 kiểm nhấc chân, trần chiều cao, dáng nằm và hai cặp cuối. Ghi cả đỉnh thực. Mốc chân y=53 chỉ cho phép tối đa 50 hàng khi nhấc 4 px. Từ khung 6 tìm màu mắt riêng trên toàn thân vì mũ xoay xuống, thiếu mắt vẫn trượt G0. Giữ khung cuối.
 - C1–C2 kiểm hạ, giữ, đứng lên và chiều rộng cố định. DA1–DA3 và S1–S3 kiểm kích thước, mức đổi trong đoạn giữ và các khung hồi. Kiểm mối nối với Idle riêng, căn theo tâm ô và mốc chân, không kéo giãn.
+
+Khi có yêu cầu nối thêm ba khung phanh sau Dash hoặc Slide, chạy cùng lệnh với `--brake` trên sheet nhân vật 10 hoặc 8 khung. BR1 kiểm nhịp nén và đứng dậy, BR2 kiểm đầu lùi rồi trở về. Các cổng hình và tiếp đất vẫn đo toàn bộ cơ thể qua mọi khung. Giữ riêng lớp bụi và gió để bật tắt, kiểm alpha và bảng màu khi ghép. Chạy `noise` trên cả bản ghép. Không dùng hạt bụi để đo bề rộng thân hay mốc chân.

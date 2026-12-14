@@ -296,6 +296,21 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(self.check('slide',[26,26,26,30,40],[42]*5,[5,16,90,90]),set())
         self.assertEqual(self.check('slide',[26,26,26,30,40],[42]*5,[5,17,90,90]),{'S2'})
 
+    def test_braking_is_additive(self):
+        def failures(h,eyes,ms):
+            stats = [dict(h=v,w=42,bot=53,eye_x=x) for v,x in zip(h,eyes,strict=True)]
+            result = set()
+            self.api['action_checks'](lambda k,r,v,ok: None if ok else result.add(k),
+                'slide', [], stats, [8,12,78,90,85,63,49], ms, brake=True)
+            return result
+        h = [26,26,26,30,40,37,42,45]
+        x = [29,29,29,35,38,33,35,38]
+        self.assertEqual(failures(h,x,[100]*8),set())
+        self.assertEqual(failures(h,x,[100]*5),{'T1'})
+        self.assertEqual(failures(h[:5]+[40,42,45],x,[100]*8),{'BR1'})
+        self.assertEqual(failures(h,[34]*8,[100]*8),{'BR2'})
+        self.assertEqual(failures(h[:4]+[39,37,42,45],x,[100]*8),{'S3'})
+
     def test_fallen_visor_must_exist(self):
         a = np.zeros((64,64,4),dtype=np.uint8)
         a[24:54,5:61] = (19,18,43,255)
