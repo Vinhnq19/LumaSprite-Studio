@@ -1,5 +1,24 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · Idle sửa theo phản hồi, chờ chủ dự án
+
+Phiếu `T10-Idle-owner.json` ghi “Chưa chọn được bản phù hợp” và “Các chuyển động vẫn chưa được tự nhiên, cần sửa thêm”. Giữ nguyên A1/A2/B1/B2. Mở `out/review/balanced-knight-03/idle-breath/index.html` để xem 1×, phóng tới 8×, dừng, bước từng khung hoặc so từng cặp. Phiếu mới là `T10-Idle-breath-owner.json`.
+
+Áp dụng [hướng dẫn Idle của AdamCYounis](https://www.youtube.com/watch?v=vs-ierVdE7I&t=390s) ở các đoạn chuyển cụm sáng ngực (6:30), trễ tay (10:12), chuyển động phụ (12:02), giữ chân (14:08) và [ngắt giữa các nhịp thở](https://www.youtube.com/watch?v=vs-ierVdE7I&t=919s). Khăn của Knight nhận chuyển động phụ. Tư thế và điểm ảnh được dựng từ nguồn Knight cục bộ.
+
+| Bản | Nhịp và thay đổi | Kết quả |
+|---|---|---|
+| A3 từ A2 · 2D | 6 × 100 ms. Vai đi trước mũ, cổ tay và khăn theo sau. | Mức đổi lớn nhất giữa hai khung giảm từ 51,66% xuống 29,92%. Đạt 16/16 cổng Idle. |
+| B3 từ B2 · 3D | 6 × 100 ms. Bắt đầu ở pha thở ra, vai hạ trễ. | Mức đổi lớn nhất giảm từ 57,95% xuống 37,58%. Đạt 16/16 cổng Idle. |
+| Breath từ A1 · thử riêng | 13 khung trong 2,5 giây gồm 1,05 giây nghỉ đầu vòng. Mũ dịch 1 px. | Chỉ chạy G0 và N1–N4, đạt 5/5. Ngoài lịch T10. Nếu chọn cần xác nhận nhịp mới trước khi thay hợp đồng Idle. |
+
+Ở cả ba bản, khóa hông, giữ x của đầu và giữ nguyên các hàng từ y=40 qua cả chu kỳ. Tách thay đổi ánh sáng giáp ngực khỏi dịch chuyển toàn thân. A3 và B3 cao 45–47 px, rộng 27 px, chân ở y=53. Số đo phục vụ đối chiếu. Chưa duyệt mỹ thuật, chưa làm Attack.
+
+Nguồn cục bộ trong `.cache/sprites/balanced-knight-03/idle-breath/`. Dùng `keys.py` cho nhịp, `project.py` cho Blender và kiểm lại cảnh, `art.mjs` và `paint.mjs` cho lưới, `check.py` kiểm đầu ra, `report.mjs` tạo trang xem. Cảnh Blender lưu các tư thế tuần tự. Lịch phát lấy từ `durations.json`. Mỗi thư mục duyệt có `singles.json` giải thích điểm đơn. SHA-256 của hai danh sách `SHA256.txt` đã kiểm
+
+- Nguồn · 105 tệp · `EF8356DE80F54C470C1E69EA75E0664CDFFB8D93FA8DA76ADC3EBB6739D45C25`
+- Duyệt · 45 tệp · `A65596819680FF843FD69AE003506180D03FB034151E8B79CA85F6C1D150693D`
+
 ## 14/12/2026 · Jump B vòng 4 đã duyệt, chờ xét Idle
 
 Chủ dự án xác nhận Jump trong chat. Giữ nguyên Run gốc và Jump B vòng 4. Không làm Attack trước khi duyệt Idle.
