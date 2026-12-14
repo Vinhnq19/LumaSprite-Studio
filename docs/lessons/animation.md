@@ -4,6 +4,8 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 
 | Triệu chứng | Nguyên nhân | Số đo hoặc cổng | Sửa tại nguồn |
 |---|---|---|---|
+| Hurt cần thêm trọng lượng | Vai, đầu và tay đổi nhịp cùng lúc khi gập và hồi | Kiểm H3, H4 cùng hai mối nối Idle. H1/H2 đo biên hình và độ lệch đầu, vẫn trượt ở B được duyệt. | Cho vai lùi trước cằm, hạ hông sớm, tay theo sau khi thân nhấc. So các bản ở cùng thời lượng. |
+| Mắt cá cố định nhưng viền giày nhảy | Nét cẳng chân chạm vào vùng giày | Vòng 1 của T11 lệch một pixel tại (40,48) ở khung 2 khi so cả dải y48–53 với Idle | Dời gối xa từ x40 về x39 tại nguồn và chiếu lại. Đo cả RGBA sau khi khử nhiễu. |
 | Run lò cò | Hai pha bay đơn, nhún quá sâu | T09 chỉ bay 4 và 8, đầu đổi 9 px · R3 R4 R4b R6 | Hạ hông, cho hai chân rời đất cùng lúc ở 2–3 và 6–7, thấp nhất khi vừa đáp 4 và 8. |
 | Đứng thẳng khép chân giữa bước | Chân gần và xa chồng khi đi qua nhau | Bề ngang chân nhỏ nhất 7 px · R5c R7 | Giữ gối gập suốt chu kỳ, bề ngang 30% dưới ≥ 0,38 H. |
 | Jump thả một chân thẳng hoặc chân sau văng xa | Đặt đích bàn chân quá thấp hoặc quá xa hông | T09 khung 4 và 7 cao 1 H · J6 J7 J9 J10 | Sửa khớp Blender, gối ≤160°, mắt cá lệch ≤3 px, hình bay ≤0,94 H. |
@@ -37,3 +39,4 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 - Phiếu T10 ngày 14/12/2026 giữ Run bản đã duyệt và duyệt Jump B trước vòng bổ sung. Không tự thay Run bằng bản giảm nhiễu dù các cổng mới đạt. Vòng bổ sung tách riêng để chủ dự án duyệt.
 - Ngày 14/12/2026 chủ dự án duyệt Jump B vòng 4 trong chat. Kiểm tra bản ghép và giữ đối chiếu alpha đã xác nhận sửa đúng 5 pixel nét trong ở hai khung trượt. Áp dụng cách kiểm phạm vi này cho các clip sau khi chỉ sửa màu.
 - Dùng `sprite-animation/scripts/gate.py` trong thư mục skill của từng agent. Sau mỗi clip được duyệt, ghi nhận phiên bản cụ thể, cập nhật hai bản skill cùng lúc nếu bài học áp dụng lại được và ghi thay đổi vào LOG.
+- Chủ dự án đã chọn `hurt-3/B` ngày 14/12/2026 qua chat. Giữ cả kết quả H1, H2 trượt. `hurt-refine/v2` trong nguồn T11 đang chờ chọn riêng.
