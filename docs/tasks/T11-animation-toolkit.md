@@ -44,3 +44,13 @@ Mốc 1 đã được chủ dự án duyệt qua chat. Chọn Hurt tinh chỉnh 
 | SHA256.txt của nguồn Ranger animation | DCB22CA6B159F84C7FA91A1631A30A0A90DFD40B41323E70FB8D369A228BE2C2 |
 | SHA256.txt của trang duyệt Ranger | 892547CE9F12DEA2C2A7FFF47A6A28DDB87013CD5A7FED6B00CACAE26822DAE8 |
 | SHA256.txt của thư viện Knight | 59E56B3CF1827328B7AB79AD43FD86C4BD0E647BCBC498C101165D8D55BE0CF2 |
+
+## R2 · Forest Ranger · 14/12/2026
+
+Phiếu T11-Ranger-owner.json (SHA-256 79B647B838C785557B9F064B27E8FA988A53C8EF7AB467062B63B8204A9741E9) khớp sáu sheet. A là art, B là auto. Chủ dự án yêu cầu sửa Idle và Run, nghiêng về Idle A. Hurt ngang nhau, chưa chọn bản duy nhất. Giữ cả hai. R2 dùng A làm đối chứng chung để so đồng bộ và giữ nguyên hai lịch.
+
+- Nguồn ở `.cache/sprites/forest-ranger-new/animation-r2/`. Xem keys.mjs, poses.blend, projected.json, paint.mjs, changes.json và layers.json. Hai lượt khớp, ba lượt dựng lưới. Các thử nghiệm trước nằm trong study. Không nhập lại vào thư viện trước khi duyệt.
+- Idle ghim áo và khăn vào cổ, giữ đầu cách cổ 5 px theo y. Kiểm đầu tiếp giáp cổ qua ít nhất 8 cặp pixel, khoảng trống hai tay ở x27 và x39 qua y32–39. Giữ nguyên y42–58. Hàng 41 gồm cả viền găng mới.
+- Run vẽ tám tư thế mỗi bên, lệch 4 khung. Trong 4 key chân sau, mắt cá đi qua y49,45,38,40 thay vì y44,42,44,44. Tại tốc độ nền 100 px/s, cặp 4→5 và 8→1 khớp hàng đế sau khi dịch 8 px. Kiểm trên lưới, chưa đo trong game.
+- Kiểm lại bằng `python -I -B docs/tasks/T11/ranger-r2.py` sau khi chạy pack-motion, check-motion và khứ hồi lưới. Báo cáo ở `out/review/forest-ranger-new/animation-r2/index.html`. A/B được tráo khi tải, xem tên phiên bản trước khi phản hồi qua chat hoặc gửi T11-Ranger-R2-owner.json.
+- SHA-256 của danh mục nguồn R2 là B0156FA67F4D4513455EDCEDEA31A82712E1B195F15A6141E7B3F5BC3A468754. Danh mục báo cáo là 57A783B08D0D7E87E5342E48E5282E2643EC3DA79EBC1E9911735F3D235D04FB.

@@ -64,12 +64,13 @@ layout="""
 """
 script=r"""
 const $=n=>document.getElementById(n), hero=!!D.knight, keys=Object.keys(hero?D.knight:D.art)
-const modes=hero?['knight']:['auto','art']
+const r2=!!form.revision
+const modes=hero?['knight']:r2?['before','art']:['auto','art']
 if(!hero&&crypto.getRandomValues(new Uint8Array(1))[0]%2)modes.reverse()
 let shown=hero, current,frames,starts,t=0,duration,playing=true,last=performance.now(),prev=-1
-const colors={auto:'Tự động',art:'Đã chỉnh',knight:'Knight'}
+const colors={auto:'Tự động',art:r2?'Bản sửa R2':'Đã chỉnh',before:'Vòng trước',knight:'Knight'}
 const tag=m=>hero?current:String.fromCharCode(65+modes.indexOf(m))+(shown?' · '+colors[m]:'')
-const tabNames=[...keys,'Idle → Hurt → Idle']
+const tabNames=r2?keys:[...keys,'Idle → Hurt → Idle']
 const cache={}
 const ready=[]
 for(const m of modes)for(const k of keys)for(const l of ['sheet','layers']){
@@ -85,6 +86,21 @@ function render(c,m,f,zoom,guide=false){
  ctx.drawImage(src,f.i*w,0,w,64,0,off,w,64)
  if(guide&&$('ground').checked){
   ctx.fillStyle='#ffcd8788';ctx.fillRect(0,dy+(hero?54:59),w,1)
+  if(r2&&f.key==='Run'){
+   ctx.fillStyle='#ffce85'
+   for(let x=-(8*f.i%16);x<w;x+=16)ctx.fillRect(x,60,4,1)
+  }
+ }
+ if(r2&&guide&&f.key==='Run'&&$('feet').checked){
+  const feet=[['footN','#77edfc'],['footF','#ffae49']]
+  for(const [key,color] of feet){
+   ctx.fillStyle=color
+   for(const a of data.keys.slice(0,f.i+1))ctx.fillRect(...a.joints[key],1,1)
+  }
+  for(const [key,color] of feet){
+   ctx.fillStyle=color
+   const [x,y]=s.joints[key];ctx.fillRect(x-1,y-1,3,3)
+  }
  }
  if(guide&&$('joint').checked){
   const j=s.joints
@@ -121,6 +137,7 @@ function tick(now){
 }
 function select(name){
  current=name
+ if(r2)$('footLabel').hidden=name!=='Run'
  const combo=!keys.includes(name), seq=combo?['Idle','Hurt','Idle']:[name]
  frames=[];starts=[];duration=0
  for(const key of seq)D[modes[0]][key].keys.forEach((f,i)=>{frames.push({key,i});starts.push(duration);duration+=f.ms})
@@ -141,7 +158,7 @@ function select(name){
  }
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name))
  $('links').innerHTML=shown?modes.map(m=>{
-   const dir=hero?'':m+'/'
+   const dir=hero?'':r2?(m==='art'?'':'../animation/art/'):m+'/'
    return '<a href="'+dir+(combo?'idle-hurt-idle.gif':name+'/clip.gif')+'">'+tag(m)+' · GIF</a> '+(combo?'':'<a href="'+dir+name+'/sheet.png">Sheet</a> <a href="'+dir+name+'/checks.json">QA</a>')
  }).join(' &nbsp; '):'Hai bản dùng cùng lịch. Bấm hình nhỏ để dừng tại khung đó.'
  $('measure').innerHTML=''
@@ -149,7 +166,9 @@ function select(name){
   const qa=D.knight[name].qa
   $('measure').innerHTML='<p>Đã duyệt · RGBA và thời lượng GIF khớp. '+(qa.failed.length?'<span class=warn>Trượt '+qa.failed.join(', ')+'</span>':'Các cổng đã chạy đều đạt.')+'</p>'
  }
- if(!combo&&!hero&&shown){
+ if(r2&&shown){
+  $('measure').innerHTML=$('notes'+name).innerHTML
+ }else if(!combo&&!hero&&shown){
   const m=metrics[name]
   $('measure').innerHTML='<details open><summary>Chỉnh sửa và tiếp đất · '+name+'</summary><div class=scroll><table><tr><th>Khung</th><th>Khớp đổi</th><th>Pixel đổi</th><th>Đáy tự động → chỉnh</th><th>Điểm đơn 8 hướng</th><th>Δ với khung trước</th></tr>'+m.art.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+m.moved[i]+'</td><td>'+m.pixels[i]+'</td><td>'+m.auto[i].box[3]+' → '+r.box[3]+'</td><td>'+r.lone+'%</td><td>'+(r.delta===null?'—':r.delta+'%')+'</td></tr>').join('')+'</table></div></details>'
  }
@@ -168,6 +187,7 @@ Promise.all(ready).then(()=>{
  for(const b of document.querySelectorAll('[data-size]'))b.onclick=()=>{$('zoom').value=b.dataset.size;$('zoom').oninput()}
  $('bg').onchange=e=>document.body.style.setProperty('--stage',e.target.value)
  for(const id of ['joint','ground'])$(id).onchange=()=>refresh(true)
+ if(r2)$('feet').onchange=()=>refresh(true)
  $('fx').onchange=()=>select(current)
  if(!hero){
   $('swap').onclick=()=>{modes.reverse();select(current)}
@@ -180,7 +200,7 @@ Promise.all(ready).then(()=>{
     const v=$('vote'+n).value
     data.choice[n]=v===''?null:v==='A'?modes[0]:v==='B'?modes[1]:v
    }
-   a.download='T11-Ranger-owner.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+   a.download=r2?'T11-Ranger-R2-owner.json':'T11-Ranger-owner.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
  }
@@ -223,5 +243,6 @@ const D={json.dumps(data,separators=(',',':'))},metrics={json.dumps(metrics)},fo
 {script}</script></body></html>"""
     (folder/'index.html').write_text(html,encoding='utf8')
 
-build(hero,True)
-build(ranger,False)
+if __name__=='__main__':
+    build(hero,True)
+    build(ranger,False)
