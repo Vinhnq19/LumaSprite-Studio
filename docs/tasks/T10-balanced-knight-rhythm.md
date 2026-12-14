@@ -1,5 +1,32 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · Chốt Idle và chờ duyệt riêng Attack
+
+Mở `out/review/balanced-knight-03/attack/index.html`. Xem Attack ở 1× và phóng đến 8×. Chọn khung 6 hoặc 7 để soi vùng hiệu ứng. Xem thêm Idle → Attack → Idle trước khi ghi phiếu `T10-Attack-owner.json`. Chỉ sau khi duyệt Attack mới làm Hurt, Death, Crouch, Dash và Slide.
+
+### Idle B8
+
+Phiếu T10-Idle-8-owner.json duyệt tám hình và yêu cầu rút thời gian nghỉ. Bản chỉnh nhịp ở `out/review/balanced-knight-03/idle-final/index.html`. Đối chiếu trực tiếp bản gốc 2.500 ms với lịch mới 200, 160, 160, 170, 270, 200, 220, 220 ms. Tám PNG cùng sheet giữ nguyên SHA. GIF mới có SHA-256 `49e96deb15d4b52d31ba6973d69ba490d142985116e36f4ba214bed6432e4441`. Chạy lại bằng `node docs/tasks/T10/retime-b8.mjs idle-final-replay` với đích chưa tồn tại và thư mục duyệt idle-8 cục bộ. Kiểm riêng bằng `.cache/sprites/balanced-knight-03/idle-final/check.py` trên bản bàn giao. Giữ lịch sử I1 và I4 của bài 6 khung.
+
+### Attack 03
+
+Nguồn trong `.cache/sprites/balanced-knight-03/attack/`. Mỗi vòng dùng `pose.py`, `project.py` và `paint.mjs`. Bản cuối có `v3/poses.blend`, khung Blender 31–39. Camera trực giao 96 × 64, tâm x=48. Lịch phát lấy từ durations.json. Cả hai chân chạm y=53, chân trước bước ngang 3 px khi vào khung 6. Không lấy hình từ Warrior.
+
+| Vòng | Kết quả | Điều chỉnh |
+|---|---|---|
+| 1 | 17/18, FAIL A1 | Hai khung lấy đà rộng 42 và 43 px. |
+| 2 | 17/18, FAIL A5 | Thu còn 40 và 41 px. Chỉnh đường vệt phía trên mũ. Mức đổi 6 → 7 đạt 145,56%, vượt trần 145%. |
+| 3 | 18/18 | Điều chỉnh tư thế khung 7, giữ điểm tựa chân. Mức đổi 6 → 7 còn 132,83%. |
+
+Theo quy ước đo của lần này, các mốc kích thước xấp xỉ cho phép ±2 px, diện tích khoảng 1,8 lần cho phép ±10% tương đối. A2 dùng lớp vệt riêng, rộng 70 px ở cả hai khung, vươn 47 px, chỉ viền chạm cột 95. G8 và A5 kiểm tám cặp trong clip một nhát. GIF lặp trực tiếp để xem lại. Trang duyệt còn có bản ghép 25 khung dài 4.040 ms. Không tự chấm mỹ thuật.
+
+Tại gốc dự án, dùng Python có Pillow và NumPy. Đặt `$out='out/review/balanced-knight-03/attack'`. Chạy `python -I -B docs/tasks/T10/gate.py attack "$out/sheet.png" --cell-w 96 --palette out/review/balanced-knight-01/Sau-khi-cham/jump-68F97E.png --idle-sheet "$out/../idle-final/sheet.png" --trail "$out/trail.png" --timing "$out/durations.json" --json "$out/gate.json"`. Nguồn có thêm verify.py để so pixel và thời lượng. SHA-256 của các danh sách SHA256.txt
+
+- Attack nguồn · 104 tệp · `82F06D3426E0D635F0C3681B0C32503637C90712A301CD90EB1FFE407272B10A`
+- Attack duyệt · 18 tệp · `7440629058F8FDD606A4A45990EF91ACA9C6DE0BC857691485F25FC95E9915D2`
+- Idle nguồn · 15 tệp · `33890979EC6795B205CAD3A1FDE7B82449EECBD246B09F4DEA24D68CB870BE0E`
+- Idle duyệt · 15 tệp · `52597FC428C4CBCA4B7061603E6BD565B6BF6D818765FEB32D6D932FD8F76EFE`
+
 ## 14/12/2026 · B8 · Sửa Thở có nghỉ theo phiếu, chờ duyệt
 
 Chủ dự án chọn Breath để **sửa thêm** trong `T10-Idle-breath-owner.json`. Yêu cầu ổn định chi tiết, giảm nhiễu màu và rút còn 7–8 khung. Mở `out/review/balanced-knight-03/idle-8/index.html` để xem đồng bộ bản 13 khung với B8. Chế độ so sánh bước theo B8. Có thể mở riêng mỗi bản, soi 1–8× hoặc xem `compare.gif` (trái cũ, phải mới). Phiếu mới `T10-Idle-8-owner.json` đang trống.

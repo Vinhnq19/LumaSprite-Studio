@@ -1,6 +1,6 @@
 """Check any single-row sheet for noise, or use a Balanced Knight motion profile.
 
-Usage: python -I gate.py noise|run|jump|air|staged|idle SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
+Usage: python -I gate.py noise|run|jump|air|staged|idle|attack SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
 air checks Jump (3) + UptoFall (2) + Fall (3) in playback order, including the two loop seams.
 staged also applies every graphics gate to the three lead-in and three landing frames.
 
@@ -66,13 +66,13 @@ def frame(a, noise_only=False):
             for dx in (-1, 0, 1):
                 if dy == dx == 0: continue
                 yy, xx = y + dy, x + dx
-                if 0 <= yy < CELL_H and 0 <= xx < 64 and m[yy, xx] and (rgb[yy, xx] == c).all(): ok = True
+                if 0 <= yy < CELL_H and 0 <= xx < a.shape[1] and m[yy, xx] and (rgb[yy, xx] == c).all(): ok = True
         if not ok:
             lone += 1
             if tuple(c) not in EYE: lone_xy.append([int(x), int(y)])
     edge = 0; edge_dark = 0; breaks = []
     for y, x in zip(ys, xs):
-        if any(not (0 <= y + dy < CELL_H and 0 <= x + dx < 64) or not m[y + dy, x + dx] for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+        if any(not (0 <= y + dy < CELL_H and 0 <= x + dx < a.shape[1]) or not m[y + dy, x + dx] for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))):
             edge += 1
             if tuple(rgb[y, x]) == OUTLINE: edge_dark += 1
             else: breaks.append([int(x), int(y)])
@@ -136,10 +136,46 @@ def idle_checks(gate, frames, measurements, changes):
     gate('I4', '18-62% pixel change including last to first',
          [round(float(x),2) for x in changes], len(changes)==6 and all(18<=x<=62 for x in changes))
 
+def attack_checks(gate, fr, stats, changes, idle, trail, ms):
+    h = [s['h'] for s in stats]
+    w = [s['w'] for s in stats]
+    # Approximate poses allow two pixels, approximate area allows 10%.
+    gate('A1', 'lift and windup H47', dict(heights=h, widths=w),
+         all(1.12*H <= x <= 1.27*H for x in h[:2]) and max(h) <= 1.27*H
+         and all(abs(v-.97*H) <= 2 for v in h[2:5])
+         and all(.82*H <= v <= .88*H for v in w[2:5]))
+    arcs = []
+    for i in (5, 6):
+        m = trail[i][:,:,3] > 0
+        x = np.nonzero(m)[1]
+        arcs.append(dict(width=int(np.ptp(x))+1 if x.size else 0,
+                         reach=int(x.max())-48 if x.size else 0,
+                         parts=len(components(m, False)),
+                         outside=int((m & (fr[i][:,:,3] == 0)).sum())))
+    gate('A2', 'visible connected arc, width 1.45-1.52 H, reach 1-1.1 H', arcs,
+         all(v['parts']==1 and not v['outside'] and 1.45*H<=v['width']<=1.52*H
+             and H<=v['reach']<=1.1*H for v in arcs)
+         and all(1.45*H<=v<=1.52*H for v in w[5:7])
+         and all(not a[:,:,3].any() for i,a in enumerate(trail) if i not in (5,6)))
+    ref = float(np.mean([np.count_nonzero(a[:,:,3]) for a in idle]))
+    ratio = [v['n']/ref if ref else float('nan') for v in stats[5:7]]
+    gate('A3', 'slash area 1.8x mean idle +/-10%', ratio, all(1.62<=v<=1.98 for v in ratio))
+    contacts = [len(components(a[GROUND:GROUND+1,:,3]>0,False)) for a in fr]
+    gate('A4', 'grounded, follow width ~1.2 H, recovery ~0.70 x 0.88 H',
+         dict(contacts=contacts, follow=w[7], recovery=[w[8],h[8]]),
+         contacts==[2]*9 and all(s['bot']==GROUND for s in stats)
+         and abs(w[7]-1.2*H)<=2 and abs(w[8]-.7*H)<=2 and abs(h[8]-.88*H)<=2)
+    gate('A5', '9 frames, 60-80 ms slash, 100 ms others, 68-145% change',
+         dict(ms=ms, changes=[round(float(v),2) for v in changes]),
+         len(ms)==9 and all(type(t) is int and (60<=t<=80 if i in (5,6) else t==100)
+                            for i,t in enumerate(ms)) and len(changes)==8
+         and all(68<=v<=145 for v in changes))
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged', 'idle']); ap.add_argument('sheet')
+    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged', 'idle', 'attack']); ap.add_argument('sheet')
     ap.add_argument('--cell-w', type=int, default=64, help='cell width in noise mode')
+    ap.add_argument('--idle-sheet'); ap.add_argument('--trail'); ap.add_argument('--timing')
     ap.add_argument('--joints', help='Blender joint measurements for jump, air or staged')
     ap.add_argument('--palette'); ap.add_argument('--json')
     ap.add_argument('--H', type=int, default=47); ap.add_argument('--ground', type=int, default=53); ap.add_argument('--cell-h', type=int, default=64)
@@ -148,11 +184,20 @@ def main():
     H, GROUND, CELL_H = o.H, o.ground, o.cell_h
     if min(o.cell_w, CELL_H, H) < 1:
         ap.error('expected positive dimensions')
-    if o.kind != 'noise' and o.cell_w != 64:
+    if o.kind == 'attack':
+        if (o.cell_w,CELL_H,H,GROUND)!=(96,64,47,53) or not all((o.palette,o.trail,o.timing,o.idle_sheet)):
+            ap.error('attack requires 96x64 H47 y53, palette, idle-sheet, trail and timing')
+        trail = cells(o.trail,96)
+        idle = cells(o.idle_sheet)
+        with open(o.timing, encoding='utf-8-sig') as fp:
+            ms = json.load(fp)
+        if len(trail)!=9 or len(idle)!=8 or not isinstance(ms,list):
+            ap.error('expected nine masks, eight B8 frames and a duration list')
+    elif o.kind != 'noise' and o.cell_w != 64:
         ap.error('T10 Run and Jump profiles require 64 px cells')
     fr = cells(o.sheet, o.cell_w)
-    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6}[o.kind]:
-        ap.error('expected 8 run, 10 jump, 8 segmented air, 14 staged or 6 idle frames')
+    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6, 'attack': 9}[o.kind]:
+        ap.error('expected 8 run, 10 jump, 8 segmented air, 14 staged 6 idle or 9 attack frames')
     if o.kind == 'idle' and not 1 <= GROUND < CELL_H:
         ap.error('idle ground outside the cell')
     if o.kind == 'staged' and not o.joints:
@@ -194,6 +239,8 @@ def main():
         gate('G8', 'pixel change between neighbour frames >= 70 % (min)', round(min(ch), 1), min(ch) >= 70)
     if o.kind == 'idle':
         idle_checks(gate, fr, F, ch)
+    if o.kind == 'attack':
+        attack_checks(gate, fr, F, ch, idle, trail, ms)
     if o.kind == 'run':
         tops = [f['top'] for f in F]
         gate('R2', 'mean lean (eye x - feet x) >= 0.25 H (12 px)', round(float(np.mean([f['lean'] for f in F])), 1), np.mean([f['lean'] for f in F]) >= 0.25 * H)

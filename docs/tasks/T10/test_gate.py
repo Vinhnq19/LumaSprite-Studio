@@ -198,5 +198,62 @@ class Rhythm(unittest.TestCase):
         self.assertFalse(check()['J10'])
 
 
+class AttackTests(unittest.TestCase):
+    def setUp(self):
+        script = Path(__file__).resolve().parents[3]/'.agents/skills/sprite-animation/scripts/gate.py'
+        self.api = runpy.run_path(str(script))
+        self.frames = np.zeros((9,64,96,4), np.uint8)
+        self.frames[:,53,38:44,3] = 255
+        self.frames[:,53,55:61,3] = 255
+        self.masks = np.zeros_like(self.frames)
+        self.frames[5:7,30,26:,3] = self.masks[5:7,30,26:,3] = 255
+        self.idle = np.zeros((8,64,64,4), np.uint8)
+        self.idle[:,10:20,10:20,3] = 255
+        self.ms = [100]*5+[70,70,100,100]
+        self.changes = [90]*8
+        self.stats = [dict(h=h,w=w,n=180,bot=53) for h,w in
+                      zip([53,53,45,46,46,52,43,41,42],[38,41,40,40,40,70,70,56,33])]
+
+    def check(self):
+        gates = {}
+        self.api['attack_checks'](lambda name,rule,value,ok: gates.update({name:ok}),
+                                  self.frames,self.stats,self.changes,self.idle,self.masks,self.ms)
+        return gates
+
+    def test_timing_and_nonfinite(self):
+        self.assertEqual(self.check(),dict.fromkeys(['A1','A2','A3','A4','A5'],True))
+        self.ms[5] = 90
+        self.assertFalse(self.check()['A5'])
+        self.ms[5] = 60
+        self.changes[5] = float('nan')
+        self.assertFalse(self.check()['A5'])
+
+    def test_geometry_and_area(self):
+        self.stats[2]['w'] = 42
+        self.stats[6]['n'] = 200
+        self.frames[7,53,38:44,3] = 0
+        self.assertEqual(self.check(),dict(A1=False,A2=True,A3=False,A4=False,A5=True))
+
+    def test_visible_arc(self):
+        self.masks[5,30,80,3] = 0
+        self.assertFalse(self.check()['A2'])
+        self.masks[5,30,80,3] = 255
+        self.frames[6,30,95,3] = 0
+        self.assertFalse(self.check()['A2'])
+        self.masks[6,30,95,3] = 0
+        self.assertFalse(self.check()['A2'])
+
+    def test_right_edge_at_95(self):
+        a = np.zeros_like(self.frames[0])
+        a[10:17,60:96] = (19,18,43,255)
+        a[11:16,61:95] = (53,56,99,255)
+        a[12,83:85] = (54,244,255,255)
+        f = self.api['frame'](a)
+        self.assertEqual(f['lone_pct'],0)
+        self.assertFalse(f['outline_breaks'])
+        a[12,95] = (53,56,99,255)
+        self.assertIn([95,12], self.api['frame'](a)['outline_breaks'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -58,3 +58,9 @@ Với Idle T10, chạy `python -I -B $gate idle "$out/sheet.png" --palette $ref 
 B8 của Balanced Knight được chủ dự án duyệt riêng với 8 tư thế, nhún đầu 1 px. Giữ nguyên I1 và I4 cho bài 6 khung. Khi chủ dự án yêu cầu sửa riêng thời gian, giữ bản gốc và số khung. Đổi lịch phát GIF và trang xem cùng lúc. B8 dùng 200, 160, 160, 170, 270, 200, 220, 220 ms. Giải mã GIF, kiểm từng thời lượng, tổng chu kỳ, pixel RGBA và mối nối 8 → 1. Chạy noise và đối chiếu SHA của sheet đã duyệt.
 
 Khi chi tiết chớp, căn vùng theo khớp rồi đo vị trí đổi màu hoặc alpha. Tách chuyển động có chủ ý khỏi đổi màu khi các lớp che nhau. Đếm A → B → A qua ba khung hiện màu kể cả mối lặp để tìm vị trí cần xem. Không tự xoá các điểm này.
+
+### Kiểm Attack của T10
+
+Chạy `python -I -B $gate attack "$out/sheet.png" --cell-w 96 --palette $ref --idle-sheet "$out/../idle-final/sheet.png" --trail "$out/trail.png" --timing "$out/durations.json" --json "$out/gate.json"`. Dùng đúng B8, 8 ô 64 × 64. Mặt nạ lấy từ lớp hiệu ứng đã chiếu, cùng 9 ô 96 × 64, alpha dương chỉ tại vệt hiện ở khung 6 và 7. Kiểm cả ảnh trước khi xuất, chỉ cho viền chạm cột 95.
+
+A1 kiểm hai pha đầu. A2 đo bề rộng, độ vươn và tính liền khối 4 hướng của vệt. A3 so số pixel hiện với trung bình Idle, mốc 1,8 lần có dung sai tương đối 10%. A4 kiểm hai khoảng chạm đất và kích thước hồi. Các kích thước xấp xỉ dùng dung sai 2 px. A5 kiểm thời lượng và mức đổi 8 cặp liên tiếp trong nhát đơn. Giữ G8 ≥70%, N1–N4 tính cả vệt. Kiểm độc lập GIF đã giải mã và hai mối nối với Idle. Không tự duyệt mỹ thuật.
