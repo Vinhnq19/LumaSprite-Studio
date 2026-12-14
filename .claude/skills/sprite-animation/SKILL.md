@@ -64,3 +64,15 @@ Khi chi tiết chớp, căn vùng theo khớp rồi đo vị trí đổi màu ho
 Chạy `python -I -B $gate attack "$out/sheet.png" --cell-w 96 --palette $ref --idle-sheet "$out/../idle-final/sheet.png" --trail "$out/trail.png" --timing "$out/durations.json" --json "$out/gate.json"`. Dùng đúng B8, 8 ô 64 × 64. Mặt nạ lấy từ lớp hiệu ứng đã chiếu, cùng 9 ô 96 × 64, alpha dương chỉ tại vệt hiện ở khung 6 và 7. Kiểm cả ảnh trước khi xuất, chỉ cho viền chạm cột 95.
 
 A1 kiểm hai pha đầu. A2 đo bề rộng, độ vươn và tính liền khối 4 hướng của vệt. A3 so số pixel hiện với trung bình Idle, mốc 1,8 lần có dung sai tương đối 10%. A4 kiểm hai khoảng chạm đất và kích thước hồi. Các kích thước xấp xỉ dùng dung sai 2 px. A5 kiểm thời lượng và mức đổi 8 cặp liên tiếp trong nhát đơn. Giữ G8 ≥70%, N1–N4 tính cả vệt. Kiểm độc lập GIF đã giải mã và hai mối nối với Idle. Không tự duyệt mỹ thuật.
+
+Kiểm cả chuỗi khung. Khi một pha cần chuyển động liên tục, theo dõi số lần đảo chiều sau khi bỏ bước nhảy góc ±180°. Với hiệu ứng kéo dài, kiểm phần giao của hai mặt nạ liên tiếp. Ghi số đo theo clip, tránh đặt một tỷ lệ giao chung cho mọi động tác.
+
+Sau khi duyệt động tác, giữ nguồn chiếu và lịch bất biến cho vòng sửa màu. Đối chiếu vùng vật liệu với Idle ở 1×. So khớp, alpha, thời lượng và lớp hiệu ứng từng khung với bản đã duyệt. Xuất chênh lệch RGB kèm mặt nạ, giữ bản cũ.
+
+### Năm clip tiếp theo của T10
+
+Chọn một trong `hurt`, `death`, `crouch`, `dash`, `slide` làm `$kind`. Dùng `python -I -B $gate $kind "$out/sheet.png" --palette $ref --timing "$out/durations.json" --json "$out/gate.json"`. Ô 64×64, H=47, chân y=53. T1 kiểm 100 ms từng khung. T2 kiểm chạm đất trừ Death. Giữ G0–G7 và N1–N4.
+
+- H1–H4 kiểm kích thước Hurt, mắt và đỉnh đầu, hai đế giày và độ đổi giữa các khung. Phát một lần nếu có nháy sáng.
+- D1–D4 kiểm nhấc chân, trần chiều cao, dáng nằm và hai cặp cuối. Ghi cả đỉnh thực. Mốc chân y=53 chỉ cho phép tối đa 50 hàng khi nhấc 4 px. Từ khung 6 tìm màu mắt riêng trên toàn thân vì mũ xoay xuống, thiếu mắt vẫn trượt G0. Giữ khung cuối.
+- C1–C2 kiểm hạ, giữ, đứng lên và chiều rộng cố định. DA1–DA3 và S1–S3 kiểm kích thước, mức đổi trong đoạn giữ và các khung hồi. Kiểm mối nối với Idle riêng, căn theo tâm ô và mốc chân, không kéo giãn.

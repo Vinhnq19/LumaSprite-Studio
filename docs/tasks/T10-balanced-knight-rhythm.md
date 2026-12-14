@@ -1,6 +1,21 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
-## 14/12/2026 · Attack v6 · Chờ duyệt lại
+## 14/12/2026 · Động tác Attack v6 đã duyệt, chờ xem màu và năm clip mới
+
+Mở `out/review/balanced-knight-03/finish/index.html`. Ở Attack, so màu với v6 và Idle B8, bật đánh dấu pixel sửa. Chọn từng clip để xem riêng hoặc bật Nối với Idle. Chọn Tổng hợp rồi bấm Phát để xem 90 khung trong 13,74 giây. Hurt có hai nhịp sáng. Death giữ khung cuối. Gửi phản hồi trong chat hoặc tải phiếu `T10-Finish-owner.json`.
+
+Theo T10-Attack-v6-owner.json, giữ nguyên động tác. Một vòng sửa các lớp thép, vàng và khăn theo vật liệu Idle. So với v6, 848 vị trí thay RGB, không đổi khớp, projection, alpha, vệt và lịch 840 ms. Xem `Attack/compare.gif`, `Attack/edit-mask.png` và `Attack/edits.json`. Chưa duyệt phần màu.
+
+Nguồn cục bộ trong `.cache/sprites/balanced-knight-03/finish/`. Mở `r3/poses.blend` trong Blender 5.3. Xem các mốc 31–34 Hurt, 35–45 Death, 46–51 Crouch, 52–58 Dash và 59–63 Slide. Nguồn Attack giữ trong `../attack-continuous/v6/poses.blend`. Các tệp `materials.mjs`, `keys.py`, `project.py`, `compose.mjs` và `paint.mjs` ghi phép dựng. `sequence.mjs` ghép GIF, `verify.py` đối chiếu đầu ra, `report.py` tạo trang xem. Lưu riêng từng vòng. Không ghi đè bản đã khóa.
+
+Mỗi thư mục clip trong báo cáo có GIF, PNG, sheet, lịch phát, `gate.json` và `singles.json`. Đạt 103 phép kiểm cho 42 khung. Xem giới hạn D2 khi duyệt. Với chân y=53 nhấc 4 px, khung 3 còn 50 hàng tính tới mép trên. Dùng 1,27 H làm trần. Chiều cao thực đạt 47 px, chưa thể hiện dáng cao gần 60 px. Khung 7–11 rộng 56 px và cao 30, 26, 26, 26, 26 px. Giữ lịch sử Run đã duyệt dù trượt các cổng màu mới.
+
+Hai danh mục SHA-256 cục bộ nằm ở `finish/SHA256.txt` của từng cây.
+
+- Nguồn, 384 tệp · `3A66C3DFD269D714628B756796E79D10408FDA6A29CBA2FCC47EF77433CAEB7E`
+- Bàn giao, 79 tệp · `7ED0DF713B6D09FE069D0318625359667D61F36B008BAA2CDD8D731F461AD39A`
+
+## 14/12/2026 · Attack v6 · Lịch sử trước khi duyệt
 
 Theo phiếu T10-Attack-owner.json, v3 chưa nối được năm khung đầu thành một động tác và vệt chém ở khung 6–7 lệch vị trí. Mở `out/review/balanced-knight-03/attack-continuous/index.html`. Bên trái là v3, bên phải là v6. Xem riêng 1–5, rồi 5–8. Có thể bật mốc tay và lớp vệt. Phiếu mới là T10-Attack-v6-owner.json. Chưa duyệt Attack, chưa chuyển sang Hurt.
 

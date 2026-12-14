@@ -1,6 +1,6 @@
 """Check any single-row sheet for noise, or use a Balanced Knight motion profile.
 
-Usage: python -I gate.py noise|run|jump|air|staged|idle|attack SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
+Usage: python -I gate.py noise|run|jump|air|staged|idle|attack|hurt|death|crouch|dash|slide SHEET.png [--palette REF.png] [--json OUT.json] [--joints JOINTS.json] [--H 47 --ground 53 --cell-h 64 --cell-w 64]
 air checks Jump (3) + UptoFall (2) + Fall (3) in playback order, including the two loop seams.
 staged also applies every graphics gate to the three lead-in and three landing frames.
 
@@ -43,7 +43,7 @@ def components(mask, diag):
         sizes.append(n)
     return sizes
 
-def frame(a, noise_only=False):
+def frame(a, noise_only=False, fallen=False):
     m = a[..., 3] > 0
     rgb = a[..., :3]
     ys, xs = np.nonzero(m)
@@ -53,7 +53,7 @@ def frame(a, noise_only=False):
         return noise(rgb, m)
     top, bot = int(ys.min()), int(ys.max())
     h = bot - top + 1
-    eye = [x for y, x in zip(ys, xs) if tuple(rgb[y, x]) in EYE and y < top + 0.3 * h]  # head only
+    eye = [x for y, x in zip(ys, xs) if tuple(rgb[y, x]) in EYE and (fallen or y < top + 0.3 * h)]  # cyan eyes on a fallen head may be below the top band
     ex = float(np.mean(eye)) if eye else float('nan')
     feet = xs[ys >= bot - 5]
     low = xs[ys >= top + 0.6 * h]
@@ -171,9 +171,59 @@ def attack_checks(gate, fr, stats, changes, idle, trail, ms):
                             for i,t in enumerate(ms)) and len(changes)==8
          and all(68<=v<=145 for v in changes))
 
+EXTRA = {'hurt':4, 'death':11, 'crouch':6, 'dash':7, 'slide':5}
+
+
+def action_checks(gate, kind, frames, stats, changes, ms):
+    h = [s['h'] for s in stats]
+    w = [s['w'] for s in stats]
+    lifts = [GROUND-s['bot'] for s in stats]
+    def close(v, target, tolerance=1):
+        return abs(v-round(H*target)) <= tolerance
+    def between(values, low, high):
+        return [round(float(v),2) for v in values], all(low<=v<=high for v in values)
+    gate('T1', '100 ms per frame', ms, ms == [100]*EXTRA[kind] and all(type(t) is int for t in ms))
+    if kind != 'death':
+        gate('T2', 'ground contact every frame', lifts, not any(lifts))
+    if kind == 'hurt':
+        gate('H1', 'height .94-.97 H, width .58-.64 H', [h,w],
+             all(.94*H<=n<=.97*H for n in h) and all(.58*H<=n<=.64*H for n in w))
+        eyes = [s['eye_x'] for s in stats]
+        tops = [s['top'] for s in stats]
+        gate('H2', 'head excursion <= 1 px', [eyes,tops],
+             max(eyes)-min(eyes)<=1 and max(tops)-min(tops)<=1)
+        soles = [np.flatnonzero(a[GROUND,:,3]).tolist() for a in frames]
+        gate('H3', 'both feet planted', soles, all(s==soles[0] for s in soles)
+             and len(components(frames[0][GROUND:GROUND+1,:,3]>0, False))==2)
+        gate('H4', '70-120% between consecutive frames', *between(changes,70,120))
+    elif kind == 'death':
+        gate('D1', 'lift 1-4 px only on frames 2-4', lifts,
+             all(1<=n<=4 if 1<=i<=3 else n==0 for i,n in enumerate(lifts)))
+        gate('D2', 'height capped at 1.27 H, no clipping', h,
+             max(h)<=1.27*H and all(s['top']>0 for s in stats))
+        gate('D3', 'frames 7-11 height .55-.67 H, width ~1.2 H', [h[6:],w[6:]],
+             all(.55*H<=n<=.67*H for n in h[6:]) and all(close(n,1.2,2) for n in w[6:]))
+        gate('D4', '15-43% over 9->10 and 10->11', *between(changes[-2:],15,43))
+    elif kind == 'crouch':
+        gate('C1', 'three low frames and progressive rise', h,
+             close(h[0],.88) and all(.67*H<=n<=.70*H for n in h[1:4])
+             and h[3]<h[4]<h[5] and close(h[5],.88))
+        gate('C2', 'fixed width .61-.64 H', w, len(set(w))==1 and .61*H<=w[0]<=.64*H)
+    elif kind == 'dash':
+        gate('DA1', 'four held frames .85 H high and wide', [h[:4],w[:4]],
+             h[:4]==w[:4]==[round(.85*H)]*4)
+        gate('DA2', '17-30% during hold', *between(changes[:3],17,30))
+        gate('DA3', 'rise to .94 H', h[3:], h[3]<h[4]<h[5]<h[6]==round(.94*H))
+    elif kind == 'slide':
+        gate('S1', 'low .55 H, width ~.9 H', [h[:3],w[:3]],
+             h[:3]==[round(.55*H)]*3 and all(close(n,.9,2) for n in w[:3]))
+        gate('S2', '5-16% during slide', *between(changes[:2],5,16))
+        gate('S3', 'rise to .64 H and .85 H', h[3:], h[3:]==[round(.64*H), round(.85*H)])
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged', 'idle', 'attack']); ap.add_argument('sheet')
+    ap.add_argument('kind', choices=['noise', 'run', 'jump', 'air', 'staged', 'idle', 'attack', *EXTRA]); ap.add_argument('sheet')
     ap.add_argument('--cell-w', type=int, default=64, help='cell width in noise mode')
     ap.add_argument('--idle-sheet'); ap.add_argument('--trail'); ap.add_argument('--timing')
     ap.add_argument('--joints', help='Blender joint measurements for jump, air or staged')
@@ -195,14 +245,22 @@ def main():
             ap.error('expected nine masks, eight B8 frames and a duration list')
     elif o.kind != 'noise' and o.cell_w != 64:
         ap.error('T10 Run and Jump profiles require 64 px cells')
+    if o.kind in EXTRA:
+        if not o.timing or not o.palette or (CELL_H,H,GROUND)!=(64,47,53):
+            ap.error('expected 64x64 H47 y53, --timing and --palette')
+        with open(o.timing, encoding='utf-8-sig') as fp:
+            ms = json.load(fp)
+        if not isinstance(ms,list):
+            ap.error('expected a duration list')
     fr = cells(o.sheet, o.cell_w)
-    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6, 'attack': 9}[o.kind]:
-        ap.error('expected 8 run, 10 jump, 8 segmented air, 14 staged 6 idle or 9 attack frames')
+    if o.kind != 'noise' and len(fr) != {'run': 8, 'jump': 10, 'air': 8, 'staged': 14, 'idle': 6, 'attack': 9, **EXTRA}[o.kind]:
+        ap.error('unexpected number of frames for this action')
     if o.kind == 'idle' and not 1 <= GROUND < CELL_H:
         ap.error('idle ground outside the cell')
     if o.kind == 'staged' and not o.joints:
         ap.error('staged requires --joints for J9-J12')
-    F = [frame(a, noise_only=o.kind == 'noise') for a in fr]
+    F = [frame(a, noise_only=o.kind == 'noise', fallen=o.kind=='death' and i>=5)
+         for i,a in enumerate(fr)]
     ch = []
     if o.kind != 'noise':
         pal = set().union(*(frame(a)['colours'] for a in cells(o.palette))) if o.palette else None
@@ -241,6 +299,8 @@ def main():
         idle_checks(gate, fr, F, ch)
     if o.kind == 'attack':
         attack_checks(gate, fr, F, ch, idle, trail, ms)
+    if o.kind in EXTRA:
+        action_checks(gate, o.kind, fr, F, ch, ms)
     if o.kind == 'run':
         tops = [f['top'] for f in F]
         gate('R2', 'mean lean (eye x - feet x) >= 0.25 H (12 px)', round(float(np.mean([f['lean'] for f in F])), 1), np.mean([f['lean'] for f in F]) >= 0.25 * H)

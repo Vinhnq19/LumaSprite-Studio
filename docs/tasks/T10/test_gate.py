@@ -255,5 +255,55 @@ class AttackTests(unittest.TestCase):
         self.assertIn([95,12], self.api['frame'](a)['outline_breaks'])
 
 
+class ActionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[3]/'.agents/skills/sprite-animation/scripts/gate.py'
+        cls.api = runpy.run_path(str(path))
+
+    def check(self, kind, heights, widths, changes, lifts=None, duration=100):
+        count = len(heights)
+        fr = np.zeros((count,64,64,4), dtype=np.uint8)
+        for i, lift in enumerate(lifts or [0]*count):
+            fr[i,53-lift,20:27,3] = fr[i,53-lift,34:41,3] = 255
+        stats = [dict(h=h, w=w, top=54-h-lift, bot=53-lift, eye_x=34)
+                 for h,w,lift in zip(heights,widths,lifts or [0]*count,strict=True)]
+        result = {}
+        self.api['action_checks'](lambda k,r,v,ok: result.update({k:ok}), kind,
+                                  fr, stats, changes, [duration]*count)
+        return {k for k,v in result.items() if not v}
+
+    def test_hurt_and_time(self):
+        self.assertEqual(self.check('hurt',[45]*4,[28]*4,[70,120,80]),set())
+        self.assertEqual(self.check('hurt',[45]*4,[28]*4,[69,120,80],[1,0,0,0],90),
+                         {'T1','T2','H3','H4'})
+
+    def test_death_final_pair_and_flight(self):
+        h,w = [45]*6+[26]*5,[30]*6+[56]*5
+        self.assertEqual(self.check('death',h,w,[90]*8+[15,43],[0,1,4,2]+[0]*7),set())
+        self.assertEqual(self.check('death',h,w,[90]*8+[14,43]),{'D1','D4'})
+
+    def test_crouch_constant_width(self):
+        h = [41,32,32,32,36,41]
+        self.assertEqual(self.check('crouch',h,[30]*6,[0]*5),set())
+        self.assertEqual(self.check('crouch',h,[30]*5+[29],[0]*5),{'C2'})
+
+    def test_dashes_and_slides_use_only_the_hold(self):
+        self.assertEqual(self.check('dash',[40]*4+[41,43,44],[40]*7,
+                                    [17,30,18,75,90,80]),set())
+        self.assertEqual(self.check('dash',[40]*4+[41,43,44],[40]*7,
+                                    [17,float('nan'),18,75,90,80]),{'DA2'})
+        self.assertEqual(self.check('slide',[26,26,26,30,40],[42]*5,[5,16,90,90]),set())
+        self.assertEqual(self.check('slide',[26,26,26,30,40],[42]*5,[5,17,90,90]),{'S2'})
+
+    def test_fallen_visor_must_exist(self):
+        a = np.zeros((64,64,4),dtype=np.uint8)
+        a[24:54,5:61] = (19,18,43,255)
+        self.assertTrue(np.isnan(self.api['frame'](a,fallen=True)['eye_x']))
+        a[42,10] = (54,244,255,255)
+        self.assertTrue(np.isnan(self.api['frame'](a)['eye_x']))
+        self.assertEqual(self.api['frame'](a,fallen=True)['eye_x'],10)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -18,8 +18,13 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 | Idle thiếu tự nhiên dù đạt cổng | Nhịp lặp ngắn và nhiều bộ phận đổi cùng lúc | A2 và B2 lặp trong 600 ms, đổi tối đa 51,66% và 57,95% | Tách nhịp ngực, vai, tay và khăn. So bằng thời gian thực. |
 | Chi tiết giáp chớp màu qua khung | Cụm nhỏ đổi bậc khi bộ phận khác che cạnh | Breath có 13 lượt A → B → A, N1 tối đa 7,21% | Gắn cụm màu theo khớp, đo lại cùng vùng sau căn chỉnh. B8 còn 0 lượt và 1,46%. |
 | GIF đứng yên quá lâu | Khung nghỉ chiếm 44% vòng lặp | B8 giữ 1.100 ms trên 2.500 ms | Giữ tám tư thế đã duyệt. Rút khung đầu xuống 200 ms, giải mã kiểm từng pixel, lịch phát và biên 8 → 1. |
+| Attack 1–5 trông như nhiều động tác rời | Góc chiếu đảo chiều giữa các khóa lấy đà | v3 đảo 2 lần, v6 còn 0 | Dựng trên một đường chuyển động, kiểm góc liên tục của khớp sau khi chiếu. |
+| Vệt Attack nhảy vị trí | Vẽ hai cung độc lập cho khung 6–7 | v3 trùng 0 vị trí, v6 trùng 417/441 pixel khung 6 | Dùng chung đường dẫn, kéo dài phần đầu và giảm sáng phần sau. Kiểm cả cặp ngoài A2. |
+| Màu và chi tiết Attack lệch Idle | Cùng bảng màu nhưng chia mảng thép, đai và khăn khác nhau | So B8 tại 1×, 848 vị trí đổi RGB qua 9 khung, 0 đổi alpha hoặc vệt | Giữ nguyên phép chiếu v6, sửa bậc vật liệu theo từng lớp và xuất mặt nạ chênh lệch để duyệt. |
 
 ## Quyết định cần giữ
+
+- T10-Attack-v6-owner.json duyệt động tác v6 ngày 14/12/2026. Phần sửa màu và năm clip tiếp theo chờ chủ dự án xem.
 
 - Phiếu T10-Idle-8-owner.json ngày 14/12/2026 duyệt B8 và yêu cầu rút khoảng nghỉ. Lịch phát mới dài 1.600 ms. Giữ kết quả I1 và I4 cũ của bài sáu khung cho đối chiếu.
 
