@@ -1,5 +1,25 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · Attack v6 · Chờ duyệt lại
+
+Theo phiếu T10-Attack-owner.json, v3 chưa nối được năm khung đầu thành một động tác và vệt chém ở khung 6–7 lệch vị trí. Mở `out/review/balanced-knight-03/attack-continuous/index.html`. Bên trái là v3, bên phải là v6. Xem riêng 1–5, rồi 5–8. Có thể bật mốc tay và lớp vệt. Phiếu mới là T10-Attack-v6-owner.json. Chưa duyệt Attack, chưa chuyển sang Hurt.
+
+Áp dụng hai đoạn hướng dẫn của AdamCYounis về [đường cong chuyển động](https://www.youtube.com/watch?v=nJbzBSVy1u0&t=1155s) và [giữ vệt qua khung kế](https://www.youtube.com/watch?v=Gi8Vncrd_uY&t=2072s). Chỉ tham khảo cách tổ chức chuyển động. Không sao chép hình. Dùng `evaluateSideviewPose` để lấy 12 tư thế Sculta nhìn ngang. Lấy hướng từ bảy khóa đầu của nhát thứ nhất, tự chỉnh các khớp theo tỷ lệ Knight rồi chiếu lại bằng Blender. Giữ 9 khung trong 840 ms. Vệt ở khung 7 dùng lại đường dẫn khung 6, giảm độ sáng phía sau, kéo tiếp phần đầu.
+
+| Đo trên lưới | v3 | v6 |
+|---|---:|---:|
+| Số lần đảo chiều xoay ở 1–5 | 2 | 0 |
+| Cổ tay dịch 6 → 7 | 14,32 px | 3,16 px |
+| Đầu mút dịch 6 → 7 | 26 px | 7 px |
+| Vị trí vệt 6 còn ở vệt 7, gồm viền | 0/444 | 417/441 |
+
+Kiểm lại bằng `python -I -B docs/tasks/T10/attack-motion.py .cache/sprites/balanced-knight-03/attack/v3 .cache/sprites/balanced-knight-03/attack-continuous/v6`. Phép đo không đánh giá mỹ thuật. Bước 5 → 6 vẫn nhanh, đầu mút đi khoảng 68 px, phần vệt mô tả đoạn đi qua. Ghi nhận khi xem ở 1×.
+
+V4 trượt A3 và A5 do vệt phủ quá nhiều pixel và mức đổi 5 → 6 vượt 145%. V5 trượt N2 tại khung 7 (28,77%). V6 chỉnh cánh tay xa, khăn và độ dày vệt, đạt 18/18, N2 tối đa 27,88%. Giữ nguyên các ngưỡng và bản v3. Nguồn cục bộ trong `.cache/sprites/balanced-knight-03/attack-continuous/`, gồm sample.mjs, sculta.json, pose.py, project.py, rebuild.mjs, v6/poses.blend, verify.py và page.mjs. SHA-256 của hai danh sách SHA256.txt
+
+- Nguồn · 118 tệp · `516398ED15BAC7DDB283013E4271C16CF04DF2F6C6749BEB39529DBB9726FD8C`
+- Duyệt · 20 tệp · `90C0ABCB5FCFE635F2AF7355058C12600B43EC05A9E3B12F664A123789579FEA`
+
 ## 14/12/2026 · Chốt Idle và chờ duyệt riêng Attack
 
 Mở `out/review/balanced-knight-03/attack/index.html`. Xem Attack ở 1× và phóng đến 8×. Chọn khung 6 hoặc 7 để soi vùng hiệu ứng. Xem thêm Idle → Attack → Idle trước khi ghi phiếu `T10-Attack-owner.json`. Chỉ sau khi duyệt Attack mới làm Hurt, Death, Crouch, Dash và Slide.
