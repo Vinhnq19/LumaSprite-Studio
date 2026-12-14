@@ -246,3 +246,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: 4 cảnh mở lại, mỗi cảnh 66 vị trí và 60 đoạn nối khớp. 24 PNG và 30 khung GIF trùng pixel và lịch 100 ms. Bốn sheet qua pixel-harmony to-grid/from-grid trùng pixel. Tái trích 2/2 mẫu và áp lại 2/2 bản khớp SHA. 162 SHA cũ, 167 tệp nguồn và 52 tệp duyệt Idle đã kiểm. Chrome kiểm đồng bộ, chuyển 6→1, zoom 8×, đánh dấu vùng sửa, lọc cặp và phiếu trống. `test_gate.py` 11/11, typecheck exit 0, Node 51/51, quick_validate 2/2.
 - State: waiting-owner — chưa chọn bản Idle, chưa bắt đầu Attack.
 - Next: Mở `out/review/balanced-knight-03/idle/index.html`, so bốn bản ở 1× và cho biết bản cần duyệt hoặc sửa. Có thể tải phiếu T10-Idle-owner.json.
+
+## 2026-12-14 10:26 · Codex · T10 · Sửa nhịp Idle
+- Done: Phiếu T10-Idle-owner.json chưa chọn bản nào. Mốc 9c974b252e78831ef38828ebcb95f323716c73e9 ghi cách áp dụng hướng dẫn AdamCYounis, sửa một lượt từ A2 và B2 trong Blender rồi vẽ lại lưới. Thử riêng Breath từ A1. Nguồn tại `.cache/sprites/balanced-knight-03/idle-breath/`. Giữ nguyên kỹ năng và ngưỡng khi chưa duyệt.
+- Checks: A3 và B3 mỗi bản PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 I1 I2 I3 I4. Breath PASS G0 N1 N2 N3 N4, NOT_RUN G1–G7 I1–I4 vì chỉ kiểm nhiễu cho bản 13 khung ngoài lịch. G8 không áp dụng.
+- Checks: Mở lại 3 cảnh Blender, khớp 275 vị trí và 250 đoạn nối. 25 khung GIF trùng PNG và thời lượng. Ba sheet qua pixel-harmony, kiểm lại 381 tệp lịch sử và 150 tệp mới. Chrome kiểm 5 tab, chuyển 13→1, 8× và phiếu trống. test_gate.py 11/11, npm run typecheck exit 0, Node 51/51.
+- State: waiting-owner — chờ duyệt Idle. Chưa bắt đầu Attack.
+- Next: Mở `out/review/balanced-knight-03/idle-breath/index.html`, chọn A3, B3, Thở có nghỉ hoặc yêu cầu sửa. Nếu chọn Thở có nghỉ, xác nhận dùng lịch 13 khung thay cho 6 × 100 ms. Có thể tải phiếu T10-Idle-breath-owner.json.
