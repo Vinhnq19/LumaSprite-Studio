@@ -286,3 +286,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Blender khớp 468 mốc và 390 đoạn. pixel-harmony khứ hồi 6 sheet nhân vật và 2 bản ghép. Đối chiếu 184 điểm đơn nhân vật và 4 điểm hiệu ứng. verify.py kiểm 300 khung GIF kể cả 96 khung tổng hợp và 90 bước di chuyển. SHA 631 tệp cũ, 457 tệp mới. Năm JSON gate gốc trùng SHA. Python 21/21, npm run typecheck exit 0, Node 51/51. Đã sửa tốc độ 1× trên trang mới. Chrome kiểm zoom, khung, bật tắt hiệu ứng, ẩn Hurt cũ, dừng Dash 10, Slide 8, Hurt 4, Death 11 và phiếu trống.
 - State: waiting-owner — chờ duyệt sáu bản sửa và quyết định chiều cao dáng nằm.
 - Next: Mở `out/review/balanced-knight-03/finish-2/index.html`, xem Death 8–11 và phanh Dash/Slide. Phản hồi qua chat hoặc gửi T10-Finish-2-owner.json.
+
+## 2026-12-14 19:26 · Codex · T10 · Duyệt riêng Hurt
+- Done: dfe91778cca73b8b89dcb4799fb00d9219f39ff3. Phiếu Finish-2 duyệt màu Attack, Crouch, Dash, Slide và Death, giữ D3 trượt trong lịch sử. Chỉ sửa Hurt tại .cache/sprites/balanced-knight-03/hurt-3/. Ghi bài học giáp, phanh và gối. Đồng bộ hai bản sprite-animation về mối nối chân với Idle, ngoại lệ khi duyệt và nhịp xem.
+- Checks: Ba lượt. a1 FAIL H1, còn lại PASS. A (a2) và B đều PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 T1 T2 H3 H4. A PASS H1 H2. B FAIL H1 H2 do gập người sâu. Không sửa gate. Mở lại cả ba cảnh Blender, mỗi cảnh khớp 48 mốc và 40 đoạn. Hai sheet pixel-harmony khứ hồi đúng. A gộp 100 cụm, giữ 6 điểm đơn, B gộp 98 cụm, giữ 8 điểm, lý do trong singles.json. Kiểm 88 khung của 8 GIF, 472 SHA cũ và 115 mới. test_gate.py 21/21, npm run typecheck exit 0, Node 51/51. Chrome kiểm bật bản cũ, 8×, 0,5× và 1×, dừng, xem từng khung, trở về Idle và phiếu trống.
+- State: waiting-owner — chỉ chờ chọn dáng Hurt.
+- Next: Mở `out/review/balanced-knight-03/hurt-3/index.html`. Chọn Xem ngay Hurt, phản hồi A, B hoặc sửa thêm trong chat hay gửi T10-Hurt-3-owner.json.
