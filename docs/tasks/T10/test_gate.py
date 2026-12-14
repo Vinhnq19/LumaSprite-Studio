@@ -13,10 +13,16 @@ import numpy as np
 from PIL import Image
 
 
-def measure(kind, lifts, missing_eye=None, joints=None, texture=None):
-    sheet = np.zeros((64, 64 * len(lifts), 4), dtype=np.uint8)
+def measure(kind, lifts, missing_eye=None, joints=None, texture=None, width=64):
+    sheet = np.zeros((64, width * len(lifts), 4), dtype=np.uint8)
     for i, lift in enumerate(lifts):
-        cell = sheet[:, i * 64:(i + 1) * 64]
+        cell = sheet[:, i * width:(i + 1) * width]
+        if kind == 'noise':
+            # The fixture argument is ink coverage here, not a vertical pose offset.
+            cell[:10,-10:] = (53,56,99,255)
+            for index in range(lift):
+                cell[index//10,-10+index%10] = (19,18,43,255)
+            continue
         bottom = 53 - lift
         cell[bottom-39:bottom+1, 15:48] = (19, 18, 43, 255)
         if texture is not None:
@@ -27,6 +33,8 @@ def measure(kind, lifts, missing_eye=None, joints=None, texture=None):
     with tempfile.TemporaryDirectory() as folder:
         result = Path(folder) / 'report.json'
         args = [str(gate), kind, 'fixture', '--json', str(result)]
+        if kind == 'noise':
+            args.extend(['--cell-w', str(width)])
         if joints is not None:
             path = Path(folder) / 'joints.json'
             path.write_text(json.dumps(joints))
@@ -45,6 +53,19 @@ def measure(kind, lifts, missing_eye=None, joints=None, texture=None):
 
 
 class Rhythm(unittest.TestCase):
+    def test_generic_noise_is_per_cell_and_checks_last_column_of_wide_cells(self):
+        ok = measure('noise', [28] * 9, width=96)
+        self.assertEqual(ok, dict(G0=True, N1=True, N2=True, N3=True, N4=True))
+        self.assertFalse(measure('noise', [28]*8+[29], width=96)['N2'])
+        self.assertFalse(measure('noise', [100])['G0'])
+
+    def test_skill_copies_match(self):
+        root = Path(__file__).resolve().parents[3]
+        for name in ['sprite-animation/SKILL.md', 'sprite-animation/scripts/gate.py',
+                     'sprite-pipeline/SKILL.md']:
+            self.assertEqual((root/'.agents/skills'/name).read_bytes(),
+                             (root/'.claude/skills'/name).read_bytes(), name)
+
     def test_noise_per_frame_four_way_components_and_palette(self):
         def solid(tile, i):
             tile[:] = (53,56,99,255)

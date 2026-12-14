@@ -1,0 +1,50 @@
+---
+name: sprite-animation
+description: Dựng, sửa và kiểm clip pixel art nhân vật LumaSprite từ tư thế Blender, sheet hoặc khung native. Dùng cho nhịp chuyển động, giảm nhiễu và duyệt animation. Dùng sprite-pipeline cho concept hoặc ảnh tĩnh.
+---
+
+# Animation nhân vật LumaSprite
+
+Đọc AGENTS.md, task, phiếu của chủ dự án và `docs/lessons/animation.md` từ gốc repo. Xác định đúng phiên bản được duyệt, clip cần sửa, số vòng còn lại và điểm dừng. Không mở, sao chép hay đưa ảnh tham chiếu có bản quyền vào skill. Chỉ dùng số đo được cung cấp. Không gọi mô hình hoặc API để tạo khung.
+
+## Từ tư thế đến bàn giao
+
+1. Khóa SHA nguồn, H (chiều cao dáng đứng), mốc chân, tâm người, góc máy, bảng màu và thời lượng. Sao chép cảnh Blender, chỉnh khớp và key ở bản sao. Mở lại, đối chiếu phép chiếu, đo hai gối và hai mắt cá trước khi chiếu. Nếu chỉ sửa màu, dùng lại phép chiếu đã khóa, không thay khớp.
+2. Chiếu trực giao lên lưới native. Phân biệt dịch chuyển trong thế giới với tư thế trong ô. Dùng `scripts/pixel-harmony.ts` theo `sprite-pipeline` để kiểm master hoặc chuyển PNG ↔ grid. Dựng từ lưới và bảng màu chung, không vẽ đè PNG, không nội suy hay đổi kích thước. Lưu các phiên bản riêng trong `.cache/sprites/`.
+3. Khử nhiễu theo luật dưới. So trước/sau ở 1×, phóng đại chỉ để xem. Khi sửa màu, so mọi alpha, tọa độ khớp, lịch, toàn bộ pixel ngoài vùng sửa và từng khung ngoài phạm vi.
+4. Luôn chạy N1–N4 trên từng đoạn và toàn bộ bản ghép, gồm cả nén và đáp. Chạy thêm cổng chuyển động của task, kiểm mối nối, giải mã GIF đối chiếu PNG và thời lượng. Chỉ báo kết quả các mã thực sự chạy. Không hạ ngưỡng. Dừng khi hết số vòng hoặc đến mốc duyệt.
+5. Xuất PNG, sheet ngang một hàng, lịch, GIF, so sánh đồng bộ và báo cáo vào `out/review/`. Không commit pixel. Ghi BOARD và LOG gồm kết quả, số vòng, ngoại lệ, commit và bước tiếp. Chỉ chủ dự án chấm mỹ thuật. Sau mỗi clip được duyệt, ghi lỗi → nguyên nhân → phép đo → cách sửa vào bài học, đồng bộ hai bản skill và nêu lý do trong LOG. Không tự thay bản đã được chọn.
+
+## Vật liệu và cổng chung
+
+- Tối đa 3 bậc mỗi vật liệu và 1 điểm sáng có chủ ý. Giữ bậc khi mảng không xoay. Với Balanced Knight, lấy tập con bảng T08, thép tối/giữa/sáng, #fff1ce chỉ trên mũ, khăn 3 bậc, vàng 2 bậc và nâu. Gộp #222344 vào #353863.
+- Viền ngoài 1 px liên tục. Chỉ giữ nét mực trong ở chỗ che nhau cần tách tay/thân hoặc chân gần/xa. Nối hai mảng cùng vật liệu bằng bậc tối. Gộp cụm ≤3 px theo bốn hướng vào mảng cùng chất liệu lớn nhất kề cạnh. Bảo vệ mắt và phản sáng. Nếu không có láng giềng phù hợp, ghi ngoại lệ để xử lý tại nguồn, không tự chuyển chất liệu.
+- N1 tổng pixel thuộc cụm 1–3 px cùng màu, bốn hướng, trừ viền ≤18% pixel hiện. N2 #13122b ≤28% pixel hiện. N3 ba màu lớn nhất ≥40% pixel không viền. N4 không có #222344. Kiểm từng khung trên số chưa làm tròn, kể cả điểm nhấn. G2/G3 dùng tám hướng, trung bình ≤8%, tối đa ≤9%. Không ép về 0. Ghi tọa độ và lý do từng điểm giữ lại. Không lẫn với mảnh alpha rời (G5).
+
+## Bảng nhịp theo H
+
+Mốc T10 cho nhân vật nhìn phải H=47, ô 64×64, chân y=53. Dùng hợp đồng riêng khi khác nhân vật. Đổi pixel tính cả alpha và RGB hiện trên số pixel hiện trung bình của hai khung. Clip mới mặc định 100 ms/khung. Các tỷ lệ xấp xỉ không thay thế biểu thức kiểm chính xác của task.
+
+| Clip | Khung | Mốc cần kiểm |
+|---|---|---|
+| Run | 8 × 80 ms, lặp | Cao 0,78–0,90 H, chênh ≤0,10 H, rộng 0,67–0,88 H, nghiêng ≥0,25 H. Bay 2–3 và 6–7, nhấc 0,06–0,10 H. Đầu nhún 0,08–0,13 H, cao nhất khi bay, thấp nhất khi đáp 4/8. Chân rộng ≥0,38 H ở 30% dưới. G8 ≥70%. |
+| Jump | A 10 theo lịch gốc hoặc B 3+8+3 | Nén 2–3, đáp cuối. B bay 3 Jump lặp, 2 UptoFall, 3 Fall lặp. Cao ≤0,94 H, gối ≤160°, mắt cá lệch ≤3 px. Đi lên co chân, qua đỉnh thẳng thân, rơi mở gối thêm ≥20°, tay cao hơn vai, thân lùi 3–5 px. Đổi 7–25% kể cả hai mối lặp. |
+| Idle | 6 lặp | Cao 0,94–1 H, rộng 0,55–0,61 H, đầu nhún 2–3 px, chân cố định, đổi 18–62%. |
+| Attack | 2+3+2+1+1 | Ô 96×64, tâm 48, chân y=53. Cao nhất 1,12–1,27 H, lấy đà 0,97 H. Chém 60–80 ms, vệt liền rộng 1,45–1,52 H, tới 1–1,1 H trước tâm, khoảng 1,8 lần pixel Idle. Theo đà rộng 1,2 H, hồi 0,70 × 0,88 H. Đổi 68–145%, áp thêm G8 ≥70% theo T10. |
+| Hurt | 4 | Cao 0,94–0,97 H, rộng 0,58–0,64 H, đầu lệch ≤1 px, không nhấc chân, đổi 70–120%, cho phép lóe. |
+| Death | 11 | Hất 1–4 px ở 2–4, cao tới 1,27 H. Khung 7–11 còn 0,55–0,67 H, rộng khoảng 1,2 H. Ba khung cuối đổi 15–43%. |
+| Crouch | 6 | Cao 0,88 H xuống 0,67–0,70 H sau một khung, giữ ba khung rồi đứng. Rộng 0,61–0,64 H. |
+| Dash | 7 | Bốn khung đầu cao và rộng 0,85 H, đổi 17–30%. Ba khung cuối hồi cao 0,94 H. |
+| Slide | 5 | Ba khung đầu cao 0,55 H, rộng khoảng 0,9 H, đổi 5–16%. Sau đó cao 0,64 rồi 0,85 H. |
+
+## Chạy gate
+
+Dùng Python có Pillow và NumPy. Ví dụ PowerShell tại gốc repo, đổi `.agents` thành `.claude` nếu dùng bản Claude. Đặt `$out` là thư mục có sheet và `$ref` là sheet bảng màu được phép của dự án.
+
+```powershell
+$gate='.agents/skills/sprite-animation/scripts/gate.py'
+python -I -B $gate noise "$out/sheet.png" --cell-w 64 --cell-h 64 --json "$out/noise.json"
+python -I -B $gate staged "$out/jump-after.png" --palette $ref --joints "$out/joints.json" --json "$out/staged.json"
+```
+
+`noise` chạy G0 và N1–N4 cho số khung bất kỳ, không cần mắt hay khớp. Đặt `--cell-w 96` với Attack. Các chế độ T10 `run`, `jump`, `air`, `staged` chạy thêm G và R/J cho 8, 10, 8, 14 khung. Luôn truyền bảng màu và với Jump truyền JSON mảng theo thứ tự Blender, trường `frame` (14–17 cho A, 21–28 cho B), `knee_deg_NF`, `ankle_row_NF` (cặp gần/xa), `hip_x` cho B. J12 đo trung bình x mắt trừ x hông của Jump trừ Fall. Mã thoát khác 0 hoặc số không hữu hạn là lỗi. Chế độ noise chưa kiểm nhịp các clip khác. Thêm cổng riêng khi bắt đầu từng clip.

@@ -1,0 +1,22 @@
+# Bài học animation
+
+Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các mốc dưới đây dùng dáng đứng H = 47 px. Số đo giúp tìm lỗi. Chủ dự án quyết định mỹ thuật.
+
+| Triệu chứng | Nguyên nhân | Số đo hoặc cổng | Sửa tại nguồn |
+|---|---|---|---|
+| Run lò cò | Hai pha bay đơn, nhún quá sâu | T09 chỉ bay 4 và 8, đầu đổi 9 px · R3 R4 R4b R6 | Hạ hông, cho hai chân rời đất cùng lúc ở 2–3 và 6–7, thấp nhất khi vừa đáp 4 và 8. |
+| Đứng thẳng khép chân giữa bước | Chân gần và xa chồng khi đi qua nhau | Bề ngang chân nhỏ nhất 7 px · R5c R7 | Giữ gối gập suốt chu kỳ, bề ngang 30% dưới ≥ 0,38 H. |
+| Jump thả một chân thẳng hoặc chân sau văng xa | Đặt đích bàn chân quá thấp hoặc quá xa hông | T09 khung 4 và 7 cao 1 H · J6 J7 J9 J10 | Sửa khớp Blender, gối ≤160°, mắt cá lệch ≤3 px, hình bay ≤0,94 H. |
+| Fall trùng Jump | Dùng một dáng rồi chỉ thay khăn | J11 đo chênh góc gối trung bình, J12 đo lùi x mắt trừ x hông | Tách 3–2–3, xoay qua đỉnh, nâng tay khi rơi, tăng góc ≥20° và lùi ≥3 px. |
+| Giật giữa hai đoạn hoặc khi lặp | Chỉ kiểm bên trong từng đoạn | J8 từng cặp, J8b hai mối lặp, 7–25% | So cả hai biên và mối nối, chỉnh khớp và độ trễ khăn. Không áp G8 cho khung bay. |
+| Nhảy thiếu lực nén hoặc hụt đỉnh | Lẫn dịch chuyển thế giới với tư thế trong ô | J1 J2 J3 của bản 10 khung | Đo riêng nén, độ cao chân cộng dịch chuyển và tiếp đất. Giữ chân y=53 khi chạm. |
+| Màu vụn, giáp đổi bậc | Quá nhiều bậc và chia nhỏ từng mảng | Run gốc N1 27,37–32,10%, N3 31,22–34,58%, N4 có #222344 | Ghim thang theo vật liệu, gộp cụm nhỏ cùng chất liệu, bỏ #222344, kiểm từng khung. |
+| Viền dày trong thân và chân | Dùng màu viền cho cả đường nối cùng khối | N2 Run gốc 39,19–41,46%, G4 G6 kiểm biên và cụm tối | Chỉ tách khối che nhau bằng mực, dùng bậc tối của vật liệu ở đường nối cùng khối. |
+| Phần bay đạt mà bản ghép vẫn trượt | Bỏ qua nén và đáp khi đo màu | N2 B vòng 3 ở khung 3 và 12 là 28,41% và 28,21% | Kiểm cả sheet 14 khung. Vòng bổ sung đổi 3 và 2 pixel nét trong, giữ alpha và khớp, còn 27,94% và 27,88%. |
+| Ép pixel lẻ về 0 làm mất mắt hoặc ánh kim | Đồng nhất điểm nhấn và hạt rời | G2 G3 đo 8 hướng, G5 đo mảnh alpha, N1 đo cụm 4 hướng | Giữ điểm có chức năng, ghi tọa độ và lý do. Tách mắt và ánh mũ khỏi thao tác gộp, vẫn tính trong N1. |
+| Idle cứng | Đầu, thân và phụ kiện cùng nhịp | T03 chủ dự án phản hồi, kiểm mốc chân và chênh lệch khung | Giữ chân, lệch pha tay, đầu và vải, xem cả vòng lặp ở 1×. |
+
+## Quyết định cần giữ
+
+- Phiếu T10 ngày 14/12/2026 giữ Run bản đã duyệt và duyệt Jump B trước vòng bổ sung. Không tự thay Run bằng bản giảm nhiễu dù các cổng mới đạt. Vòng bổ sung tách riêng để chủ dự án duyệt.
+- Dùng `sprite-animation/scripts/gate.py` trong thư mục skill của từng agent. Sau mỗi clip được duyệt, ghi nhận phiên bản cụ thể, cập nhật hai bản skill cùng lúc nếu bài học áp dụng lại được và ghi thay đổi vào LOG.

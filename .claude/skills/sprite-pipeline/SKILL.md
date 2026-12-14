@@ -101,6 +101,10 @@ Kiểm tra đủ từng master-N.png và mã thoát. `skip` do thiếu độ ph�
 
 ## 4. Kiểm tra và sửa trên lưới
 
+Giới hạn mỗi vật liệu ở ba bậc và một điểm sáng có chủ ý, giữ giới hạn chặt hơn cho chibi. Dùng bậc tối cùng vật liệu cho đường nối. Chỉ dùng mực bên trong để tách các khối che nhau. Với cụm cùng màu 1–3 px theo bốn hướng, ưu tiên nối với mảng cùng chất liệu lớn nhất kề bên. Giữ mắt và điểm lóe có chức năng, ghi tọa độ và lý do, không ép tỷ lệ pixel lẻ về 0.
+
+Với bảng màu T10, kiểm thêm bằng `python -I -B .agents/skills/sprite-animation/scripts/gate.py noise <PNG> --cell-w <rộng> --cell-h <cao>` từ gốc repo. Với Claude có thể dùng đường dẫn tương ứng dưới `.claude/`. N1 đo cụm bốn hướng, khác phép đo điểm lẻ của review. Xem `docs/lessons/animation.md` và dùng skill `sprite-animation` cho clip dựng từ Blender.
+
 Mỗi lần render chỉ tạo sheet của nhóm vừa chạy. Sau khi đủ PNG của các nhóm, chạy `node $cli review master --sizes $sizes --out "$run/out"` để xem chung trước khi sửa.
 
 **Mỗi size ≤40 px bắt buộc sửa tay trên grid**, kể cả khi tỷ lệ pixel lẻ đã đạt. Lưu grid trước và sau, so sánh thay đổi thật ở mắt, viền, tay chân hoặc cụm màu. Với size lớn sửa các vùng bị lỗi.
