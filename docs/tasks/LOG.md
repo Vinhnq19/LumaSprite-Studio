@@ -292,3 +292,15 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Ba lượt. a1 FAIL H1, còn lại PASS. A (a2) và B đều PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 T1 T2 H3 H4. A PASS H1 H2. B FAIL H1 H2 do gập người sâu. Không sửa gate. Mở lại cả ba cảnh Blender, mỗi cảnh khớp 48 mốc và 40 đoạn. Hai sheet pixel-harmony khứ hồi đúng. A gộp 100 cụm, giữ 6 điểm đơn, B gộp 98 cụm, giữ 8 điểm, lý do trong singles.json. Kiểm 88 khung của 8 GIF, 472 SHA cũ và 115 mới. test_gate.py 21/21, npm run typecheck exit 0, Node 51/51. Chrome kiểm bật bản cũ, 8×, 0,5× và 1×, dừng, xem từng khung, trở về Idle và phiếu trống.
 - State: waiting-owner — chỉ chờ chọn dáng Hurt.
 - Next: Mở `out/review/balanced-knight-03/hurt-3/index.html`. Chọn Xem ngay Hurt, phản hồi A, B hoặc sửa thêm trong chat hay gửi T10-Hurt-3-owner.json.
+
+## 2026-12-14 20:15 · Codex · T10
+- Done: 9645de214602d126e5ba9697b2a7d5852863b9d9. Chủ dự án chọn hurt-3/B qua chat. Ghi docs/lessons/animation.md và đồng bộ sprite-animation ở .agents và .claude để thử độ trễ vai, đầu, tay và kiểm vùng giày sau tạo viền. Giữ nguyên sprite-pipeline vì đây là bài học chuyển động.
+- Checks: Chạy lại gate.py hurt cho B, kết quả giống tệp đã khóa. PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 T1 T2 H3 H4. FAIL H1 H2. Hai skill cùng SHA-256.
+- State: done — B là mốc được duyệt.
+- Next: T11 đối chiếu v2, không tự thay B.
+
+## 2026-12-14 20:15 · Codex · T11
+- Done: 9645de214602d126e5ba9697b2a7d5852863b9d9. Bàn giao bước 1 và 4 trong docs/tasks/T11-animation-toolkit.md. Hai vòng Blender từ B, v1 lệch 1 px giày, v2 sửa gối xa ở khung 2. Ranger mới dùng 1 concept ImageGen tích hợp, Forge, Pixel Harmony và chỉnh lưới. Gom các lượt thử Ranger vào revisions. Không sửa nguồn đã duyệt.
+- Checks: docs/tasks/T11/audit.py xác minh 197 SHA lịch sử, 9 clip, 78 khung và 11 mốc mỗi khung. Hurt cả hai vòng PASS G0 G1 G2 G3 G4 G5 G6 G7 N1 N2 N3 N4 T1 T2 H3 H4, FAIL H1 H2. Mở lại từng cảnh khớp 48 mốc và 40 đoạn. V2 khớp y48–53, gộp 102 cụm, ghi lý do 10 điểm đơn. Kiểm 56 khung của 4 GIF. Ranger cao 53 px, 16 màu, PASS G0 N1 N2 N3 N4, 34/816 điểm đơn bốn hướng. Hai lưới khứ hồi đúng PNG, 108 SHA mới khớp. T10/test_gate.py 21/21, npm run typecheck exit 0, Node 51/51. Chrome kiểm cả hai trang, zoom 1×–8×, khớp, tua, nhịp 1× 0,5× 0,25× và phiếu trống.
+- State: waiting-owner — lần 1/2. Chưa chuyển động Ranger hoặc đóng gói thư viện.
+- Next: Mở out/review/balanced-knight-03/hurt-refine/index.html và out/review/forest-ranger-new/standing/index.html. Chọn B hoặc v2 và duyệt hoặc yêu cầu sửa dáng Ranger. Sau quyết định làm bước 2, 3, 5, 6.
