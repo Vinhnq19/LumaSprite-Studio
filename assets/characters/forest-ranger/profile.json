@@ -1,0 +1,274 @@
+{
+  "id": "forest-ranger-new",
+  "revision": "standing-01",
+  "status": "owner-approved",
+  "canvas": [
+    64,
+    64
+  ],
+  "facing": "right",
+  "pivot": [
+    32,
+    58
+  ],
+  "height": 53,
+  "box": [
+    17,
+    6,
+    43,
+    58
+  ],
+  "marginLTRB": [
+    17,
+    6,
+    20,
+    5
+  ],
+  "footContactInclusive": {
+    "N": [
+      23,
+      32
+    ],
+    "F": [
+      34,
+      43
+    ]
+  },
+  "joints": {
+    "hip": [
+      32,
+      36
+    ],
+    "neck": [
+      33,
+      22
+    ],
+    "head": [
+      34,
+      17
+    ],
+    "elbowN": [
+      29,
+      30
+    ],
+    "handN": [
+      27,
+      38
+    ],
+    "elbowF": [
+      37,
+      30
+    ],
+    "handF": [
+      39,
+      38
+    ],
+    "kneeN": [
+      28,
+      45
+    ],
+    "footN": [
+      26,
+      55
+    ],
+    "kneeF": [
+      36,
+      45
+    ],
+    "footF": [
+      37,
+      55
+    ]
+  },
+  "shoulders": {
+    "N": [
+      30,
+      24
+    ],
+    "F": [
+      36,
+      24
+    ]
+  },
+  "toeDirection": [
+    1,
+    0
+  ],
+  "capePin": [
+    31,
+    22
+  ],
+  "capeTip": [
+    17,
+    32
+  ],
+  "orderBackToFront": [
+    "cape-back",
+    "legF",
+    "armF",
+    "legN",
+    "tunic",
+    "belt",
+    "armN",
+    "cape-shoulder",
+    "head",
+    "scarf",
+    "hat",
+    "feather"
+  ],
+  "lengths": {
+    "hip → neck": 14.04,
+    "neck → head": 5.1,
+    "neck → elbowN": 8.94,
+    "elbowN → handN": 8.25,
+    "hip → kneeN": 9.85,
+    "kneeN → footN": 10.2,
+    "neck → elbowF": 8.94,
+    "elbowF → handF": 8.25,
+    "hip → kneeF": 9.85,
+    "kneeF → footF": 10.05
+  },
+  "knightIdle1": {
+    "hip → neck": 12.0,
+    "neck → head": 5.1,
+    "neck → elbowN": 10.0,
+    "elbowN → handN": 6.08,
+    "hip → kneeN": 9.49,
+    "kneeN → footN": 9.22,
+    "neck → elbowF": 9.22,
+    "elbowF → handF": 6.08,
+    "hip → kneeF": 10.3,
+    "kneeF → footF": 9.06
+  },
+  "palette": {
+    "ink": [
+      "#13122b"
+    ],
+    "pine": [
+      "#183e40",
+      "#317256",
+      "#91bc61"
+    ],
+    "leather": [
+      "#432031",
+      "#85402b",
+      "#ce7137"
+    ],
+    "tunic": [
+      "#912e2b",
+      "#d14b2c"
+    ],
+    "skin": [
+      "#df7340",
+      "#ffbb6b"
+    ],
+    "scarf": [
+      "#eb9c22",
+      "#ffda62"
+    ],
+    "trousers": [
+      "#2b5860",
+      "#183e40"
+    ],
+    "feather": [
+      "#d14b2c",
+      "#ff8b33"
+    ],
+    "eye": [
+      "#fff1ce"
+    ]
+  },
+  "coverage": {
+    "#13122b": 210,
+    "#317256": 92,
+    "#91bc61": 37,
+    "#183e40": 77,
+    "#ff8b33": 19,
+    "#d14b2c": 29,
+    "#ce7137": 27,
+    "#432031": 67,
+    "#85402b": 102,
+    "#2b5860": 52,
+    "#ffbb6b": 29,
+    "#eb9c22": 17,
+    "#df7340": 9,
+    "#912e2b": 40,
+    "#ffda62": 7,
+    "#fff1ce": 2
+  },
+  "isolated8": [
+    [
+      30,
+      32,
+      "#df7340"
+    ],
+    [
+      37,
+      24,
+      "#317256"
+    ],
+    [
+      37,
+      32,
+      "#df7340"
+    ]
+  ],
+  "visible": 816,
+  "outerEdgeBreaks": 0,
+  "components": 1,
+  "qa": [
+    {
+      "id": "G0",
+      "rule": "all measurements finite (invalid frame numbers)",
+      "value": [],
+      "pass_": true
+    },
+    {
+      "id": "N1",
+      "rule": "non-outline 1-3 px components <= 18% of visible pixels",
+      "value": [
+        11.15
+      ],
+      "pass_": true
+    },
+    {
+      "id": "N2",
+      "rule": "#13122b <= 28% of visible pixels",
+      "value": [
+        25.74
+      ],
+      "pass_": true
+    },
+    {
+      "id": "N3",
+      "rule": "top three cover >= 40% of non-outline pixels",
+      "value": [
+        44.72
+      ],
+      "pass_": true
+    },
+    {
+      "id": "N4",
+      "rule": "zero #222344 pixels",
+      "value": [
+        0
+      ],
+      "pass_": true
+    }
+  ],
+  "sha256": {
+    "standard/prompt.txt": "26881c9f653dd181916c963efadcd14e9a331e53f58747b562bbb2e885e07884",
+    "standard/concept.png": "635094861c7b135fecbb38a80a0721780ded48c7f1e356d0b1691cabc229f47d",
+    "standard/master/master.png": "182ef0fa1450f8a8a8f87668a43c74bd74e38e5744242284a5b5f356a8832a50",
+    "standard/master/ranger.json": "b9adb35d4591f663ddb314878ccad045e28a3846f2fff0640a8cc33417a95adb",
+    "raw/master-64.png": "6a15766b488549ab848b41d3841d841d52270e6ed788d8512cbc9085fca7e0ed",
+    "standing-64.txt": "3aef7735601e0388b0e1a6382e8fb91de2498611736d7fc33378be6e2455fd52",
+    "standing-64.png": "970ecb0e14d89eca9dbe0600870dbc7109895ffc52367774a39549a4656dc3c4"
+  },
+  "source": "ImageGen built-in 1 concept → Forge master → Pixel Harmony → native grid by Codex",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-14",
+    "via": "chat"
+  }
+}

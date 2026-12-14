@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "clips": [
+    "Idle",
+    "Run",
+    "Jump",
+    "Hurt",
+    "Attack",
+    "Death",
+    "Crouch",
+    "Dash",
+    "Slide"
+  ],
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-14",
+    "via": "chat"
+  },
+  "hurt": "hurt-refine/v2",
+  "reference": "T10 with Idle B8 final timing, original Run, Jump B flight4, Finish-2, T11 Hurt v2",
+  "historicalExceptions": {
+    "Run": [
+      "N1",
+      "N2",
+      "N3",
+      "N4"
+    ],
+    "Idle": [
+      "I1",
+      "I4"
+    ],
+    "Death": [
+      "D3"
+    ],
+    "Hurt": [
+      "H1",
+      "H2"
+    ]
+  },
+  "hashes": {
+    "media/Attack/sheet.png": "c3ff353112f25c918f6ec4a135c72fa8acb16bcfc848367a377508afd32b1c2d",
+    "media/Attack/trail.png": "b4f06a242007a991741fa9e6f09d7ec99cccd1acd55d3c0bf969c4b9c578f79f",
+    "media/Crouch/sheet.png": "443f01d8509260eb15777ece85f5667b49f02326c6a6b1288ef94ef36294de4d",
+    "media/Dash/dust.png": "5ece12a6a65dbe78c68402e0cad8a527f9b1cb0e65fd18eda061a10b7fb0b1b3",
+    "media/Dash/path.json": "e0797fb5a8ee994a9574ca99f95aa6a79db08d385b61c7db2645525afa1e897e",
+    "media/Dash/sheet.png": "d2923896a10173cbb7e2b7f354b2950f18150c27883aac6013bada8b2ef46f8e",
+    "media/Dash/wind.png": "b44ade5135eddfdc4e596aea983c1524a6ac88c6673973635c338ba4444f60f0",
+    "media/Death/sheet.png": "8e301fecc74fbbc1a23cc86d6f75570a723fe2278eed81a7aa34e1d7c88c3c26",
+    "media/Hurt/sheet.png": "05ece822f3a8525b00cd9f826c43ec6b3b3380aa2e20176552cf9e1f74c6b722",
+    "media/Idle/sheet.png": "20fa137aba706db3462359507fd1bd5b9806ca794425b77f248bb23605b35e33",
+    "media/Jump/joints.json": "22ba2d5465f31aa434e2b96ab5c7b451055fa414aa52311cc8e95638041dc35c",
+    "media/Jump/sheet.png": "be7ec42f191e222b3a0b83c86c8993e4d834cb869867e00f57ec1884e73657c1",
+    "media/palette-T08.png": "785d126168f9ed586ef27e2f48d1f3ae330859b045c0e91abd53e889c39b15cd",
+    "media/Run/sheet.png": "d94369ef5d0cb5d2744dbf61da74dd7100f089d7dbbf0a809d80b05e50bae044",
+    "media/scenes/Attack.blend": "ffb2b036de6d3c7436a532bf23f4a6e570c51cdbb0568fb79b7713df9b52b5dd",
+    "media/scenes/Finish.blend": "8fb32406d7a2e438fe34c2cb79f1227191da977ce837406d63ee547d71c67ef6",
+    "media/scenes/Hurt.blend": "924e72d0298528a23f71350b61b8662c6f51503e70888cc04424123824064d7d",
+    "media/scenes/Idle.blend": "c2233afa6e92af0e87b8e0260d91355badedd7c71f565e47dc18a07fb975a295",
+    "media/scenes/Jump.blend": "ea13d4c030e32893c38a764e9b9c395c44d0eb43caf29d2893470852e4e26abb",
+    "media/scenes/Run.blend": "373bfebe44a1fda86aa156e39655eb6f4f36a363af72536b8f80343870a87a32",
+    "media/Slide/dust.png": "f296387bf2e2625ea16d37b949e182bdd4abf8f2e108061294b089dc1087cb66",
+    "media/Slide/path.json": "d16830e73d541cbb98913309ccba5e687a416a8e88f4aa5395f3b5d55f12e06c",
+    "media/Slide/sheet.png": "263ae73e3e93a169a3b10282fba01e5ac26f9225291f586bef0e8183c04abeda",
+    "media/Slide/wind.png": "06a7e45cb0f0fc289fe8f45705736a7ae0e291b2cf319d36bb4eca9f3478135e"
+  }
+}

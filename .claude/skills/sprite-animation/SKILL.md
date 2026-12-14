@@ -5,6 +5,13 @@ description: Dựng, sửa và kiểm clip pixel art nhân vật LumaSprite từ
 
 # Animation nhân vật LumaSprite
 
+## Dùng thư viện T11 trong Studio
+
+- Đọc `docs/animation/README.md` khi chuyển tư thế sang nhân vật mới. Dùng `assets/animation-library/<Clip>.json` với hai profile và `scripts/retarget-motion.ts`. Giữ một bản tự động trước khi sửa. Lưu profile theo tỉ lệ thật, thứ tự lớp, neo áo và bảng màu riêng.
+- Dùng `scripts/motion-scene.py` để dựng, mở lại, đo và lấy khớp đã sửa. Kiểm pha chạm theo từng chân. Chỉ áp dịch chuyển thế giới một lần ngoài ô. Ghi độ trượt theo vận tốc đã nêu. Đo cả đế sau khi vẽ vì khớp đúng vẫn có thể thiếu một hàng pixel.
+- Dùng `scripts/pack-motion.ts` rồi `scripts/check-motion.py` và kiểm đặc thù từng nhân vật. Bài T10 dùng màu mắt và tỉ lệ Knight. Các số đó không mặc nhiên áp cho dự án khác. N1–N4 không đo được khung trùng hoặc tương phản giữa hai pha. Luôn xem vòng nối và kiểm hình tại 1×.
+- Chỉ kế thừa nhịp và khớp. Vẽ lại lớp che khuất, mép áo, bàn tay, bàn chân và chuyển động phụ theo nhân vật. So sánh hai bản đồng bộ, ghi số mốc và khung thực sự thay đổi. Không duyệt thay chủ dự án.
+
 Đọc AGENTS.md, task, phiếu của chủ dự án và `docs/lessons/animation.md` từ gốc repo. Xác định đúng phiên bản được duyệt, clip cần sửa, số vòng còn lại và điểm dừng. Không mở, sao chép hay đưa ảnh tham chiếu có bản quyền vào skill. Chỉ dùng số đo được cung cấp. Không gọi mô hình hoặc API để tạo khung.
 
 ## Từ tư thế đến bàn giao

@@ -40,3 +40,6 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 - Ngày 14/12/2026 chủ dự án duyệt Jump B vòng 4 trong chat. Kiểm tra bản ghép và giữ đối chiếu alpha đã xác nhận sửa đúng 5 pixel nét trong ở hai khung trượt. Áp dụng cách kiểm phạm vi này cho các clip sau khi chỉ sửa màu.
 - Dùng `sprite-animation/scripts/gate.py` trong thư mục skill của từng agent. Sau mỗi clip được duyệt, ghi nhận phiên bản cụ thể, cập nhật hai bản skill cùng lúc nếu bài học áp dụng lại được và ghi thay đổi vào LOG.
 - Chủ dự án đã chọn `hurt-3/B` ngày 14/12/2026 qua chat. Giữ cả kết quả H1, H2 trượt. `hurt-refine/v2` trong nguồn T11 đang chờ chọn riêng.
+- Mốc 1 T11 ngày 14/12/2026 đã duyệt `hurt-refine/v2` và Forest Ranger `standing-01` qua chat. Dùng v2 trong mẫu mới, giữ ngoại lệ H1, H2 cùng B gốc để so sánh. Chưa có quyết định về clip Ranger.
+- Khớp chân chạm nhưng đế Run hụt 1 px → mẫu ủng kết thúc sớm → đo y57 thay vì y58 → đổi neo ủng rồi so hàng đế ở cặp 4→5 và 8→1 theo tốc độ dịch thế giới.
+- Hai tư thế Idle trùng nhau dù màu đạt → chuyển 11 khớp bỏ qua chuyển động phụ → đo Δ RGBA ở cả mối nối → chỉnh riêng lông mũ, gấu áo và pha chớp mắt, giữ nguyên khung mẫu.

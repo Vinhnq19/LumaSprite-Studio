@@ -1,0 +1,84 @@
+{
+  "id": "balanced-knight",
+  "height": 47,
+  "pivot": [
+    32,
+    53
+  ],
+  "canvas": [
+    64,
+    64
+  ],
+  "facing": "right",
+  "joints": {
+    "hip": [
+      32,
+      32
+    ],
+    "neck": [
+      32,
+      20
+    ],
+    "head": [
+      33,
+      15
+    ],
+    "elbowN": [
+      26,
+      28
+    ],
+    "handN": [
+      27,
+      34
+    ],
+    "elbowF": [
+      38,
+      27
+    ],
+    "handF": [
+      39,
+      33
+    ],
+    "kneeN": [
+      29,
+      41
+    ],
+    "footN": [
+      27,
+      50
+    ],
+    "kneeF": [
+      37,
+      41
+    ],
+    "footF": [
+      36,
+      50
+    ]
+  },
+  "palette": [
+    "#084553",
+    "#087776",
+    "#13122b",
+    "#19acaa",
+    "#222344",
+    "#353863",
+    "#36f4ff",
+    "#515885",
+    "#627caa",
+    "#6aebce",
+    "#713829",
+    "#96aeca",
+    "#bf7023",
+    "#cfdde7",
+    "#ebac7f",
+    "#f4ad33",
+    "#ffe38c",
+    "#fff1ce"
+  ],
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-14",
+    "via": "chat"
+  }
+}

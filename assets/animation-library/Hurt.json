@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "name": "Hurt",
+  "source": "balanced-knight",
+  "pivot": [
+    32,
+    53
+  ],
+  "canvas": [
+    64,
+    64
+  ],
+  "count": 4,
+  "duration": 400,
+  "end": "Idle",
+  "lockFeet": true,
+  "frames": [
+    {
+      "index": 0,
+      "ms": 100,
+      "dy": 0,
+      "contacts": [
+        "N",
+        "F"
+      ],
+      "joints": {
+        "hip": [
+          31,
+          34
+        ],
+        "neck": [
+          28,
+          21
+        ],
+        "head": [
+          30,
+          16
+        ],
+        "elbowN": [
+          22,
+          27
+        ],
+        "handN": [
+          27,
+          32
+        ],
+        "elbowF": [
+          35,
+          26
+        ],
+        "handF": [
+          40,
+          31
+        ],
+        "kneeN": [
+          29,
+          42
+        ],
+        "footN": [
+          27,
+          50
+        ],
+        "kneeF": [
+          39,
+          42
+        ],
+        "footF": [
+          36,
+          50
+        ]
+      },
+      "blender": 31,
+      "attachments": {
+        "tail": [
+          15,
+          30
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "ms": 100,
+      "dy": 0,
+      "contacts": [
+        "N",
+        "F"
+      ],
+      "joints": {
+        "hip": [
+          28,
+          37
+        ],
+        "neck": [
+          32,
+          26
+        ],
+        "head": [
+          33,
+          20
+        ],
+        "elbowN": [
+          24,
+          33
+        ],
+        "handN": [
+          31,
+          32
+        ],
+        "elbowF": [
+          39,
+          31
+        ],
+        "handF": [
+          41,
+          37
+        ],
+        "kneeN": [
+          28,
+          44
+        ],
+        "footN": [
+          27,
+          50
+        ],
+        "kneeF": [
+          39,
+          44
+        ],
+        "footF": [
+          36,
+          50
+        ]
+      },
+      "blender": 32,
+      "attachments": {
+        "tail": [
+          14,
+          24
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "ms": 100,
+      "dy": 0,
+      "contacts": [
+        "N",
+        "F"
+      ],
+      "joints": {
+        "hip": [
+          28,
+          38
+        ],
+        "neck": [
+          34,
+          29
+        ],
+        "head": [
+          37,
+          25
+        ],
+        "elbowN": [
+          27,
+          36
+        ],
+        "handN": [
+          34,
+          35
+        ],
+        "elbowF": [
+          41,
+          35
+        ],
+        "handF": [
+          41,
+          42
+        ],
+        "kneeN": [
+          29,
+          44
+        ],
+        "footN": [
+          27,
+          50
+        ],
+        "kneeF": [
+          39,
+          44
+        ],
+        "footF": [
+          36,
+          50
+        ]
+      },
+      "blender": 33,
+      "attachments": {
+        "tail": [
+          16,
+          22
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "ms": 100,
+      "dy": 0,
+      "contacts": [
+        "N",
+        "F"
+      ],
+      "joints": {
+        "hip": [
+          31,
+          34
+        ],
+        "neck": [
+          33,
+          23
+        ],
+        "head": [
+          35,
+          18
+        ],
+        "elbowN": [
+          26,
+          31
+        ],
+        "handN": [
+          32,
+          33
+        ],
+        "elbowF": [
+          39,
+          30
+        ],
+        "handF": [
+          41,
+          36
+        ],
+        "kneeN": [
+          29,
+          42
+        ],
+        "footN": [
+          27,
+          50
+        ],
+        "kneeF": [
+          38,
+          42
+        ],
+        "footF": [
+          36,
+          50
+        ]
+      },
+      "blender": 34,
+      "attachments": {
+        "tail": [
+          16,
+          30
+        ]
+      }
+    }
+  ]
+}

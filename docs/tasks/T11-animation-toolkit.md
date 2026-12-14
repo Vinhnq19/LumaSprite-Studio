@@ -28,3 +28,19 @@ SHA-256 của các danh mục cục bộ, theo thứ tự thư mục ở trên.
 | Hurt báo cáo · SHA256.txt | 92CB54C43AB217B5E92C42E0F2ED74D9D724BDA1966E930FA67DF6B37FB1A430 |
 | Ranger nguồn · SHA256.txt | E17A204252C291776EB75B027CA86F9D64BB1C0F80D59A373A131882A60B2AC9 |
 | Ranger báo cáo · SHA256.txt | 59AF4965BADED575BC815B2BCCF4C78CDBB6CC5AF772DE1EED190AFBA9F1BFFD |
+
+## Mốc 2 · 14/12/2026
+
+Mốc 1 đã được chủ dự án duyệt qua chat. Chọn Hurt tinh chỉnh v2 và dáng đứng Forest Ranger. Quyết định này thay phần chờ chọn trước đó. Giữ nguyên B làm đối chứng lịch sử.
+
+- Duyệt ba clip tại `out/review/forest-ranger-new/animation/index.html`. Đổi thứ tự A/B trước khi chọn hoặc bật Xem phương pháp. Gửi phiếu T11-Ranger-owner.json hoặc ghi rõ tên bản từng clip khi phản hồi. Không dựa riêng vào chữ A/B sau khi mở lại.
+- Mẫu Knight tại `out/review/balanced-knight-03/library/index.html`. Hướng dẫn ở [docs/animation/README.md](../animation/README.md). Gói cục bộ `out/review/animation-kit/T11-Studio.zip` có 79 tệp và danh mục SHA. Git chỉ giữ công cụ, track, profile, bài kiểm và tài liệu. ZIP cần đi cùng khi đổi máy.
+- Đã dựng lại ở thư mục thử chỉ có gói ZIP và sáu phụ thuộc nguồn Studio cùng package.json. Không nạp cache cũ. Replay trả 0. So đủ 78 khung Knight và 40 khung Ranger. Sáu sheet Ranger trùng từng byte. Đã xóa bản giải nén thử và thư mục roundtrip sau khi xác minh. Giữ replay.log, tests.txt và các nguồn.
+- Mốc 2 bắt đầu khoảng 20:26 và hoàn tất kiểm chứng khoảng 20:43 theo đồng hồ máy. Đo chung cả thiết kế khớp, thao tác công cụ, chỉnh pixel, xuất và thử nghiệm. Không suy ra thời gian tiết kiệm từ số khớp đổi.
+
+| Đối tượng | SHA-256 |
+|---|---|
+| ZIP | C538B13B69055552389E1F93AAC6ABE6CED805707CF6E3573AB3C45F15126939 |
+| SHA256.txt của nguồn Ranger animation | DCB22CA6B159F84C7FA91A1631A30A0A90DFD40B41323E70FB8D369A228BE2C2 |
+| SHA256.txt của trang duyệt Ranger | 892547CE9F12DEA2C2A7FFF47A6A28DDB87013CD5A7FED6B00CACAE26822DAE8 |
+| SHA256.txt của thư viện Knight | 59E56B3CF1827328B7AB79AD43FD86C4BD0E647BCBC498C101165D8D55BE0CF2 |
