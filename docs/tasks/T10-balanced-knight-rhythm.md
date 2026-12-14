@@ -1,5 +1,13 @@
 # T10 · Balanced Knight · Run và Jump theo nhịp của mẫu tham chiếu
 
+## 14/12/2026 · Chờ duyệt Jump B vòng bổ sung
+
+Phiếu `T10-owner.json` giữ Run đã duyệt và duyệt Jump B vòng 3. Chủ dự án cho đúng một vòng N2 ở khung 3 và 12. Vòng 4 chỉ đổi #13122b sang #353863 ở mặt trong chân gần, không đổi alpha, khớp hay lịch. Đạt 19/19. Cảnh cầu dùng Run gốc theo phiếu, không chuyển sang Run giảm nhiễu. Chưa được duyệt vòng 4, chưa làm Idle.
+
+- Mở `out/review/balanced-knight-03/index.html`. Chọn khung 3 hoặc 12, bật đánh dấu nếu cần. Bản sửa và bằng chứng ở `n2/`, bản vòng 3 vẫn ở `denoise/`. Sheet mới có SHA-256 BE7EC42F191E222B3A0B83C86C8993E4D834CB869867E00F57EC1884E73657C1.
+- Nguồn ở `.cache/sprites/balanced-knight-03/n2/`. Dùng lại phép chiếu của `../denoise/flight3/poses.blend`. Xem quy tắc lưới ở `paint.mjs`, trường soften trong `flight4/merges.json`, đối chiếu bằng `verify.py`. Bản trang trước lưu ở `previous/`.
+- Gate chung ở `.agents/skills/sprite-animation/scripts/gate.py` và bản Claude đồng nhất. Lệnh T10 cũ vẫn chạy. Kiểm `staged` với sheet 14 khung, bảng T08 và `n2/joints.json`. Luôn kiểm `noise` trên từng phần và bản ghép. Các mục sau là lịch sử theo phiên bản.
+
 Cần: T09 (đã bàn giao). Nguồn duy nhất vẫn là Blender của T09 (`.cache/sprites/balanced-knight-02/`, bản sao `poses.blend`).
 Không mở, không xem, không dùng ảnh Warrior. Mọi con số về mẫu dưới đây là số đo đã rút ra, không có pixel.
 
