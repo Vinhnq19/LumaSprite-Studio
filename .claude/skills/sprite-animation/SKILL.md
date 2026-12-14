@@ -52,3 +52,9 @@ python -I -B $gate staged "$out/jump-after.png" --palette $ref --joints "$out/jo
 `noise` chạy G0 và N1–N4 cho số khung bất kỳ, không cần mắt hay khớp. Đặt `--cell-w 96` với Attack. Các chế độ T10 `run`, `jump`, `air`, `staged` chạy thêm G và R/J cho 8, 10, 8, 14 khung. Luôn truyền bảng màu và với Jump truyền JSON mảng theo thứ tự Blender, trường `frame` (14–17 cho A, 21–28 cho B), `knee_deg_NF`, `ankle_row_NF` (cặp gần/xa), `hip_x` cho B. J12 đo trung bình x mắt trừ x hông của Jump trừ Fall. Mã thoát khác 0 hoặc số không hữu hạn là lỗi. Chế độ noise chưa kiểm nhịp các clip khác. Thêm cổng riêng khi bắt đầu từng clip.
 
 Với Idle T10, chạy `python -I -B $gate idle "$out/sheet.png" --palette $ref --json "$out/gate.json"`. Đo I1 bằng biên độ y trung bình của màu mắt trong 30% trên của hình. I2 kiểm cao và rộng từng ô. I3 cần hai khoảng đế giày tách nhau ở y=53 và alpha hai hàng cuối chân cố định. Kiểm thêm tọa độ chân ở nguồn. I4 đo cả mối nối 6→1. Kiểm riêng thời lượng 6 × 100 ms trên GIF. Khi so nguồn, giữ bản chuyển trực tiếp đã khóa, ghi thời gian chuẩn bị và lần chỉnh riêng.
+
+### Idle đã duyệt và thay đổi lịch phát
+
+B8 của Balanced Knight được chủ dự án duyệt riêng với 8 tư thế, nhún đầu 1 px. Giữ nguyên I1 và I4 cho bài 6 khung. Khi chủ dự án yêu cầu sửa riêng thời gian, giữ bản gốc và số khung. Đổi lịch phát GIF và trang xem cùng lúc. B8 dùng 200, 160, 160, 170, 270, 200, 220, 220 ms. Giải mã GIF, kiểm từng thời lượng, tổng chu kỳ, pixel RGBA và mối nối 8 → 1. Chạy noise và đối chiếu SHA của sheet đã duyệt.
+
+Khi chi tiết chớp, căn vùng theo khớp rồi đo vị trí đổi màu hoặc alpha. Tách chuyển động có chủ ý khỏi đổi màu khi các lớp che nhau. Đếm A → B → A qua ba khung hiện màu kể cả mối lặp để tìm vị trí cần xem. Không tự xoá các điểm này.

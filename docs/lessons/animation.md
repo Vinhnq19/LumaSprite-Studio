@@ -15,8 +15,13 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 | Phần bay đạt mà bản ghép vẫn trượt | Bỏ qua nén và đáp khi đo màu | N2 B vòng 3 ở khung 3 và 12 là 28,41% và 28,21% | Kiểm cả sheet 14 khung. Vòng bổ sung đổi 3 và 2 pixel nét trong, giữ alpha và khớp, còn 27,94% và 27,88%. |
 | Ép pixel lẻ về 0 làm mất mắt hoặc ánh kim | Đồng nhất điểm nhấn và hạt rời | G2 G3 đo 8 hướng, G5 đo mảnh alpha, N1 đo cụm 4 hướng | Giữ điểm có chức năng, ghi tọa độ và lý do. Tách mắt và ánh mũ khỏi thao tác gộp, vẫn tính trong N1. |
 | Idle cứng | Đầu, thân và phụ kiện cùng nhịp | T03 chủ dự án phản hồi, kiểm mốc chân và chênh lệch khung | Giữ chân, lệch pha tay, đầu và vải, xem cả vòng lặp ở 1×. |
+| Idle thiếu tự nhiên dù đạt cổng | Nhịp lặp ngắn và nhiều bộ phận đổi cùng lúc | A2 và B2 lặp trong 600 ms, đổi tối đa 51,66% và 57,95% | Tách nhịp ngực, vai, tay và khăn. So bằng thời gian thực. |
+| Chi tiết giáp chớp màu qua khung | Cụm nhỏ đổi bậc khi bộ phận khác che cạnh | Breath có 13 lượt A → B → A, N1 tối đa 7,21% | Gắn cụm màu theo khớp, đo lại cùng vùng sau căn chỉnh. B8 còn 0 lượt và 1,46%. |
+| GIF đứng yên quá lâu | Khung nghỉ chiếm 44% vòng lặp | B8 giữ 1.100 ms trên 2.500 ms | Giữ tám tư thế đã duyệt. Rút khung đầu xuống 200 ms, giải mã kiểm từng pixel, lịch phát và biên 8 → 1. |
 
 ## Quyết định cần giữ
+
+- Phiếu T10-Idle-8-owner.json ngày 14/12/2026 duyệt B8 và yêu cầu rút khoảng nghỉ. Lịch phát mới dài 1.600 ms. Giữ kết quả I1 và I4 cũ của bài sáu khung cho đối chiếu.
 
 - Phiếu T10 ngày 14/12/2026 giữ Run bản đã duyệt và duyệt Jump B trước vòng bổ sung. Không tự thay Run bằng bản giảm nhiễu dù các cổng mới đạt. Vòng bổ sung tách riêng để chủ dự án duyệt.
 - Ngày 14/12/2026 chủ dự án duyệt Jump B vòng 4 trong chat. Kiểm tra bản ghép và giữ đối chiếu alpha đã xác nhận sửa đúng 5 pixel nét trong ở hai khung trượt. Áp dụng cách kiểm phạm vi này cho các clip sau khi chỉ sửa màu.
