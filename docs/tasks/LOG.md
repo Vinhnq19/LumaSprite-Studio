@@ -253,3 +253,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Mở lại 3 cảnh Blender, khớp 275 vị trí và 250 đoạn nối. 25 khung GIF trùng PNG và thời lượng. Ba sheet qua pixel-harmony, kiểm lại 381 tệp lịch sử và 150 tệp mới. Chrome kiểm 5 tab, chuyển 13→1, 8× và phiếu trống. test_gate.py 11/11, npm run typecheck exit 0, Node 51/51.
 - State: waiting-owner — chờ duyệt Idle. Chưa bắt đầu Attack.
 - Next: Mở `out/review/balanced-knight-03/idle-breath/index.html`, chọn A3, B3, Thở có nghỉ hoặc yêu cầu sửa. Nếu chọn Thở có nghỉ, xác nhận dùng lịch 13 khung thay cho 6 × 100 ms. Có thể tải phiếu T10-Idle-breath-owner.json.
+
+## 2026-12-14 10:42 · Codex · T10 · Thở B8
+- Done: Phiếu T10-Idle-breath-owner.json chọn Breath để sửa. Một vòng sửa B8 với một bộ khớp Blender và chỉnh nội bộ các cụm trên lưới. Mốc b13be6d309558266a3b0acd15e70f6737cd10a7b. Nguồn `.cache/sprites/balanced-knight-03/idle-8/`. Giữ bản cũ và skill. Dọn ba thư mục tạm rỗng trong .cache, nén bốn log cũ vào `.cache/test-logs-20261212-13.zip` và kiểm SHA-256 từng mục trước khi bỏ bản rời.
+- Checks: gate.py noise PASS G0 N1 N2 N3 N4. verify.py kiểm riêng PASS G1 G2 G3 G4 G5 G6 G7. Đối chiếu idle_checks cũ PASS I2 I3, FAIL I1 (1 px) I4 (8 khung, đổi 0,54–18,61%). Không đổi ngưỡng. Đã kiểm 88 khớp, 80 đoạn nối, 7 vùng căn theo khớp, pixel-harmony khứ hồi, GIF 8 và GIF so sánh 20 khung khớp pixel cùng lịch 2500 ms. Đối chiếu 531 mục SHA cũ và 56 mới. Chrome kiểm ba tab, 8→1, zoom 8×, phiếu trống. test_gate.py 11/11, npm run typecheck exit 0, Node 51/51.
+- State: waiting-owner — chờ xét B8, chưa làm Attack.
+- Next: Mở `out/review/balanced-knight-03/idle-8/index.html` và phản hồi trong chat hoặc tải phiếu T10-Idle-8-owner.json.
