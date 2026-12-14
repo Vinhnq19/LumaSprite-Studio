@@ -21,8 +21,14 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 | Attack 1–5 trông như nhiều động tác rời | Góc chiếu đảo chiều giữa các khóa lấy đà | v3 đảo 2 lần, v6 còn 0 | Dựng trên một đường chuyển động, kiểm góc liên tục của khớp sau khi chiếu. |
 | Vệt Attack nhảy vị trí | Vẽ hai cung độc lập cho khung 6–7 | v3 trùng 0 vị trí, v6 trùng 417/441 pixel khung 6 | Dùng chung đường dẫn, kéo dài phần đầu và giảm sáng phần sau. Kiểm cả cặp ngoài A2. |
 | Màu và chi tiết Attack lệch Idle | Cùng bảng màu nhưng chia mảng thép, đai và khăn khác nhau | So B8 tại 1×, 848 vị trí đổi RGB qua 9 khung, 0 đổi alpha hoặc vệt | Giữ nguyên phép chiếu v6, sửa bậc vật liệu theo từng lớp và xuất mặt nạ chênh lệch để duyệt. |
+| Attack cần chỉnh thêm chi tiết | Các mặt thép, găng và viền vai chưa phân rõ cùng hệ màu | Vòng finish-2 đổi 1.012 vị trí RGB, giữ alpha và vệt | Tách mặt sáng, tối theo trục cục bộ và giữ đường biên của từng lớp đã khóa. |
+| Crouch khó tách các mảng khi hạ thấp | Găng, ngực và gối dồn về cùng vùng | C1 C2 giữ cao 32 px ở 2–4 và rộng 30 px | Đổi góc khuỷu, thu tay về trước ngực, giữ đai và mép vai rõ khi các lớp giao nhau. |
+| Dash và Slide dừng đột ngột | Nhịp gốc kết thúc ngay khi thân dựng lên | BR1 BR2 đo nén và hồi ở ba khung nối | Hãm chân, dồn vai, cho khăn theo sau, tách lớp bụi và gió để đối chiếu thân. |
+| Death lồi đầu gối ở 8–11 | Giữ gối xa cao cố định y=33, miếng giáp nhô khỏi chân | Bản duyệt hạ gối tới y=44, D4 đạt, D3 trượt | Duỗi chân dần và thu miếng giáp theo hướng chân. Ghi ngoại lệ riêng của clip, giữ D3 gốc. |
 
 ## Quyết định cần giữ
+
+- Phiếu T10-Finish-2-owner.json ngày 14/12/2026 duyệt màu và chi tiết Attack, duyệt toàn bộ Crouch, Dash, Slide và Death trong `finish-2`. Riêng Hurt cần đổi dáng. Duyệt Death không thay đổi ngưỡng đo chiều cao cho các clip sau.
 
 - T10-Attack-v6-owner.json duyệt động tác v6 ngày 14/12/2026. Phần sửa màu và năm clip tiếp theo chờ chủ dự án xem.
 

@@ -1,5 +1,23 @@
 # T10 · Balanced Knight · Nhịp chuyển động
 
+## 14/12/2026 · Phiếu Finish-2 và vòng duyệt riêng Hurt
+
+Chủ dự án đã duyệt chi tiết và màu Attack, duyệt Crouch, Dash, Slide và Death của `finish-2`. Death vẫn ghi D3 trượt về chiều cao. Giữ nguyên các bản duyệt. Chỉ Hurt được yêu cầu đổi dáng.
+
+Mở `out/review/balanced-knight-03/hurt-3/index.html`. Chọn Xem ngay Hurt, sau đó thử nối Idle → Hurt → Idle. Có thể dừng bằng cách chọn khung, bật bản cũ và phóng đến 8×. Hai bản mới giữ 4 × 100 ms, không nháy sáng, hai chân khớp Idle ở cả sáu hàng y=48–53. Phiếu mới `T10-Hurt-3-owner.json` chỉ có Hurt, chưa điền lựa chọn.
+
+| Bản | Diễn chuyển động | Kích thước và nhịp | Kết quả |
+|---|---|---|---|
+| A · a2 | Rụt vai, khuỷu đi trước, tay thu về sườn. | Rộng 29, cao 45 px. Đổi 76,65 / 84,56 / 74,75%. | 18/18 |
+| B · b | Thử gập thân, khuỵu gối và cúi đầu sâu hơn. | Rộng 30–32, cao 36–45 px. Mắt dịch ngang 10 px. Đổi 98,84 / 88,03 / 94,77%. | 16/18, H1 và H2 trượt |
+
+Ba lượt dựng trên bản sao cảnh Blender, khung 31–34. Lượt a1 trượt H1, khung 3 cao 46 px. Lượt a2 chỉnh mũ, đế giày và vị trí tay. Lượt b thử biên độ khác, đối chiếu cùng ngưỡng gốc. Nguồn `.cache/sprites/balanced-knight-03/hurt-3/`, xem từng thư mục a1, a2, b với poses.blend, measures.json, keys.py và paint.mjs. Script `check.py` kiểm 8 GIF, hai sheet, điểm đơn và SHA lịch sử. Chạy `python -X utf8 -I -B docs/tasks/T10/gate.py hurt <sheet.png> --palette out/review/balanced-knight-01/Sau-khi-cham/jump-68F97E.png --timing <durations.json>` cho từng bản.
+
+SHA-256 của hai danh mục SHA256.txt
+
+- Nguồn · 89 tệp · `5012C582D05D9A7F7A588D2980E408A6792167107171A917351F2C8B09ED7467`
+- Duyệt · 26 tệp · `60798C80E1EF8A8585872BB2E06F1839FEC5C91825E4B8DA8304CDA1BBB6F335`
+
 ## 14/12/2026 · Vòng sửa theo T10-Finish-owner.json
 
 Xem `out/review/balanced-knight-03/finish-2/index.html`. Bản cũ bên trái, bản sửa bên phải. Hurt ẩn bản cũ có chớp sáng, chỉ hiện khi chọn Bản trước. Bật tắt Gió và bụi cho Dash và Slide. Bên dưới có mô phỏng dịch chuyển ngang, 1 vạch ứng với 16 px. Mô phỏng chỉ dùng để xem, không thay đổi tâm trên sheet. GIF tổng hợp 96 khung trong 14,34 giây. Phiếu mới `T10-Finish-2-owner.json` để trống.

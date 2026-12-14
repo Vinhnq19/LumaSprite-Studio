@@ -78,3 +78,9 @@ Chọn một trong `hurt`, `death`, `crouch`, `dash`, `slide` làm `$kind`. Dùn
 - C1–C2 kiểm hạ, giữ, đứng lên và chiều rộng cố định. DA1–DA3 và S1–S3 kiểm kích thước, mức đổi trong đoạn giữ và các khung hồi. Kiểm mối nối với Idle riêng, căn theo tâm ô và mốc chân, không kéo giãn.
 
 Khi có yêu cầu nối thêm ba khung phanh sau Dash hoặc Slide, chạy cùng lệnh với `--brake` trên sheet nhân vật 10 hoặc 8 khung. BR1 kiểm nhịp nén và đứng dậy, BR2 kiểm đầu lùi rồi trở về. Các cổng hình và tiếp đất vẫn đo toàn bộ cơ thể qua mọi khung. Giữ riêng lớp bụi và gió để bật tắt, kiểm alpha và bảng màu khi ghép. Chạy `noise` trên cả bản ghép. Không dùng hạt bụi để đo bề rộng thân hay mốc chân.
+
+### Chuyển tiếp và duyệt từng clip
+
+- Với chuyển động giữ chân, so cả dải đế giày với Idle ở hai mối nối. Tọa độ mắt cá trùng nhau vẫn có thể đi kèm đế giày đổi bề ngang. Đối chiếu RGBA khi cần giữ cả màu và alpha.
+- Với dáng nằm, kiểm tra nhịp hạ riêng của khớp gối và phần giáp nhô ra trên đường bao. Khi chủ dự án duyệt dáng khác mốc đo, giữ nguyên kết quả cổng và ghi đúng phiên bản được duyệt. Không dùng ngoại lệ của một clip để nới ngưỡng chung.
+- Giữ nguyên những clip đã duyệt trong phiếu nhiều mục. Chỉ đưa các mục còn chờ vào phiếu mới. Tách nhịp lặp khi xem và chế độ phát một lần của GIF hành động. Kiểm tốc độ bằng thời gian thực, gồm cả lựa chọn mặc định 1×.
