@@ -259,3 +259,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: gate.py noise PASS G0 N1 N2 N3 N4. verify.py kiểm riêng PASS G1 G2 G3 G4 G5 G6 G7. Đối chiếu idle_checks cũ PASS I2 I3, FAIL I1 (1 px) I4 (8 khung, đổi 0,54–18,61%). Không đổi ngưỡng. Đã kiểm 88 khớp, 80 đoạn nối, 7 vùng căn theo khớp, pixel-harmony khứ hồi, GIF 8 và GIF so sánh 20 khung khớp pixel cùng lịch 2500 ms. Đối chiếu 531 mục SHA cũ và 56 mới. Chrome kiểm ba tab, 8→1, zoom 8×, phiếu trống. test_gate.py 11/11, npm run typecheck exit 0, Node 51/51.
 - State: waiting-owner — chờ xét B8, chưa làm Attack.
 - Next: Mở `out/review/balanced-knight-03/idle-8/index.html` và phản hồi trong chat hoặc tải phiếu T10-Idle-8-owner.json.
+
+## 2026-12-14 14:18 · Codex · T10 · Chốt Idle và bàn giao Attack
+- Done: T10-Idle-8-owner.json duyệt B8. Commit 2bc1ea98b6f12d51b2b1778efcd7ee2a3d8b9017 rút khung 1 từ 1.100 xuống 200 ms, một lần chỉnh lịch. Cập nhật lessons và cả hai bản sprite-animation về kiểm lịch và chi tiết. Xem idle-final/index.html. Commit ec96d91fd8947b91a1f81a494ee215da41f6dbec thêm cổng Attack và kiểm viền đủ 96 px. Ba vòng Blender, nguồn ở .cache/sprites/balanced-knight-03/attack/.
+- Checks: Idle PASS G0 N1 N2 N3 N4, giữ nguyên 8 PNG, sheet và kết quả I1 I4 cũ. Hai GIF khớp PNG. Tái xuất 13 tệp trùng SHA. Attack v1 FAIL A1, v2 FAIL A5, các mã khác PASS. V3 PASS G0 G1 G2 G3 G4 G5 G6 G7 G8 N1 N2 N3 N4 A1 A2 A3 A4 A5. Cả ba cảnh mở lại khớp 117 mốc và 90 đoạn mỗi cảnh. pixel-harmony khứ hồi, GIF 9 và 25 khung khớp từng pixel và lịch. 152 mục SHA đã kiểm. Chrome kiểm 8×, soi vệt, hai mối nối và phiếu trống.
+- Checks: test_gate.py 15/15 sau sửa dữ liệu giả tại phép thử cột 95. npm run typecheck exit 0, Node 51/51. Run và Jump B kết quả trùng SHA gốc ở n2, gồm FAIL N1–N4 của Run đã duyệt. Không đổi hai clip đó.
+- State: waiting-owner — chỉ chờ duyệt Attack. Chưa làm Hurt, Death, Crouch, Dash, Slide.
+- Next: Mở `out/review/balanced-knight-03/attack/index.html`, xem clip riêng và bản ghép, phản hồi trong chat hoặc gửi T10-Attack-owner.json.
