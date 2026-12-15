@@ -334,3 +334,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 25/25, T10/test_gate.py 21/21. SHA sheet khớp, GIF đúng 24 khung và lịch. Giải nén trong bộ nhớ, kiểm CRC và 74 SHA. Hai bản skill cùng SHA.
 - State: done — hoàn tất hai mốc duyệt T11. Không sửa pixel hoặc phiếu. Chưa chạy Unity.
 - Next: Đề xuất thử Idle → Run → Idle và Run → Hurt → Idle trên cả hai bản Hurt, chưa khởi động giai đoạn mới.
+
+## 2026-12-15 08:49 · Codex · T13 gồm T12
+- Done: 7b573376ecf6dc3cb8f8ee10fec9ba8c09183a7d. Sáu clip mới Forest Ranger, 10 tư thế nối, bốn chuỗi trên Ranger và Knight. Giữ Idle R4, Run R2 và hai Hurt. Attack thử cung sáng. Hai lần dựng Blender, ba lượt vẽ. Nguồn và giới hạn trong docs/tasks/T13-ranger.md.
+- Checks: npm run typecheck exit 0, Node 63/63, T10/test_gate.py 21/21. Mở lại 58 rồi 68 pose, kiểm 748 điểm ở lượt cuối. V1 FAIL N3 Attack và Crouch y59. V2 FAIL N1 Attack. Bản cuối PASS G0 N1 N2 N3 N4 cho Jump, Attack, Crouch, Dash, Slide, Death, Links. 7 sheet khớp pixel-harmony, 5 GIF nối khớp 187 khung, kiểm 317 SHA trong ZIP. Chrome kiểm 26 mục, đổi Hurt, đánh dấu, bật tắt nối, dừng Death và cuối Hurt → Idle. Mô phỏng Canvas, Unity chưa chạy.
+- State: waiting-owner — chờ duyệt clip và chuyển trạng thái.
+- Next: Mở out/review/forest-ranger-new/t13/index.html. Chọn khung cần sửa, gửi T13-owner.json hoặc nêu tên clip và khung trong chat.
