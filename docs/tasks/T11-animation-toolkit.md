@@ -74,3 +74,7 @@ Chủ dự án phản hồi qua chat về chỗ đứt tay, khoảng hở dướ
 - Từ thư mục Studio, sau pack-motion, check-motion và khứ hồi pixel-harmony, chạy `python -I -B docs/tasks/T11/idle-r4.py`. Kiểm độ nối màu giữa hai hàng kề nhau trên từng lớp tay, dải dưới cằm, khớp và mối lặp. Các vùng đo chỉ áp dụng cho Ranger ở dáng Idle này.
 - Xem `out/review/forest-ranger-new/idle-r4/index.html`. Chọn Cổ và vai hoặc Hai tay để xem đồng bộ. Nhấn Ghi khung vào phiếu để đánh dấu, tải T11-Ranger-R4-owner.json hoặc trả lời qua chat. Chưa duyệt Idle.
 - SHA-256 danh mục nguồn R4 là F332B245576998D61AAF636FC5DF8AFD2794BD34142EEED8D56E2B41E0F195C0. Danh mục báo cáo là D696A76D148A1004E9A7FECAE237204AE2A3E0C505D436CB658BE3AD78ACC292.
+
+## Chốt T11 · 15/12/2026
+
+Chủ dự án duyệt Idle R4 trong chat. Dùng quyết định này thay trạng thái chờ ở trên, không sửa phiếu gốc. Run R2 đã chọn qua phiếu, Hurt ngang nhau. Giữ cả hai bản Hurt trong thử nghiệm chuyển mẫu, chưa có bản mặc định. [Kết quả](../animation/T11-results.md) ghi rõ phạm vi duyệt từng clip. Gói bổ sung cục bộ `out/review/animation-kit/T11-Ranger-approved.zip` có SHA-256 `bccb3225604c84f1add8dc066b9635da6a167f31a1e3a15db50c2b201788161f`. Giữ nguyên ZIP Studio gốc. Chưa duyệt chuyển trạng thái hay gameplay.

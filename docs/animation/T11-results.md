@@ -1,12 +1,21 @@
 # T11 · Mốc duyệt thứ hai
 
-Chủ dự án đã duyệt Knight Hurt v2 và dáng đứng Ranger. Chưa có quyết định về ba clip Ranger. Hai báo cáo cục bộ ở `out/review/balanced-knight-03/library/index.html` và `out/review/forest-ranger-new/animation/index.html`.
+Chủ dự án đã duyệt Knight Hurt v2, dáng đứng Ranger, Run R2 và Idle R4 của Ranger. Hurt của Ranger có kết quả ngang nhau, giữ cả hai bản thử nghiệm. Quyết định này chỉ áp dụng cho các clip riêng lẻ.
+
+## Forest Ranger · bản đã duyệt ngày 15/12/2026
+
+| Clip | Nguồn quyết định | Khung | Chu kỳ | SHA-256 sheet |
+|---|---|---:|---:|---|
+| Idle R4 | Chủ dự án duyệt trong chat | 16 | 2.620 ms | `8f68f6e94404b2ed8c4af27c6d3ea4d3273c82ce1578fcc63695f10960596e36` |
+| Run R2 | Phiếu T11-Ranger-R2-owner.json, B | 8 | 640 ms | `c10bea11336e76f8150d7a3f62674f6faf54d6b1d453e8abe96775ab917cc584` |
+
+Gói bổ sung `out/review/animation-kit/T11-Ranger-approved.zip` lưu hai clip ở ô 64×64, pivot (32,58). Mỗi clip có lưới, PNG, lịch, GIF và dữ liệu khớp. Tệp Blender của Run được lưu nguyên cảnh R2 nên còn chứa cả Idle cũ. Dùng riêng cảnh R4 cho Idle. Gói T11-Studio.zip và bảng thử nghiệm bên dưới vẫn giữ mốc so sánh đầu tiên.
 
 ## Mẫu Knight
 
 78 khung từ 9 clip. Đối chiếu nguồn Blender và RGBA, lịch phát, GIF. Giữ nguyên các kết quả trượt lịch sử. Idle B8 dùng công thức I1–I4 của bài 6 khung trên đủ 8 khung, trượt I1 và I4. Run giữ bản gốc, trượt N1–N4. Hurt v2 trượt H1, H2. Death trượt D3. Jump B, Attack, Dash, Slide và Crouch đạt các cổng đã chạy. Dữ liệu gốc của Attack dùng cảnh v6, lớp đã chỉnh ở Finish-2. Jump B dùng khớp flight3 không đổi ở flight4.
 
-## Ranger
+## Ranger · thử nghiệm chuyển mẫu ban đầu
 
 | Clip | Khung và ms | Mốc đã thay đổi | Khung khác pixel | Phần artist can thiệp |
 |---|---|---|---|---|

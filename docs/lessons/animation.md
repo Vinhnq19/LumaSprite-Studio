@@ -18,6 +18,8 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 | Phần bay đạt mà bản ghép vẫn trượt | Bỏ qua nén và đáp khi đo màu | N2 B vòng 3 ở khung 3 và 12 là 28,41% và 28,21% | Kiểm cả sheet 14 khung. Vòng bổ sung đổi 3 và 2 pixel nét trong, giữ alpha và khớp, còn 27,94% và 27,88%. |
 | Ép pixel lẻ về 0 làm mất mắt hoặc ánh kim | Đồng nhất điểm nhấn và hạt rời | G2 G3 đo 8 hướng, G5 đo mảnh alpha, N1 đo cụm 4 hướng | Giữ điểm có chức năng, ghi tọa độ và lý do. Tách mắt và ánh mũ khỏi thao tác gộp, vẫn tính trong N1. |
 | Idle cứng | Đầu, thân và phụ kiện cùng nhịp | T03 chủ dự án phản hồi, kiểm mốc chân và chênh lệch khung | Giữ chân, lệch pha tay, đầu và vải, xem cả vòng lặp ở 1×. |
+| Cằm có vẻ rời thân dù alpha kín | Nét viền cắt ngang vùng cổ | A khung 4–5 có 4/6 pixel mực ở hàng y19 | Nối mảng dưới cằm với khăn rồi kiểm dải màu giữa cổ qua cả vòng. |
+| Cánh tay như bị cắt, găng văng ra khi thở | Chỗ nối tay xa có lúc thắt còn 1 px, khuỷu và găng dịch ngang lệch pha | R4 đo sau khi bỏ viền và áo choàng, tay gần nối ít nhất 3 px, tay xa 2 px | Giữ khuỷu sát sườn, găng theo sau theo chiều dọc. Đo theo từng lớp, soi riêng vùng tay. |
 | Idle thiếu tự nhiên dù đạt cổng | Nhịp lặp ngắn và nhiều bộ phận đổi cùng lúc | A2 và B2 lặp trong 600 ms, đổi tối đa 51,66% và 57,95% | Tách nhịp ngực, vai, tay và khăn. So bằng thời gian thực. |
 | Chi tiết giáp chớp màu qua khung | Cụm nhỏ đổi bậc khi bộ phận khác che cạnh | Breath có 13 lượt A → B → A, N1 tối đa 7,21% | Gắn cụm màu theo khớp, đo lại cùng vùng sau căn chỉnh. B8 còn 0 lượt và 1,46%. |
 | GIF đứng yên quá lâu | Khung nghỉ chiếm 44% vòng lặp | B8 giữ 1.100 ms trên 2.500 ms | Giữ tám tư thế đã duyệt. Rút khung đầu xuống 200 ms, giải mã kiểm từng pixel, lịch phát và biên 8 → 1. |
@@ -44,4 +46,4 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 - Mốc 1 T11 ngày 14/12/2026 đã duyệt `hurt-refine/v2` và Forest Ranger `standing-01` qua chat. Dùng v2 trong mẫu mới, giữ ngoại lệ H1, H2 cùng B gốc để so sánh. Chưa có quyết định về clip Ranger.
 - Khớp chân chạm nhưng đế Run hụt 1 px → mẫu ủng kết thúc sớm → đo y57 thay vì y58 → đổi neo ủng rồi so hàng đế ở cặp 4→5 và 8→1 theo tốc độ dịch thế giới.
 - Hai tư thế Idle trùng nhau dù màu đạt → chuyển 11 khớp bỏ qua chuyển động phụ → đo Δ RGBA ở cả mối nối → chỉnh riêng lông mũ, gấu áo và pha chớp mắt, giữ nguyên khung mẫu.
-- Phiếu T11-Ranger-R2-owner.json chọn Run B (art R2). Giữ nguyên Run 640 ms và sửa riêng Idle từ A của chính phiếu này. Idle R3 đang chờ duyệt.
+- Phiếu T11-Ranger-R2-owner.json chọn Run B (art R2). Ngày 15/12/2026 chủ dự án duyệt Idle R4 trong chat, 16 khung, 2.620 ms. Hurt được đánh giá ngang nhau, giữ cả hai bản.
