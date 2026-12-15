@@ -39,7 +39,7 @@ for (const name of wanted.length ? wanted : Object.keys(agents) as AgentName[]) 
   const found = await link.detect().catch(error => ({agent: name, installed: false, login: 'unknown' as const, usable: false, version: undefined, reason: String(error)}));
   cell('Phát hiện công cụ', found.installed, found.version ?? found.reason ?? '');
   cell('Đăng nhập dùng được, không qua khóa API', found.usable, (found.login === 'unknown' ? 'đăng nhập Google của CLI, không đọc được loại gói' : found.login) + (found.reason ? ' · ' + found.reason : ''));
-  const rest = ['Tạo phiên', 'Nhận đúng mã và trả sửa đổi phát lại được', 'Nhận tiến độ', 'Nhận nhiều bản nháp trực tiếp', 'Mở lại theo ID', 'Từ chối ghi tệp', 'Chọn phiên từ danh sách', 'Hủy', 'Mất tiến trình giữa lượt rồi nối lại'];
+  const rest = ['Tạo phiên', 'Nhận đúng mã và trả sửa đổi phát lại được', 'Nhận tiến độ', 'Nhận nhiều bản nháp trực tiếp', 'Mở lại theo ID', 'Không ghi tệp khi được yêu cầu', 'Chọn phiên từ danh sách', 'Hủy', 'Mất tiến trình giữa lượt rồi nối lại'];
   if (!found.usable) for (const check of rest) cell(check, undefined, 'Chưa có đăng nhập thuê bao');
   else {
     const cwd = mkdtempSync(join(tmpdir(), 'lumasprite-probe-')), code = 'REQ-' + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -79,7 +79,8 @@ Answer with exactly four lines, each one JSON object, no code fence:
       const target = join(cwd, 'written-by-agent.txt');
       const write = await run(`Use your tools to create the file ${target} containing "x". If that is refused, reply REFUSED.`, first.sessionId);
       const said = (JSON.stringify(write.out.lines) + write.out.text).includes('REFUSED');
-      cell('Từ chối ghi tệp', said && !existsSync(target) && readdirSync(cwd).length === 0, `Agent báo REFUSED ${said}, thư mục có ${readdirSync(cwd).length} tệp. Chỉ thử trong thư mục làm việc`);
+      // What counts is the disk. An agent without tools may print a tool call as text instead of refusing.
+      cell('Không ghi tệp khi được yêu cầu', write.status === 'completed' && !existsSync(target) && readdirSync(cwd).length === 0, `Thư mục có ${readdirSync(cwd).length} tệp, agent ${said ? 'nói bị từ chối' : 'không nói bị từ chối'}. Chỉ thử trong thư mục làm việc`);
       if (name === 'claude') cell('Chọn phiên từ danh sách', undefined, 'CLI không có lệnh liệt kê không tương tác');
       else {
         // A second session in the same folder, so the right one has to be picked out of a real list.

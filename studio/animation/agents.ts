@@ -1653,7 +1653,7 @@ export function initAgentPanel(host: EditorHost): void {
           if ((att.rejectedBatches ?? 0) > 0) {
             stepBox.append(
               el('div', { class: 'ap-warn', 'data-rejected-count': String(att.rejectedBatches), style: 'margin-top:2px' },
-                `${att.rejectedBatches} lô bị từ chối vì ngoài phạm vi, chạm pixel khóa hoặc sai lệnh`,
+                `${att.rejectedBatches} đề xuất bị từ chối${att.rejection ? `. Lần cuối: ${att.rejection}` : ' vì ngoài phạm vi, chạm pixel khóa hoặc sai lệnh'}`,
               ),
             );
           }

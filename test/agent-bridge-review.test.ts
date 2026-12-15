@@ -114,3 +114,17 @@ test('an agent that finished its answer and then fails is not run again', () => 
   assert.equal(prompts.length, 1); assert.equal(step.state, 'done'); assert.equal(step.attempts.length, 1);
   assert.equal(candidate(bridge, jobId).state, 'complete');
 }));
+
+test('a refused frame list names its reason, the rule is in the request, and an answer with nothing usable goes to the fallback', () => {
+  const frames = (ms: number) => [{from: 1, ms}, {from: 2, ms}]; // Claude really sent 64 ms (2026-12-15): nobody had told it about the 10 ms step
+  return withBridge({claude: () => [{type: 'frames', frames: frames(64)}, {type: 'done'}], codex: () => [{type: 'frames', frames: frames(60)}, {type: 'done'}]}, async (bridge, prompts, hand) => {
+    const jobId = await hand({structure: 'free', steps: [{agent: 'claude', fallback: ['codex'], via: 'direct'}]} as Partial<HandoverInput>), tries = find(bridge, jobId).steps[0].attempts;
+    assert.match(prompts[0], /multiple of 10/);
+    assert.deepEqual(tries.map(a => [a.agent, a.state]), [['claude', 'failed'], ['codex', 'done']]);
+    assert.equal(tries[0].rejectedBatches, 1); assert.match(tries[0].rejection!, /bước 10/);
+    assert.equal(candidate(bridge, jobId).frames!.length, 2);
+  });
+});
+test('an agent that proposes nothing and says done has simply changed nothing', () => withBridge({codex: () => [{type: 'done'}]}, async (bridge, _p, hand) => {
+  assert.equal(find(bridge, await hand({})).steps[0].state, 'done');
+}));

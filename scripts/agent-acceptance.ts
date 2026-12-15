@@ -137,6 +137,35 @@ if (cmd === 'start') {
   const first = arg ?? 'antigravity', next = first === 'codex' ? 'antigravity' : 'codex', j = await handover('single', 'live', [step(first, {fallback: [next]})]), end = await until(j.id, ended), tries = end.steps[0].attempts;
   const events = readFileSync(resolve(dataDir, project, 'events.ndjson'), 'utf8').split('\n').filter(l => l.includes(j.id) && l.includes('attempt.quota')).length;
   log(`Hết hạn mức thật ở ${first} rồi chuyển dự phòng`, events === 1 && tries.map(a => a.agent).join() === `${first},${next}` && end.steps[0].state === 'done', tries.map(a => `${a.agent} ${a.state}`).join(' → ') + ` · ${tries[0].error?.slice(0, 90)}`);
+} else if (cmd === 'clip') {
+  // clip <Actor/Clip> [agent] : one small job on another clip, accepted and undone. Frames 2 and 3, a box over the torso.
+  void attach();
+  const other = sources[arg], agent = process.argv[4] ?? 'claude', [ow, oh] = other.motion.canvas, two = [2, 3];
+  const regions = Object.fromEntries(two.map(f => { const {neck, hip} = other.motion.frames[f - 1].joints; return [f, [[Math.min(neck[0], hip[0]) - 10, Math.min(neck[1], hip[1]) - 2, Math.max(neck[0], hip[0]) + 4, Math.max(neck[1], hip[1]) + 1]]]; }));
+  const before = await clip(arg), state = (edits: TrackedEdit[]) => replay(other, {version: 1, id: arg, hash: other.hash, edits});
+  const j = (await call(p + '/jobs', {requestId: `clip-${Date.now()}`, clipId: arg, expectedRevision: before.revision, scope: {frames: two, regions, protect: {}}, structure: 'sync', mode: 'single', receive: 'review',
+    instruction: 'Làm nếp áo ở thân rõ hơn một chút. Mỗi khung một lô, mỗi lô 5 đến 12 pixel trong vùng cho phép, chỉ sửa pixel đang có màu.', steps: [step(agent)]})).job as Job;
+  const end = await until(j.id, ended), c = (await candidates()).find(x => x.id === j.steps[0].candidateId)!;
+  const {planKey} = await call(p + '/merge/preview', {candidateId: c.id});
+  await call(p + '/merge/accept', {candidateId: c.id, revision: before.revision, planKey, decision: {take: 'clean'}});
+  const after = await clip(arg), a = state(before.edits), b = state(after.edits); let moved = 0, outside = 0;
+  b.pixels.forEach((f, i) => f.forEach((v, k) => { if (v === a.pixels[i][k]) return; moved++; const x = k % ow, y = Math.floor(k / ow), box = regions[i + 1]?.[0]; if (!box || x < box[0] || x > box[2] || y < box[1] || y > box[3]) outside++; }));
+  await call(p + '/clips/undo', {clipId: arg, expectedRevision: after.revision});
+  const back = await clip(arg);
+  writeFileSync(resolve(root, arg.replace('/', '-') + '.draft.json'), JSON.stringify({version: 1, id: arg, hash: other.hash, edits: after.edits}));
+  log(`${arg} · ${agent}`, moved > 0 && outside === 0 && JSON.stringify(a.motion) === JSON.stringify(b.motion) && JSON.stringify(back.edits) === JSON.stringify(before.edits),
+    `${ow}x${oh}, pivot ${other.motion.pivot}, ${end.steps[0].attempts[0].rejectedBatches ?? 0} lô bị từ chối, ${moved} px đổi, ngoài vùng ${outside}, hoàn tác đúng`);
+} else if (cmd === 'free') {
+  void attach();
+  const j = (await call(p + '/jobs', {requestId: `free-${Date.now()}`, clipId, expectedRevision: (await clip()).revision, scope: {frames: [1, 2, 3, 4, 5, 6, 7, 8], regions: {}, protect: {}}, structure: 'free', mode: 'single', receive: 'review',
+    instruction: 'Tạo bản Run 10 khung từ 8 khung đang có bằng cách lặp lại hai khung hợp lý, tổng thời lượng giữ 640 ms. Ghi phase cho từng khung: contact, down, pass, up. Ở khung mới thứ 3 sửa 5 pixel áo choàng.', steps: [step(arg ?? 'claude')]})).job as Job;
+  await until(j.id, ended);
+  const c = (await candidates()).find(x => x.id === j.steps[0].candidateId)!, rev = (await clip()).revision;
+  const whole = await call(p + '/merge/preview', {candidateId: c.id}), from = c.frames?.[2]?.from ?? 0;
+  const part = await call(p + '/merge/preview', {candidateId: c.id, pairs: [[from, 3]], regions: [cloak]});
+  const n = part.plan.pixels.filter((x: {verdict: string}) => x.verdict === 'clean').length;
+  log(`Lệch cấu trúc Run 8 → ${c.frames?.length} khung · ${arg ?? 'claude'}`, whole.kind === 'free' && (c.frames?.length ?? 0) === 10 && n > 0 && (await clip()).revision === rev,
+    `pha ${c.frames?.map(f => f.phase).join(' ')}, tổng ${c.frames?.reduce((t, f) => t + f.ms, 0)} ms, ghép tay khung ${from} với khung mới 3 được ${n} px, bản chính không đổi`);
 } else if (cmd === 'codes') {
   // Two agents outside the Studio each get a request code and come back through scripts/studio-bridge.ts.
   void attach();
@@ -154,7 +183,7 @@ if (cmd === 'start') {
   log('Cầu nối bị giết giữa lượt rồi mở lại', end.steps[0].state === 'done' && (end.steps[0].attempts[0].reasonCode === 'process_lost' || end.steps[0].attempts[0].error === 'Mất tiến trình') && end.steps[0].attempts.map(a => a.agent).join() === 'codex,antigravity', end.steps[0].attempts.map(a => `${a.agent} ${a.state}`).join(' → ') + `, pid ${next.pid}`);
 } else if (cmd === 'close') {
   void attach(); await new Promise(r => setTimeout(r, 1000));
-  const j = await handover('roles', 'review', [step('codex', {role: 'một'}), step(process.env.SECOND ?? 'antigravity', {role: 'hai'}), step('codex', {role: 'ba'})], 'Mỗi bước chỉ gửi đúng một lô, đổi 3 đến 6 pixel trong vùng áo choàng ở khung 4. ' + wish.slice(0, 0));
+  const j = await handover('roles', 'review', [step(process.env.FIRST ?? 'codex', {role: 'một'}), step(process.env.SECOND ?? 'antigravity', {role: 'hai'}), step(process.env.FIRST ?? 'codex', {role: 'ba'})], 'Mỗi bước chỉ gửi đúng một lô, đổi 3 đến 6 pixel trong vùng áo choàng ở khung 4. ' + wish.slice(0, 0));
   const at = await until(j.id, x => x.steps[1].state === 'running'); window.abort();
   log('Đóng cửa sổ khi bước hai đang chạy, bước ba còn chờ', at.steps[0].state === 'done' && at.steps[2].state === 'waiting', at.steps.map(s => s.state).join(', '));
   console.log('Cửa sổ cuối vừa đóng khi bước hai đang chạy. pid', info.pid);

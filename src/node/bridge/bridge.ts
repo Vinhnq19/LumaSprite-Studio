@@ -2243,6 +2243,10 @@ export class Bridge {
       return 'accepted';
     }
 
+    const refuse = (err: unknown) => {
+      attempt.rejectedBatches = (attempt.rejectedBatches ?? 0) + 1;
+      attempt.rejection = (err instanceof Error ? err.message : String(err)).slice(0, 200);
+    };
     if (line.type === 'batch') {
       try {
         const soFarEdits: Edit[] = candidate.batches.flatMap(b => b.edits);
@@ -2267,8 +2271,8 @@ export class Bridge {
           count: batch.edits.length,
         });
         return 'accepted';
-      } catch {
-        attempt.rejectedBatches = (attempt.rejectedBatches ?? 0) + 1;
+      } catch (err) {
+        refuse(err);
         queueEvent({
           type: 'batch.rejected',
           jobId: job.id,
@@ -2284,6 +2288,7 @@ export class Bridge {
 
     if (line.type === 'frames') {
       if (snapshot.structure !== 'free') {
+        refuse(Error('Chế độ đồng bộ không cho phép đổi cấu trúc khung'));
         queueEvent({
           type: 'frames.rejected',
           jobId: job.id,
@@ -2312,7 +2317,8 @@ export class Bridge {
           count: frames.length,
         });
         return 'accepted';
-      } catch {
+      } catch (err) {
+        refuse(err);
         queueEvent({
           type: 'frames.rejected',
           jobId: job.id,
@@ -2398,20 +2404,20 @@ export class Bridge {
       }
 
       const isStalled = opts?.stalled === true;
+      // `done` after nothing but refused proposals is no answer either. `done` with nothing proposed is the agent's choice.
       const isNoValidOutput =
         !isStalled &&
         result.status === 'completed' &&
-        !hasDone &&
-        !hasValidOutput;
+        !hasValidOutput &&
+        (!hasDone || (attempt.rejectedBatches ?? 0) > 0);
 
       // Item 11 + stalled + no_valid_output: Link returning 'cancelled' without owner cancel, stalled, or completed without valid output -> failure with fallback.
       // An accepted `done` settles the work. Whatever the CLI does afterwards must not run the step again.
-      const isFailure = !hasDone && (
+      const isFailure = isNoValidOutput || (!hasDone && (
         isStalled ||
-        isNoValidOutput ||
         result.status === 'failed' ||
         result.status === 'quota' ||
-        result.status === 'cancelled');
+        result.status === 'cancelled'));
 
       if (isFailure) {
         const reasonCode: EventReasonCode =

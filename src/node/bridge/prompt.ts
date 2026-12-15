@@ -154,7 +154,9 @@ export function buildPrompt(
   if (snapshot.structure === 'sync') {
     lines.push('Structure is sync: `time` edits and `frames` lines are forbidden.');
   } else {
-    lines.push('Structure is free: propose pixel/joint/time batches as needed, and send one `frames` line defining the complete frame sequence.');
+    lines.push('Structure is free: propose pixel/joint/time batches as needed, and send one `frames` line defining the complete frame sequence.',
+      `A frame list has 2 to 64 entries. \`from\` is 1 to ${source.motion.count}. \`ms\` is a multiple of 10 from 10 to 10000, also in \`time\` edits: to reach a total, use unequal durations.`,
+      'Paint in a frame list only on editable source frames, inside their regions, off protected pixels, with palette colours.');
   }
   lines.push('Examples (one JSON object per line):');
   lines.push(`progress: {"jobId":"${job.id}","seq":1,"type":"progress","text":"Starting frame ${sampleFrame}"}`);

@@ -55,6 +55,8 @@ export interface Attempt {
   reasonCode?: string;
   unreadableLines?: number;
   rejectedBatches?: number;
+  /** Why the last batch or frame list was refused, in the checker's own words. */
+  rejection?: string;
   lastActivityAt?: string;
 }
 export interface Step {
