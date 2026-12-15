@@ -394,3 +394,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, Node 321/323 và 2 todo cũ, e2e 76/76. 20 clip sạch ở mức Vừa đổi 0,045% pixel, không mất màu. Thêm nhiễu hạt vào khung sạch rồi lọc: đúng sắc 89–100%. Số đo kỹ thuật, không phải nhận xét mỹ thuật.
 - State: done — chờ chủ dự án dùng thử với ảnh thật.
 - Next: Giới hạn 1 triệu pixel mỗi ảnh. Mức Mạnh có thể bỏ màu rất hiếm. Đường External Engine chưa nối bộ lọc.
+
+## 2026-12-15 23:29 · Claude · T14.5.1
+- Done: Thêm bước gom mảnh màu vụn (src/studio/pixel/colour-tidy.ts), nút Gom mảng màu và cọ Dọn màu trong Xưởng Vẽ, ô Gom mảnh vụn khi nhập PNG. Không dùng agent.
+- Checks: typecheck exit 0, Node 332/334 và 2 todo cũ, e2e 82/82, build exit 0. Đã mở bản build và xem hộp thoại với ảnh của chủ dự án. Chưa có review độc lập.
+- State: done — chủ dự án đã xem tấm so sánh và chọn mức Vừa.
+- Next: Không bắt buộc. Nếu cần dọn ảnh từ External Engine thì nối tidyColours vào đó.

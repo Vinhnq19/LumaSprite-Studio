@@ -3,19 +3,23 @@ import { lintPixelCraft, type CraftIssueKind, type CraftLintSummary } from '../.
 import { celFor, composite, isLocked, over, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import { brush, line, shape, region, rectangle, combineSelection, copySelection, transformClipboard, type Brush, type Point, type Clipboard } from '../../src/studio/pixel/tools.ts';
 import { Img } from '../../src/studio/raster.ts';
+import { tidyColours } from '../../src/studio/pixel/colour-tidy.ts';
+import type { CleanStrength } from '../../src/studio/pixel/colour-clean.ts';
 
-export type Tool = 'pen' | 'erase' | 'fill' | 'pick' | 'line' | 'rect' | 'ellipse' | 'select' | 'wand' | 'move' | 'hand';
+export type Tool = 'pen' | 'erase' | 'fill' | 'pick' | 'line' | 'rect' | 'ellipse' | 'select' | 'wand' | 'tidy' | 'move' | 'hand';
+/** Cleaning runs on this page, so a huge picture would freeze it. */
+export const CLEAN_LIMIT = 1_000_000;
 export class PixelCanvas {
   ready = true;
   tool: Tool = 'pen'; temporary?: Tool; color = 0x70c989ff; background = 0xffffffff;
   size = 1; round = false; mirrorX = false; mirrorY = false; perfect = true; filled = false;
-  contiguous = true; tolerance = 0; sampleAll = false; zoom = 8; grid = true; cellGrid = 0;
+  contiguous = true; tolerance = 0; sampleAll = false; tidyStrength: CleanStrength = 'medium'; zoom = 8; grid = true; cellGrid = 0;
   checker: readonly [string, string] = ['#929aa7', '#b8bec8'];
   onion = false; onionBefore = 1; onionAfter = 1; onionOpacity = .25; onionPreviousColor = '#ff6677'; onionNextColor = '#66bbff';
   linter = false; lastLint?: CraftLintSummary;
   selection?: Uint8Array; floating?: Clipboard; clipboard?: Clipboard; private cutFloating = false;
   private floatTarget?: { asset: string; layer: string; frame: string; mask?: Uint8Array };
-  private gesture?: { pointerId: number; button: number; ink: number; start: Point; last: Point; before?: PixelDocument; data?: Uint32Array; tool: Tool; points: Point[]; scrollX: number; scrollY: number; mouseX: number; mouseY: number; float?: Clipboard; floatX?: number; floatY?: number; selection?: Uint8Array };
+  private gesture?: { pointerId: number; button: number; ink: number; start: Point; last: Point; before?: PixelDocument; data?: Uint32Array; /** The whole cel tidied; the stroke uncovers it. */ tidied?: Uint32Array; tool: Tool; points: Point[]; scrollX: number; scrollY: number; mouseX: number; mouseY: number; float?: Clipboard; floatX?: number; floatY?: number; selection?: Uint8Array };
   private cursor?: Point; private raf = 0; private inputTime = 0; latencies: number[] = [];
   onerror: (e: unknown) => void = () => {}; onchange: () => void = () => {}; onpick: (c: number) => void = () => {}; oncursor: (p: Point) => void = () => {};
   onlint: (summary?: CraftLintSummary) => void = () => {};
@@ -82,21 +86,25 @@ export class PixelCanvas {
     if (tool === 'wand') { const a = this.session.asset, sample = this.sampleAll ? composite(a, this.session.frameId).data : celFor(a, this.session.layerId, this.session.frameId)?.data ?? new Uint32Array(a.w * a.h); this.setSelection(combineSelection(this.selection, region(sample, a.w, a.h, p.x, p.y, this.tolerance, this.contiguous), e.altKey ? 'subtract' : e.shiftKey ? 'add' : 'replace')); return; }
     if (tool === 'select') return;
     this.assertWritable();
+    // Every stroke works the whole cel out again, so the brush stops earlier than the button.
+    if (tool === 'tidy' && this.session.asset.w * this.session.asset.h > 512 * 512) throw new Error('Cọ dọn màu chỉ dùng cho ảnh tới 512 × 512. Với ảnh lớn hơn, hãy dùng nút Gom mảng màu.');
     this.gesture.before = this.session.begin();
     const data = this.writable(); this.gesture.data = data.slice();
     if (tool === 'fill') {
       const a = this.session.asset, sample = this.sampleAll ? composite(a, this.session.frameId).data : data;
       const mask = region(sample, a.w, a.h, p.x, p.y, this.tolerance, this.contiguous);
       for (let i = 0; i < data.length; i++) if (mask[i] && (!this.selection || this.selection[i])) data[i] = e.button === 2 ? this.background : this.color;
+    } else if (tool === 'tidy') {
+      this.gesture.tidied = tidyColours([data], this.session.asset.w, this.session.asset.h, this.tidyStrength).frames[0]; this.stroke(p, p, this.gesture.tidied);
     } else if (tool === 'pen' || tool === 'erase') this.stroke(p, p, tool === 'erase' ? 0 : this.gesture.ink);
     this.inputTime = performance.now(); this.draw();
   }
-  private stroke(from: Point, to: Point, color: number): void {
+  private stroke(from: Point, to: Point, color: number | Uint32Array): void {
     const a = this.session.asset!, c = celFor(a, this.session.layerId, this.session.frameId)!, g = this.gesture!, b = this.brushOptions();
     line(from, to, (x, y) => {
       const last = g.points.at(-1); if (last?.x === x && last.y === y) return;
       g.points.push({ x, y });
-      if (this.perfect && this.size === 1 && g.points.length >= 3) {
+      if (this.perfect && !g.tidied && this.size === 1 && g.points.length >= 3) {
         const [p, q, r] = g.points.slice(-3);
         if (Math.abs(p.x - r.x) === 1 && Math.abs(p.y - r.y) === 1 && (p.x === q.x && q.y === r.y || p.y === q.y && q.x === r.x)) {
           const restore = (xx: number, yy: number) => { const i = yy * a.w + xx; if (xx >= 0 && yy >= 0 && xx < a.w && yy < a.h && (!this.selection || this.selection[i])) c.data![i] = g.data![i]; };
@@ -119,7 +127,7 @@ export class PixelCanvas {
     if (g.tool === 'pick') { this.pick(p); return; }
     if (g.tool === 'move' && this.floating) { let dx = p.x - g.start.x, dy = p.y - g.start.y; if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } this.floating.x = g.floatX! + dx; this.floating.y = g.floatY! + dy; this.draw(); return; }
     if (g.tool === 'select') { const a = this.session.asset!; this.selection = rectangle(a.w, a.h, g.start, this.constrain(p, e.shiftKey)); this.draw(); return; }
-    if (g.tool === 'pen' || g.tool === 'erase') this.stroke(g.last, p, g.tool === 'erase' ? 0 : g.ink);
+    if (g.tool === 'pen' || g.tool === 'erase' || g.tidied) this.stroke(g.last, p, g.tidied ?? (g.tool === 'erase' ? 0 : g.ink));
     else if (['line', 'rect', 'ellipse'].includes(g.tool)) {
       const a = this.session.asset!, c = celFor(a, this.session.layerId, this.session.frameId)!; c.data = g.data!.slice();
       const to = this.constrain(p, e.shiftKey), options = this.brushOptions(), set = (x: number, y: number) => brush(c.data!, a.w, a.h, x, y, g.ink, options);
@@ -138,13 +146,13 @@ export class PixelCanvas {
     if (g.tool === 'select') {
       const a = this.session.asset!, mask = rectangle(a.w, a.h, g.start, this.constrain(this.point(e), e.shiftKey));
       this.setSelection(combineSelection(g.selection, mask, e.altKey ? 'subtract' : e.shiftKey ? 'add' : 'replace'));
-    } else if (['line', 'rect', 'ellipse', 'move', 'hand', 'pen', 'erase'].includes(g.tool)) this.moveTo(e);
+    } else if (['line', 'rect', 'ellipse', 'move', 'hand', 'pen', 'erase', 'tidy'].includes(g.tool)) this.moveTo(e);
     this.finish();
   }
   private finish(): void {
     const g = this.gesture!;
     this.gesture = undefined;
-    try { if (g.data) this.session.end(g.before, 'Nét vẽ'); }
+    try { if (g.data) this.session.end(g.before, g.tidied ? 'Cọ dọn màu' : 'Nét vẽ'); }
     finally { if (this.canvas.hasPointerCapture(g.pointerId)) this.canvas.releasePointerCapture(g.pointerId); this.session.release(); }
     this.onchange(); this.draw();
   }

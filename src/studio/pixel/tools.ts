@@ -5,8 +5,9 @@ export function line(a: Point, b: Point, set: (x: number, y: number) => void): v
   let x = a.x, y = a.y; const dx = Math.abs(b.x - x), sx = x < b.x ? 1 : -1, dy = -Math.abs(b.y - y), sy = y < b.y ? 1 : -1; let err = dx + dy;
   for (;;) { set(x, y); if (x === b.x && y === b.y) break; const e = err * 2; if (e >= dy) { err += dy; x += sx; } if (e <= dx) { err += dx; y += sy; } }
 }
-export function brush(data: Uint32Array, w: number, h: number, x: number, y: number, color: number, b: Brush): void {
-  const start = -Math.floor(b.size / 2), set = (px: number, py: number) => { const i = py * w + px; if (px >= 0 && py >= 0 && px < w && py < h && (!b.mask || b.mask[i])) data[i] = color; };
+/** Paints one colour, or copies the pixels of another picture of the same size. */
+export function brush(data: Uint32Array, w: number, h: number, x: number, y: number, color: number | Uint32Array, b: Brush): void {
+  const start = -Math.floor(b.size / 2), set = (px: number, py: number) => { const i = py * w + px; if (px >= 0 && py >= 0 && px < w && py < h && (!b.mask || b.mask[i])) data[i] = typeof color === 'number' ? color : color[i]; };
   for (let yy = 0; yy < b.size; yy++) for (let xx = 0; xx < b.size; xx++) {
     if (b.round && Math.hypot(xx - (b.size - 1) / 2, yy - (b.size - 1) / 2) > b.size / 2) continue;
     const px = x + start + xx, py = y + start + yy; set(px, py);

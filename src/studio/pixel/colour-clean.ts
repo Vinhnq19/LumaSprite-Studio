@@ -21,10 +21,10 @@ const DISTINCT = 0.14;
 /** The eight neighbours and their weight; 1 marks the four that share an edge. */
 const AROUND = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, 0.7], [1, -1, 0.7], [-1, 1, 0.7], [1, 1, 0.7]] as const;
 /** OKLab, then plain RGB on the same scale. */
-type Lab = [number, number, number, number, number, number];
+export type Lab = [number, number, number, number, number, number];
 /** OKLab stretches the darkest shades, where a few steps of noise would look like another colour, so the shorter of the two counts. */
-const far = (a: Lab, b: Lab) => Math.min(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), Math.hypot(a[3] - b[3], a[4] - b[4], a[5] - b[5]));
-const labOf = (rgb: number): Lab => {
+export const far = (a: Lab, b: Lab) => Math.min(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), Math.hypot(a[3] - b[3], a[4] - b[4], a[5] - b[5]));
+export const labOf = (rgb: number): Lab => {
   const c: [number, number, number] = [rgb >>> 16, (rgb >>> 8) & 255, rgb & 255];
   return [...oklab(c), c[0] / 510, c[1] / 510, c[2] / 510];
 };

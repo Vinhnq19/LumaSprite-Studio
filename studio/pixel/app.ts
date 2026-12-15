@@ -7,11 +7,12 @@ import { setupThemeControls } from './theme.ts';
 import { icon } from './icons.ts';
 import { ProjectHub, buildStarterDocument } from './ui/project-hub.ts';
 import { cleanColours, looksNoisy, type CleanResult, type CleanStrength } from '../../src/studio/pixel/colour-clean.ts';
+import { tidyColours, type TidyResult } from '../../src/studio/pixel/colour-tidy.ts';
 import { buildStarterAsset, fileStarterAsset, type StarterKitId } from '../../src/studio/pixel/starter-kits.ts';
 import type { CraftLintSummary } from '../../src/studio/pixel/craft-linter.ts';
 import { defaultPalette } from '../../src/studio/pixel/palette.ts';
 import { Session, api } from './session.ts';
-import { PixelCanvas, type Tool } from './canvas.ts';
+import { CLEAN_LIMIT, PixelCanvas, type Tool } from './canvas.ts';
 import { Timeline } from './timeline.ts';
 import { readStudioPng } from './read-png.ts';
 import { Commands, bindingErrors, reserved, type Bindings } from '../../src/studio/pixel/commands.ts';
@@ -42,6 +43,7 @@ document.querySelector('#app')!.innerHTML = `
 <section><h2>Layer hiện tại</h2><div class="row wrap"><button data-command="layer.add">+ Layer</button><button id="layer-group">+ Nhóm</button><button id="layer-copy">Nhân bản</button><button id="layer-delete">Xóa</button></div><label>Tên<input id="layer-name" maxlength="100"></label><label>Độ đục <input id="layer-opacity" type="range" min="0" max="255" value="255"></label><label>Nhóm cha<select id="layer-parent"><option value="">Không có</option></select></label><div class="row"><button id="layer-up">Lên</button><button id="layer-down">Xuống</button><button id="layer-merge">Gộp xuống</button></div></section>
 <section><h2>Nét vẽ</h2><div class="row"><label>Cỡ <input id="brush-size" type="number" min="1" max="64" value="1"></label><select id="brush-shape" aria-label="Đầu bút"><option value="square">Vuông</option><option value="round">Tròn</option></select></div><label><input id="pixel-perfect" type="checkbox" checked>Pixel-perfect (bút 1px)</label><div class="row"><label><input id="mirror-x" type="checkbox">Đối xứng X</label><label><input id="mirror-y" type="checkbox">Y</label></div><label><input id="filled" type="checkbox">Hình đặc</label><details><summary>Tô vùng / đũa thần</summary><label><input id="contiguous" type="checkbox" checked>Liền nhau</label><label>Sai số <input id="tolerance" type="number" min="0" max="255" value="0"></label><label><input id="sample-all" type="checkbox">Lấy mẫu ảnh tổng hợp</label></details></section>
 <section><h2>Vùng chọn</h2><div class="row wrap"><button data-command="edit.cut">Cắt</button><button data-command="edit.copy">Copy</button><button data-command="edit.paste">Dán</button><button data-command="selection.all">Chọn hết</button><button data-command="selection.clear">Bỏ chọn</button><button id="flip-x">${icon('flip-x', 14)}<span>Lật X</span></button><button id="flip-y">${icon('flip-y', 14)}<span>Lật Y</span></button><button id="rotate">${icon('rotate', 14)}<span>Xoay 90°</span></button><button id="confirm-float">Áp dụng Enter</button><button id="cancel-float">Hủy Esc</button></div></section>
+<section><h2>Dọn màu</h2><div class="row"><label>Mức<select id="tidy-level"><option value="light">Nhẹ</option><option value="medium" selected>Vừa</option><option value="strong">Mạnh</option></select></label><button id="tidy-open">Gom mảng màu…</button></div><small>Gom các đốm 1–5 pixel vào mảng bên cạnh. Có vùng chọn thì chỉ dọn trong đó. Cọ <b>Dọn màu</b> dùng cùng mức này.</small></section>
 <section><h2>Xuất asset</h2><div class="row wrap"><button data-export="png">PNG</button><button data-export="gif">GIF</button><button data-export="strip">Strip + JSON</button><button data-export="atlas">Atlas + JSON</button><button data-export="zip">ZIP asset đã chọn</button><button id="atlas-preview">Xem atlas</button></div><small>Chọn checkbox cạnh asset để xuất nhiều. GIF/strip dùng tag đang chọn.</small></section>
 <section><details><summary>Thuộc tính game</summary><textarea id="metadata" rows="5" aria-label="Metadata game"></textarea><button id="metadata-save">Lưu pivot / hitbox / event</button></details></section>
 <section><button id="ai-open" class="primary" type="button" style="width:100%">External Engine…</button></section></aside></div>
@@ -50,13 +52,14 @@ document.querySelector('#app')!.innerHTML = `
 <dialog id="shortcut-dialog"><h2>Phím tắt</h2><p>Alt: lấy màu tạm · Space: kéo canvas tạm. Không áp dụng khi nhập văn bản.</p><div class="row"><select id="shortcut-preset"><option value="aseprite">Gần Aseprite</option><option value="studio">Studio hiện tại</option></select><button id="shortcut-defaults">Khôi phục preset</button><button id="shortcut-export">Xuất JSON</button><label class="button">Nhập JSON<input id="shortcut-import" type="file" accept="application/json" hidden></label></div><input id="shortcut-filter" placeholder="Tìm lệnh/phím…" aria-label="Tìm phím tắt"><p class="hint" id="reserved"></p><div id="shortcut-list"></div><p id="shortcut-errors" role="alert"></p><div class="row"><button data-close>Đóng</button><button id="shortcut-save" class="primary">Lưu cấu hình</button></div></dialog>
 <dialog id="commands-dialog"><h2>Tìm lệnh</h2><input id="commands-filter" aria-label="Tìm lệnh" placeholder="Nhập tên lệnh…"><div id="commands-list"></div><button data-close>Đóng</button></dialog>
 <dialog id="tag-dialog"><form id="tag-form"><h2>Tag animation</h2><select id="tag-list"><option value="">+ Tag mới</option></select><label>Tên<input id="tag-name" required maxlength="100"></label><div class="row"><label>Từ<select id="tag-from"></select></label><label>Đến<select id="tag-to"></select></label></div><label>Hướng<select id="tag-direction"><option value="forward">Xuôi</option><option value="reverse">Ngược</option><option value="ping-pong">Ping-pong</option></select></label><label><input id="tag-loop" type="checkbox" checked>Lặp</label><div class="row"><button type="button" data-close>Đóng</button><button type="button" id="tag-delete">Xóa tag</button><button type="submit" class="primary">Lưu tag</button></div></form></dialog>
-<dialog id="import-dialog"><form id="import-form"><h2>Nhập PNG / sprite sheet</h2><p id="import-info"></p><label>Tên asset<input id="import-name" required maxlength="100"></label><label><input id="import-sheet" type="checkbox">Cắt thành các frame</label><div class="row"><label>Rộng ô<input id="import-width" type="number" min="1" max="4096" required></label><label>Cao ô<input id="import-height" type="number" min="1" max="4096" required></label></div><div class="row"><label>Lề ngoài<input id="import-margin" type="number" min="0" value="0"></label><label>Khoảng cách<input id="import-spacing" type="number" min="0" value="0"></label></div><label>Thứ tự<select id="import-order"><option value="rows">Theo hàng</option><option value="columns">Theo cột</option></select></label><label><input id="import-clean" type="checkbox">Giảm nhiễu màu</label><div id="import-clean-box" hidden><label>Mức<select id="import-clean-strength"><option value="light">Nhẹ</option><option value="medium" selected>Vừa</option><option value="strong">Mạnh</option></select></label><div class="import-compare"><figure><canvas id="import-before"></canvas><figcaption>Trước</figcaption></figure><figure><canvas id="import-after"></canvas><figcaption>Sau</figcaption></figure></div><label id="import-frame-row">Khung xem thử<input id="import-frame" type="range" min="1" max="1" value="1"></label></div><p id="import-clean-info" role="status"></p><p>Frame mới có duration 100 ms; có thể sửa trên timeline.</p><div class="row"><button type="button" data-close>Hủy</button><button type="submit" class="primary">Nhập ảnh</button></div></form></dialog>
+<dialog id="import-dialog"><form id="import-form"><h2>Nhập PNG / sprite sheet</h2><p id="import-info"></p><label>Tên asset<input id="import-name" required maxlength="100"></label><label><input id="import-sheet" type="checkbox">Cắt thành các frame</label><div class="row"><label>Rộng ô<input id="import-width" type="number" min="1" max="4096" required></label><label>Cao ô<input id="import-height" type="number" min="1" max="4096" required></label></div><div class="row"><label>Lề ngoài<input id="import-margin" type="number" min="0" value="0"></label><label>Khoảng cách<input id="import-spacing" type="number" min="0" value="0"></label></div><label>Thứ tự<select id="import-order"><option value="rows">Theo hàng</option><option value="columns">Theo cột</option></select></label><label><input id="import-clean" type="checkbox">Giảm nhiễu màu</label><label><input id="import-tidy" type="checkbox">Gom mảnh vụn</label><div id="import-clean-box" hidden><label>Mức<select id="import-clean-strength"><option value="light">Nhẹ</option><option value="medium" selected>Vừa</option><option value="strong">Mạnh</option></select></label><div class="import-compare"><figure><canvas id="import-before"></canvas><figcaption>Trước</figcaption></figure><figure><canvas id="import-after"></canvas><figcaption>Sau</figcaption></figure></div><label id="import-frame-row">Khung xem thử<input id="import-frame" type="range" min="1" max="1" value="1"></label></div><p id="import-clean-info" role="status"></p><p>Frame mới có duration 100 ms; có thể sửa trên timeline.</p><div class="row"><button type="button" data-close>Hủy</button><button type="submit" class="primary">Nhập ảnh</button></div></form></dialog>
 <dialog id="history-dialog"><h2>Lịch sử phục hồi</h2><div id="history-list"></div><button data-close>Đóng</button></dialog>
 <dialog id="generation-workspace" class="large-workspace" aria-labelledby="external-engine-title">
   <div class="workspace-header"><h2 id="external-engine-title">External Engine</h2><button id="ai-close" type="button">Về Pixel Editor</button></div>
   <div id="external-engine-panel"></div>
 </dialog>
 <dialog id="onion-dialog"><h2>Onion-skin</h2><label>Frame trước<input id="onion-before" type="number" min="0" max="8" value="1"></label><label>Frame sau<input id="onion-after" type="number" min="0" max="8" value="1"></label><label>Độ mờ<input id="onion-opacity" type="range" min="0" max="100" value="25"></label><div class="row"><input id="onion-prev-color" type="color" value="#ff6677" aria-label="Màu frame trước"><input id="onion-next-color" type="color" value="#66bbff" aria-label="Màu frame sau"></div><button data-close>Đóng</button></dialog>
+<dialog id="tidy-dialog"><form id="tidy-form"><h2>Gom mảng màu</h2><p id="tidy-target"></p><label>Mức<select id="tidy-strength"><option value="light">Nhẹ</option><option value="medium" selected>Vừa</option><option value="strong">Mạnh</option></select></label><label>Áp dụng<select id="tidy-scope"><option value="frame">Khung đang mở</option><option value="tag">Tag đang chọn</option><option value="all">Mọi khung</option></select></label><label><input id="tidy-marks" type="checkbox">Tô sáng pixel sẽ đổi</label><div class="import-compare"><figure><canvas id="tidy-before"></canvas><figcaption>Trước</figcaption></figure><figure><canvas id="tidy-after"></canvas><figcaption>Sau</figcaption></figure></div><label id="tidy-frame-row">Khung xem thử<input id="tidy-frame" type="range" min="1" max="1" value="1"></label><p id="tidy-info" role="status"></p><div class="row"><button type="button" data-close>Hủy</button><button type="submit" id="tidy-apply" class="primary">Áp dụng</button></div></form></dialog>
 <dialog id="atlas-dialog"><h2>Preview atlas</h2><p id="atlas-info"></p><div class="atlas-stage"><img id="atlas-image" alt="Atlas pixel"></div><button id="atlas-download">Tải PNG/JSON cùng revision</button><button data-close>Đóng</button></dialog>`;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
@@ -231,8 +234,8 @@ function option(value: string, text: string): HTMLOptionElement { const o = docu
 function download(blob: Blob, name: string): void { const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function colors(): void { input('color').value = toHex(painter.color).slice(0, 7); input('hex').value = '#' + painter.color.toString(16).padStart(8, '0'); input('alpha').value = String(painter.color & 255); input('back-color').value = toHex(painter.background).slice(0, 7); renderTools(); }
 function command(id: string, title: string, keys: string[], fn: () => unknown | Promise<unknown>, enabled = () => !!session.doc): void { commands.add({ id, title, keys, run: safe(fn), enabled }); }
-const tools: [Tool, string, string][] = [['pen', 'Bút', 'p'], ['erase', 'Tẩy', 'e'], ['fill', 'Tô vùng', 'g'], ['pick', 'Lấy màu', 'i'], ['line', 'Đường', 'l'], ['rect', 'Chữ nhật', 'u'], ['ellipse', 'Ellipse', 'o'], ['select', 'Chọn vùng', 'm'], ['wand', 'Đũa thần', 'w'], ['move', 'Di chuyển', 'v'], ['hand', 'Kéo canvas', 'h']];
-for (const [tool, name, key] of tools) { command(`tool.${tool}`, name, [key], () => { stop(); painter.setTool(tool); renderTools(); }); const b = document.createElement('button'); b.dataset.command = `tool.${tool}`; b.dataset.tool = tool; b.innerHTML = `${icon(tool, 15)}<span>${name}</span>`; $('tools').append(b); }
+const tools: [Tool, string, string][] = [['pen', 'Bút', 'p'], ['erase', 'Tẩy', 'e'], ['fill', 'Tô vùng', 'g'], ['pick', 'Lấy màu', 'i'], ['line', 'Đường', 'l'], ['rect', 'Chữ nhật', 'u'], ['ellipse', 'Ellipse', 'o'], ['select', 'Chọn vùng', 'm'], ['wand', 'Đũa thần', 'w'], ['tidy', 'Dọn màu', ''], ['move', 'Di chuyển', 'v'], ['hand', 'Kéo canvas', 'h']];
+for (const [tool, name, key] of tools) { command(`tool.${tool}`, name, key ? [key] : [], () => { stop(); painter.setTool(tool); renderTools(); }); const b = document.createElement('button'); b.dataset.command = `tool.${tool}`; b.dataset.tool = tool; b.innerHTML = `${icon(tool, 15)}<span>${name}</span>`; $('tools').append(b); }
 command('file.save', 'Lưu phiên bản', ['Ctrl+s'], async () => { painter.confirm(); await session.flush(true); });
 function undoEdit(redo = false): Promise<void> | void {
   stop();
@@ -533,7 +536,7 @@ async function readPng(file: File): Promise<void> {
     data = Uint32Array.from({ length: w * h }, (_, index) => pixels.getUint32(index * 4));
   }
   imported = { w, h, data, name: file.name.replace(/\.png$/i, '') }; input('import-name').value = imported.name.slice(0, 100); input('import-width').value = String(Math.min(4096, w)); input('import-height').value = String(Math.min(4096, h)); input('import-sheet').checked = w > 4096 || h > 4096; $('import-info').textContent = `${file.name} · ${w} × ${h}`;
-  const big = w * h > CLEAN_LIMIT; input('import-clean').disabled = big; input('import-clean').checked = !big && looksNoisy([data], w, h); select('import-clean-strength').value = 'medium'; input('import-frame').value = '1';
+  const big = w * h > CLEAN_LIMIT; for (const id of ['import-clean', 'import-tidy']) { input(id).disabled = big; input(id).checked = !big && looksNoisy([data], w, h); } select('import-clean-strength').value = 'medium'; input('import-frame').value = '1';
   show('import-dialog'); queueClean();
 }
 input('png-input').onchange = safe(async () => { const f = input('png-input').files?.[0]; if (f) await readPng(f); input('png-input').value = ''; });
@@ -549,49 +552,101 @@ function cutImport(): { w: number; h: number; frames: Uint32Array[] } {
   if (sheet && select('import-order').value === 'columns') positions.sort((a, b) => a.x - b.x || a.y - b.y);
   return { w, h, frames: positions.map(p => { const data = new Uint32Array(w * h); for (let y = 0; y < h; y++) data.set(src.data.subarray((p.y + y) * src.w + p.x, (p.y + y) * src.w + p.x + w), y * w); return data; }) };
 }
-// Cleaning runs on this page, so a huge picture would freeze it.
-const CLEAN_LIMIT = 1_000_000;
-let lastClean: { source: unknown; key: string; result: CleanResult } | undefined;
+const percent = (v: number) => (v * 100).toFixed(1).replace('.', ',') + '%';
+function paintPreview(id: string, data: Uint32Array, w: number, h: number): void {
+  const canvas = $<HTMLCanvasElement>(id), image = new ImageData(w, h), view = new DataView(image.data.buffer); canvas.width = w; canvas.height = h;
+  data.forEach((c, i) => view.setUint32(i * 4, c)); canvas.getContext('2d')!.putImageData(image, 0, 0);
+}
+interface Cleaned { frames: Uint32Array[]; clean?: CleanResult['stats']; tidy?: TidyResult['stats'] }
+let lastClean: { source: unknown; key: string; result: Cleaned } | undefined;
 /** Cleans the cut frames once per setting, so moving the frame slider and importing cost nothing more. */
-function cleanImport(cut: { w: number; h: number; frames: Uint32Array[] }): CleanResult {
+function cleanImport(cut: { w: number; h: number; frames: Uint32Array[] }): Cleaned {
   const strength = select('import-clean-strength').value as CleanStrength, layout = ['import-margin', 'import-spacing', 'import-order'].map(id => (document.getElementById(id) as HTMLInputElement).value);
-  const key = [cut.w, cut.h, cut.frames.length, strength, ...layout].join();
+  const key = [cut.w, cut.h, cut.frames.length, strength, checked('import-clean'), checked('import-tidy'), ...layout].join();
   if (lastClean?.source === imported && lastClean?.key === key) return lastClean.result;
-  const result = cleanColours(cut.frames, cut.w, cut.h, strength);
+  const clean = checked('import-clean') ? cleanColours(cut.frames, cut.w, cut.h, strength) : undefined, tidy = checked('import-tidy') ? tidyColours(clean?.frames ?? cut.frames, cut.w, cut.h, strength) : undefined;
+  const result: Cleaned = { frames: tidy?.frames ?? clean?.frames ?? cut.frames, clean: clean?.stats, tidy: tidy?.stats };
   lastClean = { source: imported, key, result };
   return result;
 }
 function previewClean(): void {
-  const on = checked('import-clean'), info = $('import-clean-info'); $('import-clean-box').hidden = !on;
+  const on = checked('import-clean') || checked('import-tidy'), info = $('import-clean-info'); $('import-clean-box').hidden = !on;
   if (!imported) return;
-  if (!on) { info.textContent = input('import-clean').disabled ? 'Ảnh lớn hơn 1 triệu pixel nên không giảm nhiễu được ở đây.' : ''; return; }
+  if (!on) { info.textContent = input('import-clean').disabled ? 'Ảnh lớn hơn 1 triệu pixel nên không dọn màu được ở đây.' : ''; return; }
   try {
-    const cut = cutImport(), { w, h, frames } = cut, { frames: cleaned, stats } = cleanImport(cut), slider = input('import-frame');
+    const cut = cutImport(), { w, h, frames } = cut, { frames: cleaned, clean, tidy } = cleanImport(cut), slider = input('import-frame');
     slider.max = String(frames.length); $('import-frame-row').hidden = frames.length < 2;
     const at = Math.min(frames.length, Number(slider.value)) - 1;
-    for (const [id, data] of [['import-before', frames[at]], ['import-after', cleaned[at]]] as const) {
-      const canvas = $<HTMLCanvasElement>(id), image = new ImageData(w, h), view = new DataView(image.data.buffer); canvas.width = w; canvas.height = h;
-      data.forEach((c, i) => view.setUint32(i * 4, c)); canvas.getContext('2d')!.putImageData(image, 0, 0);
-    }
-    const percent = (v: number) => (v * 100).toFixed(1).replace('.', ',') + '%';
-    info.textContent = `${stats.coloursBefore} → ${stats.coloursAfter} màu · pixel lẻ ${percent(stats.loneBefore)} → ${percent(stats.loneAfter)} · đổi ${percent(stats.changed / Math.max(1, stats.opaque))} số pixel. Bản gốc được giữ ở một layer ẩn.`;
+    paintPreview('import-before', frames[at], w, h); paintPreview('import-after', cleaned[at], w, h);
+    let changed = 0, opaque = 0; frames.forEach((f, k) => f.forEach((c, i) => { if (c & 255) opaque++; if (c !== cleaned[k][i]) changed++; }));
+    info.textContent = [`${(clean ?? tidy)!.coloursBefore} → ${(tidy ?? clean)!.coloursAfter} màu`, clean && `pixel lẻ ${percent(clean.loneBefore)} → ${percent(clean.loneAfter)}`, tidy && `mảnh vụn ${percent(tidy.scrapsBefore)} → ${percent(tidy.scrapsAfter)}`, `đổi ${percent(changed / Math.max(1, opaque))} số pixel. Bản gốc được giữ ở một layer ẩn.`].filter(Boolean).join(' · ');
   } catch (err) { info.textContent = err instanceof Error ? err.message : String(err); }
 }
 let cleanTimer = 0;
 function queueClean(): void {
-  if (checked('import-clean') && !$('import-clean-info').textContent) $('import-clean-info').textContent = 'Đang tính…';
+  if ((checked('import-clean') || checked('import-tidy')) && !$('import-clean-info').textContent) $('import-clean-info').textContent = 'Đang tính…';
   window.clearTimeout(cleanTimer); cleanTimer = window.setTimeout(previewClean, 120);
 }
-for (const id of ['import-clean', 'import-clean-strength', 'import-frame', 'import-sheet', 'import-width', 'import-height', 'import-margin', 'import-spacing', 'import-order']) $(id).addEventListener('input', queueClean);
+for (const id of ['import-clean', 'import-tidy', 'import-clean-strength', 'import-frame', 'import-sheet', 'import-width', 'import-height', 'import-margin', 'import-spacing', 'import-order']) $(id).addEventListener('input', queueClean);
 $('import-form').onsubmit = e => { e.preventDefault(); safe(async () => {
-  if (!imported) return; const cut = cutImport(), { w, h, frames: original } = cut, clean = checked('import-clean'), frames = clean ? cleanImport(cut).frames : original;
+  if (!imported) return; const cut = cutImport(), { w, h, frames: original } = cut, clean = checked('import-clean') || checked('import-tidy'), frames = clean ? cleanImport(cut).frames : original;
   const a = newAsset(input('import-name').value.trim(), w, h); a.frames = frames.map(() => ({ id: uid(), duration: 100 })); a.cels = {}; a.layers[0].cels = {};
   const fill = (layer: PixelLayer, from: Uint32Array[]) => from.forEach((data, i) => { const id = uid(); a.cels[id] = { id, data }; layer.cels[a.frames[i].id] = id; });
   fill(a.layers[0], frames);
-  if (clean) { const kept = { ...newLayer('Gốc (chưa giảm nhiễu)'), visible: false, locked: true }; a.layers.push(kept); fill(kept, original); }
+  if (clean) { const kept = { ...newLayer(checked('import-clean') ? 'Gốc (chưa giảm nhiễu)' : 'Gốc (chưa gom mảnh)'), visible: false, locked: true }; a.layers.push(kept); fill(kept, original); }
   a.palette = [...new Set(frames.flatMap(f => [...new Set(f)]))].slice(0, 4096); if (session.doc) { painter.confirm(); session.change('Nhập PNG/sprite sheet', () => { session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); setActiveView('editor'); }
   else { const doc = newDocument(a.name); doc.assets = [a]; const d = await api('projects', 'POST', { name: a.name, document: doc }); await openProject(d.id); }
   imported = lastClean = undefined; close('import-dialog'); painter.fit(true);
+})(); };
+
+// Tidying an open drawing: one layer, in one frame or many, inside the selection when there is one.
+let tidying: { version: number; asset: PixelAsset; layer: PixelLayer; mask?: Uint8Array; cels: { id: string; data: Uint32Array }[]; result: TidyResult } | undefined, tidyRun = 0;
+function tidyFrames(a: PixelAsset): string[] {
+  const scope = select('tidy-scope').value; if (scope === 'frame') return [session.frameId]; if (scope === 'all') return a.frames.map(f => f.id);
+  const tag = playbackTag(a, select('play-tag').value); if (!tag) return []; const at = (id: string) => a.frames.findIndex(f => f.id === id);
+  return a.frames.slice(at(tag.from), at(tag.to) + 1).map(f => f.id);
+}
+async function previewTidy(): Promise<void> {
+  const run = ++tidyRun, info = $('tidy-info'), a = session.asset, layer = session.layer, version = session.version, mask = painter.selection; tidying = undefined; input('tidy-apply').disabled = true;
+  if (!a || !layer) return; info.textContent = 'Đang tính…';
+  try {
+    const ids = tidyFrames(a); if (ids.filter(id => layer.cels[id]).length * a.w * a.h > 32_000_000) throw new Error('Quá nhiều khung để dọn một lần. Hãy chọn một tag ngắn hơn.');
+    const cels = await session.readCels(layer.id, ids, a);
+    if (run !== tidyRun) return;
+    if (!cels.length) throw new Error('Layer này chưa có nét vẽ trong phạm vi đã chọn.');
+    if (cels.length * a.w * a.h > CLEAN_LIMIT) throw new Error('Phạm vi này lớn hơn 1 triệu pixel nên không dọn được một lần. Hãy chọn ít khung hơn.');
+    // Let "Đang tính…" appear first.
+    await new Promise(r => setTimeout(r)); if (run !== tidyRun) return;
+    const result = tidyColours(cels.map(c => c.data), a.w, a.h, select('tidy-strength').value as CleanStrength, cels.map(() => mask)), { stats } = result;
+    tidying = { version, asset: a, layer, mask, cels, result }; input('tidy-apply').disabled = !stats.changed;
+    const slider = input('tidy-frame'); slider.max = String(cels.length); $('tidy-frame-row').hidden = cels.length < 2; showTidy();
+    info.textContent = stats.changed ? `${stats.coloursBefore} → ${stats.coloursAfter} màu · mảnh vụn ${percent(stats.scrapsBefore)} → ${percent(stats.scrapsAfter)} · đổi ${stats.changed} pixel` : 'Không còn mảnh vụn nào cần gom ở mức này.';
+  } catch (err) { if (run === tidyRun) info.textContent = err instanceof Error ? err.message : String(err); }
+}
+function showTidy(): void {
+  if (!tidying) return; const { asset: { w, h }, cels, result } = tidying, at = Math.min(cels.length, number('tidy-frame')) - 1, before = cels[at].data, after = result.frames[at];
+  paintPreview('tidy-before', checked('tidy-marks') ? before.map((c, i) => (c === after[i] ? c : 0xff2bd6ff)) : before, w, h); paintPreview('tidy-after', after, w, h);
+}
+bind('tidy-open', async () => {
+  stop(); painter.confirm(); const a = session.asset, layer = session.layer; if (!a || !layer) throw new Error('Mở một dự án có ảnh trước khi dọn màu.');
+  if (layer.type !== 'image') throw new Error('Chọn một layer ảnh để dọn màu.'); if (isLocked(a, layer)) throw new Error('Layer hoặc nhóm đang khóa.');
+  const tag = playbackTag(a, select('play-tag').value), choice = select('tidy-scope').options[1]; choice.disabled = !tag; choice.textContent = tag ? `Tag đang chọn: ${tag.name}` : 'Tag đang chọn (chưa chọn tag)';
+  select('tidy-scope').value = 'frame'; select('tidy-strength').value = select('tidy-level').value; input('tidy-frame').value = '1';
+  $('tidy-target').textContent = `Layer ${layer.name} · ${painter.selection ? 'chỉ trong vùng chọn' : 'cả layer'}`;
+  show('tidy-dialog'); await previewTidy();
+});
+select('tidy-level').onchange = () => { painter.tidyStrength = select('tidy-level').value as CleanStrength; };
+select('tidy-strength').onchange = () => { select('tidy-level').value = select('tidy-strength').value; painter.tidyStrength = select('tidy-strength').value as CleanStrength; void previewTidy(); };
+select('tidy-scope').onchange = () => { input('tidy-frame').value = '1'; void previewTidy(); };
+for (const id of ['tidy-frame', 'tidy-marks']) $(id).addEventListener('input', showTidy);
+$('tidy-dialog').addEventListener('close', () => { tidyRun++; tidying = undefined; });
+$('tidy-form').onsubmit = e => { e.preventDefault(); safe(async () => {
+  if (!tidying) return; const { version, asset, layer, cels, result } = tidying;
+  if (session.version !== version || session.asset !== asset || session.layer !== layer) { await previewTidy(); $('tidy-info').textContent += ' · Bản vẽ vừa đổi nên đã tính lại, hãy xem rồi bấm Áp dụng lần nữa.'; return; }
+  const ids = new Set(cels.map(c => c.id));
+  if (asset.layers.some(l => l !== layer && isLocked(asset, l) && Object.values(l.cels).some(id => ids.has(id)))) throw new Error('Cel liên kết với một layer đang khóa.');
+  session.change('Gom mảng màu', () => cels.forEach(({ id, data }, k) => { const after = result.frames[k]; if (after.some((c, i) => c !== data[i])) { const cel = asset.cels[id]; cel.data = after; delete cel.blob; } }));
+  close('tidy-dialog'); painter.draw();
 })(); };
 input('project-import').onchange = safe(async () => {
   const files = [...input('project-import').files ?? []], manifest = files.find(f => /(^|\/)pxl\.project\.json$/.test(f.webkitRelativePath)); if (!manifest) throw new Error('Chọn thư mục sao lưu đã giải nén, có pxl.project.json.');

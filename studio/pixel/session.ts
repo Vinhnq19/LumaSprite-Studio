@@ -123,6 +123,20 @@ export class Session {
       return composite(asset, frameId).data;
     } finally { owners.forEach(c => this.unpinCel(c)); this.reclaim(); }
   }
+  /** One layer's stored pixels in the given frames. A cel that several frames share comes once. */
+  async readCels(layerId: string, frameIds: readonly string[], asset = this.asset): Promise<{ id: string; data: Uint32Array }[]> {
+    const doc = this.doc, version = this.version, layer = asset?.layers.find(l => l.id === layerId); if (!doc || !asset || !layer) return [];
+    const cels: { id: string; data: Uint32Array }[] = [];
+    for (const id of new Set(frameIds.map(f => layer.cels[f]).filter(Boolean))) {
+      const cel = asset.cels[id]; this.pinCel(cel);
+      try {
+        await this.loadCel(doc, asset, id);
+        if (this.doc !== doc || this.version !== version || !cel.data) throw Error('Dự án đã đổi trong lúc đọc frame.');
+        cels.push({ id, data: cel.data });
+      } finally { this.unpinCel(cel); this.reclaim(); }
+    }
+    return cels;
+  }
   async loadResource(id: string): Promise<StudioResource | undefined> {
     const doc = this.doc;
     if (!doc || !doc.studio?.resources) return undefined;

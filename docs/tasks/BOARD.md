@@ -17,3 +17,4 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T13 | [Forest Ranger và chuyển trạng thái · gồm T12](T13-ranger.md) | T11 | done | Codex · 2026-12-15 | Đã duyệt sáu clip và chuyển trạng thái. Hurt ngang nhau. |
 | T14 | [Animation Workbench](T14-workbench.md) | T13 | done | Codex · 2026-12-15 | Mở out/review/t14/index.html. T15 mới đề xuất, chưa chạy Unity. |
 | T14.5 | [Chỉnh animation cùng ba agent trong Studio](T14.5-agents.md) | T14 | done | Claude, Antigravity viết · Codex Astra review · 2026-12-15 | Ba phương án thật ghép và hoàn tác đúng. Cả ba agent chạy trực tiếp được. Phân vai và giết cầu nối PASS trên mã cuối. Chủ dự án duyệt qua chat ngày 15/12/2026. |
+| T14.5.1 | [Gom mảng màu khi sửa ảnh](T14.5.1-colour-tidy.md) | T14.5 | done | Claude · 2026-12-15 | Nút, cọ và ô khi nhập PNG. Mặc định mức Vừa do chủ dự án chọn. |

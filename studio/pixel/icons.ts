@@ -8,6 +8,7 @@ export type IconName =
   | 'ellipse'
   | 'select'
   | 'wand'
+  | 'tidy'
   | 'move'
   | 'hand'
   | 'undo'
@@ -70,6 +71,9 @@ const SHAPES: Record<IconName, { viewBox?: string; body: string }> = {
   },
   wand: {
     body: '<path d="M11 2h2v2h-2V2zM8 3h2v1H8V3zm4 2h2v2h-2V5zm-2 2h2v2h-2V7zM8 9h2v2H8V9zm-2 2h2v2H6v-2zm-2 2h2v2H4v-2zM7 5h2v2H7V5z"/>',
+  },
+  tidy: {
+    body: '<path d="M12 1h2v2h-1v2h-1v2h-1v1H9V6h1V4h1V2h1V1zM7 7h1v1h1v1h1v2H9v2H8v1H7v1H2v-1h1v-2h1v-2h1V8h2V7z"/>',
   },
   move: {
     body: '<path d="M7 1h2v2h2v1H9v3h3V5h1v2h2v2h-2v2h-1V9H9v3h2v1H9v2H7v-2H5v-1h2V9H4v2H3V9H1V7h2V5h1v2h3V4H5V3h2V1z"/>',
