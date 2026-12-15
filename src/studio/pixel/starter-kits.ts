@@ -12,8 +12,10 @@ import {
   type PixelLayer,
 } from './model.ts';
 import { defaultPalette } from './palette.ts';
+import { RANGER_CLIPS, RANGER_PALETTE, RANGER_SIZE } from './ranger-sample.ts';
 
 export type StarterKitId =
+  | 'ranger-96-side'
   | 'mannequin-64-4dir'
   | 'hero-48-4dir'
   | 'prop-lantern-32'
@@ -30,9 +32,23 @@ export interface StarterKitMeta {
   layerCount: number;
   badge: string;
   description: string;
+  /** Still available to agents and exporters, but not shown on the shelf. */
+  hidden?: true;
 }
 
 export const STARTER_KITS: readonly StarterKitMeta[] = [
+  {
+    id: 'ranger-96-side',
+    title: 'Forest Ranger · 96×64',
+    subtitle: `Nhìn ngang · ${RANGER_CLIPS.length} clip hoàn chỉnh`,
+    category: 'character',
+    w: RANGER_SIZE.w,
+    h: RANGER_SIZE.h,
+    frameCount: RANGER_CLIPS.reduce((n, clip) => n + clip.frames.length, 0),
+    layerCount: 1,
+    badge: `96×64 · ${RANGER_CLIPS.length} clip`,
+    description: 'Nhân vật đã duyệt của dự án: idle, run, jump, attack, hurt, death, crouch, dash, slide. Không thuộc bộ CC0.',
+  },
   {
     id: 'mannequin-64-4dir',
     title: 'Hiệp Sĩ Chuẩn 3/4 · 64×64',
@@ -44,6 +60,7 @@ export const STARTER_KITS: readonly StarterKitMeta[] = [
     layerCount: 10,
     badge: '64×64 · 4 hướng',
     description: 'Khuôn Hiệp Sĩ chuẩn top-down 3/4 (42px + khoảng trống smear), tách sẵn áo choàng, giáp, khiên, vũ khí & layer polish.',
+    hidden: true,
   },
   {
     id: 'hero-48-4dir',
@@ -278,7 +295,32 @@ function buildTilesetPatchAsset(): PixelAsset {
   return asset;
 }
 
+function buildRangerAsset(): PixelAsset {
+  const { w, h, pivot } = RANGER_SIZE;
+  const layer = newLayer('ranger', 'image');
+  const asset: PixelAsset = {
+    id: uid(), name: 'Forest Ranger', w, h, palette: [...RANGER_PALETTE], layers: [layer], frames: [], cels: {}, tags: [],
+    metadata: { pivot: { x: pivot[0] / w, y: pivot[1] / h } },
+  };
+  for (const clip of RANGER_CLIPS) {
+    const frames: PixelFrame[] = clip.ms.map(duration => ({ id: uid(), duration }));
+    asset.frames.push(...frames);
+    asset.tags.push({ id: uid(), name: clip.name, from: frames[0].id, to: frames.at(-1)!.id, direction: 'forward', loop: clip.loop });
+    clip.frames.forEach((text, i) => {
+      const data = celFor(asset, layer.id, frames[i].id, true)!.data!;
+      let at = 0;
+      for (const [, key, run] of text.matchAll(/([.a-z])(\d*)/g)) {
+        const n = Number(run || 1);
+        if (key !== '.') data.fill(RANGER_PALETTE[key.charCodeAt(0) - 97], at, at + n);
+        at += n;
+      }
+    });
+  }
+  return asset;
+}
+
 export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
+  if (kitId === 'ranger-96-side') return buildRangerAsset();
   if (kitId === 'mannequin-64-4dir' || kitId === 'hero-48-4dir') {
     const size = kitId === 'mannequin-64-4dir' ? 64 : 48;
     const pivotY = rigGroundYForHeight(size);
@@ -309,12 +351,18 @@ export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
   return buildTilesetPatchAsset();
 }
 
+/** Files a character kit under "Nhân vật"; an asset with no entry is listed as an object. */
+export function fileStarterAsset(doc: PixelDocument, asset: PixelAsset, kitId: StarterKitId): void {
+  if (STARTER_KITS.find(kit => kit.id === kitId)?.category !== 'character') return;
+  doc.studio = { ...(doc.studio ?? { version: 1 }), library: { ...doc.studio?.library, [asset.id]: { kind: 'character', groupId: asset.id, version: 1 } } };
+}
+
 export function buildStarterDocument(kitId: StarterKitId, customName?: string): PixelDocument {
   const meta = STARTER_KITS.find(k => k.id === kitId);
   if (!meta) throw new Error(`Không tìm thấy Base Kit: ${kitId}`);
   const asset = buildStarterAsset(kitId);
   const name = (customName?.trim() || meta.title).slice(0, 100);
-  return {
+  const doc: PixelDocument = {
     schemaVersion: 2,
     kind: 'pixel',
     id: uid(),
@@ -322,4 +370,6 @@ export function buildStarterDocument(kitId: StarterKitId, customName?: string): 
     revision: 1,
     assets: [asset],
   };
+  fileStarterAsset(doc, asset, kitId);
+  return doc;
 }

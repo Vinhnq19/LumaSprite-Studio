@@ -145,7 +145,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
   },
   {
     name: 'create_project',
-    description: 'Tạo dự án pixel mới (trống hoặc từ Base Kit CC0) và trả về thông tin projectId, assetId, layers, frames.',
+    description: 'Tạo dự án pixel mới (trống, từ Base Kit CC0 hoặc từ nhân vật mẫu ranger-96-side) và trả về thông tin projectId, assetId, layers, frames.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -155,7 +155,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         background: { type: ['string', 'number'] },
         kitId: {
           type: 'string',
-          enum: ['mannequin-64-4dir', 'hero-48-4dir', 'prop-lantern-32', 'tileset-patch-48'],
+          enum: ['ranger-96-side', 'mannequin-64-4dir', 'hero-48-4dir', 'prop-lantern-32', 'tileset-patch-48'],
         },
       },
       required: ['name'],

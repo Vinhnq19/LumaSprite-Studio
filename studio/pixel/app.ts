@@ -6,7 +6,7 @@ import { setupLayout } from './layout.ts';
 import { setupThemeControls } from './theme.ts';
 import { icon } from './icons.ts';
 import { ProjectHub, buildStarterDocument } from './ui/project-hub.ts';
-import { buildStarterAsset, type StarterKitId } from '../../src/studio/pixel/starter-kits.ts';
+import { buildStarterAsset, fileStarterAsset, type StarterKitId } from '../../src/studio/pixel/starter-kits.ts';
 import type { CraftLintSummary } from '../../src/studio/pixel/craft-linter.ts';
 import { defaultPalette } from '../../src/studio/pixel/palette.ts';
 import { Session, api } from './session.ts';
@@ -98,9 +98,10 @@ const hub = new ProjectHub({
     const asset = buildStarterAsset(kitId);
     session.change(`Thêm Base Kit ${asset.name}`, () => {
       session.doc!.assets.push(asset);
+      fileStarterAsset(session.doc!, asset, kitId);
     });
+    setActiveView('editor'); // first, because opening a frame fits the canvas to the space it has on screen
     await openAssetFrame(asset.id, asset.frames[0].id);
-    setActiveView('editor');
   },
   onDropPngFile: file => readPng(file),
   onError: error,

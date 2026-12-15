@@ -15,11 +15,11 @@ test('Phase 2: Project Hub boot, Base Kit creation, view switching, 3 themes & C
   await expect(page.locator('.hub-kit-card')).toHaveCount(4);
   await expect(page.locator('.kit-preview-canvas').first()).toHaveCSS('image-rendering', 'pixelated');
 
-  // 2. Create 64x64 4-direction Base Kit project from Hub
-  await page.locator('[data-kit-create="mannequin-64-4dir"]').click();
+  // 2. Create a 4-direction Base Kit project from Hub
+  await page.locator('[data-kit-create="hero-48-4dir"]').click();
   await expect(page.locator('#canvas')).toBeVisible();
   await expect(page.locator('#project-hub')).toBeHidden();
-  await expect(page.locator('#asset-info')).toContainText('64 × 64 · 10 layer · 4 frame');
+  await expect(page.locator('#asset-info')).toContainText('48 × 48 · 10 layer · 4 frame');
   const createdId = await page.locator('#projects').inputValue();
 
   // 3. Switch back to Hub -> see newly created project card -> reopen it
@@ -91,4 +91,22 @@ test('Phase 2: Project Hub boot, Base Kit creation, view switching, 3 themes & C
   await expect(page.locator('#linter-badge')).toBeHidden();
 
   expect(errors).toEqual([]);
+});
+
+test('Forest Ranger is the first sample on the shelf and opens with its nine clips', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hub-kit-card').first()).toHaveAttribute('data-kit-id', 'ranger-96-side');
+  await expect(page.locator('[data-kit-id="mannequin-64-4dir"]')).toHaveCount(0);
+  await page.locator('[data-kit-create="ranger-96-side"]').click();
+  await expect(page.locator('#asset-info')).toContainText('96 × 64 · 1 layer · 86 frame');
+  const doc = wireParse(await (await page.request.get(`/api/pixel/projects/${await page.locator('#projects').inputValue()}`)).text());
+  expect(doc.assets[0].tags.map((tag: { name: string }) => tag.name)).toEqual(['idle', 'run', 'jump', 'attack', 'hurt', 'death', 'crouch', 'dash', 'slide']);
+  expect(doc.studio.library[doc.assets[0].id].kind).toBe('character');
+
+  // Adding it to an open project files it the same way.
+  await page.locator('#view-hub').click();
+  await page.locator('[data-kit-add-asset="ranger-96-side"]').click();
+  await expect(page.locator('#canvas')).toBeVisible();
+  const heads = await page.locator('#asset-list').innerText();
+  expect(heads.toLowerCase()).toMatch(/nhân vật\s*2/);
 });

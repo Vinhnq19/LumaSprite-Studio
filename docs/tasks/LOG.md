@@ -382,3 +382,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, Node 313/315 và 2 todo cũ, e2e Studio 73/73 (trước các sửa nhỏ cuối ở agents.ts). Tệp mồi thật: ba agent đều không đọc được. Antigravity và Claude: dò kết nối không FAIL, roles PASS trên mã cuối, crash PASS trước các sửa nhỏ cuối. Codex Astra review hai lượt.
 - State: done — task vẫn đóng.
 - Next: Nếu cần, sửa ba lỗi nhẹ ghi trong mục Giới hạn. Codex chưa chạy giao việc vẽ với cấu hình mới.
+
+## 2026-12-15 21:36 · Claude · mẫu Forest Ranger trên kệ Studio
+- Done: Theo yêu cầu của chủ dự án, kệ mẫu thay Hiệp Sĩ 64×64 bằng Forest Ranger, 9 clip, 86 khung, 96×64. Dữ liệu do scripts/ranger-sample.ts chép nguyên pixel từ sheet đã ghim SHA. Chọn Ranger vì đủ 9 clip đã duyệt và đạt mọi cổng kỹ thuật, Run của Knight có ngoại lệ N1–N4. Không phải nhận xét mỹ thuật. Khuôn mannequin-64-4dir ẩn khỏi kệ, agent và bộ xuất Unity vẫn dùng. Sửa lỗi cũ: "+ Thêm vào dự án đang mở" làm khung vẽ cỡ 0. Đưa docs/plans/T14.5-agent-handoff.md vào git.
+- Checks: typecheck exit 0, Node 314/316 và 2 todo cũ, e2e 74/74. SHA-256 của 86 khung khớp nguồn.
+- State: done — Ranger ghi rõ không thuộc CC0, chưa công bố giấy phép.
+- Next: Chủ dự án quyết định giấy phép cho Ranger. Hiệp Sĩ 48×48 vẫn trên kệ.

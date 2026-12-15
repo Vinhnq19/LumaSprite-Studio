@@ -174,8 +174,8 @@ export class ProjectHub {
         <section class="hub-section" aria-labelledby="hub-kits-title">
           <div class="hub-section-head">
             <div>
-              <h2 id="hub-kits-title">Kệ Base Kit CC0 Chuẩn Hóa</h2>
-              <p class="hub-section-sub">Rê chuột hoặc focus vào thẻ để xem trước chu kỳ 4 hướng / hiệu ứng.</p>
+              <h2 id="hub-kits-title">Kệ Mẫu</h2>
+              <p class="hub-section-sub">Rê chuột hoặc focus vào thẻ để xem trước. Khuôn, đạo cụ và tile là CC0. Forest Ranger là nhân vật của dự án, không phải CC0.</p>
             </div>
           </div>
           <div id="hub-base-kits" class="hub-kits-grid"></div>
@@ -239,6 +239,7 @@ export class ProjectHub {
     const canAddToOpen = this.options.hasOpenProject();
 
     for (const meta of STARTER_KITS) {
+      if (meta.hidden) continue;
       const preview = this.getKitPreview(meta.id);
       const card = document.createElement('article');
       card.className = 'hub-kit-card';
@@ -331,7 +332,7 @@ export class ProjectHub {
       const note = document.createElement('p');
       note.textContent = this.filterQuery
         ? 'Thử xóa bộ lọc tìm kiếm hoặc tạo dự án mới.'
-        : 'Hãy chọn một Base Kit CC0 ở trên hoặc bấm "Dự án trống" để bắt đầu vẽ ngay.';
+        : 'Hãy chọn một mẫu ở trên hoặc bấm "Dự án trống" để bắt đầu vẽ ngay.';
       empty.append(title, note);
       this.projectsGrid.append(empty);
       return;

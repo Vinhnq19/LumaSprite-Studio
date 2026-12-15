@@ -1,6 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { lintPixelCraft } from '../src/studio/pixel/craft-linter.ts';
@@ -8,6 +9,7 @@ import {
   STARTER_KITS,
   buildStarterDocument,
 } from '../src/studio/pixel/starter-kits.ts';
+import { RANGER_PALETTE, RANGER_SHA256 } from '../src/studio/pixel/ranger-sample.ts';
 import { celFor, composite, validateDocument, wireParse } from '../src/studio/pixel/model.ts';
 import { serveStudio } from '../src/node/studio/server.ts';
 
@@ -82,8 +84,8 @@ test('Craft Linter: detects jaggies, banding, orphans, night-contrast without mu
   assert.deepEqual(nightBuf, nightSnap);
 });
 
-test('Starter Kits: all 4 Base Kits pass validateDocument with non-empty frames and metadata', () => {
-  assert.equal(STARTER_KITS.length, 4);
+test('Starter Kits: all kits pass validateDocument with non-empty frames and metadata', () => {
+  assert.equal(STARTER_KITS.filter(kit => !kit.hidden).length, 4);
   for (const meta of STARTER_KITS) {
     const doc = buildStarterDocument(meta.id);
     validateDocument(doc);
@@ -98,6 +100,19 @@ test('Starter Kits: all 4 Base Kits pass validateDocument with non-empty frames 
       assert.ok(comp.data.some(px => (px & 255) > 0), `Kit ${meta.id} frame should have visible pixels`);
     }
   }
+});
+
+test('Forest Ranger replaces the knight on the shelf with the approved frames, clip for clip', () => {
+  assert.equal(STARTER_KITS.find(kit => !kit.hidden)!.id, 'ranger-96-side');
+  assert.equal(STARTER_KITS.find(kit => kit.id === 'mannequin-64-4dir')!.hidden, true);
+  const asset = buildStarterDocument('ranger-96-side').assets[0], digest = createHash('sha256');
+  for (const frame of asset.frames) digest.update(new Uint8Array(composite(asset, frame.id).data.slice().buffer));
+  assert.equal(digest.digest('hex'), RANGER_SHA256);
+  assert.equal(RANGER_PALETTE.length, 16);
+  const at = (id: string) => asset.frames.findIndex(frame => frame.id === id);
+  assert.deepEqual(asset.tags.map(tag => [tag.name, at(tag.to) - at(tag.from) + 1, tag.loop]), [['idle', 16, true], ['run', 8, true], ['jump', 14, false], ['attack', 9, false],
+    ['hurt', 4, false], ['death', 11, false], ['crouch', 6, false], ['dash', 10, false], ['slide', 8, false]]);
+  assert.equal(asset.frames.slice(16, 24).reduce((ms, frame) => ms + frame.duration, 0), 640);
 });
 
 test('Server MIME & Hub API: serves .woff2/.png headers and returns hydrated Hub summaries', async () => {
