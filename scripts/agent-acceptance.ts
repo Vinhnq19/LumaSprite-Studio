@@ -2,7 +2,7 @@
 // so a PASS says the tool behaved, never that the art is approved. Nothing in the repo's sources is written.
 // node scripts/agent-acceptance.ts start            begins the parallel job and prints the request code for Claude's own app
 // node scripts/agent-acceptance.ts merge            composes A + B + C, accepts, undoes
-// node scripts/agent-acceptance.ts solo <agent>     one live job   | roles | auto | crash | close
+// node scripts/agent-acceptance.ts solo <agent>     one live job   | roles | auto | crash | close   (FIRST= and SECOND= pick the two agents)
 import {createHash} from 'node:crypto';
 import {appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -61,7 +61,7 @@ const step = (agent: string, extra: object = {}) => ({agent, model: models[agent
 const save = async (edit: TrackedEdit) => { const c = await clip(); return (await call(p + '/clips/save', {clipId, expectedRevision: c.revision, edits: [...c.edits, edit]})).clip; };
 const px = (edits: TrackedEdit[], f: number, [x, y]: [number, number]) => replay(source, {version: 1, id: source.id, hash: source.hash, edits}).pixels[f - 1][y * w + x];
 
-const [cmd, arg] = process.argv.slice(2);
+const [cmd, arg] = process.argv.slice(2), first = process.env.FIRST ?? 'codex', second = process.env.SECOND ?? 'antigravity';
 if (!(await call('/projects')).projects.some((x: {id: string}) => x.id === project)) await call('/projects', {id: project, name: 'Ranger thử nghiệm thu'});
 if (cmd === 'start') {
   void attach();
@@ -125,11 +125,11 @@ if (cmd === 'start') {
   log('Đối chiếu lại bản ghép đã lưu', wrong === 0 && moved > 0, `${parts.map(x => x.batches[0].by).join(', ')}: ${moved} px đổi, ${wrong} px lệch so với phương án đã chọn`);
 } else if (cmd === 'solo' || cmd === 'auto' || cmd === 'roles') {
   void attach();
-  const steps = cmd === 'roles' ? [step('codex', {role: 'phác nếp lớn'}), step('antigravity', {role: 'chỉnh lại chi tiết sau bước trước'})] : [step(arg ?? 'codex')];
+  const steps = cmd === 'roles' ? [step(first, {role: 'phác nếp lớn'}), step(second, {role: 'chỉnh lại chi tiết sau bước trước'})] : [step(arg ?? 'codex')];
   const before = await clip(), j = await handover(cmd === 'roles' ? 'roles' : 'single', cmd === 'auto' ? 'auto' : 'live', steps), end = await until(j.id, ended);
   const c = (await candidates()).find(x => x.id === j.steps[0].candidateId)!, now = await clip();
   if (cmd === 'auto') log(`Auto Merge · ${arg ?? 'codex'}`, now.edits.length > before.edits.length && now.edits.slice(before.edits.length).every(e => e.by === (arg ?? 'codex') && e.tx) && end.state === 'done' && (await call(p)).clips[clipId].transactions.at(-1).jobId === j.id && px(now.edits, 3, stroke) === source.palette[0] && px(now.edits, 4, erased) === 0, `revision ${before.revision} → ${now.revision}, việc ở ${end.state}, nét Owner còn nguyên`);
-  else log(cmd === 'roles' ? 'Phân vai Codex rồi Antigravity' : `Một agent · ${arg ?? 'codex'}`, end.steps.every(s => s.state === 'done') && c.batches.map(b => b.by).filter((a, i, all) => a !== all[i - 1]).join() === end.steps.map(s => s.agent).join() && now.revision === before.revision,
+  else log(cmd === 'roles' ? `Phân vai ${first} rồi ${second}` : `Một agent · ${arg ?? 'codex'}`, end.steps.every(s => s.state === 'done') && c.batches.map(b => b.by).filter((a, i, all) => a !== all[i - 1]).join() === end.steps.map(s => s.agent).join() && now.revision === before.revision,
     `${c.batches.map(b => b.by).join(', ')}, việc ở ${end.state}, bản chính không đổi`);
 } else if (cmd === 'quota') {
   // Only meaningful while the first agent's real allowance is used up.
@@ -175,15 +175,15 @@ if (cmd === 'start') {
   const end = await until(j.id, x => x.steps.every(s => s.state === 'done'), 14).catch(() => job(j.id)), all = await candidates();
   for (const s of end.steps) { const c = all.find(x => x.id === s.candidateId)!; log(`Từ ứng dụng · ${s.agent} bằng mã yêu cầu`, s.state === 'done' && c.batches.length > 0, `${c.batches.length} lô, bước ${s.state}`); }
 } else if (cmd === 'crash') {
-  const j = await handover('single', 'live', [step('codex', {fallback: ['antigravity']})]);
+  const j = await handover('single', 'live', [step(first, {fallback: [second]})]);
   await until(j.id, x => x.state === 'running'); await new Promise(r => setTimeout(r, 4000));
   process.kill(info.pid); await new Promise(r => setTimeout(r, 1500));
   const next = await ensureBridge(dataDir, {sourcesFile: 'out/review/t14/sources.json', idleGraceMs: 4000}); Object.assign(info, next); void attach();
   const end = await until(j.id, ended);
-  log('Cầu nối bị giết giữa lượt rồi mở lại', end.steps[0].state === 'done' && (end.steps[0].attempts[0].reasonCode === 'process_lost' || end.steps[0].attempts[0].error === 'Mất tiến trình') && end.steps[0].attempts.map(a => a.agent).join() === 'codex,antigravity', end.steps[0].attempts.map(a => `${a.agent} ${a.state}`).join(' → ') + `, pid ${next.pid}`);
+  log('Cầu nối bị giết giữa lượt rồi mở lại', end.steps[0].state === 'done' && (end.steps[0].attempts[0].reasonCode === 'process_lost' || end.steps[0].attempts[0].error === 'Mất tiến trình') && end.steps[0].attempts.map(a => a.agent).join() === `${first},${second}`, end.steps[0].attempts.map(a => `${a.agent} ${a.state}`).join(' → ') + `, pid ${next.pid}`);
 } else if (cmd === 'close') {
   void attach(); await new Promise(r => setTimeout(r, 1000));
-  const j = await handover('roles', 'review', [step(process.env.FIRST ?? 'codex', {role: 'một'}), step(process.env.SECOND ?? 'antigravity', {role: 'hai'}), step(process.env.FIRST ?? 'codex', {role: 'ba'})], 'Mỗi bước chỉ gửi đúng một lô, đổi 3 đến 6 pixel trong vùng áo choàng ở khung 4. ' + wish.slice(0, 0));
+  const j = await handover('roles', 'review', [step(first, {role: 'một'}), step(second, {role: 'hai'}), step(first, {role: 'ba'})], 'Mỗi bước chỉ gửi đúng một lô, đổi 3 đến 6 pixel trong vùng áo choàng ở khung 4. ' + wish.slice(0, 0));
   const at = await until(j.id, x => x.steps[1].state === 'running'); window.abort();
   log('Đóng cửa sổ khi bước hai đang chạy, bước ba còn chờ', at.steps[0].state === 'done' && at.steps[2].state === 'waiting', at.steps.map(s => s.state).join(', '));
   console.log('Cửa sổ cuối vừa đóng khi bước hai đang chạy. pid', info.pid);

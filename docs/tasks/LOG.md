@@ -358,3 +358,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, Node 299/301 và 2 todo cũ, e2e bảng agent 25/25. Claude thật PASS 10 mục dò, 1 NOT_RUN vì CLI không liệt kê phiên. PASS Run, Auto Merge, Idle, Attack, hai Hurt, Run 8→10 khung, đóng cửa sổ, và gửi bằng chuột tới hoàn tác.
 - State: waiting-owner — chờ chủ dự án dùng thử và duyệt.
 - Next: Chủ dự án mở npm run studio, bấm Chỉnh animation. Khi Antigravity có lại hạn mức, chạy lại scripts/agent-acceptance.ts roles và crash. Phần cách ly và token cần một lượt review độc lập.
+
+## 2026-12-15 19:46 · Claude · T14.5 · hai ca cuối
+- Done: Chạy lại phân vai và giết cầu nối bằng Antigravity và Claude thật. scripts/agent-acceptance.ts nhận FIRST và SECOND cho roles, crash, close. Mã sản phẩm không đổi.
+- Checks: roles PASS (Antigravity 3 lô, Claude 3 lô). crash PASS (Antigravity process_lost → Claude xong). Bản chính không đổi, không còn tiến trình mồ côi. typecheck exit 0, Node 299/301 và 2 todo cũ. Không chạy lại e2e vì mã giao diện không đổi.
+- State: waiting-owner — không còn ca nghiệm thu nào chờ. Chờ chủ dự án dùng thử và duyệt.
+- Next: Chủ dự án mở npm run studio, bấm Chỉnh animation. Phần cách ly, token và các sửa đổi cuối chưa có review độc lập.
