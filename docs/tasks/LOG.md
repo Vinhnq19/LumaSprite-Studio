@@ -322,3 +322,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 63/63, T10/test_gate.py 21/21. Mở lại 16 pose, khớp 176/176 điểm. PASS G0 N1 N2 N3 N4. T11/idle-r3.py kiểm GIF A và R3, khứ hồi lưới, 376 tệp cũ. Đối chiếu 163 SHA mới. R3 dài 2.620 ms, y42–58 giữ nguyên, tối thiểu 9 điểm chạm cổ, gộp 35 cụm, ghi lý do cho 108 pixel đơn. Chrome kiểm Nhịp thật, Cùng chu kỳ, tua, đổi bên, 1×/4×/8× và phiếu trống.
 - State: waiting-owner — chờ chọn Idle.
 - Next: Mở out/review/forest-ranger-new/idle-r3/index.html. Chọn Duyệt R3, Giữ A gốc hoặc Cần sửa tiếp. Gửi T11-Ranger-R3-owner.json hoặc nêu quyết định trong chat.
+
+## 2026-12-15 08:33 · Codex · T11 · Forest Ranger Idle R4
+- Done: 7583bb65fcb3665396927f59e23ad4cc13874a4e. Chỉnh tư thế tay trong Blender từ cảnh R3, bốn lượt dựng lưới tại .cache/sprites/forest-ranger-new/idle-r4. Nối cổ áo và cằm, sửa tay áo, găng và nhịp khuỷu. Giữ lịch 2.620 ms, Run R2, Hurt và ZIP. Không đọc được khung đang dừng trong tab của chủ dự án nên kiểm toàn bộ vòng lặp.
+- Checks: npm run typecheck exit 0. Node 53/53 và pairwise 10/10. T10/test_gate.py 21/21. Blender mở lại 16 pose, kiểm 176 vị trí. PASS G0 N1 N2 N3 N4. Khứ hồi pixel-harmony và GIF khớp. 33 cụm gộp, 131 điểm đơn có lý do. Tay gần nối ít nhất 3 px, tay xa 2 px, dải giữa cằm và khăn đủ 6 cột màu. Phát hiện 3/3 lỗi giả lập giữ nguyên alpha. Đối chiếu 539 SHA cũ và 241 SHA mới. Chrome kiểm 16→1, xem cổ, hai tay, 1×, 4×, đổi bên, đánh dấu và bỏ dấu khung 5, phiếu trống.
+- State: waiting-owner — chỉ chờ duyệt Idle.
+- Next: Mở out/review/forest-ranger-new/idle-r4/index.html. Nhấn Ghi khung vào phiếu nếu muốn sửa thêm, gửi T11-Ranger-R4-owner.json hoặc phản hồi trong chat.
