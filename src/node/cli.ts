@@ -1,5 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { agentCli } from './agent-cli.ts';
@@ -32,7 +33,15 @@ export async function main(args: string[]): Promise<number> {
     const port = values.port === undefined ? undefined : Number(values.port);
     if (port !== undefined && (!/^\d+$/.test(values.port!) || port > 65535)) throw new Error('Use a port between 0 and 65535.');
     const { serveStudio } = await import('./studio/server.ts');
-    const studio = await serveStudio(root, { port });
+    const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+    const studio = await serveStudio(root, {
+      port,
+      animationBridge: {
+        dataDir: join(homedir(), '.lumasprite', 'bridge'),
+        sourcesFile: join(pkgRoot, 'out', 'review', 't14', 'sources.json'),
+        pageFile: join(pkgRoot, 'out', 'review', 't14', 'index.html'),
+      },
+    });
     console.log(`LumaSprite Studio: ${studio.url}  (workspace: ${root}; Ctrl+C to stop)`);
     return await new Promise<number>(done => {
       const stop = () => {

@@ -1,14 +1,27 @@
-import { createServer, type ServerResponse, type IncomingMessage } from 'node:http';
+import {
+  createServer, request as httpRequest,
+  type ClientRequest, type IncomingMessage, type ServerResponse,
+} from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentPath } from '../../studio/agent-contract.ts';
 import { diagnosticOf } from '../../studio/diagnostic.ts';
+import { type BridgeInfo } from '../bridge/http.ts';
+import { ensureBridge, probeBridge } from '../bridge/launch.ts';
 import { StudioAgentApi } from './agent-api.ts';
 import { pixelApi } from './pixel-api.ts';
 import { PixelStore } from './pixel-store.ts';
 import { RenderPool } from './runner.ts';
 import { safePath, StudioError } from './store.ts';
+
+export interface AnimationBridgeOption {
+  dataDir: string;
+  sourcesFile: string;
+  pageFile: string;
+  workRoot?: string;
+  idleGraceMs?: number;
+}
 
 export interface StudioOptions {
   port?: number;
@@ -16,6 +29,7 @@ export interface StudioOptions {
   externalEnginePort?: number;
   externalEngineTimeoutMs?: number;
   agentWriteToken?: string;
+  animationBridge?: AnimationBridgeOption;
 }
 
 async function body(req: IncomingMessage): Promise<any> {
@@ -43,6 +57,106 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
   const store = new PixelStore(root, true);
   const agent = new StudioAgentApi(store, pool, pixel.agentSaved, externalPort,
     options.agentWriteToken ?? process.env.LUMASPRITE_AGENT_WRITE_TOKEN ?? process.env.PXL_AGENT_WRITE_TOKEN);
+
+  const escapeHtml = (s: string): string =>
+    s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+  const bridgeCfg = options.animationBridge;
+  const bridgeReady = () => Boolean(bridgeCfg && existsSync(bridgeCfg.sourcesFile) && existsSync(bridgeCfg.pageFile));
+  let studioClosed = false;
+  let bridgeError: string | undefined;
+  let attachReq: ClientRequest | undefined;
+  let attachAlive = false;
+  let starting: Promise<BridgeInfo | undefined> | undefined;
+
+  const attachStudio = (info: BridgeInfo): Promise<boolean> => new Promise(resolveAttach => {
+    if (studioClosed) {
+      resolveAttach(false);
+      return;
+    }
+    attachReq?.destroy();
+    attachReq = undefined;
+    attachAlive = false;
+    let settled = false;
+    const settle = (ok: boolean) => {
+      if (!settled) {
+        settled = true;
+        resolveAttach(ok);
+      }
+    };
+    const req = httpRequest(
+      {
+        host: '127.0.0.1',
+        port: info.port,
+        path: '/api/attach?kind=studio',
+        method: 'GET',
+        headers: { Authorization: `Bearer ${info.token}` },
+        agent: false,
+      },
+      attachRes => {
+        if (attachRes.statusCode !== 200) {
+          attachRes.resume();
+          if (attachReq === req) attachReq = undefined;
+          settle(false);
+          return;
+        }
+        attachAlive = true;
+        attachRes.resume();
+        attachRes.on('end', () => {
+          attachAlive = false;
+          if (attachReq === req) attachReq = undefined;
+          settle(false);
+        });
+        attachRes.on('close', () => {
+          attachAlive = false;
+          if (attachReq === req) attachReq = undefined;
+          settle(false);
+        });
+        attachRes.on('error', () => {
+          attachAlive = false;
+          if (attachReq === req) attachReq = undefined;
+          settle(false);
+        });
+        settle(true);
+      },
+    );
+    attachReq = req;
+    req.on('error', () => {
+      attachAlive = false;
+      if (attachReq === req) attachReq = undefined;
+      settle(false);
+    });
+    req.end();
+  });
+
+  const startOrRestartBridge = (): Promise<BridgeInfo | undefined> => {
+    if (studioClosed || !bridgeReady()) return Promise.resolve(undefined);
+    if (starting) return starting;
+    starting = (async () => {
+      // The bridge can die between answering its health check and the attach, so one fresh start follows a failed one.
+      for (let attempt = 0; attempt < 2 && !studioClosed; attempt++) try {
+        const info = await ensureBridge(bridgeCfg!.dataDir, {
+          sourcesFile: bridgeCfg!.sourcesFile,
+          pageFile: bridgeCfg!.pageFile,
+          ...(bridgeCfg!.workRoot ? { workRoot: bridgeCfg!.workRoot } : {}),
+          ...(bridgeCfg!.idleGraceMs !== undefined ? { idleGraceMs: bridgeCfg!.idleGraceMs } : {}),
+        });
+        if (studioClosed) return undefined;
+        if (!await attachStudio(info)) throw Error('Cầu nối dừng ngay sau khi khởi động');
+        bridgeError = undefined;
+        return info;
+      } catch (err) {
+        bridgeError = err instanceof Error ? err.message : String(err);
+      }
+      return undefined;
+    })().finally(() => { starting = undefined; });
+    return starting;
+  };
+
+  if (bridgeReady()) {
+    void startOrRestartBridge();
+  }
+
   function json(res: ServerResponse, value: unknown, status = 200) {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(JSON.stringify(value));
@@ -57,6 +171,30 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
         const origin = req.headers.origin;
         if (origin !== ownOrigin && origin !== ownOrigin.replace('127.0.0.1', 'localhost')) throw new StudioError('Origin không được phép.', 403);
         if (!req.headers['content-type']?.startsWith('application/json')) throw new StudioError('Yêu cầu cần application/json.', 415);
+      }
+      if (url.pathname === '/animation') {
+        if (req.method !== 'GET' && req.method !== 'HEAD') throw new StudioError('Method không được phép.', 405);
+        if (!bridgeReady()) {
+          const html = '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Chưa build Animation Workbench</title><body><p>Trang Animation Workbench chưa sẵn sàng (thiếu trang hoặc nguồn). Chạy lệnh: <code>node scripts/animation-workbench.ts build</code></p></body></html>';
+          res.writeHead(503, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(req.method === 'HEAD' ? undefined : html);
+          return;
+        }
+        const live = attachAlive ? await probeBridge(bridgeCfg!.dataDir) : undefined;
+        const target = live ?? (await startOrRestartBridge());
+        if (!target) {
+          const detail = escapeHtml(bridgeError ?? 'Không rõ nguyên nhân');
+          const html = `<!doctype html><html lang="vi"><meta charset="utf-8"><title>Lỗi cầu nối Animation Workbench</title><body><p>Không khởi động được cầu nối Animation Workbench.</p><p>Chi tiết: <code>${detail}</code></p></body></html>`;
+          res.writeHead(503, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(req.method === 'HEAD' ? undefined : html);
+          return;
+        }
+        res.writeHead(302, {
+          location: `http://127.0.0.1:${target.port}/#token=${encodeURIComponent(target.token)}`,
+          'cache-control': 'no-store',
+        });
+        res.end();
+        return;
       }
       if (await pixel.route(req, res, url, () => body(req))) return;
       if (url.pathname === '/api/studio/events') {
@@ -97,6 +235,10 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
   const address = server.address() as { port: number }; ownOrigin = `http://127.0.0.1:${address.port}`;
   return { url: ownOrigin + '/', store, close: async () => {
     clearInterval(ping);
+    studioClosed = true;
+    attachAlive = false;
+    attachReq?.destroy();
+    attachReq = undefined;
     for (const client of clients) client.end();
     clients.clear();
     pool.close();

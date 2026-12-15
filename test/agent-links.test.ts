@@ -1,0 +1,77 @@
+// Codex really did send one protocol line per message (2026-12-15), so the lines arrived glued together as `}{`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {antigravity, childEnv, codex} from '../src/node/bridge/agents.ts';
+
+/** A stand-in CLI: node started in a folder where `app-server` and `acp` resolve to a scripted JSON-RPC server. */
+async function withServer(env: string, handler: string, body: (cwd: string) => Promise<void>) {
+  const dir = mkdtempSync(join(tmpdir(), 'agent-links-')), before = process.env[env];
+  for (const name of ['app-server.js', 'acp.js']) writeFileSync(join(dir, name), `const send=o=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',...o})+'\\n');
+require('node:readline').createInterface({input:process.stdin}).on('line',l=>{const m=JSON.parse(l);(${handler})(m,send)});`);
+  process.env[env] = process.execPath;
+  try { await body(dir); } finally {
+    if (before === undefined) delete process.env[env]; else process.env[env] = before;
+    rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
+  }
+}
+const parsed = (text: string) => text.split('\n').filter(Boolean).map(line => JSON.parse(line).seq);
+
+test('Codex: one line per message, and a message split inside an object', () => withServer('LUMASPRITE_CODEX_BIN', `(m,send)=>{
+  if(m.method==='initialize')send({id:m.id,result:{}});
+  if(m.method==='thread/start')send({id:m.id,result:{thread:{id:'t'}}});
+  if(m.method==='turn/start'){send({id:m.id,result:{}});send({method:'turn/started',params:{threadId:'t',turn:{id:'u'}}});
+    for(const text of ['{"seq":1}','{"seq":2}']){send({method:'item/agentMessage/delta',params:{threadId:'t',delta:text.slice(0,4)}});send({method:'item/agentMessage/delta',params:{threadId:'t',delta:text.slice(4)}});
+      send({method:'item/completed',params:{threadId:'t',item:{type:'agentMessage'}}})}
+    send({method:'turn/completed',params:{threadId:'t',turn:{status:'completed'}}})}}`, async cwd => {
+  let text = '', alive = 0;
+  const result = await codex.run({cwd, prompt: 'x', onText: t => { text += t; }, onActivity: () => { alive++; }});
+  assert.equal(result.status, 'completed'); assert.deepEqual(parsed(text), [1, 2]); assert.ok(alive > 3);
+}));
+
+test('Antigravity: thinking between lines ends the line, file requests are refused', () => withServer('LUMASPRITE_AGY_BIN', `(m,send)=>{
+  const up=u=>send({method:'session/update',params:{sessionId:'s',update:u}}),say=text=>up({sessionUpdate:'agent_message_chunk',content:{type:'text',text}});
+  if(m.method==='session/new')send({id:m.id,result:{sessionId:'s'}});
+  else if(m.method==='session/prompt'){say('{"seq":1}');up({sessionUpdate:'agent_thought_chunk',content:{type:'text',text:'private'}});say('{"se');say('q":2}');
+    globalThis.turn=m.id;send({id:99,method:'session/request_permission',params:{options:[{kind:'allow_once',optionId:'yes'},{kind:'reject_once',optionId:'no'}]}})}
+  else if(m.id===99){say('\\n{"seq":'+(m.result.outcome.optionId==='no'?3:0)+'}');send({id:globalThis.turn,result:{stopReason:'end_turn'}})}
+  else if(m.id)send({id:m.id,result:{}})}`, async cwd => {
+  let text = '';
+  const result = await antigravity.run({cwd, prompt: 'x', onText: t => { text += t; }});
+  assert.equal(result.status, 'completed'); assert.deepEqual(parsed(text), [1, 2, 3]); assert.ok(!text.includes('private'));
+}));
+
+test('children never inherit provider keys or another vendor\'s address', () => {
+  const names = ['ANTHROPIC_BASE_URL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'SOME_AUTH_TOKEN'], before = names.map(n => process.env[n]);
+  for (const n of names) process.env[n] = 'x';
+  try { const env = childEnv(); for (const n of names) assert.equal(env[n], undefined); assert.ok(env.PATH ?? env.Path); }
+  finally { names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i]; }); }
+});
+
+for (const [name, env, link] of [['Codex', 'LUMASPRITE_CODEX_BIN', codex], ['Antigravity', 'LUMASPRITE_AGY_BIN', antigravity]] as const) {
+  test(`${name}: abort ends a CLI that never answers its first request`, () => withServer(env, '()=>{}', async cwd => {
+    const stop = new AbortController(), start = Date.now();
+    setTimeout(() => stop.abort(), 300);
+    assert.equal((await link.run({cwd, prompt: 'x', signal: stop.signal})).status, 'cancelled');
+    assert.ok(Date.now() - start < 4000);
+  }));
+}
+test('Codex: abort ends a turn that ignores the interrupt', () => withServer('LUMASPRITE_CODEX_BIN', `(m,send)=>{
+  if(m.method==='initialize')send({id:m.id,result:{}});
+  if(m.method==='thread/start')send({id:m.id,result:{thread:{id:'t'}}});
+  if(m.method==='turn/start'){send({id:m.id,result:{}});send({method:'turn/started',params:{threadId:'t',turn:{id:'u'}}})}}`, async cwd => {
+  const stop = new AbortController(), start = Date.now();
+  setTimeout(() => stop.abort(), 600);
+  assert.equal((await codex.run({cwd, prompt: 'x', signal: stop.signal})).status, 'cancelled');
+  assert.ok(Date.now() - start < 9000);
+}));
+
+test('Antigravity: a quota notice sent as chat counts as quota, not as a finished answer', () => withServer('LUMASPRITE_AGY_BIN', `(m,send)=>{
+  if(m.method==='session/new')send({id:m.id,result:{sessionId:'s'}});
+  else if(m.method==='session/prompt'){send({method:'session/update',params:{sessionId:'s',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'\\n⚠ Individual quota reached. Resets in 2h.\\n'}}}});send({id:m.id,result:{stopReason:'end_turn'}})}
+  else if(m.id)send({id:m.id,result:{}})}`, async cwd => {
+  const result = await antigravity.run({cwd, prompt: 'x'});
+  assert.equal(result.status, 'quota'); assert.match(result.error ?? '', /quota reached/);
+}));

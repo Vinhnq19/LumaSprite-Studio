@@ -228,12 +228,27 @@ header {
 }
 
 .view-tabs button,
+.view-tabs a,
 .theme-switcher button {
   box-shadow: none;
   border-color: transparent;
   background: transparent;
   padding: 4px 8px;
   font-size: 11px;
+}
+
+.view-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.view-tabs a:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
 }
 
 .view-tabs button.active,

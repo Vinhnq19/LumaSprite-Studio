@@ -39,6 +39,7 @@ if(cmd==='build'){
     .replace('<!--code-->',()=>bundle.replaceAll('</script','<\\/script'));
   fs.mkdirSync('out/review/t14',{recursive:true});
   fs.writeFileSync('out/review/t14/index.html',html);
+  fs.writeFileSync('out/review/t14/sources.json',JSON.stringify(all));
   console.log('out/review/t14/index.html',Object.keys(all).length,'tracks');
 }else if(cmd==='export'&&path&&dest){
   const draft=read(path);
