@@ -346,3 +346,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 69/69, T10/test_gate.py 21/21. Chrome mở 20 track / 178 khung, phát, kéo vùng kèm khớp, hoàn tác/làm lại, nạp lại 3 lệnh, xuất sheet 1024×64. CLI phát lại nháp thử ở .cache/t14-validation/idle. GIF 16 khung 2.630 ms, G0 N1–N4 PASS. Khứ hồi pixel-harmony đúng, đổi 19 pixel khung đầu, giữ nguyên 15 khung khác. Hai skill cùng SHA.
 - State: done — hoàn tất T14. Nháp thử không phải bản duyệt. T15 chưa triển khai.
 - Next: Mở out/review/t14/index.html. Kế hoạch kiểm Unity Play Mode trong docs/tasks/T14-workbench.md.
+
+## 2026-12-15 17:16 · Claude · T14.5
+- Done: 9d4a238a1fd5d4f3b3b137b27013989128e6a844. Cầu nối cục bộ, bảng giao việc, gộp có bảo vệ nét, ghép phương án, dự phòng và chạy nốt khi đóng cửa sổ. Antigravity viết gói 1–4 rồi hết hạn mức, Claude viết phần còn lại. Codex Astra chỉ review. Báo cáo ở docs/tasks/T14.5-agents.md.
+- Checks: npm run typecheck exit 0, Node 297/299 và 2 todo có từ trước, e2e Studio 73/73, T10/test_gate.py 21/21. CLI xuất 20 track, 19 PASS, Knight Run FAIL N1–N4 đúng ngoại lệ đã ghi. 20/20 SHA nguồn khớp. Kết nối thật Codex và Antigravity PASS 11/11 mục. Claude qua mã yêu cầu PASS, chạy trực tiếp NOT_RUN.
+- State: waiting-owner — chờ chủ dự án đăng nhập Claude CLI và xem giao diện. Chưa duyệt mỹ thuật. Astra chưa review phần cách ly và token.
+- Next: Chủ dự án chạy claude --setting-sources project auth login, rồi node scripts/agent-probe.ts claude. Sau đó gửi một yêu cầu bằng chuột trong Studio, thử Idle R4, Attack và hai Hurt với agent thật.
