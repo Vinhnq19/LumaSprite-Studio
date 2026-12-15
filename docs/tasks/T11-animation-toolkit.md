@@ -64,3 +64,13 @@ Phiếu `T11-Ranger-R2-owner.json` (SHA-256 F8420D68B4372D595A983EB752368D0B84B6
 - R3 thử 16 khung trong 2.620 ms, đầu đi theo ngực 1 px, gấu áo và tay đi sau, mắt khép 90 ms. Giữ RGBA của A từ y42 trở xuống. Lịch gốc 8 khung trong 1.600 ms vẫn có trong báo cáo. Chế độ cùng chu kỳ chỉ điều chỉnh phát lại trên trang.
 - Chạy `python -I -B docs/tasks/T11/idle-r3.py` sau khi đóng gói, chạy check-motion và khứ hồi lưới. Kiểm hai GIF, 376 tệp đối chứng, tiếp xúc cổ, khoảng hở tay và chân cố định. Báo cáo ở `out/review/forest-ranger-new/idle-r3/index.html`. Chờ phiếu `T11-Ranger-R3-owner.json` cho riêng Idle. SHA-256 sheet R3 là 9eafc88ddfd20d63262baf9975a64ec22c27aa0b6e8c12c2c83248d18a450f4d.
 - SHA-256 danh mục nguồn R3 là 32AE5C4A0A29EB6F7B4976DA81BE2EA891A69E0758A54C439213E54D4EC2A39E. Danh mục báo cáo là 628D0EFAC4C6F7E250DE14B3F62CD571160EF810C9A4F5B7908B7F31CF270C69.
+
+## R4 · Forest Ranger · 15/12/2026
+
+Chủ dự án phản hồi qua chat về chỗ đứt tay, khoảng hở dưới đầu và chuyển động tay ở bản sửa. Không có số khung cụ thể nên đã rà toàn bộ A và R3. Khung 4–5 của A có 4 pixel viền trong 6 cột giữa cằm ở y19. Tay xa R3 có lúc chỉ nối bằng một cột màu sau khi loại viền, áo choàng và thân.
+
+- Giữ lịch 16 khung, 2.620 ms, nhịp đầu và chớp mắt R3. Dựng lại khuỷu và bàn tay từ bản sao cảnh R3, đặt tay gần xuôi về trước, cho bàn tay theo sau khuỷu 1 px theo chiều dọc. Vẽ lại tay áo, găng, chỗ nối cằm và khăn. Giữ nguyên chân từ y42, Run R2, Hurt và ZIP cũ.
+- Nguồn ở `.cache/sprites/forest-ranger-new/idle-r4/` gồm keys.mjs, poses.blend, projected.json, changes.json và bốn lượt dựng lưới. V3 nội bộ vẫn còn một cột màu ở tay xa. Dùng idle-v4.mjs và v4 cho bản bàn giao. SHA-256 sheet là 8f68f6e94404b2ed8c4af27c6d3ea4d3273c82ce1578fcc63695f10960596e36.
+- Từ thư mục Studio, sau pack-motion, check-motion và khứ hồi pixel-harmony, chạy `python -I -B docs/tasks/T11/idle-r4.py`. Kiểm độ nối màu giữa hai hàng kề nhau trên từng lớp tay, dải dưới cằm, khớp và mối lặp. Các vùng đo chỉ áp dụng cho Ranger ở dáng Idle này.
+- Xem `out/review/forest-ranger-new/idle-r4/index.html`. Chọn Cổ và vai hoặc Hai tay để xem đồng bộ. Nhấn Ghi khung vào phiếu để đánh dấu, tải T11-Ranger-R4-owner.json hoặc trả lời qua chat. Chưa duyệt Idle.
+- SHA-256 danh mục nguồn R4 là F332B245576998D61AAF636FC5DF8AFD2794BD34142EEED8D56E2B41E0F195C0. Danh mục báo cáo là D696A76D148A1004E9A7FECAE237204AE2A3E0C505D436CB658BE3AD78ACC292.
