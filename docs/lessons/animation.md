@@ -47,3 +47,5 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 - Khớp chân chạm nhưng đế Run hụt 1 px → mẫu ủng kết thúc sớm → đo y57 thay vì y58 → đổi neo ủng rồi so hàng đế ở cặp 4→5 và 8→1 theo tốc độ dịch thế giới.
 - Hai tư thế Idle trùng nhau dù màu đạt → chuyển 11 khớp bỏ qua chuyển động phụ → đo Δ RGBA ở cả mối nối → chỉnh riêng lông mũ, gấu áo và pha chớp mắt, giữ nguyên khung mẫu.
 - Phiếu T11-Ranger-R2-owner.json chọn Run B (art R2). Ngày 15/12/2026 chủ dự án duyệt Idle R4 trong chat, 16 khung, 2.620 ms. Hurt được đánh giá ngang nhau, giữ cả hai bản.
+- T13 được duyệt ngày 15/12/2026. Đầu gối Crouch vượt sàn → chuyển nguyên độ gập giữa hai tỉ lệ → đo hàng thấp nhất y59 thay vì y58 → sửa vị trí gối ở nguồn và chiếu lại. Cung sáng Attack bị vụn → quá nhiều dải mỏng ở đầu cung → N1 khung 6 là 18,38% → gom màu rồi kiểm cả sheet.
+- Khi nối clip, đo bước dịch đầu và điểm đặt chân theo pivot rồi cho chủ dự án so với ghép trực tiếp. Idle → Attack tăng từ 1,41 lên 2,24 px với nhịp hạ người đã được duyệt. Không tối ưu riêng số đo hoặc lấy duyệt từng clip thay duyệt trong game.

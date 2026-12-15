@@ -1,0 +1,82 @@
+{
+  "Ranger/Idle": {
+    "sheet": "8f68f6e94404b2ed8c4af27c6d3ea4d3273c82ce1578fcc63695f10960596e36",
+    "motion": "8afd458d53ee6dad91ec2cb2f32810dc504c0411d7b6e95e2677d39a6ae154a7"
+  },
+  "Ranger/Run": {
+    "sheet": "c10bea11336e76f8150d7a3f62674f6faf54d6b1d453e8abe96775ab917cc584",
+    "motion": "61eab92b004be82e2b31d35e93513d98ef9eb15f9a27230894bc431fff9ff436"
+  },
+  "Ranger/Jump": {
+    "sheet": "839adefc2bdf6f4c69100de139d7ec419d9106744efeeb695248e182fa5fc99a",
+    "motion": "ab4a919cd32de864db0130770879d4338221f63a769ef1aedd5834610c24ad81"
+  },
+  "Ranger/Hurt": {
+    "sheet": "bf1471e1791333ee0783795c4b1693717512e9912981cb5bd7a0b0531aa92710",
+    "motion": "ef6595e103e992828aa75ad41bc3f2bb6b82193d6d84eac4cb2c1c253ddf426c"
+  },
+  "Ranger/Attack": {
+    "sheet": "921e6eaf008aa4eeba0f2eb380c1142d98c560fbc07031e532bb243aab745d26",
+    "motion": "8b56e1278471f9f48b75a6dbe9036b4a0ed656974e3d6c7f2ac5388c891d159d"
+  },
+  "Ranger/Death": {
+    "sheet": "18b0c2dabf5226d8c256ecf91e89c008e7721884e9b88fef2c94b745c92d903f",
+    "motion": "4ab09eccf12f7f717b4d45d467dcad15c5abad0fa2b65682d0d444eac74ad901"
+  },
+  "Ranger/Crouch": {
+    "sheet": "1a9da2b81a645dd6d701f4c439b449d7c89673431faf0bc446be25c3eccb8220",
+    "motion": "ab7f5a409eedcdaa1f676c981e2145c3bbbabbc2417440a3c8cc531ea942d99a"
+  },
+  "Ranger/Dash": {
+    "sheet": "5161eac96940276c535b25690f8f9ffd14c379fc63bd1afe438638bb4dd1822f",
+    "motion": "7541a040bcab9df2378711a5741a9535833251a42a44dad92a45c5671940f3d7"
+  },
+  "Ranger/Slide": {
+    "sheet": "7fa1a31f57be1bcc12aaf95b4dbbc01687f2037a845c61bda790408e03e19fde",
+    "motion": "8db9da324dc099a126c86b24ccd53180c89735019b945537343a931cfa167127"
+  },
+  "Ranger/HurtAuto": {
+    "sheet": "f62b8a8775fb605112b0c0b0d2205a93e7c12a4c1a97a93723b13ef8c2b85001",
+    "motion": "c3718c9f01f040afd73407519a79f55b86d98b186ba3e80017a9d9e03fb66d02"
+  },
+  "Ranger/Links": {
+    "sheet": "1a186d285f4b9f3e51af5bf9d1aca9e4e32a5a0f107dd6ef2f88808c66799c5e",
+    "motion": "bba5a3112d42d1bc490c7e4cdd47606029671dc0863adb3ac7f6abff9ac2658d"
+  },
+  "Knight/Idle": {
+    "sheet": "20fa137aba706db3462359507fd1bd5b9806ca794425b77f248bb23605b35e33",
+    "motion": "b75e27d2a9452c8b727fe3326043bdb234ef2aa190d99415746bfdfe7fb1b30f"
+  },
+  "Knight/Run": {
+    "sheet": "d94369ef5d0cb5d2744dbf61da74dd7100f089d7dbbf0a809d80b05e50bae044",
+    "motion": "8eeb297ba5826713ff967311fe41b1f1093cc8f4fefa763b95a8a74b77db8bed"
+  },
+  "Knight/Jump": {
+    "sheet": "be7ec42f191e222b3a0b83c86c8993e4d834cb869867e00f57ec1884e73657c1",
+    "motion": "6c17c989d6cea33aa46a86bf4353ad8bf888509cfeb987e4940c27da6d33d9b5"
+  },
+  "Knight/Hurt": {
+    "sheet": "05ece822f3a8525b00cd9f826c43ec6b3b3380aa2e20176552cf9e1f74c6b722",
+    "motion": "1f53d93a848df2c737b2d9c80f438f5b97b446d27a5749421f7470794dfbc670"
+  },
+  "Knight/Attack": {
+    "sheet": "c3ff353112f25c918f6ec4a135c72fa8acb16bcfc848367a377508afd32b1c2d",
+    "motion": "84d2d760ae4a14d566e188dba46bceec3778551b71495b25af6e5de58f008782"
+  },
+  "Knight/Death": {
+    "sheet": "8e301fecc74fbbc1a23cc86d6f75570a723fe2278eed81a7aa34e1d7c88c3c26",
+    "motion": "6a9d1d5f13b93f3be2d6c213525891cb454cf95dc5f0415bee453654ee9755ca"
+  },
+  "Knight/Crouch": {
+    "sheet": "443f01d8509260eb15777ece85f5667b49f02326c6a6b1288ef94ef36294de4d",
+    "motion": "91231b886380b90a2141f21b5dd3959d62a57eeff583ec12f692235f997489f2"
+  },
+  "Knight/Dash": {
+    "sheet": "d2923896a10173cbb7e2b7f354b2950f18150c27883aac6013bada8b2ef46f8e",
+    "motion": "3f42f412ce9248ae971d9251a4d1b92a4412514ccbdb96b6b811d35edd35208f"
+  },
+  "Knight/Slide": {
+    "sheet": "263ae73e3e93a169a3b10282fba01e5ac26f9225291f586bef0e8183c04abeda",
+    "motion": "92769ff35f4b39b71ff478eef5731d6aa78f52c2075e7e9c1294c85c66468c06"
+  }
+}

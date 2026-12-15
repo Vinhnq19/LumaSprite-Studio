@@ -94,3 +94,8 @@ Khi có yêu cầu nối thêm ba khung phanh sau Dash hoặc Slide, chạy cùn
 - Với Hurt, thử giữ lịch phát của đối chứng và tách nhịp vai, đầu, hông và găng. Xem từ Idle qua phản ứng rồi về Idle. So dải giày ở từng khung sau khi tạo viền và khử nhiễu. Nếu mắt cá đứng yên mà mép giày đổi, kiểm đường chiếu của gối và cẳng chân. Xác định dải theo hồ sơ từng nhân vật.
 - Với dáng nằm, kiểm tra nhịp hạ riêng của khớp gối và phần giáp nhô ra trên đường bao. Khi chủ dự án duyệt dáng khác mốc đo, giữ nguyên kết quả cổng và ghi đúng phiên bản được duyệt. Không dùng ngoại lệ của một clip để nới ngưỡng chung.
 - Giữ nguyên những clip đã duyệt trong phiếu nhiều mục. Chỉ đưa các mục còn chờ vào phiếu mới. Tách nhịp lặp khi xem và chế độ phát một lần của GIF hành động. Kiểm tốc độ bằng thời gian thực, gồm cả lựa chọn mặc định 1×.
+
+### T14 · Animation Workbench
+
+- Đọc docs/tasks/T14-workbench.md. Chạy `node scripts/animation-workbench.ts build` từ Studio. Xem khung trước/sau ở 1×, kiểm thời lượng, pivot và đế khi đổi clip. Kiểm cả gối và gấu áo khi đo hàng thấp nhất, cả nhóm màu hiệu ứng khi chạy N1–N4.
+- Nháp JSON khóa SHA của sheet và track, dùng số khung từ 1. Sửa mốc khớp riêng không vẽ lại hình. Muốn dịch cả hình phải chỉ rõ vùng hoặc chỉnh lưới. So trước/sau vì vùng có thể chứa cả lớp khác. Xuất vào thư mục mới qua lệnh export rồi chạy check-motion.py. Khi cần thay tư thế lớn, quay lại cảnh Blender. Giữ nguyên clip đã duyệt và mọi ngoại lệ gốc.

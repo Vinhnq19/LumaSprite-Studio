@@ -1,0 +1,59 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T14 · LumaSprite Animation Workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#edf1f6;font:14px/1.5 "Segoe UI",sans-serif;--edge:#333e4b;--gold:#ffce78;--mint:#9ee6d0;color-scheme:dark}
+main{max-width:1360px;margin:auto;padding:16px 24px}header,nav,.row,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header{margin-bottom:15px}header strong{font-size:19px;letter-spacing:-.6px;margin-right:8px}strong i{display:inline-block;background:var(--mint);box-shadow:5px -5px var(--gold);width:13px;height:13px;margin:0 14px 0 2px}
+small,#label,#read,.num{font:600 12px/1.6 Consolas,monospace;letter-spacing:.4px;color:var(--mint)}
+button,select,input[type=number],label.file{border:1px solid #404d5b;border-radius:7px;background:#242d38;padding:7px 10px;color:inherit;cursor:pointer;font:inherit}input[type=number]{width:82px}
+button:hover,label.file:hover{border-color:var(--mint)}button:disabled{opacity:.4;cursor:default}button.active,#play,#save{background:var(--mint);color:#10242a;border-color:transparent;font-weight:650}
+input{accent-color:var(--mint)}.push{margin-left:auto}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:12px}section,aside,footer{border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:#191f27}
+nav,footer,article{padding:12px}nav{border-bottom:1px solid var(--edge)}
+#viewport{display:grid;overflow:auto;height:clamp(360px,55vh,690px);background:#12181e;position:relative}
+canvas{display:block;image-rendering:pixelated}#board{margin:auto;touch-action:none;cursor:crosshair}
+#notice{padding:8px 14px;color:#c3cfd7;border-top:1px solid var(--edge);min-height:38px}#notice.bad{color:#ff9b88}
+aside article+article{border-top:1px solid var(--edge)}h3{font-size:13px;letter-spacing:.5px;margin:0 0 8px;color:#ccdae3}
+.row+.row{margin-top:8px}.preview{display:flex;justify-content:space-around;text-align:center;color:#c3cfd7}
+.preview canvas{margin:auto;background:#35424a;border-radius:6px}.preview span{display:block;margin-top:3px}
+#palette{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0}#palette button{width:27px;height:27px;padding:0;border-radius:5px}#palette button.active{outline:2px solid white;outline-offset:1px}
+footer{margin-top:12px}#strip{display:flex;overflow:auto;gap:5px;width:100%;padding-bottom:6px;position:relative}
+#strip button{padding:4px 6px;color:#aebcca;flex-shrink:0;background:#222d36}#strip button.active{border-color:var(--gold);color:var(--gold);background:#34404b}#strip button.dirty{box-shadow:inset 0 -3px var(--mint)}
+#strip span{font:12px Consolas}#strip canvas{margin:auto}
+details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#joint{max-width:180px}
+@media(max-width:920px){main{padding:9px}.layout{grid-template-columns:1fr}aside{display:flex;flex-wrap:wrap}article{flex:1 1 250px}.push{margin:0}}
+</style>
+<main>
+<header><strong><i></i>Animation Workbench</strong><small>T14</small>
+<select id=actor aria-label="Nhân vật"></select><select id=clip aria-label="Clip"></select>
+<span id=label></span><label class="file push">Mở nháp<input type=file accept=".json" id=open hidden></label>
+<button id=save>Lưu nháp JSON</button><button id=png>Xuất sheet PNG</button></header>
+<div class=layout>
+<section>
+<nav id=tools><button data-tool="joint" class=active>Khớp</button><button data-tool="box">Chọn vùng</button><button data-tool="pen">Bút</button><button data-tool="erase">Tẩy</button><button data-tool="pick">Hút màu</button>
+<button class=push id=undo>↶ Hoàn tác</button><button id=redo>↷</button></nav>
+<div id=viewport><canvas id=board></canvas></div>
+<nav><select id=zoom aria-label="Độ phóng"><option value=0>Vừa khung</option><option>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select>
+<select id=bg aria-label="Nền"><option value="#344453">Lam</option><option value="#e6dac4">Sáng</option><option value="#191e2c">Đêm</option><option value="#688b6c">Rêu</option></select>
+<label><input id=rig type=checkbox checked>Khớp</label><label><input type=checkbox id=grid>Lưới</label><label><input type=checkbox id=ghost>Bóng khung kề</label><label><input type=checkbox id=diff>Vùng đổi</label>
+<span id=xy class="num push"></span></nav>
+<div id=notice role=status></div></section>
+<aside>
+<article><h3>ĐỐI CHIẾU · 1×</h3>
+<div class=preview><div><canvas id=original></canvas><span>Gốc</span></div><div><canvas id=native></canvas><span>Nháp</span></div></div>
+<div id=delta class=num></div></article>
+<article><h3>TƯ THẾ</h3>
+<div class=row><select id=joint aria-label="Khớp"></select><span class=num id=coord></span></div>
+<div class=row id=nudge><button data-d="-1,0">←</button><button data-d="0,-1">↑</button><button data-d="0,1">↓</button><button data-d="1,0">→</button><button id=drop>Bỏ vùng</button></div>
+<div class=row><label><input type=checkbox id=move> Dịch cả vùng pixel</label><small id=area></small></div></article>
+<article><h3>BẢNG MÀU <span class=num id=hex></span></h3><div id=palette></div></article>
+<article><div class=row><label>Khung <input id=ms type=number min=10 max=10000 step=10> ms</label><button id=timing>Đặt nhịp</button></div>
+<div class=row><button id=frame>Xuất khung</button><button id=track>Xuất khớp</button></div></article>
+</aside></div>
+<footer><button id=play>▶ Phát</button><button id=prev>◀</button><button id=next>▶</button>
+<select id=speed aria-label="Tốc độ"><option value=1>1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<label><input type=checkbox id=loop checked>Lặp</label>
+<span id=read></span><span class=push id=state></span><div id=strip></div></footer>
+<details><summary>Hướng dẫn chỉnh sửa và phím tắt</summary>
+Chọn Khớp và kéo chấm hoặc nhấn các nút mũi tên. Mặc định chỉ đổi mốc khớp. Muốn dịch hình, khoanh vùng bao khớp rồi bật Dịch cả vùng pixel. Mọi pixel đục trong hình chữ nhật đều dịch, có thể che lớp khác. Dùng Bút và Tẩy để sửa đường nối. N là bên gần, F là bên xa camera. Bóng khung kề chỉ hiện khi dừng. Space phát hoặc dừng, ← → tua, Ctrl+Z và Ctrl+Y hoàn tác và làm lại. Nháp giữ trong phiên từng clip. Lưu JSON trước khi đóng. Xuất khớp không gồm pixel. Links chứa các tư thế nối riêng lẻ. Lịch Dash và Slide gắn với quãng đường nên khóa thời lượng. Xem <a href="../forest-ranger-new/t13/index.html">các chuỗi T13 gốc</a>.</details></main>
+<script id=sources type=application/json><!--data--></script><script><!--code--></script></html>
