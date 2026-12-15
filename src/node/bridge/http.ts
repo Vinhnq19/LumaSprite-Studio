@@ -12,6 +12,9 @@ import { assertProjectId, BridgeError, containPath, writeJsonAtomic } from './st
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
+/** The page arrives with its token, so another site must not be able to show it and steer the owner's clicks. */
+const NO_FRAMING = { 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'" };
+
 const STATIC_MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -139,7 +142,8 @@ function parsePreviewTarget(body: Record<string, unknown>): PreviewTarget {
 
 export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeServer> {
   const dataDir = resolve(options.dataDir);
-  const workRoot = resolve(options.workRoot ?? resolve(dataDir, '_work'));
+  // Beside the data folder, not in it: bridge.json there holds the token that can do everything, approving included.
+  const workRoot = resolve(options.workRoot ?? dataDir + '-work');
   const token = options.token ?? randomBytes(24).toString('hex');
   const instance = randomBytes(12).toString('hex');
   const infoPath = containPath(dataDir, 'bridge.json');
@@ -217,6 +221,7 @@ export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeSe
           res.writeHead(200, {
             'content-type': 'text/html; charset=utf-8',
             'cache-control': 'no-store',
+            ...NO_FRAMING,
           });
           res.end(method === 'HEAD' ? undefined : readFileSync(pageFile));
           return;
@@ -226,7 +231,7 @@ export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeSe
           const assetPath = containPath(staticDir, rel);
           if (existsSync(assetPath)) {
             const mime = STATIC_MIME[extname(assetPath).toLowerCase()] ?? 'application/octet-stream';
-            res.writeHead(200, { 'content-type': mime, 'cache-control': 'no-cache' });
+            res.writeHead(200, { 'content-type': mime, 'cache-control': 'no-cache', ...NO_FRAMING });
             res.end(method === 'HEAD' ? undefined : readFileSync(assetPath));
             return;
           }

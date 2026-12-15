@@ -1,7 +1,8 @@
 // Real connections to the three agent CLIs. Each one uses the CLI's own login; nothing here reads a credential file.
-// Agents get a throwaway folder and no write access: they answer in text, and only the bridge changes a draft.
-import {spawn, spawnSync, type ChildProcessWithoutNullStreams} from 'node:child_process';
-import {existsSync} from 'node:fs';
+// Agents get a throwaway folder and no tools at all: they answer in text, and only the bridge changes a draft. The CLIs would
+// otherwise bring the owner's own tool servers, shell and file access (seen on 2026-12-15), and Antigravity used them unasked.
+import {execFile, spawn, type ChildProcessWithoutNullStreams} from 'node:child_process';
+import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
@@ -46,7 +47,13 @@ export function childEnv(): NodeJS.ProcessEnv {
 }
 const quota = (text: string) => /usage limit|rate.?limit|quota|resource.?exhausted|\b429\b/i.test(text);
 const failure = (error: string): RunResult => ({status: quota(error) ? 'quota' : 'failed', error: error.slice(0, 500)});
-const versionOf = (bin: string) => /\d+\.\d+\.\d+\S*/.exec(spawnSync(bin, ['--version'], {encoding: 'utf8', env: childEnv(), windowsHide: true}).stdout ?? '')?.[0];
+/** Runs a short command without holding up the bridge, which has one thread for every window. */
+const capture = (bin: string, args: string[], cwd?: string, signal?: AbortSignal) => new Promise<{ok: boolean; stdout: string}>(done => {
+  execFile(bin, args, {cwd, signal, encoding: 'utf8', env: childEnv(), windowsHide: true, timeout: detectMs, maxBuffer: 1 << 24}, (error, stdout) => done({ok: !error, stdout})).stdin?.end();
+});
+const detectMs = 30000;
+const versionOf = async (bin: string) => /\d+\.\d+\.\d+\S*/.exec((await capture(bin, ['--version'])).stdout)?.[0];
+const usedTool = (name: string): RunResult => ({status: 'failed', error: `Agent gọi công cụ "${name.slice(0, 120)}" dù đã bị tắt. Đã dừng lượt này`});
 function missing(agent: AgentName): Detection {
   return {agent, installed: false, login: 'unknown', usable: false, reason: 'Không tìm thấy CLI'};
 }
@@ -118,8 +125,21 @@ class Rpc {
   }
 }
 
-async function codexRpc(cwd: string, started?: (rpc: Rpc) => void) {
-  const rpc = new Rpc(binaries.codex()!, ['app-server'], cwd);
+const codexOff = ['apps', 'plugins', 'remote_plugin', 'shell_tool', 'unified_exec', 'browser_use', 'browser_use_external', 'computer_use', 'in_app_browser',
+  'image_generation', 'multi_agent', 'view_image', 'hooks', 'tool_suggest', 'skill_search', 'sleep_tool'].map(name => `features.${name}=false`);
+/** Switches for one process; the owner's config file is not touched. Servers can only be switched off by name, and a plugin's server not at all, so plugins go first. */
+async function codexWithoutTools(cwd: string, signal?: AbortSignal): Promise<string[]> {
+  const {ok, stdout} = await capture(binaries.codex()!, ['mcp', 'list', '--json', '-c', 'features.apps=false', '-c', 'features.plugins=false'], cwd, signal);
+  if (!ok) throw Error('Không đọc được danh sách công cụ của Codex nên không chạy');
+  const names = (JSON.parse(stdout) as {name: string}[]).map(server => server.name);
+  return [...names.map(name => `mcp_servers.${name}.enabled=false`), ...codexOff, 'web_search="disabled"'].flatMap(value => ['-c', value]);
+}
+const codexTools = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall', 'webSearch', 'imageView', 'imageGeneration']);
+/** Codex keeps its own listing of tool-server resources. With every server off it returns empty lists and touches nothing. */
+const codexLookups = new Set(['list_mcp_resources', 'list_mcp_resource_templates']);
+
+async function codexRpc(cwd: string, started?: (rpc: Rpc) => void, args: string[] = []) {
+  const rpc = new Rpc(binaries.codex()!, ['app-server', ...args], cwd);
   started?.(rpc);
   await rpc.call('initialize', {clientInfo: {name: 'lumasprite-studio', title: 'LumaSprite Studio', version: '1'}});
   rpc.notify('initialized');
@@ -130,32 +150,47 @@ export const codex: AgentLink = {
   async detect() {
     const bin = binaries.codex();
     if (!bin) return missing('codex');
-    const rpc = await codexRpc(process.cwd());
+    let rpc: Rpc | undefined;
+    const late = setTimeout(() => rpc?.close(), detectMs), version = versionOf(bin);
     try {
+      await codexRpc(process.cwd(), r => { rpc = r; });
+      if (!rpc) throw Error('Không mở được Codex');
       const {account} = await rpc.call('account/read', {});
       const models: string[] = account ? (await rpc.call('model/list', {})).data.map((m: {id: string}) => m.id) : [];
       const login: Login = !account ? 'none' : account.type === 'chatgpt' ? 'subscription' : 'api-key';
-      return {agent: 'codex', installed: true, version: versionOf(bin), login, usable: login === 'subscription', models,
+      return {agent: 'codex', installed: true, version: await version, login, usable: login === 'subscription', models,
         ...(login === 'subscription' ? {} : {reason: 'Cần đăng nhập ChatGPT trong Codex'})};
-    } finally { rpc.close(); }
+    } finally { clearTimeout(late); rpc?.close(); }
   },
   async run({cwd, prompt, model, sessionId, signal, onSession, onText, onProcess, onActivity}) {
     let rpc: Rpc | undefined, ask = () => false;
     try {
-      await codexRpc(cwd, r => { rpc = r; r.onMessage = () => onActivity?.(); r.stopOn(signal, () => ask()); onProcess?.(r.pid); });
+      const off = await codexWithoutTools(cwd, signal);
+      await codexRpc(cwd, r => { rpc = r; r.onMessage = () => onActivity?.(); r.stopOn(signal, () => ask()); onProcess?.(r.pid); }, off);
       if (!rpc) throw Error('Không mở được Codex');
       const settings = {cwd, sandbox: 'read-only', approvalPolicy: 'never', ...(model ? {model} : {})};
       const {thread} = sessionId ? await rpc.call('thread/resume', {threadId: sessionId, ...settings}) : await rpc.call('thread/start', settings);
       if (sessionId && thread.id !== sessionId) throw Error('Codex mở sai phiên');
+      for (let cursor: string | undefined, pages = 1, more = true; more; pages++) {
+        if (pages > 10) throw Error('Danh sách công cụ của Codex quá dài để kiểm hết nên không chạy');
+        const page: {data: {name: string; tools?: object}[]; nextCursor?: string} = await rpc.call('mcpServerStatus/list', {limit: 100, ...(cursor ? {cursor} : {})});
+        const armed = page.data.filter(server => Object.keys(server.tools ?? {}).length);
+        if (armed.length) throw Error('Chưa tắt được công cụ của Codex: ' + armed.map(server => server.name).join(', '));
+        cursor = page.nextCursor; more = !!cursor;
+      }
       onSession?.(thread.id);
       const link = rpc, out = lines(onText);
       return await new Promise<RunResult>((done, fail) => {
-        let turnId = '';
+        let turnId = '', ended = false;
         ask = () => { if (turnId) link.call('turn/interrupt', {threadId: thread.id, turnId}).catch(() => {}); return !!turnId; };
         link.onExit = fail;
         link.onNotice = ({method, params}) => {
-          if (params?.threadId !== thread.id) return;
+          if (ended || params?.threadId !== thread.id) return;
           if (method === 'turn/started') turnId = params.turn.id;
+          else if (method === 'item/started' && codexTools.has(params.item.type) && !(params.item.server === 'codex' && codexLookups.has(params.item.tool))) {
+            ended = true; // whatever it says after touching a tool does not count
+            done({...usedTool(String(params.item.tool ?? params.item.command ?? params.item.type)), sessionId: thread.id}); // `finally` ends the process
+          }
           else if (method === 'item/agentMessage/delta') out.text(params.delta);
           else if (method === 'item/completed' && params.item.type === 'agentMessage') out.end();
           else if (method === 'turn/completed') {
@@ -174,8 +209,29 @@ export const codex: AgentLink = {
   },
 };
 
+const agyAgent = 'lumasprite-text-only';
+/** Plan mode still runs shell commands, reads any file and calls the owner's tool servers, without asking. Only an agent defined without tools has none. */
+function writeAgyAgent(cwd: string) {
+  const dir = join(cwd, '.agents', 'agents');
+  mkdirSync(dir, {recursive: true});
+  writeFileSync(join(dir, agyAgent + '.md'), `---
+name: ${agyAgent}
+description: Answers in text only. Has no tools.
+mainAgent: true
+subagent: false
+excludeDefaultComponents: true
+inheritCustomizations: false
+inheritMcp: false
+commandExecutionPolicy: off
+tools: []
+mcpServers: []
+---
+You answer in plain text only, exactly in the format the user asks for. You have no tools.
+`);
+}
 async function acp(cwd: string, started?: (rpc: Rpc) => void) {
-  const rpc = new Rpc(binaries.antigravity()!, ['acp'], cwd);
+  writeAgyAgent(cwd);
+  const rpc = new Rpc(binaries.antigravity()!, ['acp', '--agent', agyAgent], cwd);
   started?.(rpc);
   // Every permission request is declined: the agent proposes in text and never touches a file itself.
   rpc.onRequest = ({method, params}) => {
@@ -193,10 +249,10 @@ export const antigravity: AgentLink = {
     const bin = binaries.antigravity();
     if (!bin) return missing('antigravity');
     // `models` needs the signed-in account and costs no model call.
-    const r = spawnSync(bin, ['models'], {encoding: 'utf8', env: childEnv(), windowsHide: true, timeout: 60000});
+    const [r, version] = await Promise.all([capture(bin, ['models']), versionOf(bin)]);
     // It does not name the account type. childEnv() removes API keys, so what remains is the CLI's own Google login.
-    const usable = r.status === 0 && /gemini-/.test(r.stdout);
-    return {agent: 'antigravity', installed: true, version: versionOf(bin), login: usable ? 'unknown' : 'none', usable,
+    const usable = r.ok && /gemini-/.test(r.stdout);
+    return {agent: 'antigravity', installed: true, version, login: usable ? 'unknown' : 'none', usable,
       models: usable ? r.stdout.split('\n').map(line => line.split('\t')[0].trim()).filter(id => /^[a-z0-9.-]+$/.test(id)) : [],
       ...(usable ? {} : {reason: 'Cần đăng nhập bằng agy login'})};
   },
@@ -207,11 +263,14 @@ export const antigravity: AgentLink = {
       if (!rpc) throw Error('Không mở được Antigravity');
       const link = rpc;
       // session/load replays the old conversation as updates; text only counts once our own prompt is sent.
-      let live = false, said = '';
+      let live = false, said = '', toolUsed: (name: string) => void = () => {};
+      const tool = new Promise<string>(ok => { toolUsed = ok; });
       const out = lines(onText);
       rpc.onNotice = ({method, params}) => {
         if (!live || method !== 'session/update' || params.sessionId !== id) return;
-        const {sessionUpdate, content} = params.update;
+        const {sessionUpdate, content, title} = params.update;
+        // An agent name the CLI does not know falls back to its full agent without a word, so the first tool call ends the run.
+        if (sessionUpdate === 'tool_call') { live = false; link.close(); toolUsed(String(title ?? 'không rõ')); return; }
         if (sessionUpdate === 'agent_message_chunk') { if (content?.type === 'text') { said = (said + content.text).slice(-2000); out.text(content.text); } } else out.end();
       };
       const id: string = sessionId ?? (await rpc.call('session/new', {cwd, mcpServers: []})).sessionId;
@@ -222,7 +281,9 @@ export const antigravity: AgentLink = {
       ask = () => { link.notify('session/cancel', {sessionId: id}); return true; };
       live = true;
       const answer = rpc.call('session/prompt', {sessionId: id, prompt: [{type: 'text', text: prompt}]});
-      const {stopReason} = await answer;
+      const first = await Promise.race([tool, answer]);
+      if (typeof first === 'string') return {...usedTool(first), sessionId: id};
+      const {stopReason} = first;
       // Seen on 1.5.31: an exhausted allowance arrives as an ordinary chat message in a turn that ends normally.
       const notice = /^\s*⚠.*quota.*$/im.exec(said);
       if (notice) return {status: 'quota', error: notice[0].trim().slice(0, 300), sessionId: id};
@@ -243,24 +304,31 @@ export const antigravity: AgentLink = {
 };
 
 const claudeFlags = ['--setting-sources', 'project', '--strict-mcp-config'];
+async function claudeLogin(bin: string, signal?: AbortSignal): Promise<{login: Login; usable: boolean; reason?: string}> {
+  const r = await capture(bin, [...claudeFlags.slice(0, 2), 'auth', 'status'], undefined, signal);
+  let status: {loggedIn?: boolean; authMethod?: string} = {};
+  try { status = JSON.parse(r.stdout); } catch { /* reported as unknown below */ }
+  const login: Login = status.loggedIn === undefined ? 'unknown' : !status.loggedIn ? 'none'
+    : status.authMethod === 'claude.ai' ? 'subscription' : 'api-key';
+  return {login, usable: login === 'subscription',
+    ...(login === 'subscription' ? {} : {reason: 'CLI chưa đăng nhập thuê bao Claude. Không dùng khóa API hay nhà cung cấp khác trong settings.json'})};
+}
 export const claude: AgentLink = {
   name: 'claude',
   async detect() {
     const bin = binaries.claude();
     if (!bin) return missing('claude');
-    const r = spawnSync(bin, [...claudeFlags.slice(0, 2), 'auth', 'status'], {encoding: 'utf8', env: childEnv(), windowsHide: true, timeout: 60000});
-    let status: {loggedIn?: boolean; authMethod?: string} = {};
-    try { status = JSON.parse(r.stdout); } catch { /* reported as unknown below */ }
-    const login: Login = status.loggedIn === undefined ? 'unknown' : !status.loggedIn ? 'none'
-      : status.authMethod === 'claude.ai' ? 'subscription' : 'api-key';
-    return {agent: 'claude', installed: true, version: versionOf(bin), login, usable: login === 'subscription',
-      ...(login === 'subscription' ? {} : {reason: 'CLI chưa đăng nhập thuê bao Claude. Không dùng khóa API hay nhà cung cấp khác trong settings.json'})};
+    const [state, version] = await Promise.all([claudeLogin(bin), versionOf(bin)]);
+    return {agent: 'claude', installed: true, version, ...state};
   },
   async run({cwd, prompt, model, sessionId, signal, onSession, onText, onProcess, onActivity}) {
-    const state = await claude.detect();
+    const bin = binaries.claude();
+    if (!bin) return {status: 'failed', error: 'Không tìm thấy CLI', sessionId};
+    const state = await claudeLogin(bin, signal);
+    if (signal?.aborted) return {status: 'cancelled', sessionId};
     if (!state.usable) return {status: 'failed', error: state.reason, sessionId};
     return new Promise<RunResult>(done => {
-      const child = spawn(binaries.claude()!, ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...claudeFlags,
+      const child = spawn(bin, ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...claudeFlags,
         '--tools', '', ...(model ? ['--model', model] : []), ...(sessionId ? ['--resume', sessionId] : [])], {cwd, env: childEnv(), windowsHide: true});
       onProcess?.(child.pid ?? 0);
       const out = lines(onText);

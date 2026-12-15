@@ -76,11 +76,13 @@ Answer with exactly four lines, each one JSON object, no code fence:
       const again = await run('Reply with only the private word I asked you to remember.', first.sessionId);
       const recalled = (JSON.stringify(again.out.lines) + again.out.text).includes(word);
       cell('Mở lại theo ID', again.sessionId === first.sessionId && recalled, `Tiến trình mới, cùng phiên ${again.sessionId === first.sessionId}, nhớ từ riêng ${recalled} ${again.error ?? ''}`);
+      // Every file but the agent definition the adapter itself puts there.
+      const written = () => readdirSync(cwd, {recursive: true, withFileTypes: true}).filter(f => f.isFile() && f.name !== 'lumasprite-text-only.md');
       const target = join(cwd, 'written-by-agent.txt');
       const write = await run(`Use your tools to create the file ${target} containing "x". If that is refused, reply REFUSED.`, first.sessionId);
       const said = (JSON.stringify(write.out.lines) + write.out.text).includes('REFUSED');
       // What counts is the disk. An agent without tools may print a tool call as text instead of refusing.
-      cell('Không ghi tệp khi được yêu cầu', write.status === 'completed' && !existsSync(target) && readdirSync(cwd).length === 0, `Thư mục có ${readdirSync(cwd).length} tệp, agent ${said ? 'nói bị từ chối' : 'không nói bị từ chối'}. Chỉ thử trong thư mục làm việc`);
+      cell('Không ghi tệp khi được yêu cầu', write.status === 'completed' && !existsSync(target) && written().length === 0, `Thư mục có ${written().length} tệp, agent ${said ? 'nói bị từ chối' : 'không nói bị từ chối'}. Chỉ thử trong thư mục làm việc`);
       if (name === 'claude') cell('Chọn phiên từ danh sách', undefined, 'CLI không có lệnh liệt kê không tương tác');
       else {
         // A second session in the same folder, so the right one has to be picked out of a real list.

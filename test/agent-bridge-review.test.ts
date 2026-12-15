@@ -3,9 +3,9 @@ import test from 'node:test';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, relative} from 'node:path';
 import type {AgentLink, AgentName, RunOptions} from '../src/node/bridge/agents.ts';
 import {Bridge} from '../src/node/bridge/bridge.ts';
 import {serveBridge} from '../src/node/bridge/http.ts';
@@ -128,3 +128,42 @@ test('a refused frame list names its reason, the rule is in the request, and an 
 test('an agent that proposes nothing and says done has simply changed nothing', () => withBridge({codex: () => [{type: 'done'}]}, async (bridge, _p, hand) => {
   assert.equal(find(bridge, await hand({})).steps[0].state, 'done');
 }));
+
+test('refused proposals, then done, then a failing CLI: the fallback still gets the step', () => withBridge({codex: () => [{type: 'batch', edits: [paint(1, 0, 0x99999999)]}, {type: 'done'}, {fail: true}], antigravity: () => [{type: 'batch', edits: [paint(1, 1)]}, {type: 'done'}]}, async (bridge, _p, hand) => {
+  const jobId = await hand({steps: [{agent: 'codex', fallback: ['antigravity'], via: 'direct'}]} as Partial<HandoverInput>);
+  assert.deepEqual(find(bridge, jobId).steps[0].attempts.map(a => [a.agent, a.state]), [['codex', 'failed'], ['antigravity', 'done']]);
+  assert.equal(candidate(bridge, jobId).batches.length, 1);
+}));
+
+test('one CLI that breaks or hangs while being checked does not hide the others', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'bridge-detect-')), run = async () => ({status: 'failed' as const}), sessions = async () => [];
+  const ok = {agent: 'claude' as const, installed: true, login: 'subscription' as const, usable: true};
+  let lastAsked = () => {}; // Claude answers only once the last CLI has been asked, so checking one after another fails here
+  const all = new Promise<void>(r => { lastAsked = r; });
+  const bridge = new Bridge({dataDir: join(root, 'data'), workRoot: join(root, 'work'), sources: () => ({}), detectMs: 200, links: {claude: {name: 'claude', run, sessions, detect: async () => { await all; return ok; }},
+    codex: {name: 'codex', run, sessions, detect: async () => { throw Error('app-server hỏng'); }}, antigravity: {name: 'antigravity', run, sessions, detect: () => { lastAsked(); return new Promise(() => {}); }}}});
+  try {
+    const found = await bridge.detectAgents();
+    assert.deepEqual(found.claude, ok);
+    assert.equal(found.codex.usable, false); assert.match(found.codex.reason!, /app-server hỏng/);
+    assert.equal(found.antigravity.usable, false); assert.match(found.antigravity.reason!, /Quá thời gian/);
+  } finally { await bridge.close(); rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+});
+
+test('agents work outside the folder that holds the token, and no other site can frame the page', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'bridge-apart-')), dataDir = join(root, 'data'), pageFile = join(root, 'index.html');
+  mkdirSync(dataDir); writeFileSync(pageFile, '<!doctype html>ok');
+  let cwd = '';
+  const codex: AgentLink = {name: 'codex', sessions: async () => [], detect: async () => ({agent: 'codex', installed: true, login: 'subscription', usable: true}), run: async o => { cwd = o.cwd; return {status: 'failed'}; }};
+  const s = await serveBridge({dataDir, links: {codex}, sources: () => ({[id]: source}), pageFile});
+  try {
+    s.bridge.createProject('p', 'P');
+    await s.bridge.handover('p', {requestId: 'r', clipId: id, expectedRevision: 0, scope: {frames: [1], regions: {}, protect: {}}, structure: 'sync', mode: 'single', receive: 'review', instruction: 'x', steps: [{agent: 'codex', fallback: [], via: 'direct'}]});
+    for (let i = 0; i < 100 && !cwd; i++) await new Promise(r => setTimeout(r, 10));
+    assert.ok(cwd && relative(dataDir, cwd).startsWith('..'), cwd);
+    for (const path of ['', 'index.html']) {
+      const {headers} = await fetch(s.url + path);
+      assert.equal(headers.get('x-frame-options'), 'DENY'); assert.match(headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
+    }
+  } finally { await s.close(); rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+});

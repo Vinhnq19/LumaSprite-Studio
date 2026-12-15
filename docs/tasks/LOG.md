@@ -376,3 +376,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Không chạy thêm. Kết quả gần nhất ở mục 19:58.
 - State: done — chủ dự án đã duyệt công cụ. Không bản vẽ nào của agent được duyệt hay đưa vào nguồn.
 - Next: Không còn việc bắt buộc trong T14.5. Chưa có review độc lập cho phần cách ly, token và các sửa đổi cuối. bridge.ts nên tách khi làm tiếp. Trên BOARD, T04 đang ready.
+
+## 2026-12-15 20:55 · Claude · T14.5 · sửa 5 lỗi sau review cách ly
+- Done: Tắt công cụ của Codex và Antigravity, tách thư mục agent khỏi token, sửa dự phòng khi đề xuất bị từ chối hết, dò agent song song, chặn nhúng khung. src/node/bridge/{agents,bridge,http}.ts. Chi tiết ở T14.5-agents.md, mục Review cách ly.
+- Checks: typecheck exit 0, Node 313/315 và 2 todo cũ, e2e Studio 73/73 (trước các sửa nhỏ cuối ở agents.ts). Tệp mồi thật: ba agent đều không đọc được. Antigravity và Claude: dò kết nối không FAIL, roles PASS trên mã cuối, crash PASS trước các sửa nhỏ cuối. Codex Astra review hai lượt.
+- State: done — task vẫn đóng.
+- Next: Nếu cần, sửa ba lỗi nhẹ ghi trong mục Giới hạn. Codex chưa chạy giao việc vẽ với cấu hình mới.

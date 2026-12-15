@@ -65,6 +65,7 @@ export interface BridgeOptions {
   maxRunning?: number;
   idleGraceMs?: number;
   stallMs?: number;
+  detectMs?: number;
   onEvent?: (event: BridgeEvent) => void;
   onIdle?: () => void;
 }
@@ -243,6 +244,7 @@ export class Bridge {
   private readonly maxRunning: number;
   private readonly idleGraceMs: number;
   private readonly stallMs: number;
+  private readonly detectMs: number;
   private readonly onEventCb?: (event: BridgeEvent) => void;
   private readonly onIdleCb?: () => void;
 
@@ -273,6 +275,7 @@ export class Bridge {
     this.maxRunning = Math.max(1, options.maxRunning ?? 3);
     this.idleGraceMs = Math.max(10, options.idleGraceMs ?? 5000);
     this.stallMs = Math.max(10, options.stallMs ?? DEFAULT_STALL_MS);
+    this.detectMs = options.detectMs ?? 45_000;
     this.onEventCb = options.onEvent;
     this.onIdleCb = options.onIdle;
 
@@ -672,22 +675,26 @@ export class Bridge {
   }
 
   async detectAgents(): Promise<Record<AgentName, Detection>> {
-    const out: Partial<Record<AgentName, Detection>> = {};
-    for (const name of VALID_AGENTS) {
+    const unusable = (agent: AgentName, installed: boolean, reason: string): Detection => ({ agent, installed, login: 'unknown', usable: false, reason });
+    // Each CLI answers for itself: one that breaks or hangs must not hide the others.
+    const check = async (name: AgentName): Promise<Detection> => {
       const link = this.links[name];
-      if (!link) {
-        out[name] = {
-          agent: name,
-          installed: false,
-          login: 'unknown',
-          usable: false,
-          reason: 'Chưa cấu hình kết nối agent',
-        };
-      } else {
-        out[name] = await link.detect();
+      if (!link) return unusable(name, false, 'Chưa cấu hình kết nối agent');
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        return await Promise.race([
+          link.detect(),
+          new Promise<never>((_, fail) => { timer = setTimeout(() => fail(Error('Quá thời gian chờ CLI trả lời')), this.detectMs); }),
+        ]);
+      } catch (err) {
+        return unusable(name, true, `Không kiểm được CLI. ${err instanceof Error ? err.message : String(err)}`.slice(0, 400));
+      } finally {
+        clearTimeout(timer);
       }
-    }
-    return out as Record<AgentName, Detection>;
+    };
+    const names = [...VALID_AGENTS];
+    const found = await Promise.all(names.map(check));
+    return Object.fromEntries(names.map((name, i) => [name, found[i]])) as Record<AgentName, Detection>;
   }
 
   async listSessions(projectId: string, agent: AgentName): Promise<string[]> {
@@ -2405,15 +2412,16 @@ export class Bridge {
 
       const isStalled = opts?.stalled === true;
       // `done` after nothing but refused proposals is no answer either. `done` with nothing proposed is the agent's choice.
+      const onlyRefused = !hasValidOutput && (attempt.rejectedBatches ?? 0) > 0;
       const isNoValidOutput =
         !isStalled &&
         result.status === 'completed' &&
         !hasValidOutput &&
-        (!hasDone || (attempt.rejectedBatches ?? 0) > 0);
+        (!hasDone || onlyRefused);
 
       // Item 11 + stalled + no_valid_output: Link returning 'cancelled' without owner cancel, stalled, or completed without valid output -> failure with fallback.
       // An accepted `done` settles the work. Whatever the CLI does afterwards must not run the step again.
-      const isFailure = isNoValidOutput || (!hasDone && (
+      const isFailure = isNoValidOutput || ((!hasDone || onlyRefused) && (
         isStalled ||
         result.status === 'failed' ||
         result.status === 'quota' ||
