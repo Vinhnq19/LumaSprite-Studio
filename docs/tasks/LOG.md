@@ -388,3 +388,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, Node 314/316 và 2 todo cũ, e2e 74/74. SHA-256 của 86 khung khớp nguồn.
 - State: done — Ranger ghi rõ không thuộc CC0, chưa công bố giấy phép.
 - Next: Chủ dự án quyết định giấy phép cho Ranger. Hiệp Sĩ 48×48 vẫn trên kệ.
+
+## 2026-12-15 22:10 · Claude · giảm nhiễu màu khi nhập PNG
+- Done: Hộp thoại Nhập PNG có ô Giảm nhiễu màu, ba mức, xem trước và sau, tự bật khi ảnh có nhiễu, giữ bản gốc ở layer ẩn. Không dùng agent. Bộ lọc mới src/studio/pixel/colour-clean.ts chạy tại chỗ, không đổi cỡ, dáng hay alpha, cả clip chung một bảng màu. pixel-harmony giữ nguyên vì kết quả của nó đã duyệt.
+- Checks: typecheck exit 0, Node 321/323 và 2 todo cũ, e2e 76/76. 20 clip sạch ở mức Vừa đổi 0,045% pixel, không mất màu. Thêm nhiễu hạt vào khung sạch rồi lọc: đúng sắc 89–100%. Số đo kỹ thuật, không phải nhận xét mỹ thuật.
+- State: done — chờ chủ dự án dùng thử với ảnh thật.
+- Next: Giới hạn 1 triệu pixel mỗi ảnh. Mức Mạnh có thể bỏ màu rất hiếm. Đường External Engine chưa nối bộ lọc.

@@ -6,6 +6,7 @@ import { setupLayout } from './layout.ts';
 import { setupThemeControls } from './theme.ts';
 import { icon } from './icons.ts';
 import { ProjectHub, buildStarterDocument } from './ui/project-hub.ts';
+import { cleanColours, looksNoisy, type CleanResult, type CleanStrength } from '../../src/studio/pixel/colour-clean.ts';
 import { buildStarterAsset, fileStarterAsset, type StarterKitId } from '../../src/studio/pixel/starter-kits.ts';
 import type { CraftLintSummary } from '../../src/studio/pixel/craft-linter.ts';
 import { defaultPalette } from '../../src/studio/pixel/palette.ts';
@@ -14,7 +15,7 @@ import { PixelCanvas, type Tool } from './canvas.ts';
 import { Timeline } from './timeline.ts';
 import { readStudioPng } from './read-png.ts';
 import { Commands, bindingErrors, reserved, type Bindings } from '../../src/studio/pixel/commands.ts';
-import { newAsset, newDocument, celFor, composite, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireParse, wireStringify, type PixelAsset, type PixelDocument } from '../../src/studio/pixel/model.ts';
+import { newAsset, newDocument, newLayer, celFor, composite, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireParse, wireStringify, type PixelAsset, type PixelDocument, type PixelLayer } from '../../src/studio/pixel/model.ts';
 import { parseHex, toHex } from '../../src/studio/raster.ts';
 import { renderAssetLibraryPanel } from './asset-library-panel.ts';
 import { removeAssetLibraryAndReferences } from '../../src/studio/asset-library.ts';
@@ -49,7 +50,7 @@ document.querySelector('#app')!.innerHTML = `
 <dialog id="shortcut-dialog"><h2>Phím tắt</h2><p>Alt: lấy màu tạm · Space: kéo canvas tạm. Không áp dụng khi nhập văn bản.</p><div class="row"><select id="shortcut-preset"><option value="aseprite">Gần Aseprite</option><option value="studio">Studio hiện tại</option></select><button id="shortcut-defaults">Khôi phục preset</button><button id="shortcut-export">Xuất JSON</button><label class="button">Nhập JSON<input id="shortcut-import" type="file" accept="application/json" hidden></label></div><input id="shortcut-filter" placeholder="Tìm lệnh/phím…" aria-label="Tìm phím tắt"><p class="hint" id="reserved"></p><div id="shortcut-list"></div><p id="shortcut-errors" role="alert"></p><div class="row"><button data-close>Đóng</button><button id="shortcut-save" class="primary">Lưu cấu hình</button></div></dialog>
 <dialog id="commands-dialog"><h2>Tìm lệnh</h2><input id="commands-filter" aria-label="Tìm lệnh" placeholder="Nhập tên lệnh…"><div id="commands-list"></div><button data-close>Đóng</button></dialog>
 <dialog id="tag-dialog"><form id="tag-form"><h2>Tag animation</h2><select id="tag-list"><option value="">+ Tag mới</option></select><label>Tên<input id="tag-name" required maxlength="100"></label><div class="row"><label>Từ<select id="tag-from"></select></label><label>Đến<select id="tag-to"></select></label></div><label>Hướng<select id="tag-direction"><option value="forward">Xuôi</option><option value="reverse">Ngược</option><option value="ping-pong">Ping-pong</option></select></label><label><input id="tag-loop" type="checkbox" checked>Lặp</label><div class="row"><button type="button" data-close>Đóng</button><button type="button" id="tag-delete">Xóa tag</button><button type="submit" class="primary">Lưu tag</button></div></form></dialog>
-<dialog id="import-dialog"><form id="import-form"><h2>Nhập PNG / sprite sheet</h2><p id="import-info"></p><label>Tên asset<input id="import-name" required maxlength="100"></label><label><input id="import-sheet" type="checkbox">Cắt thành các frame</label><div class="row"><label>Rộng ô<input id="import-width" type="number" min="1" max="4096" required></label><label>Cao ô<input id="import-height" type="number" min="1" max="4096" required></label></div><div class="row"><label>Lề ngoài<input id="import-margin" type="number" min="0" value="0"></label><label>Khoảng cách<input id="import-spacing" type="number" min="0" value="0"></label></div><label>Thứ tự<select id="import-order"><option value="rows">Theo hàng</option><option value="columns">Theo cột</option></select></label><p>Frame mới có duration 100 ms; có thể sửa trên timeline.</p><div class="row"><button type="button" data-close>Hủy</button><button type="submit" class="primary">Nhập ảnh</button></div></form></dialog>
+<dialog id="import-dialog"><form id="import-form"><h2>Nhập PNG / sprite sheet</h2><p id="import-info"></p><label>Tên asset<input id="import-name" required maxlength="100"></label><label><input id="import-sheet" type="checkbox">Cắt thành các frame</label><div class="row"><label>Rộng ô<input id="import-width" type="number" min="1" max="4096" required></label><label>Cao ô<input id="import-height" type="number" min="1" max="4096" required></label></div><div class="row"><label>Lề ngoài<input id="import-margin" type="number" min="0" value="0"></label><label>Khoảng cách<input id="import-spacing" type="number" min="0" value="0"></label></div><label>Thứ tự<select id="import-order"><option value="rows">Theo hàng</option><option value="columns">Theo cột</option></select></label><label><input id="import-clean" type="checkbox">Giảm nhiễu màu</label><div id="import-clean-box" hidden><label>Mức<select id="import-clean-strength"><option value="light">Nhẹ</option><option value="medium" selected>Vừa</option><option value="strong">Mạnh</option></select></label><div class="import-compare"><figure><canvas id="import-before"></canvas><figcaption>Trước</figcaption></figure><figure><canvas id="import-after"></canvas><figcaption>Sau</figcaption></figure></div><label id="import-frame-row">Khung xem thử<input id="import-frame" type="range" min="1" max="1" value="1"></label></div><p id="import-clean-info" role="status"></p><p>Frame mới có duration 100 ms; có thể sửa trên timeline.</p><div class="row"><button type="button" data-close>Hủy</button><button type="submit" class="primary">Nhập ảnh</button></div></form></dialog>
 <dialog id="history-dialog"><h2>Lịch sử phục hồi</h2><div id="history-list"></div><button data-close>Đóng</button></dialog>
 <dialog id="generation-workspace" class="large-workspace" aria-labelledby="external-engine-title">
   <div class="workspace-header"><h2 id="external-engine-title">External Engine</h2><button id="ai-close" type="button">Về Pixel Editor</button></div>
@@ -531,21 +532,66 @@ async function readPng(file: File): Promise<void> {
     const pixels = new DataView(rgba.buffer, rgba.byteOffset, rgba.byteLength);
     data = Uint32Array.from({ length: w * h }, (_, index) => pixels.getUint32(index * 4));
   }
-  imported = { w, h, data, name: file.name.replace(/\.png$/i, '') }; input('import-name').value = imported.name.slice(0, 100); input('import-width').value = String(Math.min(4096, w)); input('import-height').value = String(Math.min(4096, h)); input('import-sheet').checked = w > 4096 || h > 4096; $('import-info').textContent = `${file.name} · ${w} × ${h}`; show('import-dialog');
+  imported = { w, h, data, name: file.name.replace(/\.png$/i, '') }; input('import-name').value = imported.name.slice(0, 100); input('import-width').value = String(Math.min(4096, w)); input('import-height').value = String(Math.min(4096, h)); input('import-sheet').checked = w > 4096 || h > 4096; $('import-info').textContent = `${file.name} · ${w} × ${h}`;
+  const big = w * h > CLEAN_LIMIT; input('import-clean').disabled = big; input('import-clean').checked = !big && looksNoisy([data], w, h); select('import-clean-strength').value = 'medium'; input('import-frame').value = '1';
+  show('import-dialog'); queueClean();
 }
 input('png-input').onchange = safe(async () => { const f = input('png-input').files?.[0]; if (f) await readPng(f); input('png-input').value = ''; });
 $('stage').ondragover = e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }; $('stage').ondrop = e => { e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f) void readPng(f).catch(error); };
-$('import-form').onsubmit = e => { e.preventDefault(); safe(async () => {
-  if (!imported) return; const src = imported, sheet = checked('import-sheet'), w = sheet ? number('import-width') : src.w, h = sheet ? number('import-height') : src.h, margin = sheet ? number('import-margin') : 0, gap = sheet ? number('import-spacing') : 0;
-  const a = newAsset(input('import-name').value.trim(), w, h), positions: { x: number; y: number }[] = [];
+/** The frames the dialog's current settings cut out of the picture. */
+function cutImport(): { w: number; h: number; frames: Uint32Array[] } {
+  const src = imported!, sheet = checked('import-sheet'), w = sheet ? number('import-width') : src.w, h = sheet ? number('import-height') : src.h, margin = sheet ? number('import-margin') : 0, gap = sheet ? number('import-spacing') : 0;
+  const positions: { x: number; y: number }[] = [];
+  if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1) throw new Error('Kích thước ô cần số nguyên dương.');
   if (!Number.isInteger(margin) || !Number.isInteger(gap) || margin < 0 || gap < 0) throw new Error('Lề và khoảng cách cần số nguyên không âm.');
   for (let y = margin; y + h <= src.h - margin; y += h + gap) for (let x = margin; x + w <= src.w - margin; x += w + gap) positions.push({ x, y });
   if (!positions.length || positions.length > 600 || positions.length * w * h > 32_000_000) throw new Error('Sheet cần 1–600 ô vừa ảnh và tối đa 32 triệu pixel cel.');
   if (sheet && select('import-order').value === 'columns') positions.sort((a, b) => a.x - b.x || a.y - b.y);
-  a.frames = positions.map(p => { const frame = { id: uid(), duration: 100 }, id = uid(), data = new Uint32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] = src.data[(p.y + y) * src.w + p.x + x]; a.cels[id] = { id, data }; a.layers[0].cels[frame.id] = id; return frame; });
-  a.palette = [...new Set(src.data)].slice(0, 4096); if (session.doc) { painter.confirm(); session.change('Nhập PNG/sprite sheet', () => { session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); setActiveView('editor'); }
+  return { w, h, frames: positions.map(p => { const data = new Uint32Array(w * h); for (let y = 0; y < h; y++) data.set(src.data.subarray((p.y + y) * src.w + p.x, (p.y + y) * src.w + p.x + w), y * w); return data; }) };
+}
+// Cleaning runs on this page, so a huge picture would freeze it.
+const CLEAN_LIMIT = 1_000_000;
+let lastClean: { source: unknown; key: string; result: CleanResult } | undefined;
+/** Cleans the cut frames once per setting, so moving the frame slider and importing cost nothing more. */
+function cleanImport(cut: { w: number; h: number; frames: Uint32Array[] }): CleanResult {
+  const strength = select('import-clean-strength').value as CleanStrength, layout = ['import-margin', 'import-spacing', 'import-order'].map(id => (document.getElementById(id) as HTMLInputElement).value);
+  const key = [cut.w, cut.h, cut.frames.length, strength, ...layout].join();
+  if (lastClean?.source === imported && lastClean?.key === key) return lastClean.result;
+  const result = cleanColours(cut.frames, cut.w, cut.h, strength);
+  lastClean = { source: imported, key, result };
+  return result;
+}
+function previewClean(): void {
+  const on = checked('import-clean'), info = $('import-clean-info'); $('import-clean-box').hidden = !on;
+  if (!imported) return;
+  if (!on) { info.textContent = input('import-clean').disabled ? 'Ảnh lớn hơn 1 triệu pixel nên không giảm nhiễu được ở đây.' : ''; return; }
+  try {
+    const cut = cutImport(), { w, h, frames } = cut, { frames: cleaned, stats } = cleanImport(cut), slider = input('import-frame');
+    slider.max = String(frames.length); $('import-frame-row').hidden = frames.length < 2;
+    const at = Math.min(frames.length, Number(slider.value)) - 1;
+    for (const [id, data] of [['import-before', frames[at]], ['import-after', cleaned[at]]] as const) {
+      const canvas = $<HTMLCanvasElement>(id), image = new ImageData(w, h), view = new DataView(image.data.buffer); canvas.width = w; canvas.height = h;
+      data.forEach((c, i) => view.setUint32(i * 4, c)); canvas.getContext('2d')!.putImageData(image, 0, 0);
+    }
+    const percent = (v: number) => (v * 100).toFixed(1).replace('.', ',') + '%';
+    info.textContent = `${stats.coloursBefore} → ${stats.coloursAfter} màu · pixel lẻ ${percent(stats.loneBefore)} → ${percent(stats.loneAfter)} · đổi ${percent(stats.changed / Math.max(1, stats.opaque))} số pixel. Bản gốc được giữ ở một layer ẩn.`;
+  } catch (err) { info.textContent = err instanceof Error ? err.message : String(err); }
+}
+let cleanTimer = 0;
+function queueClean(): void {
+  if (checked('import-clean') && !$('import-clean-info').textContent) $('import-clean-info').textContent = 'Đang tính…';
+  window.clearTimeout(cleanTimer); cleanTimer = window.setTimeout(previewClean, 120);
+}
+for (const id of ['import-clean', 'import-clean-strength', 'import-frame', 'import-sheet', 'import-width', 'import-height', 'import-margin', 'import-spacing', 'import-order']) $(id).addEventListener('input', queueClean);
+$('import-form').onsubmit = e => { e.preventDefault(); safe(async () => {
+  if (!imported) return; const cut = cutImport(), { w, h, frames: original } = cut, clean = checked('import-clean'), frames = clean ? cleanImport(cut).frames : original;
+  const a = newAsset(input('import-name').value.trim(), w, h); a.frames = frames.map(() => ({ id: uid(), duration: 100 })); a.cels = {}; a.layers[0].cels = {};
+  const fill = (layer: PixelLayer, from: Uint32Array[]) => from.forEach((data, i) => { const id = uid(); a.cels[id] = { id, data }; layer.cels[a.frames[i].id] = id; });
+  fill(a.layers[0], frames);
+  if (clean) { const kept = { ...newLayer('Gốc (chưa giảm nhiễu)'), visible: false, locked: true }; a.layers.push(kept); fill(kept, original); }
+  a.palette = [...new Set(frames.flatMap(f => [...new Set(f)]))].slice(0, 4096); if (session.doc) { painter.confirm(); session.change('Nhập PNG/sprite sheet', () => { session.doc!.assets.push(a); session.assetId = a.id; }); await session.loadFrame(); setActiveView('editor'); }
   else { const doc = newDocument(a.name); doc.assets = [a]; const d = await api('projects', 'POST', { name: a.name, document: doc }); await openProject(d.id); }
-  imported = undefined; close('import-dialog'); painter.fit(true);
+  imported = lastClean = undefined; close('import-dialog'); painter.fit(true);
 })(); };
 input('project-import').onchange = safe(async () => {
   const files = [...input('project-import').files ?? []], manifest = files.find(f => /(^|\/)pxl\.project\.json$/.test(f.webkitRelativePath)); if (!manifest) throw new Error('Chọn thư mục sao lưu đã giải nén, có pxl.project.json.');

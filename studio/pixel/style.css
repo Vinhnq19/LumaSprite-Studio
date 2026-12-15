@@ -1506,3 +1506,8 @@ dialog small {
     margin-block: 3px;
   }
 }
+
+/* Import dialog: the picture before and after colour cleaning, enlarged without smoothing. */
+.import-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.import-compare figure { margin: 0; text-align: center; }
+.import-compare canvas { display: block; width: 100%; height: 200px; object-fit: contain; image-rendering: pixelated; background: #6b7a8c; }
