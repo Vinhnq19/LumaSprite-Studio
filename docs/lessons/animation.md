@@ -6,6 +6,7 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 |---|---|---|---|
 | Hurt cần thêm trọng lượng | Vai, đầu và tay đổi nhịp cùng lúc khi gập và hồi | Kiểm H3, H4 cùng hai mối nối Idle. H1/H2 đo biên hình và độ lệch đầu, vẫn trượt ở B được duyệt. | Cho vai lùi trước cằm, hạ hông sớm, tay theo sau khi thân nhấc. So các bản ở cùng thời lượng. |
 | Mắt cá cố định nhưng viền giày nhảy | Nét cẳng chân chạm vào vùng giày | Vòng 1 của T11 lệch một pixel tại (40,48) ở khung 2 khi so cả dải y48–53 với Idle | Dời gối xa từ x40 về x39 tại nguồn và chiếu lại. Đo cả RGBA sau khi khử nhiễu. |
+| Chân sau trông như đứng yên khi chạy | Mắt cá đi gần ngang, thiếu chuyển hướng ủng khi thu gót | Qua 4 khung thu chân, biên độ dọc của Ranger tăng từ 2 px lên 11 px ở Run R2 được duyệt | Tách dáng đạp, thu gót và đưa chân về trước. So hai bên lệch nửa chu kỳ rồi kiểm dải đế sau khi bù dịch chuyển nền. |
 | Run lò cò | Hai pha bay đơn, nhún quá sâu | T09 chỉ bay 4 và 8, đầu đổi 9 px · R3 R4 R4b R6 | Hạ hông, cho hai chân rời đất cùng lúc ở 2–3 và 6–7, thấp nhất khi vừa đáp 4 và 8. |
 | Đứng thẳng khép chân giữa bước | Chân gần và xa chồng khi đi qua nhau | Bề ngang chân nhỏ nhất 7 px · R5c R7 | Giữ gối gập suốt chu kỳ, bề ngang 30% dưới ≥ 0,38 H. |
 | Jump thả một chân thẳng hoặc chân sau văng xa | Đặt đích bàn chân quá thấp hoặc quá xa hông | T09 khung 4 và 7 cao 1 H · J6 J7 J9 J10 | Sửa khớp Blender, gối ≤160°, mắt cá lệch ≤3 px, hình bay ≤0,94 H. |
@@ -43,3 +44,4 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 - Mốc 1 T11 ngày 14/12/2026 đã duyệt `hurt-refine/v2` và Forest Ranger `standing-01` qua chat. Dùng v2 trong mẫu mới, giữ ngoại lệ H1, H2 cùng B gốc để so sánh. Chưa có quyết định về clip Ranger.
 - Khớp chân chạm nhưng đế Run hụt 1 px → mẫu ủng kết thúc sớm → đo y57 thay vì y58 → đổi neo ủng rồi so hàng đế ở cặp 4→5 và 8→1 theo tốc độ dịch thế giới.
 - Hai tư thế Idle trùng nhau dù màu đạt → chuyển 11 khớp bỏ qua chuyển động phụ → đo Δ RGBA ở cả mối nối → chỉnh riêng lông mũ, gấu áo và pha chớp mắt, giữ nguyên khung mẫu.
+- Phiếu T11-Ranger-R2-owner.json chọn Run B (art R2). Giữ nguyên Run 640 ms và sửa riêng Idle từ A của chính phiếu này. Idle R3 đang chờ duyệt.

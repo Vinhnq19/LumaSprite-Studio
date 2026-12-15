@@ -54,3 +54,13 @@ Phiếu T11-Ranger-owner.json (SHA-256 79B647B838C785557B9F064B27E8FA988A53C8EF7
 - Run vẽ tám tư thế mỗi bên, lệch 4 khung. Trong 4 key chân sau, mắt cá đi qua y49,45,38,40 thay vì y44,42,44,44. Tại tốc độ nền 100 px/s, cặp 4→5 và 8→1 khớp hàng đế sau khi dịch 8 px. Kiểm trên lưới, chưa đo trong game.
 - Kiểm lại bằng `python -I -B docs/tasks/T11/ranger-r2.py` sau khi chạy pack-motion, check-motion và khứ hồi lưới. Báo cáo ở `out/review/forest-ranger-new/animation-r2/index.html`. A/B được tráo khi tải, xem tên phiên bản trước khi phản hồi qua chat hoặc gửi T11-Ranger-R2-owner.json.
 - SHA-256 của danh mục nguồn R2 là B0156FA67F4D4513455EDCEDEA31A82712E1B195F15A6141E7B3F5BC3A468754. Danh mục báo cáo là 57A783B08D0D7E87E5342E48E5282E2643EC3DA79EBC1E9911735F3D235D04FB.
+
+## R3 · Forest Ranger · 15/12/2026
+
+Phiếu `T11-Ranger-R2-owner.json` (SHA-256 F8420D68B4372D595A983EB752368D0B84B60A455A3BC95BC67077AF8BEF0CB4) khớp bốn sheet. Theo thứ tự trên phiếu, A là before và B là art.
+
+- Chủ dự án chọn **Run B**. Khóa `out/review/forest-ranger-new/animation-r2/Run/sheet.png` (c10bea11336e76f8150d7a3f62674f6faf54d6b1d453e8abe96775ab917cc584), 8 khung, 640 ms. Giữ cả hai bản Hurt và ZIP T11 hiện có.
+- Sửa **Idle A** từ `out/review/forest-ranger-new/animation/art/Idle/sheet.png` (6c3980635470349a28b4b2541a887c43c844b3e7689bc34de8c9d27434839843). Nguồn R3 ở `.cache/sprites/forest-ranger-new/idle-r3/` gồm breathe.mjs, poses.blend, projected.json và ba lượt dựng lưới. Dùng idle-v3.mjs cho bản trình duyệt.
+- R3 thử 16 khung trong 2.620 ms, đầu đi theo ngực 1 px, gấu áo và tay đi sau, mắt khép 90 ms. Giữ RGBA của A từ y42 trở xuống. Lịch gốc 8 khung trong 1.600 ms vẫn có trong báo cáo. Chế độ cùng chu kỳ chỉ điều chỉnh phát lại trên trang.
+- Chạy `python -I -B docs/tasks/T11/idle-r3.py` sau khi đóng gói, chạy check-motion và khứ hồi lưới. Kiểm hai GIF, 376 tệp đối chứng, tiếp xúc cổ, khoảng hở tay và chân cố định. Báo cáo ở `out/review/forest-ranger-new/idle-r3/index.html`. Chờ phiếu `T11-Ranger-R3-owner.json` cho riêng Idle. SHA-256 sheet R3 là 9eafc88ddfd20d63262baf9975a64ec22c27aa0b6e8c12c2c83248d18a450f4d.
+- SHA-256 danh mục nguồn R3 là 32AE5C4A0A29EB6F7B4976DA81BE2EA891A69E0758A54C439213E54D4EC2A39E. Danh mục báo cáo là 628D0EFAC4C6F7E250DE14B3F62CD571160EF810C9A4F5B7908B7F31CF270C69.

@@ -88,6 +88,7 @@ Khi có yêu cầu nối thêm ba khung phanh sau Dash hoặc Slide, chạy cùn
 
 ### Chuyển tiếp và duyệt từng clip
 
+- Với Run, tách các pha đạp, thu gót và đưa chân về trước. Đo biên độ dọc của từng mắt cá trong pha thu chân rồi so hai bên lệch nửa chu kỳ. Kiểm riêng góc ủng và dải đế ở cặp khung chống chân sau khi bù dịch chuyển nền. Chọn biên độ theo dáng người và nhịp chạy của nhân vật.
 - Với chuyển động giữ chân, so cả dải đế giày với Idle ở hai mối nối. Tọa độ mắt cá trùng nhau vẫn có thể đi kèm đế giày đổi bề ngang. Đối chiếu RGBA khi cần giữ cả màu và alpha.
 - Với Hurt, thử giữ lịch phát của đối chứng và tách nhịp vai, đầu, hông và găng. Xem từ Idle qua phản ứng rồi về Idle. So dải giày ở từng khung sau khi tạo viền và khử nhiễu. Nếu mắt cá đứng yên mà mép giày đổi, kiểm đường chiếu của gối và cẳng chân. Xác định dải theo hồ sơ từng nhân vật.
 - Với dáng nằm, kiểm tra nhịp hạ riêng của khớp gối và phần giáp nhô ra trên đường bao. Khi chủ dự án duyệt dáng khác mốc đo, giữ nguyên kết quả cổng và ghi đúng phiên bản được duyệt. Không dùng ngoại lệ của một clip để nới ngưỡng chung.
