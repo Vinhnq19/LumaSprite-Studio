@@ -328,3 +328,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0. Node 53/53 và pairwise 10/10. T10/test_gate.py 21/21. Blender mở lại 16 pose, kiểm 176 vị trí. PASS G0 N1 N2 N3 N4. Khứ hồi pixel-harmony và GIF khớp. 33 cụm gộp, 131 điểm đơn có lý do. Tay gần nối ít nhất 3 px, tay xa 2 px, dải giữa cằm và khăn đủ 6 cột màu. Phát hiện 3/3 lỗi giả lập giữ nguyên alpha. Đối chiếu 539 SHA cũ và 241 SHA mới. Chrome kiểm 16→1, xem cổ, hai tay, 1×, 4×, đổi bên, đánh dấu và bỏ dấu khung 5, phiếu trống.
 - State: waiting-owner — chỉ chờ duyệt Idle.
 - Next: Mở out/review/forest-ranger-new/idle-r4/index.html. Nhấn Ghi khung vào phiếu nếu muốn sửa thêm, gửi T11-Ranger-R4-owner.json hoặc phản hồi trong chat.
+
+## 2026-12-15 08:37 · Codex · T11 · Chốt Forest Ranger
+- Done: 4472b0cb0576e497e46c3d624aaa883b8c8865b8. Duyệt Idle R4 qua chat, giữ Run R2. Hurt ngang nhau. Gói T11-Ranger-approved.zip tách riêng hai clip được chọn. Cập nhật docs/animation/T11-results.md, bài học và hai bản sprite-animation để kiểm mối nối màu dưới cằm và hai tay khi alpha liền.
+- Checks: npm run typecheck exit 0, Node 25/25, T10/test_gate.py 21/21. SHA sheet khớp, GIF đúng 24 khung và lịch. Giải nén trong bộ nhớ, kiểm CRC và 74 SHA. Hai bản skill cùng SHA.
+- State: done — hoàn tất hai mốc duyệt T11. Không sửa pixel hoặc phiếu. Chưa chạy Unity.
+- Next: Đề xuất thử Idle → Run → Idle và Run → Hurt → Idle trên cả hai bản Hurt, chưa khởi động giai đoạn mới.
