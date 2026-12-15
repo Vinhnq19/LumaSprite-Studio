@@ -268,3 +268,32 @@ test('if bridge dies later, /animation restarts it and re-attaches studio', asyn
     env.cleanup();
   }
 });
+
+// `npm run studio` runs dist/, not src/. The build once rewrote the bridge script's path to a file that does not exist,
+// and every test above still passed. Needs a current `npm run build`.
+test('the built Studio opens /animation', async () => {
+  const env = makeTempEnv('luma-studio-built-');
+  try {
+    const sourcesFile = join(env.root, 'sources.json');
+    const pageFile = join(env.root, 'workbench.html');
+    writeFileSync(sourcesFile, JSON.stringify(makeFakeSource()), 'utf8');
+    writeFileSync(pageFile, '<!doctype html><html lang="vi"><body>Workbench OK</body></html>', 'utf8');
+    const built = await import(new URL('../dist/node/studio/server.js', import.meta.url).href) as { serveStudio: typeof serveStudio };
+    const studio = await built.serveStudio(env.projectRoot, {
+      port: 0,
+      uiDir: env.uiDir,
+      animationBridge: { dataDir: env.dataDir, sourcesFile, pageFile, workRoot: env.workRoot, idleGraceMs: 200 },
+    });
+    let pid = 0;
+    try {
+      const res = await fetch(`${studio.url}animation`, { redirect: 'manual' });
+      assert.equal(res.status, 302, await res.text());
+      pid = (await probeBridge(env.dataDir))!.pid;
+    } finally {
+      await studio.close();
+    }
+    await waitFor(() => !isPidAlive(pid));
+  } finally {
+    env.cleanup();
+  }
+});

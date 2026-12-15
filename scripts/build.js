@@ -18,7 +18,8 @@ if (!existsSync(join(studio, 'index.html'))) {
     if (!file.isFile() || !file.name.endsWith('.ts')) continue;
     const input = join(file.parentPath, file.name);
     const dest = join(output, relative(source, input).replace(/\.ts$/, '.js'));
-    const code = stripTypeScriptTypes(readFileSync(input, 'utf8')).replace(/((?:from\s+|import\s*\()?['"]\.{1,2}\/[^'"\r\n]+)\.ts(?=['"])/g, '$1.js');
+    // Imports only: a path to a real .ts file, such as scripts/studio-bridge.ts, must keep its name.
+    const code = stripTypeScriptTypes(readFileSync(input, 'utf8')).replace(/((?:from\s+|import\s*\(?\s*)['"]\.{1,2}\/[^'"\r\n]+)\.ts(?=['"])/g, '$1.js');
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, code);
   }

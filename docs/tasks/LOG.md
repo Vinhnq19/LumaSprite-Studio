@@ -364,3 +364,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: roles PASS (Antigravity 3 lô, Claude 3 lô). crash PASS (Antigravity process_lost → Claude xong). Bản chính không đổi, không còn tiến trình mồ côi. typecheck exit 0, Node 299/301 và 2 todo cũ. Không chạy lại e2e vì mã giao diện không đổi.
 - State: waiting-owner — không còn ca nghiệm thu nào chờ. Chờ chủ dự án dùng thử và duyệt.
 - Next: Chủ dự án mở npm run studio, bấm Chỉnh animation. Phần cách ly, token và các sửa đổi cuối chưa có review độc lập.
+
+## 2026-12-15 19:58 · Claude · T14.5 · sửa lỗi mở trang qua npm run studio
+- Done: Chủ dự án báo /animation không khởi động được cầu nối. scripts/build.js đổi đuôi .ts trong mọi chuỗi đường dẫn, kể cả đường dẫn tới scripts/studio-bridge.ts. Giờ chỉ đổi ở import. Thêm test mở /animation bằng dist/.
+- Checks: test mới FAIL trước khi sửa, PASS sau khi sửa. Build lại chỉ khác launch.js và runner.js. typecheck exit 0, Node 300/302 và 2 todo cũ. npm run studio thật: trang mở, ba agent Sẵn sàng. Chưa gửi việc cho agent qua bản build.
+- State: waiting-owner — chờ chủ dự án khởi động lại Studio, dùng thử và duyệt.
+- Next: Chủ dự án chạy lại npm run studio. Sau khi sửa src/ phải chạy npm run build, vì npm run studio dùng dist/.
