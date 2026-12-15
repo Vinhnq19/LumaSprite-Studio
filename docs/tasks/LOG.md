@@ -370,3 +370,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: test mới FAIL trước khi sửa, PASS sau khi sửa. Build lại chỉ khác launch.js và runner.js. typecheck exit 0, Node 300/302 và 2 todo cũ. npm run studio thật: trang mở, ba agent Sẵn sàng. Chưa gửi việc cho agent qua bản build.
 - State: waiting-owner — chờ chủ dự án khởi động lại Studio, dùng thử và duyệt.
 - Next: Chủ dự án chạy lại npm run studio. Sau khi sửa src/ phải chạy npm run build, vì npm run studio dùng dist/.
+
+## 2026-12-15 20:12 · Claude · T14.5 · đóng task
+- Done: Chủ dự án duyệt và đóng T14.5 qua chat. BOARD chuyển sang done.
+- Checks: Không chạy thêm. Kết quả gần nhất ở mục 19:58.
+- State: done — chủ dự án đã duyệt công cụ. Không bản vẽ nào của agent được duyệt hay đưa vào nguồn.
+- Next: Không còn việc bắt buộc trong T14.5. Chưa có review độc lập cho phần cách ly, token và các sửa đổi cuối. bridge.ts nên tách khi làm tiếp. Trên BOARD, T04 đang ready.
