@@ -316,3 +316,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Blender mở lại đủ 16 pose, 176 khớp trong hình. Idle và Run PASS G0 N1 N2 N3 N4. Giữ lịch 1.600 và 640 ms. Kiểm đủ 16 khung GIF và khứ hồi lưới. Idle có 2 cột hở, tối thiểu 8 điểm chạm cổ. Run chạm đất 1,4,5,8, biên độ dọc chân sau 2→11 px. Kiểm 257 SHA cũ và 119 SHA mới. test_gate.py 21/21, Node 63/63, npm run typecheck exit 0. Chrome kiểm đổi A/B, quỹ đạo, zoom, tua, tốc độ 0,25× và phiếu trống.
 - State: waiting-owner — chờ duyệt R2.
 - Next: Mở out/review/forest-ranger-new/animation-r2/index.html. Gửi T11-Ranger-R2-owner.json hoặc bật Xem phương pháp và nêu quyết định theo tên phiên bản.
+
+## 2026-12-15 08:08 · Codex · T11 · Forest Ranger Idle R3
+- Done: b9b4bbd1b811bea8a0686ca6908552c6182a35d9. Khớp 4 SHA từ phiếu R2. Khóa Run B (art R2), ghi bài học và đồng bộ sprite-animation ở .agents và .claude để kiểm pha thu gót từng bên. Sửa riêng Idle từ A (before) trong .cache/sprites/forest-ranger-new/idle-r3. Một lần dựng Blender, ba lượt lưới. Không thay Hurt và ZIP.
+- Checks: npm run typecheck exit 0, Node 63/63, T10/test_gate.py 21/21. Mở lại 16 pose, khớp 176/176 điểm. PASS G0 N1 N2 N3 N4. T11/idle-r3.py kiểm GIF A và R3, khứ hồi lưới, 376 tệp cũ. Đối chiếu 163 SHA mới. R3 dài 2.620 ms, y42–58 giữ nguyên, tối thiểu 9 điểm chạm cổ, gộp 35 cụm, ghi lý do cho 108 pixel đơn. Chrome kiểm Nhịp thật, Cùng chu kỳ, tua, đổi bên, 1×/4×/8× và phiếu trống.
+- State: waiting-owner — chờ chọn Idle.
+- Next: Mở out/review/forest-ranger-new/idle-r3/index.html. Chọn Duyệt R3, Giữ A gốc hoặc Cần sửa tiếp. Gửi T11-Ranger-R3-owner.json hoặc nêu quyết định trong chat.
