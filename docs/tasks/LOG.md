@@ -352,3 +352,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 297/299 và 2 todo có từ trước, e2e Studio 73/73, T10/test_gate.py 21/21. CLI xuất 20 track, 19 PASS, Knight Run FAIL N1–N4 đúng ngoại lệ đã ghi. 20/20 SHA nguồn khớp. Kết nối thật Codex và Antigravity PASS 11/11 mục. Claude qua mã yêu cầu PASS, chạy trực tiếp NOT_RUN.
 - State: waiting-owner — chờ chủ dự án đăng nhập Claude CLI và xem giao diện. Chưa duyệt mỹ thuật. Astra chưa review phần cách ly và token.
 - Next: Chủ dự án chạy claude --setting-sources project auth login, rồi node scripts/agent-probe.ts claude. Sau đó gửi một yêu cầu bằng chuột trong Studio, thử Idle R4, Attack và hai Hurt với agent thật.
+
+## 2026-12-15 17:35 · Claude · T14.5 · Claude trực tiếp
+- Done: 78bbe4b. Chủ dự án đã đăng nhập Claude CLI. Đưa quy tắc bước 10 ms vào yêu cầu, hiện lý do từ chối, đề xuất bị từ chối hết thì chuyển dự phòng. Thêm bài học ba agent vào báo cáo.
+- Checks: typecheck exit 0, Node 299/301 và 2 todo cũ, e2e bảng agent 25/25. Claude thật PASS 10 mục dò, 1 NOT_RUN vì CLI không liệt kê phiên. PASS Run, Auto Merge, Idle, Attack, hai Hurt, Run 8→10 khung, đóng cửa sổ, và gửi bằng chuột tới hoàn tác.
+- State: waiting-owner — chờ chủ dự án dùng thử và duyệt.
+- Next: Chủ dự án mở npm run studio, bấm Chỉnh animation. Khi Antigravity có lại hạn mức, chạy lại scripts/agent-acceptance.ts roles và crash. Phần cách ly và token cần một lượt review độc lập.
