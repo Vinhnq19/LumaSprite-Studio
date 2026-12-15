@@ -14,4 +14,5 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T09 | [Balanced Knight · sửa Run và Jump từ Blender](T09-balanced-knight-blender-fix.md) | T08 | waiting-owner | Codex · 2026-12-13 | Run PASS 14/14, Jump PASS 12/12. Xem thêm cảnh chạy → nhảy → chạy ở đầu `out/review/balanced-knight-02/index.html`. |
 | T10 | [Balanced Knight · nhịp chuyển động](T10-balanced-knight-rhythm.md) | T09 | done | Codex · 2026-12-14 | Chủ dự án duyệt Hurt B qua chat. Giữ nguyên ngoại lệ H1 H2 và nguồn đã duyệt. |
 | T11 | [Animation Toolkit · Knight và Forest Ranger](T11-animation-toolkit.md) | T10 | done | Codex · 2026-12-15 | Đã duyệt Idle R4 và Run R2. Hurt ngang nhau. [Kết quả và gói bổ sung](../animation/T11-results.md). |
-| T13 | [Forest Ranger và chuyển trạng thái · gồm T12](T13-ranger.md) | T11 | waiting-owner | Codex · 2026-12-15 | Duyệt sáu clip và bốn chuỗi ở out/review/forest-ranger-new/t13/index.html. |
+| T13 | [Forest Ranger và chuyển trạng thái · gồm T12](T13-ranger.md) | T11 | done | Codex · 2026-12-15 | Đã duyệt sáu clip và chuyển trạng thái. Hurt ngang nhau. |
+| T14 | [Animation Workbench](T14-workbench.md) | T13 | done | Codex · 2026-12-15 | Mở out/review/t14/index.html. T15 mới đề xuất, chưa chạy Unity. |

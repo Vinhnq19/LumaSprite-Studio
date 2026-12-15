@@ -340,3 +340,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck exit 0, Node 63/63, T10/test_gate.py 21/21. Mở lại 58 rồi 68 pose, kiểm 748 điểm ở lượt cuối. V1 FAIL N3 Attack và Crouch y59. V2 FAIL N1 Attack. Bản cuối PASS G0 N1 N2 N3 N4 cho Jump, Attack, Crouch, Dash, Slide, Death, Links. 7 sheet khớp pixel-harmony, 5 GIF nối khớp 187 khung, kiểm 317 SHA trong ZIP. Chrome kiểm 26 mục, đổi Hurt, đánh dấu, bật tắt nối, dừng Death và cuối Hurt → Idle. Mô phỏng Canvas, Unity chưa chạy.
 - State: waiting-owner — chờ duyệt clip và chuyển trạng thái.
 - Next: Mở out/review/forest-ranger-new/t13/index.html. Chọn khung cần sửa, gửi T13-owner.json hoặc nêu tên clip và khung trong chat.
+
+## 2026-12-15 09:21 · Codex · T13 và T14
+- Done: 4583c65ba2697697a5866fc2e963d76b54b96ff4. Khớp phiếu T13 với 20/20 sheet, Hurt ngang nhau. Ghi bài học, đồng bộ hai bản sprite-animation về gối, hiệu ứng, chuyển động nối và nháp. T14 ở studio/animation, src/workbench/animation-edit.ts và scripts/animation-workbench.ts. Giao diện riêng chạy ngoại tuyến, không thay nguồn.
+- Checks: npm run typecheck exit 0, Node 69/69, T10/test_gate.py 21/21. Chrome mở 20 track / 178 khung, phát, kéo vùng kèm khớp, hoàn tác/làm lại, nạp lại 3 lệnh, xuất sheet 1024×64. CLI phát lại nháp thử ở .cache/t14-validation/idle. GIF 16 khung 2.630 ms, G0 N1–N4 PASS. Khứ hồi pixel-harmony đúng, đổi 19 pixel khung đầu, giữ nguyên 15 khung khác. Hai skill cùng SHA.
+- State: done — hoàn tất T14. Nháp thử không phải bản duyệt. T15 chưa triển khai.
+- Next: Mở out/review/t14/index.html. Kế hoạch kiểm Unity Play Mode trong docs/tasks/T14-workbench.md.
