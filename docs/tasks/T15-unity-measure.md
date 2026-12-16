@@ -15,7 +15,7 @@ Nguồn yêu cầu: [roadmap](../plans/T14.6-T18-game-asset-roadmap.md) phần T
 | Cảm giác điều khiển chung | Đạt |
 | Hướng sáng trên trái, viền tối 1 px | Đồng ý làm chuẩn |
 
-Hệ quả cho T16B và T17, suy ra từ số đo: với mức nhảy này không nhân vật nào lên được bậc 16 px hay sàn cao 40 px của cảnh đo. Cách cho nhân vật đổi độ cao trong màn chơi chưa được chốt. Hurt vẫn giữ cả hai bản.
+Hệ quả cho T16B và T17, suy ra từ số đo: với mức nhảy này không nhân vật nào lên được bậc 16 px hay sàn cao 40 px của cảnh đo. Owner chốt cùng ngày: đổi độ cao bằng **bậc 8 px và dốc**, giữ nguyên độ cao nhảy. Bộ tile T16B cần nửa bậc và dốc. Cảnh đo T15 chưa có hai loại này, nên đi trên dốc và bước lên bậc 8 px còn NOT_RUN. Hurt vẫn giữ cả hai bản.
 
 Trong bản chơi thử, mức đã chốt tương ứng với bật `G`, `L` và `K`. Bản này là công cụ đo nên giữ nguyên mặc định cũ.
 

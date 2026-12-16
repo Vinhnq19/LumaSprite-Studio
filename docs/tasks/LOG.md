@@ -436,3 +436,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Dựng lại trang từ kết quả đo cũ. Không đổi mã C#, không chạy lại Unity.
 - State: done — Owner duyệt tỷ lệ và cảm giác điều khiển, chọn nhảy mức gốc 15/13 px, có lấy đà, bật khung nối.
 - Next: Chốt cách đổi độ cao trong màn chơi vì bậc 16 px không nhảy lên được, rồi lập plan T16A.
+
+## 2026-12-16 10:48 · Claude · T15 · cách đổi độ cao
+- Done: Ghi quyết định của Owner: bậc 8 px và dốc, giữ mức nhảy 15/13 px. Cập nhật task file, HANDOFF §1 và BOARD.
+- Checks: Chỉ sửa tài liệu. Chưa thử dốc hay bậc 8 px trong Unity.
+- State: done — T15 không còn câu hỏi mở.
+- Next: Lập plan T16A và xin Owner duyệt. T16B phải có nửa bậc, dốc và phép thử đi trên dốc.
