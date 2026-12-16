@@ -20,4 +20,4 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T14.5.1 | [Gom mảng màu khi sửa ảnh](T14.5.1-colour-tidy.md) | T14.5 | done | Claude · 2026-12-15 | Nút, cọ và ô khi nhập PNG. Mặc định mức Vừa do chủ dự án chọn. |
 | T14.6B | [Kiểm kê đường đi của từng loại asset](T14.6-reliability-audit.md) | T14.5 | done | Claude, Antigravity viết · Codex, Gemini review · 2026-12-16 | 28 PASS, 2 FAIL, 18 NOT_RUN. Sửa gói Unity bỏ qua pivot, tên và va chạm đã chỉnh của đạo cụ. |
 | T14.6A | [Độ tin cậy của cầu nối agent](T14.6-reliability-audit.md) | T14.6B | done | Claude, Codex, Antigravity viết, review chéo · 2026-12-16 | Lọc môi trường, chuyển dự phòng cho bước dùng mã, hỏi trước khi đè nét, tải và nạp nét chưa lưu. Ba agent thật chạy đạt. |
-| T14.6C | [Thử sửa rương với agent thật](T14.6-reliability-audit.md) | T14.6A | in progress | Claude, Codex viết · Gemini review · 2026-12-16 | |
+| T14.6C | [Thử sửa rương với agent thật](T14.6-reliability-audit.md) | T14.6A | done | Claude, Codex viết · Gemini review · 2026-12-16 | Antigravity và Codex thật sửa nắp rương, đạt 8/8. Qua bộ chuyển tạm, hỗ trợ chính thức ở T16A. |
