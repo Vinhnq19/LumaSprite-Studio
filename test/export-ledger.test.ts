@@ -221,7 +221,7 @@ async function fixture(t: TestContext) {
   return { store, pool, events, get doc() { return doc; }, set doc(value) { doc = value; }, save, get, post, packageJob, history };
 }
 
-test('HTTP and Agent jobs record before delivering bytes, without undo, backup, copy, revision or events', async t => {
+test('HTTP and Agent jobs record before delivering bytes, keep claims in backup and copy, and leave undo and revision alone', async t => {
   const f = await fixture(t), revision = f.doc.revision, snapshots = f.store.history(f.doc.id);
   const get = await f.get('unity-package', { collectionId });
   assert.equal(get.status, 200);
@@ -237,9 +237,10 @@ test('HTTP and Agent jobs record before delivering bytes, without undo, backup, 
   assert.ok(records.every(r => !r.stale));
   assert.equal(f.store.load(f.doc.id).revision, revision);
   assert.deepEqual(f.store.history(f.doc.id), snapshots);
-  assert.ok(f.store.backupFiles(f.doc.id).every(file => file.path !== 'exports.json'));
+  const ledgerFile = f.store.backupFiles(f.doc.id).find(file => file.path === 'exports.json');
+  assert.ok(ledgerFile);
   const copy = f.store.copy('Bản sao', f.doc, f.doc.id);
-  assert.equal(existsSync(join(f.store.dir(copy.id), 'exports.json')), false);
+  assert.deepEqual(readFileSync(join(f.store.dir(copy.id), 'exports.json')), ledgerFile.data);
   assert.deepEqual(f.events, []);
 });
 

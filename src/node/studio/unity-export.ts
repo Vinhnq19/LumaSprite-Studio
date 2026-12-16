@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { Img } from '../../studio/raster.ts';
 import { celFor, composite, newAsset, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
-import type { ProductionCatalog, ProductionKind, ProductionOrigin, ProductionStamp } from '../../studio/production.ts';
+import { isUnityName, type ProductionCatalog, type ProductionKind, type ProductionOrigin, type ProductionStamp,
+  type ResolvedExportNames } from '../../studio/production.ts';
 import type { AssetMetadata } from '../../studio/types.ts';
 import {
   buildPlatformerParallaxLayers,
@@ -58,6 +59,7 @@ export interface UnityFrameExport {
 
 export interface UnityClipExport {
   name: string;
+  tag?: string;
   loop: boolean;
   direction: 'forward' | 'reverse' | 'ping-pong';
   frames: UnityFrameExport[];
@@ -72,6 +74,8 @@ export interface UnityCharacterManifest {
   sheet: string;
   normalMap: string;
   tintSheet?: string;
+  /** Every frame of the sheet, so a frame outside all clips still becomes a sprite. Clips repeat the ones they play. */
+  frames?: UnityFrameExport[];
   clips: UnityClipExport[];
 }
 
@@ -97,6 +101,7 @@ export interface UnityPropManifest {
   sheet: string;
   normalMap: string;
   ySortSplit?: UnityPropYSortSplit;
+  frames?: UnityFrameExport[];
   states: UnityClipExport[];
   attributes: TileAttributes;
 }
@@ -162,6 +167,7 @@ export interface UnityPackageManifest {
 export interface UnityCharacterInput {
   id: string;
   asset: PixelAsset;
+  exportNames?: ResolvedExportNames;
   includeTintBase?: boolean;
   clipFrameMeta?: Record<string, Record<number, { hitbox?: AssetMetadata['hitbox']; events?: string[] }>>;
 }
@@ -169,6 +175,7 @@ export interface UnityCharacterInput {
 export interface UnityPropInput {
   id: string;
   asset: PixelAsset;
+  exportNames?: ResolvedExportNames;
   spec?: UnityPropSpec;
 }
 
@@ -235,6 +242,7 @@ function blitSheetFromRects(
 function packAssetAllFrames(
   prefix: string,
   asset: PixelAsset,
+  frameNumbers?: ReadonlyMap<string, number>,
 ): {
   sheetImg: Img;
   normalImg: Img;
@@ -244,7 +252,7 @@ function packAssetAllFrames(
   const colorImgs = asset.frames.map(f => composite(asset, f.id));
   const normalImgs = asset.frames.map(f => renderNormalForFrame(asset, f.id));
   const items = asset.frames.map((f, idx) => ({
-    name: `${prefix}_${idx}`,
+    name: `${prefix}_${frameNumbers?.get(f.id) ?? idx}`,
     img: colorImgs[idx],
     ms: f.duration,
   }));
@@ -263,18 +271,26 @@ function wholeRect(r: { x: number; y: number; w: number; h: number }) {
   return { x, y, w: Math.max(0, Math.ceil(r.x + r.w - e) - x), h: Math.max(0, Math.ceil(r.y + r.h - e) - y) };
 }
 
+function allFrames(rects: readonly { name: string; x: number; y: number; w: number; h: number; durationMs: number }[]): UnityFrameExport[] {
+  return rects.map(({ name, x, y, w, h, durationMs }, index) => ({ index, name, x, y, w, h, durationMs }));
+}
+
 function buildClipsFromTags(
   asset: PixelAsset,
   rects: readonly { name: string; x: number; y: number; w: number; h: number; durationMs: number }[],
   clipFrameMeta?: Record<string, Record<number, { hitbox?: AssetMetadata['hitbox']; events?: string[] }>>,
+  clipNames?: ReadonlyMap<string, string>,
 ): UnityClipExport[] {
   const frameIndexById = new Map(asset.frames.map((f, idx) => [f.id, idx]));
-  const tags = asset.tags.length > 0
+  const hasTags = asset.tags.length > 0;
+  const tags = hasTags
     ? asset.tags
     : [{ id: 'default', name: 'default', from: asset.frames[0].id, to: asset.frames[asset.frames.length - 1].id, direction: 'forward' as const, loop: true }];
 
   return tags.map(tag => {
-    const seq = playback(asset, tag.id === 'default' ? undefined : tag.id);
+    const useTag = clipNames ? hasTags : tag.id !== 'default';
+    const seq = playback(asset, useTag ? tag.id : undefined);
+    const name = clipNames?.get(tag.id) ?? tag.name;
     const metaForClip = clipFrameMeta?.[tag.name];
     const frames: UnityFrameExport[] = seq.map((step, localIdx) => {
       const globalIdx = frameIndexById.get(step.frame.id) ?? 0;
@@ -298,7 +314,8 @@ function buildClipsFromTags(
       };
     });
     return {
-      name: tag.name,
+      name,
+      ...(name !== tag.name && { tag: tag.name }),
       loop: tag.loop,
       direction: tag.direction,
       frames,
@@ -306,13 +323,14 @@ function buildClipsFromTags(
   });
 }
 
-const SAFE_UNITY_ID = /^[a-zA-Z0-9_-]{1,64}$/;
-const RESERVED_WIN_NAMES = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
-
 function assertUnityId(id: string, label: string, seen: Set<string>): void {
-  if (!SAFE_UNITY_ID.test(id) || RESERVED_WIN_NAMES.test(id)) {
+  if (!isUnityName(id)) {
     throw new Error(`${label} ID không hợp lệ cho gói Unity: ${id}`);
   }
+  assertUniqueUnityId(id, label, seen);
+}
+
+function assertUniqueUnityId(id: string, label: string, seen: Set<string>): void {
   const normalized = id.toLowerCase();
   if (seen.has(normalized)) throw new Error(`Trùng ${label} ID trong gói Unity: ${id}`);
   seen.add(normalized);
@@ -341,11 +359,16 @@ export function unityPropPivot(asset: PixelAsset, spec: UnityPropSpec): { x: num
   return pivot ? { x: Math.round(pivot.x * asset.w), y: Math.round(pivot.y * asset.h) } : { ...spec.pivotPx };
 }
 
-function validateClipNames(asset: PixelAsset, clips: UnityClipExport[], character?: { id: string; keys: Set<string> }): void {
+function validateClipNames(asset: PixelAsset, clips: UnityClipExport[], character?: { id: string; keys: Set<string>; stableNames: boolean }): void {
   const names = new Set<string>();
+  const label = `Clip của “${asset.name}”`;
   for (const clip of clips) {
-    assertUnityId(clip.name, `Clip của “${asset.name}”`, names);
-    if (character) assertUnityId(`${character.id}_${clip.name}`, `Clip của “${asset.name}”`, character.keys);
+    assertUnityId(clip.name, label, names);
+    if (character) {
+      const key = `${character.id}_${clip.name}`;
+      if (character.stableNames) assertUniqueUnityId(key, label, character.keys);
+      else assertUnityId(key, label, character.keys);
+    }
   }
 }
 
@@ -382,7 +405,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
 
   for (const ch of options.characters ?? []) {
     assertUnityId(ch.id, 'character', seenCharIds);
-    const { sheetImg, normalImg, colorImgs, rects } = packAssetAllFrames(ch.id, ch.asset);
+    const { sheetImg, normalImg, colorImgs, rects } = packAssetAllFrames(ch.id, ch.asset, ch.exportNames?.frames);
     const sheetPath = `characters/${ch.id}/sheet.png`;
     const normalPath = `characters/${ch.id}/sheet_n.png`;
     addPayload(sheetPath, encodePng(sheetImg));
@@ -398,8 +421,8 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       addPayload(tintPath, encodePng(tintSheet));
     }
 
-    const clips = buildClipsFromTags(ch.asset, rects, ch.clipFrameMeta);
-    validateClipNames(ch.asset, clips, { id: ch.id, keys: seenClipKeys });
+    const clips = buildClipsFromTags(ch.asset, rects, ch.clipFrameMeta, ch.exportNames?.clips);
+    validateClipNames(ch.asset, clips, { id: ch.id, keys: seenClipKeys, stableNames: ch.exportNames !== undefined });
 
     const pivotNorm = ch.asset.metadata.pivot ?? { x: 0.5, y: 0.5 };
     characters.push({
@@ -414,6 +437,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       sheet: sheetPath,
       normalMap: normalPath,
       ...(tintPath && { tintSheet: tintPath }),
+      ...(ch.exportNames && { frames: allFrames(rects) }),
       clips,
     });
   }
@@ -428,7 +452,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     if (spec.ySortSplit && (spec.ySortSplit.splitY <= 0 || spec.ySortSplit.splitY >= h)) {
       throw new Error(`Prop "${propInput.id}" has ySortSplit.splitY ${spec.ySortSplit.splitY}, outside the interior of its ${h}px canvas.`);
     }
-    const { sheetImg, normalImg, rects } = packAssetAllFrames(propInput.id, propInput.asset);
+    const { sheetImg, normalImg, rects } = packAssetAllFrames(propInput.id, propInput.asset, propInput.exportNames?.frames);
     const sheetPath = `props/${propInput.id}/sheet.png`;
     const normalPath = `props/${propInput.id}/sheet_n.png`;
     addPayload(sheetPath, encodePng(sheetImg));
@@ -459,7 +483,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       addPayload(ySortSplit.shadowSheet, encodePng(blitSheetFromRects(sheetImg.w, sheetImg.h, rects, shadowImgs, 1)));
     }
 
-    const states = buildClipsFromTags(propInput.asset, rects);
+    const states = buildClipsFromTags(propInput.asset, rects, undefined, propInput.exportNames?.clips);
     validateClipNames(propInput.asset, states);
     props.push({
       id: propInput.id,
@@ -474,6 +498,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       sheet: sheetPath,
       normalMap: normalPath,
       ...(ySortSplit && { ySortSplit }),
+      ...(propInput.exportNames && { frames: allFrames(rects) }),
       states,
       attributes: { ...spec.attributes },
     });

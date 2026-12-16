@@ -93,6 +93,7 @@ export class PixelStore {
     }
     const sourceDoc = this.load(sourceProjectId, false, true);
     this.validate(sourceDoc);
+    const sourceLedger = safePath(sourceDir, 'exports.json');
     if (!document || typeof document !== 'object') {
       throw new StudioError('Tài liệu không hợp lệ.');
     }
@@ -148,6 +149,7 @@ export class PixelStore {
       }
 
       this.write(targetDoc);
+      if (existsSync(sourceLedger)) atomic(safePath(targetDir, 'exports.json'), readFileSync(sourceLedger));
       this.snapshot(targetDoc, 'Sao chép dự án');
       return this.load(newId, false, false);
     } catch (err) {
@@ -164,7 +166,8 @@ export class PixelStore {
     document: PixelDocument,
     blobs: Record<string, string>,
     history: { document: PixelDocument; label: string; time: string }[] = [],
-    resourceBlobs: Record<string, string> = {}
+    resourceBlobs: Record<string, string> = {},
+    exportLedger?: string,
   ): PixelDocument {
     if (
       !Array.isArray(history) ||
@@ -179,6 +182,8 @@ export class PixelStore {
     ) {
       throw new StudioError('Sao lưu không hợp lệ.', 400);
     }
+    // A damaged export history is kept as it is: the artwork must still be restored, and the next export reports the file.
+    if (exportLedger !== undefined && typeof exportLedger !== 'string') throw new StudioError('Lịch sử xuất trong bản sao lưu không hợp lệ.');
 
     for (const [k, v] of Object.entries(resourceBlobs)) {
       if (!/^(rgba|mask|tile-index):[a-f0-9]{64}$/.test(k) || typeof v !== 'string') {
@@ -285,6 +290,7 @@ export class PixelStore {
         atomic(safePath(dir, `.pxl/resources/${digest}.${kind}.z`), compressed);
       }
       this.write(d);
+      if (exportLedger !== undefined) atomic(safePath(dir, 'exports.json'), exportLedger);
       for (const h of history) {
         this.validateStoredMaps({ ...h.document, id });
         atomic(safePath(dir, `.pxl/pixel-history/${Date.parse(h.time)}-${randomUUID()}.json`), JSON.stringify({ ...h, document: { ...h.document, id } }));
@@ -551,6 +557,11 @@ export class PixelStore {
   backupFiles(id: string): { path: string; data: Buffer }[] {
     this.load(id); const out: { path: string; data: Buffer }[] = [];
     const walk = (relative: string) => { const dir = safePath(this.dir(id), relative); for (const d of readdirSync(dir, { withFileTypes: true })) { const p = `${relative}/${d.name}`; if (d.isSymbolicLink()) throw new StudioError('Không sao lưu symlink.'); if (d.isDirectory()) walk(p); else out.push({ path: p.replace(/^\//, ''), data: readFileSync(safePath(this.dir(id), p)) }); } };
-    out.push({ path: 'pxl.project.json', data: readFileSync(safePath(this.dir(id), 'pxl.project.json')) }); if (existsSync(safePath(this.dir(id), '.pxl'))) walk('.pxl'); return out;
+    const dir = this.dir(id), ledger = safePath(dir, 'exports.json');
+    out.push({ path: 'pxl.project.json', data: readFileSync(safePath(dir, 'pxl.project.json')) });
+    // Not checked here: a damaged export history must not stop anyone from saving their project.
+    if (existsSync(ledger)) out.push({ path: 'exports.json', data: readFileSync(ledger) });
+    if (existsSync(safePath(dir, '.pxl'))) walk('.pxl');
+    return out;
   }
 }

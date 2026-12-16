@@ -460,3 +460,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Chỉ sửa tài liệu, không chạy lại test.
 - State: waiting-owner — chờ Owner xem kết quả T16A.
 - Next: Owner chọn lập plan T16A2 hay T16B. T18 phải chặn phát hành gói có Ranger khi giấy phép còn "Chưa rõ".
+
+## 2026-12-16 15:48 · Claude · T16A · mã khung và tag
+- Done: Khung và tag giữ tên xuất cố định (ghi trong `exports.json`), số của khung đã xóa không cấp lại, Unity nhận mọi khung kể cả khung ngoài tag và không đoán theo vị trí nữa. `exports.json` đi theo bản sao lưu và bản sao. Codex Sol và Claude viết, Codex Astra review.
+- Checks: typecheck và build exit 0, Node 406/408 và 2 todo cũ, e2e 90/90, scripts/t16a-acceptance.ts 15/15. Unity 6000.3.21f1: giữ liên kết 6/6, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Ma trận kiểm kê giữ nguyên.
+- State: waiting-owner — chờ Owner xem. Giới hạn còn lại ghi trong task file. Chưa push.
+- Next: Owner xem rồi chọn lập plan T16A2 hay T16B. Thay tileset bằng phiên bản mới cần thử ở T16B.

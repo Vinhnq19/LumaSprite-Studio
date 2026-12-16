@@ -60,6 +60,8 @@ public static class LumaSpriteUnityImporter
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
+        bool stableNames = !string.IsNullOrEmpty(receipt.Manifest.packageId);
+
         // 1. Configure normal maps first so SecondarySpriteTexture links resolve cleanly.
         var normalTextures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         foreach (string relPath in receipt.Manifest.fileHashes.Keys)
@@ -74,18 +76,18 @@ public static class LumaSpriteUnityImporter
         foreach (var ch in receipt.Manifest.characters)
         {
             normalTextures.TryGetValue(ch.normalMap, out Texture2D normalTex);
-            var uniqueFrames = UniqueClipFrames(ch.clips);
+            var uniqueFrames = ch.frames.Count > 0 ? ch.frames : UniqueClipFrames(ch.clips);
             Vector2 normPivot = new Vector2(
                 ch.w > 0 ? ch.pivotPx.x / (float)ch.w : 0.5f,
                 ch.h > 0 ? 1f - ch.pivotPx.y / (float)ch.h : 0.5f);
 
             string sheetAssetPath = normalizedRoot + "/" + ch.sheet;
-            ConfigureSpriteSheet(sheetAssetPath, receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex);
+            ConfigureSpriteSheet(sheetAssetPath, receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex, stableNames: stableNames);
 
             if (!string.IsNullOrEmpty(ch.tintSheet))
             {
                 string tintAssetPath = normalizedRoot + "/" + ch.tintSheet;
-                ConfigureSpriteSheet(tintAssetPath, receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex);
+                ConfigureSpriteSheet(tintAssetPath, receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex, stableNames: stableNames);
             }
 
             CreateAnimationClips(ch, sheetAssetPath, normalizedRoot + "/Clips");
@@ -97,21 +99,21 @@ public static class LumaSpriteUnityImporter
             Vector2 normPivot = new Vector2(
                 prop.w > 0 ? prop.pivotPx.x / (float)prop.w : 0.5f,
                 prop.h > 0 ? 1f - prop.pivotPx.y / (float)prop.h : 0.5f);
-            var stateFrames = UniqueClipFrames(prop.states);
+            var stateFrames = prop.frames.Count > 0 ? prop.frames : UniqueClipFrames(prop.states);
             normalTextures.TryGetValue(prop.normalMap, out Texture2D propNormal);
-            ConfigureSpriteSheet(normalizedRoot + "/" + prop.sheet, receipt.Manifest.ppu, normPivot, stateFrames, propNormal);
+            ConfigureSpriteSheet(normalizedRoot + "/" + prop.sheet, receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames);
 
             if (prop.hasYSortSplit)
             {
-                var trunkFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_trunk_" + f.index, x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
-                var canopyFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_canopy_" + f.index, x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
-                var shadowFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_shadow_" + f.index, x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
+                var trunkFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_trunk_" + f.name.Substring(prop.id.Length + 1), x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
+                var canopyFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_canopy_" + f.name.Substring(prop.id.Length + 1), x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
+                var shadowFrames = stateFrames.Select(f => new LumaFrameData { index = f.index, name = prop.id + "_shadow_" + f.name.Substring(prop.id.Length + 1), x = f.x, y = f.y, w = f.w, h = f.h, durationMs = f.durationMs }).ToList();
 
                 normalTextures.TryGetValue(prop.trunkNormalMap, out Texture2D trunkN);
                 normalTextures.TryGetValue(prop.canopyNormalMap, out Texture2D canopyN);
-                ConfigureSpriteSheet(normalizedRoot + "/" + prop.trunkSheet, receipt.Manifest.ppu, normPivot, trunkFrames, trunkN);
-                ConfigureSpriteSheet(normalizedRoot + "/" + prop.canopySheet, receipt.Manifest.ppu, normPivot, canopyFrames, canopyN);
-                ConfigureSpriteSheet(normalizedRoot + "/" + prop.shadowSheet, receipt.Manifest.ppu, normPivot, shadowFrames, null);
+                ConfigureSpriteSheet(normalizedRoot + "/" + prop.trunkSheet, receipt.Manifest.ppu, normPivot, trunkFrames, trunkN, stableNames: stableNames);
+                ConfigureSpriteSheet(normalizedRoot + "/" + prop.canopySheet, receipt.Manifest.ppu, normPivot, canopyFrames, canopyN, stableNames: stableNames);
+                ConfigureSpriteSheet(normalizedRoot + "/" + prop.shadowSheet, receipt.Manifest.ppu, normPivot, shadowFrames, null, stableNames: stableNames);
             }
         }
 
@@ -211,7 +213,8 @@ public static class LumaSpriteUnityImporter
         Vector2 pivot,
         IReadOnlyList<LumaFrameData> frames,
         Texture2D normalMap,
-        SpriteImportMode importMode = SpriteImportMode.Multiple)
+        SpriteImportMode importMode = SpriteImportMode.Multiple,
+        bool stableNames = false)
     {
         var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
         if (importer == null) return;
@@ -282,7 +285,8 @@ public static class LumaSpriteUnityImporter
                 }
             }
         }
-        for (int i = 0; i < frames.Count; i++)
+        // With stable names a new name is a new picture. Giving it the ID of a deleted frame would silently swap what a prefab shows.
+        for (int i = 0; !stableNames && i < frames.Count; i++)
         {
             if (matchedIndices[i] >= 0) continue;
             for (int e = 0; e < existingRects.Length; e++)

@@ -1,4 +1,4 @@
-# Checks that Unity links survive a rename, a new version and a draft. Needs the ZIPs made by scripts/t16a-acceptance.ts.
+# Checks that Unity links survive a rename, a new version, a draft, inserted frames and renamed tags. Needs the ZIPs made by scripts/t16a-acceptance.ts.
 param(
   [string]$LinkDir = '.cache/t16a/unity-links',
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe'
@@ -12,7 +12,7 @@ try {
   }
 
   $links = [IO.Path]::GetFullPath([IO.Path]::Combine($repo, $LinkDir))
-  foreach ($name in '1-first.zip', '2-renamed.zip', '3-replaced.zip', '4-draft.zip', 'expect.json') {
+  foreach ($name in '1-first.zip', '2-renamed.zip', '3-replaced.zip', '4-draft.zip', '5-frames.zip', '6-deleted.zip', 'expect.json') {
     if (-not (Test-Path -LiteralPath (Join-Path $links $name) -PathType Leaf)) { throw "Missing $name in $links. Run scripts/t16a-acceptance.ts first." }
   }
   $project = Join-Path $repo '.cache/t16a/unity-project'
@@ -67,7 +67,7 @@ try {
   }
 
   $env:LUMA_LINK_DIR = $links
-  foreach ($stage in 'Stage1ImportsAndLinksAPrefab', 'Stage2KeepsLinksAfterRename', 'Stage3KeepsLinksAfterNewVersion', 'Stage4DraftLeavesTheApprovedFolderAlone') {
+  foreach ($stage in 'Stage1ImportsAndLinksAPrefab', 'Stage2KeepsLinksAfterRename', 'Stage3KeepsLinksAfterNewVersion', 'Stage4DraftLeavesTheApprovedFolderAlone', 'Stage5KeepsPicturesAfterInsertedFramesAndRenamedTags', 'Stage6DeletedFrameGoesMissingInsteadOfShowingAnother') {
     $log = Join-Path $out "$stage.log"
     $xml = Join-Path $out "$stage.xml"
     if (Test-Path -LiteralPath $xml) { Remove-Item -LiteralPath $xml }

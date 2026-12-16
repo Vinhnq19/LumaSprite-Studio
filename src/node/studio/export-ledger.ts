@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isMainThread } from 'node:worker_threads';
-import { readExportId, type ExportIdClaim, type ExportLedger } from '../../studio/production.ts';
+import { isSafeId } from '../../studio/asset-library.ts';
+import { isUnityName, maxExportFrameNumber, readExportId, type ExportIdClaim, type ExportLedger } from '../../studio/production.ts';
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject, dataUnique } from '../../studio/util/data.ts';
 import { atomicWrite, safePath, StudioError } from './store.ts';
 import type { ExportResult } from './render-result.ts';
@@ -12,18 +13,35 @@ function validDigest(value: unknown): boolean {
   return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 }
 
+function validateNameMap(value: unknown, label: string, validate: (entry: unknown) => void): void {
+  if (!value || typeof value !== 'object') throw Error(`${label}: phải là object.`);
+  const keys = Object.keys(value);
+  const map = dataObject(value, keys, label);
+  for (const id of keys) {
+    if (!isSafeId(id)) throw Error(`${label}: ID không hợp lệ.`);
+    validate(map[id]);
+  }
+}
+
 function validateLedger(value: unknown): ExportLedger {
   const ledger = dataObject(value, ['version', 'assetIds', 'collectionIds', 'records'], 'Lịch sử xuất');
   if (ledger.version !== 1) throw Error('Phiên bản lịch sử xuất không được hỗ trợ.');
   for (const field of ['assetIds', 'collectionIds'] as const) {
     for (const raw of dataArray(ledger[field], 0, Infinity, 'Mã đã dùng')) {
-      const claim = dataObject(raw, ['exportId', 'owners'], 'Mã đã dùng');
+      const optional = field === 'assetIds' && raw && typeof raw === 'object'
+        ? ['frames', 'clips'].filter(key => Object.hasOwn(raw, key)) : [];
+      const claim = dataObject(raw, ['exportId', 'owners', ...optional], 'Mã đã dùng');
       readExportId(claim.exportId);
       dataUnique(dataArray(claim.owners, 1, Infinity, 'Chủ của mã xuất').map(owner => {
         if (field === 'assetIds' && typeof owner === 'string' && owner.startsWith('asset:')) dataId(owner.slice(6), 'ID asset');
         else dataId(owner, 'Chủ của mã xuất');
         return owner;
       }), 'Chủ của mã xuất');
+      if (Object.hasOwn(claim, 'frames')) validateNameMap(claim.frames, 'Số frame xuất',
+        n => dataNumber(n, 0, maxExportFrameNumber, 'Số frame xuất', true));
+      if (Object.hasOwn(claim, 'clips')) validateNameMap(claim.clips, 'Tên clip xuất', name => {
+        if (!isUnityName(name)) throw Error('Tên clip xuất không hợp lệ.');
+      });
     }
   }
   for (const raw of dataArray(ledger.records, 0, 50, 'Các lần xuất')) {
@@ -57,13 +75,24 @@ function validateLedger(value: unknown): ExportLedger {
   return value as ExportLedger;
 }
 
-export function readExportLedger(projectDir: string): ExportLedger {
+export function parseExportLedger(text: unknown): ExportLedger {
   try {
-    return validateLedger(JSON.parse(readFileSync(safePath(projectDir, 'exports.json'), 'utf8')));
+    if (typeof text !== 'string') throw Error('Nội dung phải là văn bản JSON.');
+    return validateLedger(JSON.parse(text));
+  } catch (error) {
+    throw new StudioError(`Không đọc được exports.json: ${(error as Error).message}`, 409);
+  }
+}
+
+export function readExportLedger(projectDir: string): ExportLedger {
+  let text: string;
+  try {
+    text = readFileSync(safePath(projectDir, 'exports.json'), 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyExportLedger();
     throw new StudioError(`Không đọc được exports.json: ${(error as Error).message}`, 409);
   }
+  return parseExportLedger(text);
 }
 
 function mergeClaims(claims: ExportIdClaim[], additions: ExportIdClaim[]): ExportIdClaim[] {
@@ -79,14 +108,22 @@ function mergeClaims(claims: ExportIdClaim[], additions: ExportIdClaim[]): Expor
         found = true;
       }
     } while (found);
-    claims = [{ exportId: addition.exportId, owners: [...owners] }, ...claims.filter(claim => !merged.has(claim))];
+    const combined: ExportIdClaim = { exportId: addition.exportId, owners: [...owners] };
+    for (const claim of [...claims.filter(claim => merged.has(claim)).reverse(), addition]) {
+      if (claim.frames) Object.assign(combined.frames ??= {}, claim.frames);
+      if (claim.clips) Object.assign(combined.clips ??= {}, claim.clips);
+    }
+    claims = [combined, ...claims.filter(claim => !merged.has(claim))];
   }
   return claims;
 }
 
-/** IDs are picked in a worker. If another export stored claims since it read the ledger, a newly picked ID may be taken or may split a group. */
+/** A worker must retry new assignments if the ledger changed while its package was being built. */
 function checkNewClaims(current: ExportIdClaim[], additions: ExportIdClaim[], observed: ExportIdClaim[]): void {
-  const added = additions.filter(next => !current.some(claim => claim.exportId === next.exportId && claim.owners.some(owner => next.owners.includes(owner))));
+  const added = additions.filter(next => !current.some(claim => claim.exportId === next.exportId &&
+    claim.owners.some(owner => next.owners.includes(owner)) &&
+    Object.entries(next.frames ?? {}).every(([id, number]) => claim.frames?.[id] === number) &&
+    Object.entries(next.clips ?? {}).every(([id, name]) => claim.clips?.[id] === name)));
   if (added.length && JSON.stringify(current) !== JSON.stringify(observed)) {
     throw new StudioError(`Một gói khác vừa xuất xong nên mã “${added.map(claim => claim.exportId).join('”, “')}” cần chọn lại. Hãy xuất lại.`, 409);
   }

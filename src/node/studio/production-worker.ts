@@ -5,9 +5,9 @@ import { getAssetLibraryInfo } from '../../studio/asset-library.ts';
 import { getMap } from '../../studio/map-commands.ts';
 import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
-import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds,
+import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds, resolveExportNames,
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
-  type ProductionScene, type ProductionStamp, type StyleProfile } from '../../studio/production.ts';
+  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile } from '../../studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
 import { mapPixelSize, renderMapCells } from '../../studio/tilemap-render.ts';
 import { PixelStore } from './pixel-store.ts';
@@ -352,12 +352,15 @@ export function productionExportHistory(doc: PixelDocument, ledger: ExportLedger
   };
 }
 
-function packageProduction(store: PixelStore, doc: PixelDocument, plan: PackagePlan, draft: boolean, rejectExternalEdits?: boolean): ExportResult {
+type NamedPackagePlan = PackagePlan & { exportNames: ReadonlyMap<string, ResolvedExportNames> };
+
+function packageProduction(store: PixelStore, doc: PixelDocument, plan: NamedPackagePlan, draft: boolean, rejectExternalEdits?: boolean): ExportResult {
   const { collection, scene, selected, profiles, assets, source } = plan;
   const preview = scene && scenePreview(store, doc, scene, draft);
   store.hydrate(doc, asset => selected.has(asset.id));
   const request = { document: doc, selected: [...selected] };
-  const atlas = exportPixel({ ...request, format: 'atlas', atlasExportIds: plan.assetIds });
+  const atlasFrameNumbers = new Map([...plan.exportNames].map(([id, names]) => [id, names.frames]));
+  const atlas = exportPixel({ ...request, format: 'atlas', atlasExportIds: plan.assetIds, atlasFrameNumbers });
   const files: { path: string; data: Buffer }[] = [{ path: 'assets/atlas.zip', data: Buffer.from(atlas.data) }];
   const facts = new Map(source.assets.map(a => [a.assetId, a]));
   const manifest = assets.map(asset => {
@@ -378,7 +381,7 @@ function packageProduction(store: PixelStore, doc: PixelDocument, plan: PackageP
   return { data: zipFiles(files), mime: 'application/zip', filename: draft ? 'production-draft.zip' : 'production.zip' };
 }
 
-function packageUnity(store: PixelStore, doc: PixelDocument, plan: PackagePlan, draft: boolean): ExportResult {
+function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackagePlan, draft: boolean): ExportResult {
   const { scene, source, allAssets, tilesetIds, assets, kinds, assetIds } = plan;
   const ppu = source.assets[0].ppu;
   if (source.assets.some(a => a.ppu !== ppu)) {
@@ -393,10 +396,11 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: PackagePlan, 
   const propsByAsset = new Map<string, ReturnType<typeof unityPropPivot>>();
   for (const asset of assets) {
     const id = assetIds.get(asset.id)!, kind = kinds.get(asset.id)!;
-    if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false });
+    const exportNames = plan.exportNames.get(asset.id);
+    if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false, exportNames });
     else if (kind !== 'tileset') {
       const spec = collectionPropSpec(id, asset);
-      props.push({ id, asset, spec });
+      props.push({ id, asset, spec, exportNames });
       propsByAsset.set(asset.id, unityPropPivot(asset, spec));
     }
   }
@@ -425,12 +429,24 @@ function exportPackage(
   const kind = request.operation === 'unity-package' ? 'unity' : 'production';
   const ledger = readExportLedger(store.dir(doc.id));
   const plan = productionPackagePlan(doc, collectionId, sceneId, { kind, draft, ledger });
-  const result = kind === 'unity' ? packageUnity(store, doc, plan, draft) : packageProduction(store, doc, plan, draft, rejectExternalEdits);
   const { source, collectionExportId } = plan;
+  const groups = new Map(doc.assets.map(asset => [asset.id, getAssetLibraryInfo(doc, asset.id).groupId]));
+  const exportNames = new Map(plan.allAssets.map(asset => {
+    const exportId = plan.assetIds.get(asset.id), groupId = groups.get(asset.id);
+    const claim = ledger.assetIds.find(c => c.exportId === exportId &&
+      c.owners.some(owner => owner === groupId || groups.get(owner) === groupId));
+    return [asset.id, resolveExportNames(asset, claim)];
+  }));
+  const namedPlan = { ...plan, exportNames };
+  const result = kind === 'unity' ? packageUnity(store, doc, namedPlan, draft) : packageProduction(store, doc, namedPlan, draft, rejectExternalEdits);
   return { ...result, record: { kind, draft, collectionId, collectionName: source.collectionName, collectionExportId, sceneId: sceneId ?? null,
     assets: source.assets.map(({ assetId, name, exportId, version, sha256 }) => ({ assetId, name, exportId, version, sha256 })),
     inputs: packageInputs(doc, plan, kind) },
-    claims: { assetIds: source.assets.map(a => ({ exportId: a.exportId, owners: [...new Set([a.groupId, a.assetId])] })),
+    claims: { assetIds: source.assets.map(a => {
+      const { frames, clips } = exportNames.get(a.assetId)!;
+      return { exportId: a.exportId, owners: [...new Set([a.groupId, a.assetId])],
+        frames: Object.fromEntries(frames), clips: Object.fromEntries(clips) };
+    }),
       collectionIds: [{ exportId: collectionExportId, owners: [collectionId] }] },
     observedClaims: { assetIds: ledger.assetIds, collectionIds: ledger.collectionIds } };
 }

@@ -38,6 +38,8 @@ public sealed class LumaCharacterData
     public string id, name, sheet, normalMap, tintSheet;
     public int w, h;
     public Vector2Int pivotPx;
+    /// <summary>Every frame of the sheet, clips or not. Empty in the sample packages.</summary>
+    public List<LumaFrameData> frames = new List<LumaFrameData>();
     public List<LumaClipData> clips = new List<LumaClipData>();
 }
 
@@ -49,6 +51,7 @@ public sealed class LumaPropData
     public RectInt collisionRect;
     public bool hasGlow, destructible, hasYSortSplit;
     public string trunkSheet, trunkNormalMap, canopySheet, canopyNormalMap, shadowSheet;
+    public List<LumaFrameData> frames = new List<LumaFrameData>();
     public List<LumaClipData> states = new List<LumaClipData>();
     public Dictionary<string, object> attributes = new Dictionary<string, object>();
 }
@@ -429,6 +432,33 @@ public static class LumaSpritePackage
     static RectInt ReadRect(Dictionary<string, object> d) =>
         d == null ? new RectInt() : new RectInt(OptInt(d, "x"), OptInt(d, "y"), OptInt(d, "w"), OptInt(d, "h"));
 
+    static List<LumaFrameData> ReadFrames(List<object> rawList)
+    {
+        var list = new List<LumaFrameData>();
+        if (rawList == null) return list;
+        foreach (object rf in rawList)
+        {
+            var f = rf as Dictionary<string, object>;
+            if (f == null) continue;
+            var frame = new LumaFrameData
+            {
+                index = OptInt(f, "index"),
+                name = OptStr(f, "name"),
+                x = OptInt(f, "x"),
+                y = OptInt(f, "y"),
+                w = OptInt(f, "w"),
+                h = OptInt(f, "h"),
+                durationMs = Math.Max(1, OptInt(f, "durationMs", 100)),
+            };
+            var hb = Json.Obj(f, "hitbox");
+            if (hb != null) { frame.hasHitbox = true; frame.hitbox = ReadRect(hb); }
+            var evs = Json.Arr(f, "events");
+            if (evs != null) foreach (object ev in evs) if (ev is string es) frame.events.Add(es);
+            list.Add(frame);
+        }
+        return list;
+    }
+
     static List<LumaClipData> ReadClips(List<object> rawList)
     {
         var list = new List<LumaClipData>();
@@ -443,30 +473,7 @@ public static class LumaSpritePackage
                 direction = OptStr(c, "direction", "forward"),
                 loop = OptBool(c, "loop", true),
             };
-            var frames = Json.Arr(c, "frames");
-            if (frames != null)
-            {
-                foreach (object rf in frames)
-                {
-                    var f = rf as Dictionary<string, object>;
-                    if (f == null) continue;
-                    var frame = new LumaFrameData
-                    {
-                        index = OptInt(f, "index"),
-                        name = OptStr(f, "name"),
-                        x = OptInt(f, "x"),
-                        y = OptInt(f, "y"),
-                        w = OptInt(f, "w"),
-                        h = OptInt(f, "h"),
-                        durationMs = Math.Max(1, OptInt(f, "durationMs", 100)),
-                    };
-                    var hb = Json.Obj(f, "hitbox");
-                    if (hb != null) { frame.hasHitbox = true; frame.hitbox = ReadRect(hb); }
-                    var evs = Json.Arr(f, "events");
-                    if (evs != null) foreach (object ev in evs) if (ev is string es) frame.events.Add(es);
-                    clip.frames.Add(frame);
-                }
-            }
+            clip.frames = ReadFrames(Json.Arr(c, "frames"));
             list.Add(clip);
         }
         return list;
@@ -511,6 +518,7 @@ public static class LumaSpritePackage
                     sheet = OptStr(c, "sheet"),
                     normalMap = OptStr(c, "normalMap"),
                     tintSheet = OptStr(c, "tintSheet"),
+                    frames = ReadFrames(Json.Arr(c, "frames")),
                     clips = ReadClips(Json.Arr(c, "clips")),
                 });
             }
@@ -536,6 +544,7 @@ public static class LumaSpritePackage
                     destructible = OptBool(p, "destructible"),
                     sheet = OptStr(p, "sheet"),
                     normalMap = OptStr(p, "normalMap"),
+                    frames = ReadFrames(Json.Arr(p, "frames")),
                     states = ReadClips(Json.Arr(p, "states")),
                     attributes = Json.Obj(p, "attributes") ?? new Dictionary<string, object>(),
                 };

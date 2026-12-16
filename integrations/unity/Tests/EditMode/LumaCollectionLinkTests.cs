@@ -24,7 +24,7 @@ public sealed class LumaCollectionLinkTests
     [Serializable]
     sealed class Expected
     {
-        public string packageId, prop, character, clip;
+        public string packageId, prop, character, clip, renamedTag;
         public int propFrame;
         public string[] clipFrames;
         public Mark newProp, newCharacter, draftProp;
@@ -152,5 +152,30 @@ public sealed class LumaCollectionLinkTests
         }
         CollectionAssert.AreEquivalent(before, Snapshot(Root));
         AssertLinks();
+    }
+
+    [Test]
+    public void Stage5KeepsPicturesAfterInsertedFramesAndRenamedTags()
+    {
+        AssertLinks();
+        Import("5-frames.zip", Root);
+        AssertLinks();
+        Assert.IsTrue(Has(PropSheet, want.newProp), "The linked sprite shows another frame.");
+        Assert.AreEqual(1, AssetDatabase.FindAssets("t:AnimationClip " + want.character + "_" + want.clip, new[] { Root + "/Clips" })
+            .Select(AssetDatabase.GUIDToAssetPath).Count(path => path == ClipPath));
+        Assert.IsFalse(File.Exists(Physical(Root + "/Clips/" + want.character + "_" + want.renamedTag + ".anim")), "The renamed tag made a second clip.");
+    }
+
+    [Test]
+    public void Stage6DeletedFrameGoesMissingInsteadOfShowingAnother()
+    {
+        AssertLinks();
+        Import("6-deleted.zip", Root);
+        var sprites = AssetDatabase.LoadAllAssetsAtPath(PropSheet).OfType<Sprite>().ToArray();
+        Assert.Greater(sprites.Length, 1);
+        Assert.IsFalse(sprites.Any(s => s.name == SpriteName));
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        Assert.IsTrue(prefab.GetComponent<SpriteRenderer>().sprite == null, "The prefab silently shows another frame.");
+        Assert.IsTrue(prefab.GetComponent<Animation>().clip != null);
     }
 }

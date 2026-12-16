@@ -2,7 +2,7 @@ import { validateArtDirection, type ArtDirection } from './art-direction.ts';
 import { getAssetLibraryInfo } from './asset-library.ts';
 import { MAX_NATIVE_SCENES, validateNativeSceneRecord, type NativeSceneRecord } from './native-scene.ts';
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject, dataUnique } from './util/data.ts';
-import type { PixelDocument } from './pixel/model.ts';
+import type { PixelAsset, PixelDocument } from './pixel/model.ts';
 
 export const productionKinds = ['character', 'prop', 'item', 'tileset', 'animation', 'ui', 'vfx'] as const;
 export type ProductionKind = typeof productionKinds[number];
@@ -54,7 +54,61 @@ export interface ExportRecord {
   inputs: ExportInput[];
 }
 /** An ID once used in a package. `owners` holds the group ID and asset IDs of the asset, or the collection ID. */
-export interface ExportIdClaim { exportId: string; owners: string[] }
+export interface ExportIdClaim {
+  exportId: string; owners: string[];
+  frames?: Record<string, number>;
+  clips?: Record<string, string>;
+}
+export interface ResolvedExportNames { frames: Map<string, number>; clips: Map<string, string> }
+export const maxExportFrameNumber = 1_000_000;
+
+export function isUnityName(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value) &&
+    !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(value);
+}
+
+export function resolveExportNames(asset: PixelAsset, claim?: ExportIdClaim): ResolvedExportNames {
+  const savedFrames = new Map(Object.entries(claim?.frames ?? {}));
+  const frames = new Map<string, number>(), usedNumbers = new Set<number>();
+  for (const { id } of asset.frames) {
+    const number = savedFrames.get(id);
+    if (number === undefined || usedNumbers.has(number)) continue;
+    frames.set(id, number);
+    usedNumbers.add(number);
+  }
+  let next = 0;
+  // Only a version that was never exported and shares no frame takes over numbers by position. Elsewhere a new frame is a new picture.
+  if (frames.size || claim?.owners.includes(asset.id)) for (const number of savedFrames.values()) next = Math.max(next, number + 1);
+  for (const { id } of asset.frames) {
+    if (frames.has(id)) continue;
+    if (next > maxExportFrameNumber) throw Error(`Asset “${asset.name}” đã hết số frame dùng để xuất.`);
+    frames.set(id, next++);
+  }
+
+  const savedClips = new Map(Object.entries(claim?.clips ?? {}));
+  const clips = new Map<string, string>(), usedNames = new Set<string>();
+  const assign = (id: string, name: string) => {
+    if (!isUnityName(name)) throw Error(`Clip của “${asset.name}” không hợp lệ cho gói Unity: ${name}`);
+    let candidate = name;
+    for (let i = 2; usedNames.has(candidate.toLowerCase()); i++) {
+      const suffix = `-${i}`;
+      candidate = name.slice(0, 64 - suffix.length) + suffix;
+    }
+    clips.set(id, candidate);
+    usedNames.add(candidate.toLowerCase());
+  };
+  // Reserve existing names before resolving collisions with newly added tags.
+  const sharedNames: [string, string][] = [];
+  for (const { id } of asset.tags) {
+    const name = savedClips.get(id);
+    if (name === undefined) continue;
+    if (usedNames.has(name.toLowerCase())) sharedNames.push([id, name]);
+    else assign(id, name);
+  }
+  for (const [id, name] of sharedNames) assign(id, name);
+  for (const { id, name } of asset.tags) if (!clips.has(id)) assign(id, name);
+  return { frames, clips };
+}
 /** Stored as exports.json beside the project, outside undo and revisions. Claims are newest first and never dropped. */
 export interface ExportLedger { version: 1; assetIds: ExportIdClaim[]; collectionIds: ExportIdClaim[]; records: ExportRecord[] }
 export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; current: string | null }

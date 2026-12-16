@@ -118,7 +118,7 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
       if (req.method === 'GET') json(res, store.list());
       else if (req.method === 'POST') {
         const input = wireParse(JSON.stringify(await b()));
-        if (input.backup) { const saved = store.importBackup(input.name, input.backup.document, input.backup.blobs, input.backup.history, input.backup.resourceBlobs); observe(saved); json(res, saved, 201); return true; }
+        if (input.backup) { const saved = store.importBackup(input.name, input.backup.document, input.backup.blobs, input.backup.history, input.backup.resourceBlobs, input.backup.exportLedger); observe(saved); json(res, saved, 201); return true; }
         if (input.document && input.sourceProjectId) {
           const copied = store.copy(input.name, input.document, input.sourceProjectId);
           observe(copied);
@@ -237,7 +237,11 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
       else throw new StudioError('Method không được phép.', 405);
       return true;
     }
-    if (action === 'backup' && req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="pixel-project.zip"' }); res.end(zipFiles(store.backupFiles(id))); return true; }
+    if (action === 'backup' && req.method === 'GET') {
+      const archive = zipFiles(store.backupFiles(id));
+      res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="pixel-project.zip"' });
+      res.end(archive); return true;
+    }
     if (action === 'export' && req.method === 'POST') {
       const input = await b(); revision(d, input.revision); if (!['png', 'gif', 'strip', 'atlas', 'zip'].includes(input.format)) throw new StudioError('Định dạng không hợp lệ.', 400, 'EXPORT_FAILED');
       const selected = d.assets.find(a => a.id === input.assetId) ?? d.assets[0];

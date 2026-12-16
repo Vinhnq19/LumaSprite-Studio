@@ -448,7 +448,7 @@ async function deleteAsset(id=session.assetId):Promise<void>{
 bind('delete-asset',()=>deleteAsset());bind('asset-add',()=>$('new-asset').click());
 bind('copy-project', async () => { painter.confirm(); const id = await session.copy(); await openProject(id); });
 bind('draft', () => session.restoreDraft()); bind('reload', async () => { if (!session.doc) return; if (session.dirty) { const id = await session.copy(); error(`Đã giữ bản nháp thành bản sao ${id}. Đang mở lại bản gốc.`); } session.dirty = false; session.conflict = false; await openProject(session.doc.id); });
-bind('backup', async () => { painter.confirm(); if (!session.doc) return; if (session.conflict) { download(new Blob([wireStringify(session.doc)], { type: 'application/json' }), `${session.doc.name}-draft.json`); return; } await session.flush(); const r = await fetch(`/api/pixel/${session.path}/backup`); if (!r.ok) throw new Error('Không tạo được sao lưu.'); download(await r.blob(), `${session.doc.name}.zip`); });
+bind('backup', async () => { painter.confirm(); if (!session.doc) return; if (session.conflict) { download(new Blob([wireStringify(session.doc)], { type: 'application/json' }), `${session.doc.name}-draft.json`); return; } await session.flush(); const r = await fetch(`/api/pixel/${session.path}/backup`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Không tạo được sao lưu.'); download(await r.blob(), `${session.doc.name}.zip`); });
 
 function resizePreview(): void {
   const a = session.asset; if (!a) return; const w = number('resize-width'), h = number('resize-height'); if (!(w > 0 && h > 0 && w <= 4096 && h <= 4096)) return;
@@ -651,6 +651,8 @@ $('tidy-form').onsubmit = e => { e.preventDefault(); safe(async () => {
 input('project-import').onchange = safe(async () => {
   const files = [...input('project-import').files ?? []], manifest = files.find(f => /(^|\/)pxl\.project\.json$/.test(f.webkitRelativePath)); if (!manifest) throw new Error('Chọn thư mục sao lưu đã giải nén, có pxl.project.json.');
   const envelope = JSON.parse(await manifest.text()), d = envelope.document as PixelDocument; if (!d || d.schemaVersion !== 2) throw new Error('Bản này chỉ mở bản sao lưu Pixel v2. Hãy xuất PNG hoặc chuyển đổi bằng phiên bản Studio cũ trước.');
+  const ledgerPath = manifest.webkitRelativePath.replace(/pxl\.project\.json$/, 'exports.json');
+  const exportLedger = await files.find(file => file.webkitRelativePath === ledgerPath)?.text();
   const history = await Promise.all(files.filter(f => /\/\.pxl\/pixel-history\/[\w-]+\.json$/.test(f.webkitRelativePath)).slice(-20).map(async f => JSON.parse(await f.text())));
   const blobs: Record<string, string> = {}; for (const file of files.filter(f => /\/\.pxl\/cels\/[a-f0-9]{64}\.rgba\.z$/.test(f.webkitRelativePath))) { const digest = file.name.slice(0, 64), data = new Uint8Array(await file.arrayBuffer()); let text = ''; for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192)); blobs[digest] = btoa(text); }
   const resourceBlobs: Record<string, string> = {};
@@ -664,7 +666,7 @@ input('project-import').onchange = safe(async () => {
       resourceBlobs[`${kind}:${digest}`] = btoa(text);
     }
   }
-  validateDocument(d); await session.flush(); const created = await api('projects', 'POST', { name: d.name, backup: { document: d, blobs, history, resourceBlobs } }); await openProject(created.id); input('project-import').value = '';
+  validateDocument(d); await session.flush(); const created = await api('projects', 'POST', { name: d.name, backup: { document: d, blobs, history, resourceBlobs, exportLedger } }); await openProject(created.id); input('project-import').value = '';
 });
 bind('history', async () => { if (!session.doc) return; await session.flush(); const entries: { id: string; label: string; time: string; revision: number }[] = await api(`${session.path}/history`); $('history-list').replaceChildren(); for (const h of entries) { const b = document.createElement('button'); b.textContent = `${new Date(h.time).toLocaleString('vi-VN')} · r${h.revision} · ${h.label}`; b.onclick = safe(async () => { await session.flush(); const saved = await writeRevision(`${session.path}/history`, { revision: session.doc!.revision, snapshot: h.id }); close('history-dialog'); await openProject(saved.id); }); $('history-list').append(b); } show('history-dialog'); });
 

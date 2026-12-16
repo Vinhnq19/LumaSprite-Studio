@@ -1,5 +1,5 @@
 // T16A end to end: builds a fresh project in .cache/t16a/, drives the BUILT Studio server over HTTP and checks what it exports.
-// Also writes the four ZIPs and expect.json that integrations/unity/run-collection-links.ps1 imports into a real Unity project.
+// Also writes the six ZIPs and expect.json that integrations/unity/run-collection-links.ps1 imports into a real Unity project.
 // Run `npm run build` first. The "old project" is written by the source code as it was before T16A, taken from git.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import type { UnityPackageManifest } from '../src/node/studio/unity-export.ts';
 import { applyLibraryVersion } from '../src/studio/asset-library.ts';
 import { createMap, MapStroke, registerTileset } from '../src/studio/map-commands.ts';
-import { celFor, newAsset, newDocument, uid, wireParse, wireStringify, type PixelAsset, type PixelDocument } from '../src/studio/pixel/model.ts';
+import { celFor, deleteFrames, duplicateFrame, newAsset, newDocument, uid, wireParse, wireStringify, type PixelAsset, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { buildStarterAsset } from '../src/studio/pixel/starter-kits.ts';
 import { emptyProduction, withExportIds, type ProductionCatalog } from '../src/studio/production.ts';
 import { buildRpgPropAsset } from '../src/studio/rpg-props.ts';
@@ -164,7 +164,32 @@ try {
   writeFileSync(join(links, '4-draft.zip'), draft.data);
   check('Gói nháp có tên và thư mục riêng', m4.draft === true && m4.packageId === `${m1.packageId}-draft` && draft.name.includes(`unity-${m4.packageId}.zip`), draft.name);
 
-  writeFileSync(join(links, 'expect.json'), JSON.stringify({ packageId: m1.packageId, prop: m1.props[0].id, character: m1.characters[0].id, clip: 'run', propFrame,
+  // Frames: one inserted before the linked frame, which also loses its tag, one before the linked clip, and the linked clip's tag renamed.
+  const renamedTag = 'sprint', grown = load(), box = grown.assets.find(a => a.id === chest2)!, hero = grown.assets.find(a => a.id === ranger2)!;
+  box.tags.find(t => t.name === 'closed')!.to = duplicateFrame(box, box.frames[0].id, 'copy');
+  box.tags = box.tags.filter(t => t.name !== 'open');
+  duplicateFrame(hero, hero.frames[0].id, 'copy');
+  hero.tags.find(t => t.name === 'run')!.name = renamedTag;
+  await save(grown);
+  await approve([chest2, ranger2]);
+  const framesZip = await exportUnity(), m5 = manifestOf(framesZip.data);
+  writeFileSync(join(links, '5-frames.zip'), framesZip.data);
+  const clipOf = (m: UnityPackageManifest, name: string) => m.characters[0].clips.find(c => c.name === name)!, names = (m: UnityPackageManifest) => clipOf(m, 'run').frames.map(f => f.name).join();
+  const boxFrames = m5.props[0].frames!.map(f => f.name);
+  check('Chèn khung, gỡ và đổi tên tag giữ tên khung và clip', boxFrames.join() === [0, 2, propFrame].map(n => `${propId}_${n}`).join() && names(m5) === names(m1) && !clipOf(m5, renamedTag),
+    `${boxFrames.join(', ')}, tag ${renamedTag} → clip run`);
+
+  // The linked frame is deleted and a new picture lands on exactly its old place in the sheet.
+  const cut = load(), cutBox = cut.assets.find(a => a.id === chest2)!, goneId = cutBox.frames.at(-1)!.id;
+  duplicateFrame(cutBox, cutBox.frames[1].id, 'copy');
+  deleteFrames(cutBox, [goneId]);
+  await save(cut);
+  await approve([chest2]);
+  const cutZip = await exportUnity(), m6 = manifestOf(cutZip.data), used = m6.props[0].frames!.map(f => f.name);
+  writeFileSync(join(links, '6-deleted.zip'), cutZip.data);
+  check('Số của khung đã xóa không cấp lại', used.join() === [0, 2, 3].map(n => `${propId}_${n}`).join(), used.join(', '));
+
+  writeFileSync(join(links, 'expect.json'), JSON.stringify({ renamedTag, packageId: m1.packageId, prop: m1.props[0].id, character: m1.characters[0].id, clip: 'run', propFrame,
     clipFrames: m1.characters[0].clips.find(c => c.name === 'run')!.frames.map(f => f.name),
     newProp: { sprite: `${propId}_${propFrame}`, x: markX, y: markY, rgba: 'ff00ffff' },
     newCharacter: { sprite: `${heroId}_0`, x: 0, y: 0, rgba: 'ff00ffff' },

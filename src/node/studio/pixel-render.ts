@@ -9,6 +9,7 @@ export interface PixelExport {
   document: PixelDocument; assetId?: string; frameId?: string; tagId?: string;
   format: 'png' | 'gif' | 'strip' | 'atlas' | 'zip'; selected?: string[];
   atlasExportIds?: ReadonlyMap<string, string>;
+  atlasFrameNumbers?: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }
 export function exportPixel(r: PixelExport): ExportResult {
   if (r.assetId && !r.document.assets.some(a => a.id === r.assetId)) throw new StudioError('Asset không tồn tại.',400,'ASSET_NOT_FOUND');
@@ -35,8 +36,9 @@ export function exportPixel(r: PixelExport): ExportResult {
   const items = assets.flatMap(a => {
     const exportId = r.format === 'atlas' ? r.atlasExportIds?.get(a.id) : undefined;
     const prefix = exportId ?? `${a.name}_${a.id.slice(0, 8)}`;
+    const numbers = r.format === 'atlas' ? r.atlasFrameNumbers?.get(a.id) : undefined;
     const frames = r.format === 'strip' ? sequence.map(s => s.frame) : a.frames;
-    return frames.map((frame, index) => ({ name: `${prefix}_${index}`, img: composite(a, frame.id), ms: frame.duration }));
+    return frames.map((frame, index) => ({ name: `${prefix}_${numbers?.get(frame.id) ?? index}`, img: composite(a, frame.id), ms: frame.duration }));
   });
   const packed = spriteSheet(items, r.format === 'strip');
   const json = { frames: packed.frames, meta: { app: 'LumaSprite Studio', image: 'image.png', format: 'RGBA8888', size: { w: packed.sheet.w, h: packed.sheet.h }, scale: '1' } } as { frames: typeof packed.frames; meta: Record<string, any> };
