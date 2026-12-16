@@ -478,3 +478,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, cả khi bật noUnusedLocals và noUnusedParameters. build exit 0, Node 404/406 và 2 todo cũ, e2e 90/90, t16a-acceptance 15/15, ma trận kiểm kê giữ nguyên. Không chạy lại Unity vì không đổi mã C#.
 - State: done — Owner yêu cầu dọn và push.
 - Next: Owner chọn lập plan T16A2 hay T16B. Các script Unity dựng lại dự án tạm ở lần chạy sau nên lần đầu sẽ lâu hơn.
+
+## 2026-12-16 16:33 · Claude · docs
+- Done: viết lại README.md, thêm đường xuất Unity từ Studio vào docs/AGENT_GUIDE.md, chụp lại docs/brand/studio-editor.png bằng mẫu Hiệp Sĩ CC0, sửa mô tả trong package.json.
+- Checks: làm theo README trên bản clone mới từ GitHub (npm ci, npm run studio, MCP trả 24 công cụ) đạt; typecheck 0; npm test 404/406 và 2 todo cũ; liên kết trong hai tài liệu đều có tệp.
+- State: done. CI GitHub đỏ ở windows-latest + Node 22.18 từ 2026-12-15, năm cấu hình còn lại xanh; chưa rõ nguyên nhân vì log cần đăng nhập.
+- Next: Owner duyệt plan T16A2 ở docs/plans/T16A2-agent-prop-tile-plan.md.

@@ -1,13 +1,90 @@
 # LumaSprite Studio
 
-Xưởng vẽ pixel art, animation, tilemap, 2D rig và MCP workbench chạy cục bộ (Node.js >= 22.18).
+Xưởng làm asset pixel art cho game 2D, chạy ngay trên máy bạn: vẽ, làm animation, ghép tilemap, quản lý phiên bản rồi xuất gói sang Unity. Agent (Claude Code, Codex, Antigravity) có thể cùng sửa hình, bạn là người duyệt.
+
+*Local-first pixel art studio for 2D game assets: pixel editor, animation timeline, tilemaps, versioned asset library and Unity export, with AI agents as co-editors.*
+
+![Xưởng Vẽ: canvas, bảng màu, layer và khung hình](docs/brand/studio-editor.png)
+
+## Bắt đầu
+
+Cần Node.js 22.18 trở lên.
 
 ```sh
+git clone https://github.com/Vinhnq19/LumaSprite-Studio.git
+cd LumaSprite-Studio
 npm ci
 npm run studio
-npm run check
 ```
 
-Xem tùy chọn CLI: `node bin/lumasprite.js --help` (Windows: [start-studio.bat](start-studio.bat)).
-Hướng dẫn Agent & quy trình xuất Unity: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md).
-Báo lỗi bảo mật: kèm phiên bản Node, hệ điều hành, bước tái hiện và che token/dữ liệu cá nhân.
+Mở địa chỉ hiện trong terminal, mặc định là `http://127.0.0.1:4321/`. Trên Windows có thể chạy [start-studio.bat](start-studio.bat) sau khi `npm ci`, trình duyệt sẽ tự mở.
+
+Dự án lưu trong thư mục `projects/` của nơi bạn chạy lệnh. Đổi chỗ lưu hoặc cổng:
+
+```sh
+npm run studio -- --root D:/MyGame/art --port 4400
+```
+
+## Làm một asset từ đầu đến Unity
+
+1. **Sảnh Dự Án:** chọn một khuôn có sẵn, tạo dự án trống hoặc nhập PNG / sprite sheet.
+2. **Xưởng Vẽ:** vẽ theo layer và khung, đặt tag cho từng animation, dọn màu rải rác, kiểm lỗi nét bằng **Linter**.
+3. **Bản đồ** và **Tileset từ vật liệu:** tạo tileset rồi ghép màn chơi.
+4. **Sản xuất:** phân loại asset, gom vào một collection, điền nguồn và giấy phép, rồi bấm **Duyệt nội dung hiện tại**.
+5. **Xuất gói Unity:** chọn collection và tải ZIP. Gói chỉ nhận asset đã duyệt. Muốn thử sớm thì bật **Xuất bản nháp**, bản nháp nằm ở thư mục `-draft` riêng.
+
+Đổi tên asset hay thay bằng phiên bản mới không làm đứt liên kết trong Unity. Danh sách **Lần xuất gần đây** báo "Đã cũ" khi asset đã đổi sau lần xuất.
+
+## Nhập vào Unity
+
+Đã kiểm với Unity 6000.3.21f1 và URP 17.3.0, cần thêm package `com.unity.2d.sprite`.
+
+1. Chép hai thư mục `integrations/unity/Runtime` và `integrations/unity/Editor` vào `Assets/` của dự án Unity.
+2. Trong Unity, chọn **LumaSprite → Import Studio Package...** rồi chọn ZIP.
+3. Asset nằm ở `Assets/Resources/LumaSprite/<mã collection>`. Lần sau nhập lại đúng thư mục đó là cập nhật.
+
+## Dùng với agent
+
+Studio có máy chủ MCP để agent đọc và vẽ từng pixel, kiểm nét và xem ảnh kiểm tra. Ví dụ cấu hình:
+
+```json
+{
+  "mcpServers": {
+    "lumasprite": {
+      "command": "node",
+      "args": ["D:/LumaSprite-Studio/bin/lumasprite.js", "mcp", "--root", "D:/LumaSprite-Studio/projects"]
+    }
+  }
+}
+```
+
+Công cụ MCP ghi thẳng vào dự án, không qua bước duyệt. Nên **Sao lưu ZIP** trước khi giao việc lớn.
+
+Trang **Chỉnh animation** cho phép giao việc cho ba agent, xem bản nháp và chọn phần muốn giữ. Trang này cần ảnh nguồn không có trong repo, nên bản clone mới chưa mở được.
+
+Quy trình chi tiết: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md). Các lệnh khác: `node bin/lumasprite.js --help`.
+
+## Phát triển
+
+| Lệnh | Việc |
+|---|---|
+| `npm run check` | Kiểm kiểu và chạy test Node |
+| `npm run test:studio-ui` | Test giao diện, cần Google Chrome và `npm run build` trước |
+| `npm run build` | Dựng lại `dist/` |
+| `integrations/unity/run-courtyard.ps1`, `run-platformer.ps1` | Test trong Unity, cần Unity cài sẵn |
+
+Mã nguồn: `src/` (lõi và máy chủ), `studio/` (giao diện), `integrations/unity/` (bộ nhập Unity), `scripts/` (công cụ dòng lệnh), `test/`.
+
+Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đó [bảng công việc](docs/tasks/BOARD.md) và [lộ trình](docs/plans/T14.6-T18-game-asset-roadmap.md).
+
+## Giới hạn hiện tại
+
+- Mới tập trung vào game nhìn ngang. Bộ asset mẫu cho địa hình, nhà cửa, vật phẩm và giao diện còn đang làm.
+- Trong Studio, agent mới đề xuất sửa được animation, chưa đề xuất được cho đạo cụ và tile.
+- Tileset xuất sang Unity ở dạng tệp, chưa tự tạo Tile asset.
+
+## Giấy phép và báo lỗi
+
+Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

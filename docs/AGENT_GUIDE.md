@@ -16,7 +16,21 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 - **2D Rig (`src/rig/animator.ts`, `src/rig/rotsprite.ts`):** dùng `generateRigCycle` với `squashStretch: true` (neo đáy chân `y = 51`), `afterimage: true` và `BackIn` / `BackOut` trên chuỗi `slash`.
 - **Sculta Hybrid 3D-to-Pixel Bake (`tools/sculta-rig/`, `src/workbench/sculta-bridge.ts`):** lệnh MCP `sculta_bake`, hỗ trợ cả `topdown-4dir` và `sideview-platformer` (`Sallet Knight`, `Crypt Halberdier`) với binary alpha `0/255`, selective outline & smear arcs.
 
-## 3. Xuất & Kiểm Chứng Unity (`6000.3.21f1`, từ source checkout)
+## 3. Xuất Gói Unity Từ Studio (T16A)
+
+Đây là đường xuất chính cho asset của game. Các gói mẫu ở mục 4 chỉ dùng để kiểm chứng.
+
+1. Asset phải nằm trong một collection của **Sản xuất** và đã được chủ dự án duyệt. Agent không tự duyệt thay.
+2. Liên kết trong Unity dựa vào `exportId` của nhóm phiên bản, không dựa vào tên. Đổi tên hay tạo phiên bản mới thì giữ nguyên mã. Không sửa tay `exports.json` trong thư mục dự án.
+3. Điền nguồn, tác giả và giấy phép. Không biết thì để "Chưa rõ", không tự gán.
+4. Một gói chỉ dùng một PPU, mặc định 32. Tỷ lệ chuẩn cho game nhìn ngang ở `docs/HANDOFF.md` §1.
+5. Asset nháp chỉ xuất được khi bật **Xuất bản nháp**, vào thư mục `-draft` riêng.
+
+Trong Unity, chép `integrations/unity/Runtime` và `integrations/unity/Editor` vào `Assets/`, rồi dùng menu **LumaSprite → Import Studio Package...**. Giới hạn đã biết: [T16A](tasks/T16A-asset-data.md).
+
+Kiểm lại liên kết: `npm run build`, `node --experimental-strip-types scripts/t16a-acceptance.ts`, rồi `pwsh -File integrations/unity/run-collection-links.ps1`.
+
+## 4. Gói Mẫu & Kiểm Chứng Unity (`6000.3.21f1`, từ source checkout)
 
 Các script dưới đây chạy từ thư mục gốc repository nguồn (không đóng gói kèm tarball npm):
 
