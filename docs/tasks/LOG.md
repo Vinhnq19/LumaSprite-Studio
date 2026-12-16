@@ -400,3 +400,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck exit 0, Node 332/334 và 2 todo cũ, e2e 82/82, build exit 0. Đã mở bản build và xem hộp thoại với ảnh của chủ dự án. Chưa có review độc lập.
 - State: done — chủ dự án đã xem tấm so sánh và chọn mức Vừa.
 - Next: Không bắt buộc. Nếu cần dọn ảnh từ External Engine thì nối tidyColours vào đó.
+
+## 2026-12-16 08:55 · Claude · T14.6B
+- Done: Kiểm kê 6 loại asset qua 8 bước bằng scripts/asset-audit.ts (Antigravity viết). Sửa src/node/studio/unity-export.ts: gói Unity lấy tên, cỡ, pivot, va chạm từ asset đã sửa, làm tròn hitbox lẻ (Codex viết, Claude rút gọn). Đưa roadmap T14.6–T18 vào git. Kết quả ở docs/tasks/T14.6-reliability-audit.md.
+- Checks: Baseline 0f67a89: typecheck exit 0, Node 332/334 và 2 todo cũ, e2e 82/82. Sau sửa: typecheck exit 0, test xuất Unity 9/9. Unity 6000.3.21f1: Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1 (chạy trước khi sửa S1). Nhập ZIP rương, tile, Ranger sau khi sửa S1, trước khi làm tròn hitbox. Chưa chạy lại toàn bộ Node.
+- State: done — ma trận 28 PASS, 2 FAIL, 18 NOT_RUN. FAIL là Agent API chưa sửa được tile và đạo cụ, chuyển T16A.
+- Next: T14.6A đang làm. ID tile đổi mỗi lần xuất, cần ID ổn định ở T16A trước khi T18 so hai lần xuất.

@@ -228,6 +228,12 @@ function packAssetAllFrames(
   return { sheetImg: packed.sheet, normalImg, colorImgs, rects };
 }
 
+/** Unity reads these as whole pixels and turns a fraction, left by scaling an asset, into 0. Rounds the edges so the far side stays put. */
+function wholeRect(r: { x: number; y: number; w: number; h: number }) {
+  const x = Math.round(r.x), y = Math.round(r.y);
+  return { x, y, w: Math.max(1, Math.round(r.x + r.w) - x), h: Math.max(1, Math.round(r.y + r.h) - y) };
+}
+
 function buildClipsFromTags(
   asset: PixelAsset,
   rects: readonly { name: string; x: number; y: number; w: number; h: number; durationMs: number }[],
@@ -245,7 +251,7 @@ function buildClipsFromTags(
       const globalIdx = frameIndexById.get(step.frame.id) ?? 0;
       const r = rects[globalIdx];
       const overrideMeta = metaForClip?.[localIdx];
-      const hitbox = overrideMeta?.hitbox ?? (asset.metadata.hitbox ? { ...asset.metadata.hitbox } : undefined);
+      const hitbox = overrideMeta?.hitbox ?? asset.metadata.hitbox;
       const assetEvents = (asset.metadata.events ?? [])
         .filter(e => e.frame === globalIdx)
         .map(e => e.name);
@@ -258,7 +264,7 @@ function buildClipsFromTags(
         w: r.w,
         h: r.h,
         durationMs: step.frame.duration,
-        ...(hitbox && { hitbox }),
+        ...(hitbox && { hitbox: wholeRect(hitbox) }),
         ...(mergedEvents.length && { events: mergedEvents }),
       };
     });
@@ -358,6 +364,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
   for (const propInput of options.props ?? []) {
     assertUnityId(propInput.id, 'prop', seenPropIds);
     const spec = propInput.spec ?? RPG_PROP_SPECS[propInput.id];
+    // The asset may have been edited since it was built, so it decides everything it stores. The spec only fills gaps.
+    const { name, w, h, metadata: { pivot, hitbox } } = propInput.asset;
+    if (spec.ySortSplit && (spec.ySortSplit.splitY <= 0 || spec.ySortSplit.splitY >= h)) {
+      throw new Error(`Prop "${propInput.id}" has ySortSplit.splitY ${spec.ySortSplit.splitY}, outside the interior of its ${h}px canvas.`);
+    }
     const { sheetImg, normalImg, rects } = packAssetAllFrames(propInput.id, propInput.asset);
     const sheetPath = `props/${propInput.id}/sheet.png`;
     const normalPath = `props/${propInput.id}/sheet_n.png`;
@@ -391,11 +402,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
 
     props.push({
       id: propInput.id,
-      name: spec.name,
-      w: spec.w,
-      h: spec.h,
-      pivotPx: { ...spec.pivotPx },
-      collisionRect: { ...spec.collisionRect },
+      name,
+      w,
+      h,
+      pivotPx: pivot ? { x: Math.round(pivot.x * w), y: Math.round(pivot.y * h) } : { ...spec.pivotPx },
+      collisionRect: wholeRect(hitbox ?? spec.collisionRect),
       drawClass: spec.drawClass,
       hasGlow: spec.hasGlow,
       destructible: spec.destructible,

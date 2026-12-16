@@ -8,6 +8,7 @@ import {
   addMapLayer,
   buildBiomeAsset,
   buildKnightCourtyardSlicePackage,
+  buildRpgPropAsset,
   buildStructureAsset,
   createMap,
   exportUnityPackage,
@@ -15,14 +16,79 @@ import {
   normalizeTintBaseFrames,
   registerTileset,
   resolveBuiltInStampByStructure,
+  RPG_PROP_IDS,
+  RPG_PROP_SPECS,
   saveMapStamp,
 } from '../src/index.ts';
 import { channels, pack } from '../src/studio/raster.ts';
-import { newAsset, newDocument } from '../src/studio/pixel/model.ts';
+import { newAsset, newDocument, resizeAsset } from '../src/studio/pixel/model.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { terrainRequest } from '../src/node/studio/terrain-worker.ts';
 import { decodePng } from '../src/node/studio/png.ts';
 import { unzipTestStored } from './fixtures/image-assertions.ts';
+
+test('exportUnityPackage preserves an edited chest in the ZIP manifest', () => {
+  const id = 'treasure-chest';
+  const asset = buildRpgPropAsset(id);
+  resizeAsset(asset, 40, 36, 'canvas');
+  asset.name = 'Guild Chest';
+  asset.metadata.pivot = { x: 18 / 32, y: 0.75 };
+  asset.metadata.hitbox = { x: 6, y: 23, w: 20, h: 9 };
+
+  const pkg = exportUnityPackage({ props: [{ id, asset }] });
+  const entries = unzipTestStored(pkg.zip);
+  const manifest = JSON.parse(entries['unity-package.json'].toString('utf8')) as typeof pkg.manifest;
+  const { name, w, h, pivotPx, collisionRect } = manifest.props[0];
+  assert.deepEqual({ name, w, h, pivotPx, collisionRect }, {
+    name: 'Guild Chest',
+    w: 40,
+    h: 36,
+    pivotPx: { x: 23, y: 27 },
+    collisionRect: { x: 6, y: 23, w: 20, h: 9 },
+  });
+});
+
+test('exportUnityPackage matches the spec for every untouched built-in prop', () => {
+  const pkg = exportUnityPackage({ props: RPG_PROP_IDS.map(id => ({ id, asset: buildRpgPropAsset(id) })) });
+  const entries = unzipTestStored(pkg.zip);
+  const manifest = JSON.parse(entries['unity-package.json'].toString('utf8')) as typeof pkg.manifest;
+  assert.deepEqual(manifest.props.map(prop => prop.id), RPG_PROP_IDS);
+  for (const [index, id] of RPG_PROP_IDS.entries()) {
+    const prop = manifest.props[index];
+    const spec = RPG_PROP_SPECS[id];
+    const { name, w, h, pivotPx, collisionRect, drawClass, hasGlow, destructible, attributes } = prop;
+    assert.deepEqual({ name, w, h, pivotPx, collisionRect, drawClass, hasGlow, destructible, attributes }, {
+      name: spec.name,
+      w: spec.w,
+      h: spec.h,
+      pivotPx: spec.pivotPx,
+      collisionRect: spec.collisionRect,
+      drawClass: spec.drawClass,
+      hasGlow: spec.hasGlow,
+      destructible: spec.destructible,
+      attributes: spec.attributes,
+    }, prop.id);
+    assert.equal(prop.ySortSplit?.splitY, spec.ySortSplit?.splitY, prop.id);
+  }
+});
+
+test('exportUnityPackage writes whole-pixel hitboxes, because the Unity reader turns 10.5 into 0', () => {
+  const asset = buildRpgPropAsset('wooden-barrel');
+  resizeAsset(asset, 48, 48, 'scale');
+  assert.ok(Object.values(asset.metadata.hitbox!).some(v => !Number.isInteger(v)), 'the case needs a fractional hitbox');
+  const prop = exportUnityPackage({ props: [{ id: 'wooden-barrel', asset }] }).manifest.props[0];
+  for (const rect of [prop.collisionRect, prop.states[0].frames[0].hitbox!]) {
+    assert.ok(Object.values(rect).every(Number.isInteger), JSON.stringify(rect));
+    assert.ok(rect.w > 0 && rect.h > 0);
+  }
+});
+
+test('exportUnityPackage rejects a prop whose spec split falls outside the resized asset', () => {
+  const id = 'round-tree';
+  const asset = buildRpgPropAsset(id);
+  resizeAsset(asset, asset.w, RPG_PROP_SPECS[id].ySortSplit!.splitY, 'canvas');
+  assert.throws(() => exportUnityPackage({ props: [{ id, asset }] }), /round-tree.*ySortSplit/);
+});
 
 test('Phase 6.1: normalizeTintBaseFrames uses clip-wide Rec.709 maxY with binary alpha', () => {
   const f0 = new Uint32Array([pack(255, 100, 50), (pack(80, 120, 40) & 0xffffff00) | 100, 0]);
