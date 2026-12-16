@@ -544,3 +544,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: trước khi sửa, 6/6 lượt chạy dưới tải có lỗi. Sau khi sửa, 3/3 lượt đạt 422/424 và 2 todo cũ. Không đổi mã sản phẩm. Chưa biết chắc test nào làm đỏ lần d6498ab vì log cần đăng nhập.
 - State: xem kết quả CI của commit này trên GitHub.
 - Next: T16C bước 1.
+
+## 2026-12-16 21:42 · Claude · sửa CI, test External Engine
+- Done: CI của 2575c10 xanh trên Windows và macOS, đỏ ở Ubuntu Node 22.18. Ghi chú mới chỉ ra test "S3 handles engine failure": giới hạn 700 ms áp cho cả job hỏng lẫn job quá giờ. Nới lên 4 giây trong test.
+- Checks: thêm độ trễ 800 ms thì bản cũ hỏng đúng lỗi của CI, bản mới đạt. test/external-engine.test.ts 7/7.
+- State: xem CI của commit này trên GitHub.
+- Next: T16C bước 1.

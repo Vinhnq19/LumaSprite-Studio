@@ -167,7 +167,7 @@ test('S3 recovers an unfinished job, ignores late completion and never replays a
 });
 
 test('S3 handles engine failure, job timeout and engine offline', async t => {
-  const f = await setup(t, 1, 700);
+  const f = await setup(t, 1, 4000);
   const failed = await f.submit('[fixture:failure]'), timedOut = await f.submit('[fixture:timeout]');
   assert.equal((await f.ready(failed.id)).state, 'failed');
   assert.equal((await f.ready(timedOut.id)).state, 'timedout');
