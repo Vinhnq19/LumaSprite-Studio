@@ -1,0 +1,5 @@
+{
+  "name": "LumaMeasure.Editor",
+  "references": ["LumaMeasure"],
+  "includePlatforms": ["Editor"]
+}

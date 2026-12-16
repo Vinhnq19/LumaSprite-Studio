@@ -418,3 +418,15 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Antigravity và Codex thật 8/8, lượt dry 8/8. Trên 53d299f: typecheck exit 0, Node 363/365 và 2 todo cũ, e2e 89/89, build exit 0. Unity 6000.3.21f1: Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1, nhập rương đúng pivot 0,5625. 20 cặp SHA nguồn T14 khớp. projects/ không đổi.
 - State: done — T14.6 xong cả A, B, C. Nét Owner trong phép thử do script giả lập. Không bản vẽ nào của agent được duyệt.
 - Next: Chủ dự án xem kết quả. Task tiếp theo trong roadmap là T15, cần plan riêng. T04 vẫn ready.
+
+## 2026-12-16 09:49 · Claude · T15 · plan
+- Done: Viết plan ở docs/tasks/T15-unity-measure.md, thêm dòng BOARD. Chưa commit.
+- Checks: Chỉ đọc nguồn T14 và mã Unity hiện có. Chưa chạy test hay Unity.
+- State: waiting-owner — chờ Owner duyệt plan và các mặc định (PPU 32, đỉnh nhảy 40 px, hình tạm cho cửa và nền ngày).
+- Next: Sau khi duyệt, giao gói A cho Codex sol theo plan. Không dùng Gemini.
+
+## 2026-12-16 10:39 · Claude · T15
+- Done: Cảnh đo và bản chơi thử Unity trong integrations/unity/measure/ (Codex sol viết dữ liệu, điều khiển, đo FPS, test. Claude viết script chạy, trang quy chuẩn). Kết quả ở docs/tasks/T15-unity-measure.md, trang ở out/review/t15/index.html, exe ở .cache/t15/play/. Không dùng Gemini.
+- Checks: Unity 6000.3.21f1 Play Mode 35/35, 1.336 phép kiểm đạt. FPS thật giữ đúng 30, 60, 120 và VSync 180 Hz, trạng thái từng bước giống nhau. Lệch nhịp 10 ms FAIL ở 120 và 180 vì vượt một khung hiển thị. Phím thật đã thử trên exe: chạy, nhảy, đánh, mở rương, đổi nhân vật, đổi đêm. typecheck exit 0, Node 363/365 và 2 todo cũ. Không chạy e2e vì không đổi giao diện Studio. Astra review phần của Claude, các lỗi đã báo đều đóng.
+- State: waiting-owner — chờ Owner duyệt tỷ lệ và cảm giác điều khiển. Nguồn duyệt, projects/ và Production Defaults giữ nguyên. Chưa push.
+- Next: Owner chơi thử rồi dán phiếu từ trang vào chat. Sau đó ghi quyết định vào task file. T16 chỉ bắt đầu sau khi duyệt.
