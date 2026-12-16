@@ -8,7 +8,7 @@ import {
   type NativeSceneBuffers,
   type NativeSceneRenderMode,
 } from '../../src/studio/native-scene-render.ts';
-import { emptyProduction, type Production } from '../../src/studio/production.ts';
+import { type Production } from '../../src/studio/production.ts';
 import { api, type Session } from './session.ts';
 
 interface PanelConfig {

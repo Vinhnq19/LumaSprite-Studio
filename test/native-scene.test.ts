@@ -16,7 +16,7 @@ import {
 import { computeWalkableRoute, fitsWalkable } from '../src/studio/native-scene.ts';
 import { compareRgbaExact, renderNativeScene } from '../src/studio/native-scene-render.ts';
 import { emptyProduction } from '../src/studio/production.ts';
-import { wireParse, wireStringify, type PixelDocument } from '../src/studio/pixel/model.ts';
+import { wireParse, wireStringify } from '../src/studio/pixel/model.ts';
 import { unzipTestStored } from './fixtures/image-assertions.ts';
 
 const ENGINE_E8_ROOT = resolve(import.meta.dirname, 'fixtures/native-scene-e8');

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { removeAssetLibraryAndReferences } from '../src/studio/asset-library.ts';
 import { removeMap, setTileCollision } from '../src/studio/map-commands.ts';
-import { celFor, composite, type PixelDocument, wireParse } from '../src/studio/pixel/model.ts';
+import { celFor, composite, wireParse } from '../src/studio/pixel/model.ts';
 import { productionProfile } from '../src/studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../src/studio/scene-preview.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';

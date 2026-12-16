@@ -1,11 +1,10 @@
-import type { PixelDocument, PixelAsset } from '../../src/studio/pixel/model.ts';
+import type { PixelDocument } from '../../src/studio/pixel/model.ts';
 import { iconElement } from './icons.ts';
 import {
   type LibraryKind,
   type GroupedAsset,
   type GroupedLibrary,
   groupDocumentAssets,
-  getAssetLibraryInfo,
 } from '../../src/studio/asset-library.ts';
 
 export interface AssetLibraryPanelOptions {

@@ -12,7 +12,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, resolve, join } from 'node:path';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
-import { ResourceBlobStore } from '../src/node/studio/resource-store.ts';
 import { editResourceData } from '../src/studio/resources.ts';
 import { newDocument, type PixelDocument } from '../src/studio/pixel/model.ts';
 

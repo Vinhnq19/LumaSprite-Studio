@@ -11,12 +11,11 @@ import { pathToFileURL } from 'node:url';
 import type { AgentLink, AgentName, Detection, RunOptions, RunResult } from '../src/node/bridge/agents.ts';
 import { Bridge } from '../src/node/bridge/bridge.ts';
 import { serveBridge } from '../src/node/bridge/http.ts';
-import { ensureBridge, probeBridge, tryAcquireExclusiveLock } from '../src/node/bridge/launch.ts';
-import { buildPrompt } from '../src/node/bridge/prompt.ts';
+import { probeBridge, tryAcquireExclusiveLock } from '../src/node/bridge/launch.ts';
 import {
   assertProjectId, BridgeError, BridgeStore, containPath, defaultBridgeDataDir,
 } from '../src/node/bridge/store.ts';
-import type { Candidate, Composition, Job, Lesson, Scope, Snapshot } from '../src/workbench/agent-edit/contract.ts';
+import type { Candidate, Composition, Job, Scope, Snapshot } from '../src/workbench/agent-edit/contract.ts';
 import { draftFor, replay, type Source } from '../src/workbench/animation-edit.ts';
 
 const C1 = 0x112233ff;

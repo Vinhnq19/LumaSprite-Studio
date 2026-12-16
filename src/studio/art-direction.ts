@@ -29,15 +29,6 @@ export interface StudioExtension {
   production?: Production;
 }
 
-export const defaultArtDirection: Required<Omit<ArtDirection, 'palette'>> & { palette?: number[] } = {
-  style: 'game',
-  paletteMode: 'asset',
-  light: 'upper-left',
-  detailLevel: 'medium',
-  outline: 'dark',
-  references: [],
-};
-
 const idPattern = /^[\w-]{1,80}$/;
 
 export function validateArtDirection(value: unknown, doc?: PixelDocument): ArtDirection {
@@ -155,16 +146,4 @@ export function validateStudioExtension(value: unknown, doc?: PixelDocument): St
   if (v.mapIndex !== undefined) out.mapIndex = validateMapIndex(v.mapIndex, out.tilesets, out.resources);
   if (v.production !== undefined) out.production = validateProduction(v.production, doc, out.mapIndex);
   return out;
-}
-
-export function resolveArtDirection(ad?: ArtDirection, docPalette?: number[]): Required<ArtDirection> {
-  return {
-    style: ad?.style ?? defaultArtDirection.style,
-    paletteMode: ad?.paletteMode ?? defaultArtDirection.paletteMode,
-    palette: ad?.palette ? [...ad.palette] : (docPalette ? [...docPalette] : []),
-    light: ad?.light ?? defaultArtDirection.light,
-    detailLevel: ad?.detailLevel ?? defaultArtDirection.detailLevel,
-    outline: ad?.outline ?? defaultArtDirection.outline,
-    references: ad?.references ? structuredClone(ad.references) : [],
-  };
 }

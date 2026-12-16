@@ -1,6 +1,5 @@
 import './workbench.css';
 import {
-  analyzeTimingSync,
   expandPlaybackSequence,
   getLoopBoundaryFrames,
   sampleSyncedPlayback,

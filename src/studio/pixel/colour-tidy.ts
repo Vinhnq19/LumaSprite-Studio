@@ -65,7 +65,7 @@ export function tidyColours(frames: readonly Uint32Array[], w: number, h: number
   });
   let changed = 0; out.forEach((f, k) => f.forEach((c, i) => { if (c !== frames[k][i]) changed++; }));
   const coloursAfter = new Set<number>(); for (const f of out) for (const c of f) if (c & 255) coloursAfter.add(c >>> 8);
-  return { frames: out, stats: { coloursBefore: shades.size, coloursAfter: coloursAfter.size, scrapsBefore: scraps(frames, w, h, opaque), scrapsAfter: scraps(out, w, h, opaque), changed, opaque } };
+  return { frames: out, stats: { coloursBefore: shades.size, coloursAfter: coloursAfter.size, scrapsBefore: scraps(frames, w, opaque), scrapsAfter: scraps(out, w, opaque), changed, opaque } };
 }
 
 function familyOf(lab: Lab): number {
@@ -95,7 +95,7 @@ function treasures(kept: Shade[], frames: number): Set<number> {
 }
 
 /** Patches of one shade joined by their sides. Patch k is `queue` from `start[k]` up to `start[k + 1]`. */
-function patches(g: Int32Array | Uint32Array, w: number, h: number, empty: number): { size: Int32Array; queue: Int32Array; start: Int32Array; count: number } {
+function patches(g: Int32Array | Uint32Array, w: number, empty: number): { size: Int32Array; queue: Int32Array; start: Int32Array; count: number } {
   const size = new Int32Array(g.length), queue = new Int32Array(g.length), start = new Int32Array(g.length + 1); let count = 0, end = 0;
   for (let i = 0; i < g.length; i++) {
     const v = g[i]; if (size[i] || v === empty) continue;
@@ -112,9 +112,9 @@ function patches(g: Int32Array | Uint32Array, w: number, h: number, empty: numbe
   }
   return { size, queue, start, count };
 }
-function scraps(frames: readonly Uint32Array[], w: number, h: number, opaque: number): number {
+function scraps(frames: readonly Uint32Array[], w: number, opaque: number): number {
   let n = 0;
-  for (const f of frames) for (const size of patches(f.map(c => (c & 255 ? c | 255 : 0)), w, h, 0).size) if (size && size <= 3) n++;
+  for (const f of frames) for (const size of patches(f.map(c => (c & 255 ? c | 255 : 0)), w, 0).size) if (size && size <= 3) n++;
   return opaque ? n / opaque : 0;
 }
 
@@ -135,7 +135,7 @@ function closeOutline(g: Int32Array, w: number, h: number, ink: Set<number>): nu
 function gather(g: Int32Array, w: number, h: number, kept: Shade[], ink: Set<number>, precious: Set<number>, size: number, strength: CleanStrength, flat: number): boolean {
   const move = MOVE[strength], gaps = new Map<number, number>();
   const apartOf = (a: number, b: number) => { const key = a * kept.length + b; let d = gaps.get(key); if (d === undefined) gaps.set(key, d = far(kept[a].lab, kept[b].lab)); return d; };
-  const { size: sizes, queue, start, count } = patches(g, w, h, NONE);
+  const { size: sizes, queue, start, count } = patches(g, w, NONE);
   const same = (x: number, y: number, v: number) => x >= 0 && y >= 0 && x < w && y < h && g[y * w + x] === v;
   /** Part of a thin diagonal line or of a dither, the line's end included. */
   const corners = (x: number, y: number, v: number) => CORNER.filter(([dx, dy]) => same(x + dx, y + dy, v));

@@ -88,7 +88,7 @@ export function layerShiftClip(src: Img, spec: LayerShiftSpec): Img[] {
 }
 
 /** Technical checks only (no taste): palette growth, frames equal to the previous one, still pixels that changed. */
-export function clipChecks(src: Img, spec: LayerShiftSpec, frames: Img[]) {
+export function clipChecks(src: Img, frames: Img[]) {
   const palette = new Set<number>();
   for (const p of src.data) if ((p & 255) !== 0) palette.add(p);
   const newColours = new Set<number>();

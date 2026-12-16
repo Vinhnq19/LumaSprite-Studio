@@ -131,7 +131,7 @@ test('stamp overrides, helmet variants and highlight protection work in side vie
 test('sculta_bake persists a valid side-view attack with authored timing and pivot', async () => {
   const root = mkdtempSync(join(tmpdir(), 'lumasprite-sideview-bake-'));
   try {
-    assert.equal(WORKBENCH_TOOL_DEFINITIONS.length, 25);
+    assert.equal(WORKBENCH_TOOL_DEFINITIONS.length, 24);
     const engine = new WorkbenchEngine(root);
     const { data } = await engine.execute('create_project', { name: 'Sideview', w: 64, h: 64 });
     const projectId = String(data.projectId);

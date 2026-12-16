@@ -29,20 +29,6 @@ export function resourceRefKey(kind: ResourceKind, digest: string): string {
   return `${kind}:${digest}`;
 }
 
-export function parseResourceRefKey(key: string): { kind: ResourceKind; digest: string } {
-  const idx = key.indexOf(':');
-  if (idx === -1) throw new StudioError('Khóa tài nguyên không hợp lệ.', 400);
-  const kind = key.slice(0, idx) as ResourceKind;
-  const digest = key.slice(idx + 1);
-  if (kind !== 'rgba' && kind !== 'mask' && kind !== 'tile-index') {
-    throw new StudioError('Loại tài nguyên không hợp lệ.', 400);
-  }
-  if (!/^[a-f0-9]{64}$/.test(digest)) {
-    throw new StudioError('Digest blob không hợp lệ.', 400);
-  }
-  return { kind, digest };
-}
-
 const RECOGNIZED_KEY_GRAMMAR = /^(([a-f0-9]{64})|(rgba|mask|tile-index):([a-f0-9]{64})|([a-f0-9]{64})\.(rgba|mask|tile-index)(\.z)?)$/;
 
 export class ResourceBlobStore {

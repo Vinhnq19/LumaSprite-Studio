@@ -472,3 +472,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Chỉ sửa tài liệu, không chạy lại test.
 - State: done — Owner đóng task qua chat ngày 16/12/2026. Chưa push.
 - Next: Owner chọn lập plan T16A2 (agent sửa đạo cụ và tile) hay T16B (địa hình, bậc 8 px, dốc). T16B thử thêm việc thay tileset bằng phiên bản mới trong Unity.
+
+## 2026-12-16 16:14 · Claude · dọn dự án
+- Done: Gỡ lệnh MCP `blender_bake` và src/workbench/blender-bridge.ts (chỉ còn là tên cũ của `sculta_bake`), scripts/chest-acceptance.ts (thử một lần ở T14.6C), các hàm, hằng, import và biến không ai dùng. Giữ `setTileDisplay`, `effectiveCellCollision`, `buildWetShoreRules` cho T16B. Chuyển vào Thùng rác các thư mục .cache tự tạo lại được: phase6-courtyard*, unity-platformer*, t16a, test-logs. Giữ ảnh gốc, khóa chấm mù và bằng chứng.
+- Checks: typecheck exit 0, cả khi bật noUnusedLocals và noUnusedParameters. build exit 0, Node 404/406 và 2 todo cũ, e2e 90/90, t16a-acceptance 15/15, ma trận kiểm kê giữ nguyên. Không chạy lại Unity vì không đổi mã C#.
+- State: done — Owner yêu cầu dọn và push.
+- Next: Owner chọn lập plan T16A2 hay T16B. Các script Unity dựng lại dự án tạm ở lần chạy sau nên lần đầu sẽ lâu hơn.

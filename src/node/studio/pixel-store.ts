@@ -125,7 +125,7 @@ export class PixelStore {
       if (targetDoc.studio?.resources) {
         const sourceResStore = this.resourceStore(sourceProjectId);
         const targetResStore = this.resourceStore(newId);
-        for (const [resId, res] of Object.entries(targetDoc.studio.resources)) {
+        for (const res of Object.values(targetDoc.studio.resources)) {
           if (res.blob && !res.data) {
             const compressed = sourceResStore.compressed({
               version: 1,

@@ -11,10 +11,10 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 3. **Kiểm tra chất lượng nét bằng `lint_craft`** (xem thêm `measureLineRegularity` trong `src/studio/pixel/craft-linter.ts`) và tỉa nhẹ viền thừa bằng `clean_mixels` (`thinOutline: true` giữ nguyên nhánh 1 px).
 4. **Nghiệm thu bằng `render_inspection`** hoặc xuất GIF/PNG trước khi chốt.
 
-## 2. Nhân Vật, Animation & Hậu Kỳ Blender
+## 2. Nhân Vật, Animation & Hậu Kỳ
 
 - **2D Rig (`src/rig/animator.ts`, `src/rig/rotsprite.ts`):** dùng `generateRigCycle` với `squashStretch: true` (neo đáy chân `y = 51`), `afterimage: true` và `BackIn` / `BackOut` trên chuỗi `slash`.
-- **Sculta Hybrid 3D-to-Pixel Bake (`tools/sculta-rig/`, `src/workbench/sculta-bridge.ts`):** thay thế hoàn toàn legacy Blender CLI (`blender_bake` giữ alias tương thích chạy qua Sculta), hỗ trợ cả `topdown-4dir` và `sideview-platformer` (`Sallet Knight`, `Crypt Halberdier`) với binary alpha `0/255`, selective outline & smear arcs.
+- **Sculta Hybrid 3D-to-Pixel Bake (`tools/sculta-rig/`, `src/workbench/sculta-bridge.ts`):** lệnh MCP `sculta_bake`, hỗ trợ cả `topdown-4dir` và `sideview-platformer` (`Sallet Knight`, `Crypt Halberdier`) với binary alpha `0/255`, selective outline & smear arcs.
 
 ## 3. Xuất & Kiểm Chứng Unity (`6000.3.21f1`, từ source checkout)
 

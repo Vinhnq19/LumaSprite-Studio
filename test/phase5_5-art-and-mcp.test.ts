@@ -7,17 +7,9 @@ import { Img, pack, parseHex } from '../src/studio/raster.ts';
 import { celFor, composite } from '../src/studio/pixel/model.ts';
 import { buildStarterAsset } from '../src/studio/pixel/starter-kits.ts';
 import { measureLineRegularity } from '../src/studio/pixel/craft-linter.ts';
-import { DEFAULT_MANNEQUIN_PALETTE, rigGroundYForHeight, type MannequinLayerName } from '../src/rig/mannequin.ts';
+import { rigGroundYForHeight } from '../src/rig/mannequin.ts';
 import { cleanOutlineCorners, rotSprite, squashStretchBuffer } from '../src/rig/rotsprite.ts';
 import { easeBackIn, easeBackOut, generateRigCycle } from '../src/rig/animator.ts';
-import {
-  bakeBlenderActionToAsset,
-  downsampleDominantMaterial,
-  dropFlickerLines,
-  LAYER_OUTLINE_PRIORITY,
-  markCreases,
-  paintConvexHighlights,
-} from '../src/workbench/blender-bridge.ts';
 import {
   createPaletteLock,
   KNIGHT_20_PALETTE,
@@ -143,113 +135,6 @@ test('Phase 5.5: easeBackIn/Out and 2D slash squashStretch + afterimage keep [2.
   const legs = withFx.layers.filter(l => l.name === 'near-leg' || l.name === 'far-leg');
   const guardLegBounds = opaqueBounds(withFx, withFx.frames[5].id, legs);
   assert.equal(guardLegBounds.maxY, rigGroundYForHeight(64));
-});
-
-test('Phase 5.5: dropFlickerLines, downsampleDominantMaterial, paintConvexHighlights & Blender bake with normals+2x', async () => {
-  // 1. dropFlickerLines drops isolated 1-frame flicker & wraps modulo for loop=true, and handles 2-frame & non-looping clips.
-  const m0 = new Uint8Array(25); m0[6] = 1;
-  const m1 = new Uint8Array(25); m1[6] = 1; m1[18] = 1; // index 18 is isolated 1-frame flicker
-  const m2 = new Uint8Array(25); m2[7] = 1; // 3x3 neighbor of index 6 keeps 6 alive across m0..m2
-  const cleaned = dropFlickerLines([m0, m1, m2], 5, 5, true);
-  assert.equal(cleaned[1][6], 1, 'Persistent crease survives');
-  assert.equal(cleaned[1][18], 0, '1-frame flicker removed');
-
-  const twoA = new Uint8Array(9); twoA[4] = 1;
-  const twoB = new Uint8Array(9);
-  const twoClean = dropFlickerLines([twoA, twoB], 3, 3, true);
-  assert.equal(twoClean[0][4], 0, '2-frame clip drops 1-frame flicker');
-
-  const openFirst = new Uint8Array(9); openFirst[4] = 1;
-  const openMid = new Uint8Array(9);
-  const openLast = new Uint8Array(9); openLast[4] = 1;
-  const openClean = dropFlickerLines([openFirst, openMid, openLast], 3, 3, false);
-  assert.equal(openClean[0][4], 0, 'loop=false must not wrap last frame onto first');
-  assert.equal(openClean[2][4], 0, 'loop=false must not wrap first frame onto last');
-
-  // LAYER_OUTLINE_PRIORITY matches reversed MANNEQUIN_LAYERS: weapon-socket sits above head so crease marks head.
-  const headIdx = LAYER_OUTLINE_PRIORITY.indexOf('head');
-  const weaponIdx = LAYER_OUTLINE_PRIORITY.indexOf('weapon-socket');
-  assert.ok(weaponIdx < headIdx, 'weapon-socket must have higher foreground priority than head');
-  const hwOwners = new Int8Array([weaponIdx, headIdx]);
-  const hwParts = ['weapon', 'head'];
-  const hwCrease = markCreases(hwOwners, hwParts, new Uint8Array(2), 2, 1);
-  assert.equal(hwCrease.creaseMask[0], 0);
-  assert.equal(hwCrease.creaseMask[1], 1, 'Head–weapon boundary crease lands on occluded head pixel');
-
-  // 2. downsampleDominantMaterial groups by (part, ramp), preserves raster-order ties & filters alpha at 1x.
-  const b4 = new Uint32Array(16);
-  const p4 = new Uint32Array(16);
-  const redPart: [string, [number, number, number]] = ['cape', [180, 40, 40]];
-  const bluePart: [string, [number, number, number]] = ['arm_l', [40, 90, 200]];
-  const partEntries = [redPart, bluePart];
-  const capeColor = pack(140, 20, 40);
-  const shieldColor = pack(40, 120, 220);
-  const redPx = pack(180, 40, 40);
-  const bluePx = pack(40, 90, 200);
-  // 3 shaded cape pixels in different RGB bins vs 1 shield pixel -> cape group wins (average of cape bins).
-  b4[0] = pack(110, 15, 25); p4[0] = redPx;
-  b4[1] = pack(145, 25, 40); p4[1] = redPx;
-  b4[4] = pack(180, 35, 55); p4[4] = redPx;
-  b4[5] = shieldColor; p4[5] = bluePx;
-  // Top-right 2x2 block: only 1 opaque (< 50%) -> transparent 0.
-  b4[2] = capeColor; p4[2] = redPx;
-  // Bottom-left 2x2 block: 2 shaded cape pixels vs 1 arm pixel -> cape wins.
-  b4[8] = pack(120, 18, 30); p4[8] = redPx;
-  b4[9] = pack(170, 30, 50); p4[9] = redPx;
-  b4[12] = shieldColor; p4[12] = bluePx;
-  // Bottom-right 2x2 block: 2 shield vs 2 cape tie -> raster-first (shield at (2,2)) wins.
-  b4[10] = shieldColor; p4[10] = bluePx;
-  b4[11] = capeColor; p4[11] = redPx;
-  b4[14] = capeColor; p4[14] = redPx;
-  b4[15] = shieldColor; p4[15] = bluePx;
-  const ds = downsampleDominantMaterial(b4, p4, 4, 4, 2, partEntries);
-  assert.equal(ds.w, 2);
-  assert.equal(ds.partId[0], (redPx | 255) >>> 0, '3 shaded cape pixels across bins must beat 1 arm pixel');
-  assert.equal(ds.beauty[1], 0, '<50% coverage block must be dropped');
-  assert.equal(ds.partId[2], (redPx | 255) >>> 0, '2 shaded cape pixels beat 1 arm pixel');
-  assert.equal(ds.partId[3], (bluePx | 255) >>> 0, 'Equal tie breaks in raster order');
-
-  const partialB = new Uint32Array([(capeColor & 0xffffff00) | 64, (shieldColor & 0xffffff00) | 200]);
-  const partialP = new Uint32Array([(redPx & 0xffffff00) | 64, (bluePx & 0xffffff00) | 200]);
-  const ds1x = downsampleDominantMaterial(partialB, partialP, 2, 1, 1, partEntries);
-  assert.equal(ds1x.beauty[0], 0, '1x path drops alpha < 128');
-  assert.equal(ds1x.beauty[1], shieldColor, '1x path promotes alpha >= 128 to 255');
-
-  // 3. paintConvexHighlights brightens convex edge (>35°) along material ramp and ignores transparent normals.
-  const layerBufs = Object.fromEntries(
-    ['shadow', 'cape-back', 'far-arm', 'far-leg', 'torso', 'near-leg', 'head', 'near-arm', 'weapon-socket', 'polish']
-      .map(n => [n, new Uint32Array(4)]),
-  ) as Record<MannequinLayerName, Uint32Array>;
-  layerBufs.torso[0] = DEFAULT_MANNEQUIN_PALETTE.armor[1];
-  layerBufs.torso[1] = DEFAULT_MANNEQUIN_PALETTE.armor[1];
-  const ownerMap = new Int8Array([4, 4, -1, -1]); // torso index 4 in LAYER_OUTLINE_PRIORITY
-  const partMap = ['torso', 'torso', '', ''];
-  const fxMask = new Uint8Array(4);
-  const encodeN = (nx: number, ny: number, nz: number) =>
-    pack(Math.round((nx + 1) * 127.5), Math.round((ny + 1) * 127.5), Math.round((nz + 1) * 127.5));
-  const convNormal = new Uint32Array([encodeN(-0.8, 0, 0.6), encodeN(0.8, 0, 0.6), 0, 0]);
-  const lit = paintConvexHighlights(layerBufs, ownerMap, partMap, convNormal, 2, 2, fxMask, 35);
-  assert.equal(lit, 1);
-  assert.equal(layerBufs.torso[0], DEFAULT_MANNEQUIN_PALETTE.armor[2], 'Should step armor brightness up +1');
-
-  layerBufs.torso[0] = DEFAULT_MANNEQUIN_PALETTE.armor[1];
-  const transNormal = new Uint32Array([(encodeN(-0.8, 0, 0.6) & 0xffffff00) | 100, encodeN(0.8, 0, 0.6), 0, 0]);
-  assert.equal(paintConvexHighlights(layerBufs, ownerMap, partMap, transNormal, 2, 2, fxMask, 35), 0);
-
-  // 4. Sculta-backed blender_bake compatibility produces 6f slash with zero semi-transparent pixels & grounded soles.
-  const asset = buildStarterAsset('mannequin-64-4dir');
-  const res = await bakeBlenderActionToAsset(asset, {
-    action: 'slash',
-    directions: ['down'],
-    replaceFrames: true,
-    convexHighlights: true,
-    supersample: 2,
-  });
-  assert.equal(res.blenderVersion, 'sculta-compat');
-  assert.equal(res.totalFramesAdded, 6);
-  assert.equal(res.semiTransparentPixels, 0);
-  const guardLeg = opaqueBounds(asset, asset.frames[5].id, asset.layers.filter(l => l.name === 'near-leg' || l.name === 'far-leg'));
-  assert.ok(Math.abs(guardLeg.maxY - rigGroundYForHeight(64)) <= 1, `Expected grounded foot sole near 51, got ${guardLeg.maxY}`);
 });
 
 test('Phase 5.5: paletteLock, thinOutline, measureLineRegularity & MCP get_pixels <-> draw_pixels roundtrip', async () => {

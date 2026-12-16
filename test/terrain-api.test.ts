@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { serveStudio } from '../src/node/studio/server.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
-import { newDocument, newAsset, wireParse, wireStringify, type PixelDocument } from '../src/studio/pixel/model.ts';
+import { newAsset, wireParse, wireStringify, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { createMap, MapStroke, getMap } from '../src/studio/map-commands.ts';
 import { decodeTestPng, unzipTestStored } from './fixtures/image-assertions.ts';
 

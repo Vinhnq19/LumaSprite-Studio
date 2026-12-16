@@ -31,8 +31,8 @@ test('a part moving away from a still part stretches at the joint, and later reg
 
 test('checks report no new colours and flag a repeated frame', () => {
   const frames = layerShiftClip(figure, spec);
-  assert.deepEqual(clipChecks(figure, spec, frames), { newColours: 0, repeats: [] });
+  assert.deepEqual(clipChecks(figure, frames), { newColours: 0, repeats: [] });
   const twice = layerShiftClip(figure, { ...spec, frames: [{}, {}] });
-  assert.deepEqual(clipChecks(figure, spec, twice).repeats, [0, 1]);
+  assert.deepEqual(clipChecks(figure, twice).repeats, [0, 1]);
   assert.throws(() => shiftFrame(figure, spec, { arm: 1 }), /Unknown region/);
 });

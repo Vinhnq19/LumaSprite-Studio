@@ -33,7 +33,6 @@ import {
   type HandGripPose,
   type RigDirection,
 } from '../rig/mannequin.ts';
-import { bakeBlenderActionToAsset, type BlenderActionPreset } from './blender-bridge.ts';
 import {
   bakeScultaActionToAsset,
   type ScultaActionPreset,
@@ -534,49 +533,6 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         clearPolish: { type: 'boolean' },
       },
       required: ['projectId'],
-    },
-  },
-  {
-    name: 'blender_bake',
-    description: 'Chạy Blender 5.3 headless trên base-humanoid-rig.blend (hoặc chuyển sang engine=sculta), tách pass thành frame đa lớp chuẩn alpha 0/255.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        projectId: { type: 'string' },
-        asset: { type: ['string', 'integer'] },
-        engine: { type: 'string', enum: ['sculta', 'blender'] },
-        action: {
-          type: 'string',
-          enum: ['slash', 'thrust', 'spin', 'cast', 'idle', 'walk', 'hurt'],
-          description: 'Blender hỗ trợ slash/thrust/spin/cast/idle; engine="sculta" hỗ trợ thêm walk/hurt.',
-        },
-        directions: { type: 'array', items: { type: 'string', enum: [...MANNEQUIN_DIRECTIONS] } },
-        frameCount: { type: 'integer', minimum: 1, maximum: 64 },
-        durationMs: { type: 'integer', minimum: 20, maximum: 5000 },
-        replaceFrames: { type: 'boolean' },
-        rebuildRig: { type: 'boolean' },
-        convexHighlights: { type: 'boolean' },
-        highlightAngleDeg: { type: 'number' },
-        supersample: { type: 'integer', enum: [1, 2] },
-        cleanCorners: { type: 'boolean' },
-        dropFlicker: { type: 'boolean' },
-        clearPolish: { type: 'boolean' },
-      },
-      required: ['projectId'],
-      if: {
-        properties: { engine: { const: 'sculta' } },
-        required: ['engine'],
-      },
-      then: {
-        properties: {
-          action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle', 'walk', 'hurt'] },
-        },
-      },
-      else: {
-        properties: {
-          action: { type: 'string', enum: ['slash', 'thrust', 'spin', 'cast', 'idle'] },
-        },
-      },
     },
   },
   {
@@ -1556,58 +1512,7 @@ export class WorkbenchEngine {
     }
 
     if (op === 'sculta_bake') {
-      return this.runScultaBake(projectId, args, op);
-    }
-
-    if (op === 'blender_bake') {
-      if (args.engine === 'sculta') {
-        return this.runScultaBake(projectId, args, op);
-      }
-      if (args.action !== undefined && !['slash', 'thrust', 'spin', 'cast', 'idle'].includes(String(args.action))) {
-        throw new Error(`blender_bake (engine=blender) does not support action "${String(args.action)}". Use sculta_bake or engine="sculta".`);
-      }
-      const doc = this.store.load(projectId, true);
-      const asset = this.resolveAsset(doc, args.asset);
-      const action = (['slash', 'thrust', 'spin', 'cast', 'idle'].includes(String(args.action))
-        ? String(args.action)
-        : 'slash') as BlenderActionPreset;
-      const directions = Array.isArray(args.directions)
-        ? (args.directions.filter(d => MANNEQUIN_DIRECTIONS.includes(String(d) as RigDirection)) as RigDirection[])
-        : undefined;
-
-      const baked = await bakeBlenderActionToAsset(asset, {
-        action,
-        directions,
-        frameCount: typeof args.frameCount === 'number' ? Math.round(args.frameCount) : undefined,
-        durationMs: typeof args.durationMs === 'number' ? Math.round(args.durationMs) : undefined,
-        replaceFrames: Boolean(args.replaceFrames),
-        rebuildRig: Boolean(args.rebuildRig),
-        convexHighlights: typeof args.convexHighlights === 'boolean' ? args.convexHighlights : undefined,
-        highlightAngleDeg: typeof args.highlightAngleDeg === 'number' ? args.highlightAngleDeg : undefined,
-        supersample: args.supersample === 1 || args.supersample === 2 ? args.supersample : undefined,
-        cleanCorners: typeof args.cleanCorners === 'boolean' ? args.cleanCorners : undefined,
-        dropFlicker: typeof args.dropFlicker === 'boolean' ? args.dropFlicker : undefined,
-        clearPolish: Boolean(args.clearPolish),
-      });
-
-      validateDocument(doc);
-      const saved = this.store.save(doc.id, doc.revision, doc, `Blender bake ${action}`);
-      await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
-      await this.notifyStudio({
-        type: 'workbench-op',
-        op,
-        projectId: saved.id,
-        revision: saved.revision,
-        assetId: asset.id,
-      });
-      return {
-        data: {
-          projectId: saved.id,
-          revision: saved.revision,
-          assetId: asset.id,
-          ...baked,
-        },
-      };
+      return this.runScultaBake(projectId, args);
     }
 
     if (op === 'snap_palette') {
@@ -1855,7 +1760,6 @@ export class WorkbenchEngine {
   private async runScultaBake(
     projectId: string,
     args: Record<string, unknown>,
-    op: string,
   ): Promise<WorkbenchResult> {
     const doc = this.store.load(projectId, true);
     const asset = this.resolveAsset(doc, args.asset);
@@ -1892,7 +1796,7 @@ export class WorkbenchEngine {
     await this.notifyStudio({ type: 'pixel-saved', projectId: saved.id, revision: saved.revision });
     await this.notifyStudio({
       type: 'workbench-op',
-      op,
+      op: 'sculta_bake',
       projectId: saved.id,
       revision: saved.revision,
       assetId: asset.id,

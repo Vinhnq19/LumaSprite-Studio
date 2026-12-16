@@ -69,18 +69,6 @@ export { PIXEL_GRID_LEGEND_CODES, formatPixelGridRuler } from './workbench/inspe
 export { snapPixelGrid } from './workbench/pixel-snapper.ts';
 export { generateNormalMap, generateNormalMapFromLayers } from './workbench/normal-map.ts';
 export {
-  findBlenderBinary,
-  ensureBaseRig,
-  dropFlickerLines,
-  downsampleDominantMaterial,
-  paintConvexHighlights,
-  bakeBlenderActionToAsset,
-  computeBlenderSmearCenterDeg,
-  type BlenderActionPreset,
-  type BlenderBakeOptions,
-  type BlenderBakeResult,
-} from './workbench/blender-bridge.ts';
-export {
   GLB_MATERIALS,
   SCULTA_FRAME_COUNTS,
   createScultaGBuffer,

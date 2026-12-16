@@ -1,7 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { decodePng } from '../src/node/studio/png.ts';
@@ -304,7 +304,7 @@ test('CLI & MCP Server: real stdio JSON-RPC 2.0 round-trip across tools/list and
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
     const list = await nextResponse(2);
     assert.equal(list.result.tools.length, WORKBENCH_TOOL_DEFINITIONS.length);
-    assert.equal(list.result.tools.length, 25);
+    assert.equal(list.result.tools.length, 24);
 
     send({
       jsonrpc: '2.0',

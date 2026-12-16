@@ -20,7 +20,6 @@ import {
   WorkbenchEngine,
 } from '../src/index.ts';
 import { MAX_SCULTA_GLB_BYTES, MAX_SCULTA_GLB_VERTICES } from '../src/workbench/sculta-rasterizer.ts';
-import { WORKBENCH_TOOL_DEFINITIONS } from '../src/workbench/session.ts';
 import { celFor, composite, newLayer, validateDocument } from '../src/studio/pixel/model.ts';
 import { buildStarterAsset } from '../src/studio/pixel/starter-kits.ts';
 
@@ -219,7 +218,7 @@ test('Phase 7A Quantitative Gate vs Warrior-V1.3: idle/walk/slash alpha, sel-out
   assert.ok(headDiff > 15, 'closed-visor headStyle must visibly alter knight face pixels');
 });
 
-test('Phase 7A: MCP sculta_bake & blender_bake(engine=sculta) produce valid documents in WorkbenchEngine', async () => {
+test('Phase 7A: MCP sculta_bake produces a valid document in WorkbenchEngine', async () => {
   const root = temporary();
   const engine = new WorkbenchEngine(root, { studioPort: 65532 });
   const created = await engine.execute('create_project', { name: 'Sculta Knight Hero', w: 64, h: 64 });
@@ -237,23 +236,8 @@ test('Phase 7A: MCP sculta_bake & blender_bake(engine=sculta) produce valid docu
   assert.equal(res.data.semiTransparentPixels, 0);
   assert.deepEqual(res.data.tagsCreated, ['slash-down', 'slash-right']);
 
-  const compat = await engine.execute('blender_bake', {
-    projectId,
-    engine: 'sculta',
-    action: 'hurt',
-    directions: ['down'],
-    replaceFrames: false,
-  });
-  assert.equal(compat.data.action, 'hurt');
-  assert.equal(compat.data.semiTransparentPixels, 0);
-
   const doc = (engine as any).store.load(projectId, true);
   validateDocument(doc);
-
-  await assert.rejects(
-    engine.execute('blender_bake', { projectId, engine: 'blender', action: 'walk' }),
-    /does not support action/i,
-  );
 });
 
 test('Phase 7A: hardening guards validate packaging, polish loss, layer state, durations, and GLB bounds', () => {
@@ -396,12 +380,4 @@ test('Phase 7A: hardening guards validate packaging, polish loss, layer state, d
     () => parseGlbScene(glbBytes),
     /vertex\/index limit/i,
   );
-
-  // Compatibility schema advertises walk/hurt only when engine='sculta'.
-  const blenderDef = WORKBENCH_TOOL_DEFINITIONS.find(t => t.name === 'blender_bake')!.inputSchema as {
-    then?: { properties?: { action?: { enum?: string[] } } };
-    else?: { properties?: { action?: { enum?: string[] } } };
-  };
-  assert.deepEqual(blenderDef.then?.properties?.action?.enum, ['slash', 'thrust', 'spin', 'cast', 'idle', 'walk', 'hurt']);
-  assert.deepEqual(blenderDef.else?.properties?.action?.enum, ['slash', 'thrust', 'spin', 'cast', 'idle']);
 });

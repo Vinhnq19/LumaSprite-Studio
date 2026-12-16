@@ -219,9 +219,6 @@ export function validateMapIndex(value: unknown, tilesets: Record<string, Terrai
   return out;
 }
 
-export function cloneTilesets(value: Record<string, TerrainTileset>): Record<string, TerrainTileset> { return validateTilesets(value); }
-export function cloneMapIndex(value: Record<string, TileMap>): Record<string, TileMap> { return structuredClone(value); }
-
 export function assertAtlasMutationAllowed(doc: PixelDocument, assetId: string, change: { w?: number; h?: number; removedFrameIds?: string[]; remove?: boolean }): void {
   for (const tileset of Object.values(doc.studio?.tilesets ?? {})) {
     if (tileset.assetId !== assetId) continue;

@@ -1,8 +1,5 @@
-import { test, afterEach } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve, dirname } from 'node:path';
 import {
   newDocument,
   newAsset,
@@ -10,36 +7,16 @@ import {
   resizeAsset,
   validateDocument,
   validateBatchProvenance,
-  wireParse,
-  wireStringify,
   type PixelDocument,
 } from '../src/studio/pixel/model.ts';
 import {
   validateLibrary,
-  validateApplyLibraryOptions,
   getAssetLibraryInfo,
   groupDocumentAssets,
   applyLibraryVersion,
   removeAssetLibraryAndReferences,
 } from '../src/studio/asset-library.ts';
 import { PixelHistory, snapshot } from '../src/studio/pixel/history.ts';
-import { serveStudio } from '../src/node/studio/server.ts';
-
-const roots: string[] = [];
-const temporary = () => {
-  const p = mkdtempSync(join(tmpdir(), 'pxl-lib-test-'));
-  roots.push(p);
-  return p;
-};
-
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    try {
-      assert.equal(resolve(dirname(root)), resolve(tmpdir()));
-      rmSync(root, { recursive: true, force: true });
-    } catch {}
-  }
-});
 
 test('Asset Library: validateLibrary checks bounded IDs, kind, safe counter (1..1,000,000), uniqueness, and doc asset existence', () => {
   const doc = newDocument('Project');

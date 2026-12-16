@@ -1,8 +1,21 @@
-import { draftFor, replay, type Source } from '../../src/workbench/animation-edit.ts';
+import { replay, type Source } from '../../src/workbench/animation-edit.ts';
 import {
-  type AgentName, type Attempt, type Candidate, type Composition, type Decision, type Job,
-  type MergePlan, type PerFrame, type ReceiveMode, type RunState, type Scope, type Snapshot,
-  type Step, type Structure, type TrackedEdit, type Verdict, type WorkMode,
+  type AgentName,
+  type Attempt,
+  type Candidate,
+  type Composition,
+  type Decision,
+  type Job,
+  type MergePlan,
+  type PerFrame,
+  type ReceiveMode,
+  type RunState,
+  type Scope,
+  type Snapshot,
+  type Step,
+  type Structure,
+  type Verdict,
+  type WorkMode,
 } from '../../src/workbench/agent-edit/contract.ts';
 import { compose, proposalOf } from '../../src/workbench/agent-edit/merge.ts';
 import { alignByPhase, freeState, takeRegion, withBatches } from '../../src/workbench/agent-edit/variants.ts';

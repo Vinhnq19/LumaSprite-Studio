@@ -16,7 +16,7 @@ import { CLEAN_LIMIT, PixelCanvas, type Tool } from './canvas.ts';
 import { Timeline } from './timeline.ts';
 import { readStudioPng } from './read-png.ts';
 import { Commands, bindingErrors, reserved, type Bindings } from '../../src/studio/pixel/commands.ts';
-import { newAsset, newDocument, newLayer, celFor, composite, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireParse, wireStringify, type PixelAsset, type PixelDocument, type PixelLayer } from '../../src/studio/pixel/model.ts';
+import { newAsset, newDocument, newLayer, composite, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireStringify, type PixelAsset, type PixelDocument, type PixelLayer } from '../../src/studio/pixel/model.ts';
 import { parseHex, toHex } from '../../src/studio/raster.ts';
 import { renderAssetLibraryPanel } from './asset-library-panel.ts';
 import { removeAssetLibraryAndReferences } from '../../src/studio/asset-library.ts';
@@ -83,7 +83,6 @@ function show(id: string): void { $<HTMLDialogElement>(id).showModal(); }
 function close(id: string): void { $<HTMLDialogElement>(id).close(); }
 function bind(id: string, fn: () => unknown | Promise<unknown>): void { $(id).onclick = safe(fn); }
 
-let activeView: 'hub' | 'editor' = 'editor';
 const hub = new ProjectHub({
   root: $('project-hub'),
   hasOpenProject: () => !!session.doc,
@@ -112,7 +111,6 @@ const hub = new ProjectHub({
 });
 
 function setActiveView(view: 'hub' | 'editor'): void {
-  activeView = view;
   $('project-hub').hidden = view !== 'hub';
   document.querySelector<HTMLElement>('.workspace')!.hidden = view !== 'editor';
   $('view-hub').classList.toggle('active', view === 'hub');

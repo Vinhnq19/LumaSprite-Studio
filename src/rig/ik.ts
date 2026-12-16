@@ -159,7 +159,6 @@ export function evaluateProceduralOverlay(params: ProceduralOverlayParams): Proc
   // Walk bob occurs twice per stride cycle (double-frequency bounce at passing positions).
   const bobWave = Math.sin(phase * Math.PI * 4 - Math.PI / 2);
   const prevBobWave = Math.sin(prevPhase * Math.PI * 4 - Math.PI / 2);
-  const swingWave = Math.sin(phase * Math.PI * 2);
   const prevSwingWave = Math.sin(prevPhase * Math.PI * 2);
 
   return {

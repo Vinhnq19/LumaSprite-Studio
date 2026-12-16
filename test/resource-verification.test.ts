@@ -92,7 +92,7 @@ test('Resource verification: malformed manifests and conflicting historical size
 test('Resource verification: GC retains current/history and arbitrary images, prunes only aged owned unreferenced resources', () => {
   const root = temporary(), store = new PixelStore(root);
   const created = store.create('Thu gom', 18, 18, 0, document()); let current = store.load(created.id);
-  const first = ref(current), firstPath = owned(store, current), blobStore = new ResourceBlobStore(store.dir(current.id));
+  const firstPath = owned(store, current), blobStore = new ResourceBlobStore(store.dir(current.id));
   const orphan = blobStore.put({ version: 1, kind: 'mask', w: 3, h: 2, data: new Uint32Array(6) });
   const orphanPath = owned(store, current, orphan), image = join(store.dir(current.id), '.pxl', 'resources', 'ảnh-tự-thêm.png');
   writeFileSync(image, 'user file'); const old = new Date(Date.now() - 3 * 86400000);

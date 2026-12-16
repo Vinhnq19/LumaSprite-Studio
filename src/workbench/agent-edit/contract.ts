@@ -3,7 +3,6 @@
 import type { Edit, Draft } from '../animation-edit.ts';
 import type { Rect } from '../layer-shift.ts';
 
-export const contractVersion = 1;
 export type AgentName = 'claude' | 'codex' | 'antigravity';
 export type WorkMode = 'single' | 'roles' | 'parallel';
 export type ReceiveMode = 'live' | 'review' | 'auto';

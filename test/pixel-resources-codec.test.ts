@@ -4,7 +4,6 @@ import {
   mkdtempSync,
   rmSync,
   writeFileSync,
-  readFileSync,
   existsSync,
   utimesSync,
   symlinkSync,
@@ -17,8 +16,6 @@ import { createHash } from 'node:crypto';
 import {
   type StudioResource,
   validateResourceId,
-  isValidResourceId,
-  validateResourceRef,
   validateResource,
   validateResourceMap,
   cloneResource,
@@ -31,8 +28,6 @@ import {
 } from '../src/studio/resources.ts';
 import {
   ResourceBlobStore,
-  resourceRefKey,
-  parseResourceRefKey,
 } from '../src/node/studio/resource-store.ts';
 
 const tempRoots: string[] = [];
@@ -54,25 +49,16 @@ afterEach(() => {
 });
 
 test('Shared Resource: ID validation and reserved name rejection', () => {
-  assert.equal(isValidResourceId('cat_01'), true);
-  assert.equal(isValidResourceId('hero-mask'), true);
-  assert.equal(isValidResourceId('a'), true);
-  assert.equal(isValidResourceId('tile_12-map'), true);
-  assert.equal(validateResourceId('hero_run_01'), 'hero_run_01');
+  for (const id of ['hero_run_01', 'hero-mask', 'a']) assert.equal(validateResourceId(id), id);
 
   // Invalid IDs
-  assert.equal(isValidResourceId(''), false);
-  assert.equal(isValidResourceId('with space'), false);
-  assert.equal(isValidResourceId('special@char'), false);
-  assert.equal(isValidResourceId('a'.repeat(81)), false);
-  assert.throws(() => validateResourceId(''), /ID tài nguyên không hợp lệ/);
+  for (const id of ['', 'with space', 'special@char', 'a'.repeat(81)]) assert.throws(() => validateResourceId(id), /ID tài nguyên không hợp lệ/);
   assert.throws(() => validateResourceId('invalid/id'), /ID tài nguyên không hợp lệ/);
   assert.throws(() => validateResourceId(123), /phải là chuỗi/);
 
   // Reserved names
   const reserved = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf'];
   for (const name of reserved) {
-    assert.equal(isValidResourceId(name), false);
     assert.throws(() => validateResourceId(name), /dự lưu/);
   }
 });

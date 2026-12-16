@@ -70,7 +70,7 @@ export function animate(keys: readonly Img[], labels: readonly string[][], prese
   // Palette check against all keys together (keys were rendered with one shared palette).
   const all = new Img(keys[0].w, keys[0].h * keys.length);
   keys.forEach((k, i) => all.data.set(k.data, i * k.w * k.h));
-  const { newColours, repeats } = clipChecks(all, { regions: [], frames: [] }, frames);
+  const { newColours, repeats } = clipChecks(all, frames);
   return { frames, durations: preset.frames.map(f => f.ms), missingParts: [...missing], newColours, repeats };
 }
 

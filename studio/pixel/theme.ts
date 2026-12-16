@@ -2,12 +2,6 @@ export type StudioTheme = 'obsidian' | 'dusk' | 'daylight';
 
 const STORAGE_KEY = 'lumasprite.theme';
 
-export const STUDIO_THEMES: { id: StudioTheme; label: string }[] = [
-  { id: 'obsidian', label: 'Luma Obsidian' },
-  { id: 'dusk', label: 'Aseprite Dusk' },
-  { id: 'daylight', label: 'Parchment Daylight' },
-];
-
 export function isStudioTheme(value: unknown): value is StudioTheme {
   return value === 'obsidian' || value === 'dusk' || value === 'daylight';
 }

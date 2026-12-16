@@ -234,7 +234,7 @@ test('Workbench rig_generate_cycle produces 4-dir Idle (4f) & Walk (8f) cycles c
   assert.ok(primary.tags.some((t: any) => t.name === 'idle-left'));
 });
 
-test('Sculta Compatibility Bridge: blender_bake Slash (6f x 4 directions) without legacy tools/blender-rig', async () => {
+test('sculta_bake Slash (6f x 4 directions)', async () => {
   assert.equal(existsSync(resolve('tools/blender-rig')), false, 'Legacy tools/blender-rig directory must be retired');
 
   const root = temporary();
@@ -242,7 +242,7 @@ test('Sculta Compatibility Bridge: blender_bake Slash (6f x 4 directions) withou
   const created = await engine.execute('create_project', { name: 'Blender Slash Hero', w: 64, h: 64 });
   const projectId = String(created.data.projectId);
 
-  const baked = await engine.execute('blender_bake', {
+  const baked = await engine.execute('sculta_bake', {
     projectId,
     action: 'slash',
     directions: ['down', 'up', 'right', 'left'],

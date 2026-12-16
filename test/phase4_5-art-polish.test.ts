@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { computeBlenderSmearCenterDeg } from '../src/index.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { decodePng } from '../src/node/studio/png.ts';
 import {
@@ -155,7 +154,7 @@ test('Knight 64x64 Proportions, Z-order depth & Polish layer preservation across
   assert.ok(peakBounds.minX >= 2 && peakBounds.maxX <= 61 && peakBounds.minY >= 2 && peakBounds.maxY <= 61);
 });
 
-for (const operation of ['rig_generate_cycle', 'blender_bake']) {
+for (const operation of ['rig_generate_cycle', 'sculta_bake']) {
   test(`${operation} preserves tagged polish without bleeding into a swapped direction`, async () => {
     const { engine, store, projectId } = await createKnightProject();
     const options = operation === 'rig_generate_cycle' ? { cycle: 'slash' } : { action: 'slash', frameCount: 6 };
@@ -277,21 +276,6 @@ test('generate_normal_map excludes a painted image beneath a hidden ancestor', a
   assert.equal((await normalPixel()) & 255, 255);
 });
 
-test('Blender smear steering stays continuous and bounded in every direction', () => {
-  const defaults = { down: 85, up: -85, right: -30, left: -150 };
-  for (const dir of MANNEQUIN_DIRECTIONS) {
-    const base = defaults[dir];
-    const center = (tip?: number) => computeBlenderSmearCenterDeg(dir, tip);
-    assert.equal(center(), base);
-    assert.equal(center(NaN), base);
-    assert.ok(Math.abs(center(179) - center(-179)) < 1, `${dir} representation seam`);
-    assert.ok(Math.abs(center(base + 179) - center(base - 179)) < 1, `${dir} antipode`);
-    for (let tip = -180; tip <= 180; tip++) assert.ok(Math.abs(center(tip) - base) <= 18);
-    assert.equal(center(base + 90), base + 18);
-    assert.equal(center(base - 90), base - 18);
-  }
-});
-
 test('Palette Snapper (OKLab + .hex parser), Clean Mixels & Pixel Grid Snapper work deterministically', () => {
   const parsedHex = parsePaletteText(`
 ; Lospec sample
@@ -373,14 +357,14 @@ test('Normal Map Generator: OpenGL surface normals match directional bevels and 
   assert.equal(generateNormalMap(base, w, h)[8 * w + 8] & 255, 255);
 });
 
-test('Sculta Compatibility Knight Slash Bake: matches y=51 ground, populates cape-back, adds smears & preserves polish', async () => {
+test('Sculta Knight Slash Bake: matches y=51 ground, populates cape-back, adds smears & preserves polish', async () => {
 
   const root = temporary();
   const engine = new WorkbenchEngine(root, { studioPort: 65533 });
-  const created = await engine.execute('create_project', { name: 'Knight Blender Bake', w: 64, h: 64, kitId: 'mannequin-64-4dir' });
+  const created = await engine.execute('create_project', { name: 'Knight Sculta Bake', w: 64, h: 64, kitId: 'mannequin-64-4dir' });
   const projectId = String(created.data.projectId);
 
-  const baked = await engine.execute('blender_bake', {
+  const baked = await engine.execute('sculta_bake', {
     projectId,
     action: 'slash',
     directions: [...MANNEQUIN_DIRECTIONS],
@@ -408,8 +392,8 @@ test('Sculta Compatibility Knight Slash Bake: matches y=51 ground, populates cap
 
   // Standing guard frame (f5 of slash-down) keeps Knight height compact and foot sole near y=51
   const guardBounds = pixelBounds(asset, asset.frames[5].id);
-  assert.ok(guardBounds.h >= 36 && guardBounds.h <= 46, `Expected compact Knight height in Blender guard, got ${guardBounds.h}`);
-  assert.ok(Math.abs(guardBounds.maxY - 51) <= 2, `Expected Blender foot sole near y=51, got ${guardBounds.maxY}`);
+  assert.ok(guardBounds.h >= 36 && guardBounds.h <= 46, `Expected compact Knight height in guard, got ${guardBounds.h}`);
+  assert.ok(Math.abs(guardBounds.maxY - 51) <= 2, `Expected foot sole near y=51, got ${guardBounds.maxY}`);
 
   // Cleave frame (f2 of slash-right) contains smearInner pixels + passes Normal Map tool
   const norm = await engine.execute('generate_normal_map', { projectId, mode: 'frame', frame: 2 });

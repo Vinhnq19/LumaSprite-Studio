@@ -1,12 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
-import { deflateSync } from 'node:zlib';
-import { createHash } from 'node:crypto';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
-import { bytes, validateDocument, type PixelDocument } from '../src/studio/pixel/model.ts';
+import { validateDocument, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { MapStroke, getMap, copyMapRect, removeMap } from '../src/studio/map-commands.ts';
 import { mapFixture } from './tilemap-fixture.ts';
 

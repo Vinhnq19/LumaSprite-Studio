@@ -52,6 +52,6 @@ frames.forEach((frame, i) => {
 });
 writeFileSync(join(values.out, 'durations.json'), JSON.stringify(durations) + '\n');
 writeFileSync(join(values.out, 'sheet.png'), encodePng(sheet));
-const { newColours, repeats } = clipChecks(src, spec, frames);
+const { newColours, repeats } = clipChecks(src, frames);
 console.log(`clip: ${frames.length} frames, ${newColours} new colours, repeated frames: ${repeats.length ? repeats.join(',') : 'none'}`);
 if (newColours || repeats.length) process.exit(1);

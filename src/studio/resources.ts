@@ -17,11 +17,8 @@ export interface ResourceRef {
   blob: string;
 }
 
-export const RESOURCE_VERSION = 1 as const;
-export const RESOURCE_KINDS: readonly ResourceKind[] = ['rgba', 'mask', 'tile-index'] as const;
 export const MAX_RESOURCE_ENTRIES = 1024;
 export const MAX_RGBA_DIMENSION = 4096;
-export const MAX_MASK_DIMENSION = 4096;
 export const MAX_TILE_INDEX_DIMENSION = 32;
 export const MAX_TOTAL_PIXELS = 16_777_216;
 
@@ -38,16 +35,6 @@ const RESERVED_RESOURCE_IDS = new Set([
 ]);
 
 const ALLOWED_RESOURCE_FIELDS = new Set(['version', 'kind', 'w', 'h', 'blob', 'data']);
-
-export function isValidResourceId(id: unknown): id is string {
-  return (
-    typeof id === 'string' &&
-    id.length >= 1 &&
-    id.length <= 80 &&
-    /^[A-Za-z0-9_-]+$/.test(id) &&
-    !RESERVED_RESOURCE_IDS.has(id)
-  );
-}
 
 export function validateResourceId(id: unknown): string {
   if (typeof id !== 'string') throw new Error('ID tài nguyên phải là chuỗi ký tự.');

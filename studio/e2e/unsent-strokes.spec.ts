@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { draftFor, replay } from '../../src/workbench/animation-edit.ts';
-import { C1, C2, C3, C4, startWorkbenchFixture, type WorkbenchFixture } from './agent-workbench-fixture.ts';
+import { C2, C3, C4, startWorkbenchFixture, type WorkbenchFixture } from './agent-workbench-fixture.ts';
 
 let fixture: WorkbenchFixture;
 

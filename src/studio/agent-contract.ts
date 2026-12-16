@@ -36,10 +36,3 @@ export type AgentCode = 'INVALID_REQUEST' | 'UNSUPPORTED_VERSION' | 'UNKNOWN_OPE
   | 'APPROVAL_REQUIRED' | 'NOT_FOUND' | 'STALE_REVISION' | 'STALE_SOURCE' | 'NOT_READY' | 'LIMIT_EXCEEDED'
   | 'INCOMPATIBLE_PROJECT' | 'ENGINE_UNAVAILABLE' | 'OPERATION_FAILED' | 'STUDIO_UNAVAILABLE';
 export interface AgentDiagnostic { code: AgentCode; message: string; targetId?: string }
-export interface AgentRequest {
-  version: 1;
-  operation: AgentOperation;
-  projectId?: string;
-  expectedRevision?: number;
-  input: Record<string, unknown>;
-}
