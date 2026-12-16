@@ -15,6 +15,10 @@ nav,footer,article{padding:10px 12px}nav{border-bottom:1px solid var(--edge)}
 #viewport{display:grid;overflow:auto;height:clamp(360px,55vh,690px);background:#12181e;position:relative}
 canvas{display:block;image-rendering:pixelated}#board{margin:auto;touch-action:none;cursor:crosshair}
 #notice{padding:8px 14px;color:#c3cfd7;border-top:1px solid var(--edge);min-height:38px}#notice.bad{color:var(--bad)}
+#unsent,#unsent-bar{border-top:1px solid var(--edge);border-bottom:none}#unsent-text.bad,#unsent-bridge-note.bad{color:var(--bad)}
+#unsent-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:12px;color:#9eb0bf}
+#unsent-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#unsent-clash{width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--edge)}#unsent-clash-text{color:var(--gold)}
 aside article+article{border-top:1px solid var(--edge)}h3{font-size:13px;letter-spacing:.5px;margin:0 0 8px;color:#ccdae3}
 .row+.row{margin-top:8px}.preview{display:flex;justify-content:space-around;text-align:center;color:#c3cfd7;flex-wrap:wrap;gap:6px}
 .preview canvas{margin:auto;background:#35424a;border-radius:6px}.preview span{display:block;margin-top:3px;font-size:12px}
@@ -72,7 +76,8 @@ details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#j
 <label><input id=rig type=checkbox checked>Khớp</label><label><input type=checkbox id=grid>Lưới</label><label><input type=checkbox id=ghost>Bóng khung kề</label><label><input type=checkbox id=diff>Vùng đổi</label>
 <span id=xy class="num push"></span></nav>
 <div id=notice role=status></div>
-<nav id=unsent hidden><span id=unsent-text></span><button id=unsent-apply class=push>Áp lại lên bản hiện tại</button><button id=unsent-drop>Bỏ các thao tác này</button></nav></section>
+<nav id=unsent hidden><span id=unsent-text></span><span class=push id=unsent-actions><button id=unsent-apply>Áp lại lên bản hiện tại</button><button id=unsent-download>Tải nét về</button><button id=unsent-drop>Bỏ các thao tác này</button></span><div id=unsent-clash hidden><span id=unsent-clash-text></span><button id=unsent-force>Áp đè tất cả</button><button id=unsent-nonclash>Chỉ áp phần không trùng</button><button id=unsent-keep>Vẫn giữ lại</button></div></nav>
+<div id=unsent-bar hidden><span id=unsent-bridge-note></span><label class="file push" id=unsent-import-label>Nạp nét<input type=file accept=".json" id=unsent-import hidden></label></div></section>
 <aside id=inspector>
 <article><h3>ĐỐI CHIẾU · 1×</h3>
 <div class=preview><div><canvas id=original></canvas><span>Gốc</span></div><div><canvas id=native></canvas><span>Nháp</span></div><div id=proposal-preview-wrap hidden><canvas id=proposal-1x></canvas><span>Đề xuất</span></div></div>

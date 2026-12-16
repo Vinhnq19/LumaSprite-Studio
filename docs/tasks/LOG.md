@@ -401,8 +401,14 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - State: done — chủ dự án đã xem tấm so sánh và chọn mức Vừa.
 - Next: Không bắt buộc. Nếu cần dọn ảnh từ External Engine thì nối tidyColours vào đó.
 
-## 2026-12-16 08:55 · Claude · T14.6B
+## 2026-12-16 08:48 · Claude · T14.6B
 - Done: Kiểm kê 6 loại asset qua 8 bước bằng scripts/asset-audit.ts (Antigravity viết). Sửa src/node/studio/unity-export.ts: gói Unity lấy tên, cỡ, pivot, va chạm từ asset đã sửa, làm tròn hitbox lẻ (Codex viết, Claude rút gọn). Đưa roadmap T14.6–T18 vào git. Kết quả ở docs/tasks/T14.6-reliability-audit.md.
 - Checks: Baseline 0f67a89: typecheck exit 0, Node 332/334 và 2 todo cũ, e2e 82/82. Sau sửa: typecheck exit 0, test xuất Unity 9/9. Unity 6000.3.21f1: Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1 (chạy trước khi sửa S1). Nhập ZIP rương, tile, Ranger sau khi sửa S1, trước khi làm tròn hitbox. Chưa chạy lại toàn bộ Node.
 - State: done — ma trận 28 PASS, 2 FAIL, 18 NOT_RUN. FAIL là Agent API chưa sửa được tile và đạo cụ, chuyển T16A.
 - Next: T14.6A đang làm. ID tile đổi mỗi lần xuất, cần ID ổn định ở T16A trước khi T18 so hai lần xuất.
+
+## 2026-12-16 09:22 · Claude · T14.6A
+- Done: childEnv() dùng danh sách cho phép. Nút chuyển sang agent dự phòng cho bước dùng mã (passToFallback) và sửa bước bị kẹt khi bài nộp bị từ chối hết. studio/animation/held.ts so ba trạng thái trước khi áp lại nét bị giữ, kèm Tải nét về và Nạp nét. Sửa hai cửa sổ mở cùng lúc thì một cửa sổ không nối được. Đưa hitbox lẻ về pixel nguyên mà không tràn khung. Antigravity, Codex và Claude viết, Codex Astra và Gemini review.
+- Checks: Node 363/365 và 2 todo cũ, e2e 88/88 trước các sửa nhỏ cuối ở held.ts, agents.ts của Studio. Sau đó: typecheck exit 0, test liên quan 99/99, e2e bảng agent 32/32. Agent thật: dò kết nối 32 PASS và 1 NOT_RUN, tệp mồi PASS, phân vai hai cặp PASS, giết cầu nối PASS. Hai cửa sổ trên bản build PASS.
+- State: done — review cuối của Astra báo đóng hết cho A3, A4. Gemini chưa xem lại ba sửa nhỏ cuối ở A2 vì còn 10% hạn mức 5 giờ.
+- Next: T14.6C, chạy lại toàn bộ test ở cuối.

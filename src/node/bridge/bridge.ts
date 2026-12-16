@@ -500,6 +500,12 @@ export class Bridge {
           }
 
           if (step.via === 'code') {
+            const latest = step.attempts.at(-1);
+            // Reopen manual steps stranded by the former automatic fallback path.
+            if (step.state === 'waiting' && latest?.state === 'failed' && this.nextFallbackAgent(step)) {
+              step.state = 'waiting-owner';
+              changed = true;
+            }
             for (const att of step.attempts) {
               if (att.state === 'waiting-owner') {
                 const persistedHeld = this.store.getHeldLines(project.id, att.id);
@@ -508,8 +514,7 @@ export class Bridge {
                 }
               }
             }
-            if (step.state === 'running' || (step.state === 'waiting-owner' && step.attempts[step.attempts.length - 1]?.state === 'done')) {
-              const latest = step.attempts[step.attempts.length - 1];
+            if (step.state === 'running' || (step.state === 'waiting-owner' && latest?.state === 'done')) {
               if (latest?.state === 'done') {
                 step.state = 'done';
                 if (stored.mode !== 'roles') {
@@ -2463,6 +2468,11 @@ export class Bridge {
 
         const nextFb = this.nextFallbackAgent(step);
         if (nextFb) {
+          if (step.via === 'code') {
+            step.state = 'waiting-owner';
+            this.recomputeJobStateAfterStepChange(projectId, job, queueEvent);
+            return { save: true, result: undefined };
+          }
           step.state = 'waiting';
           queueEvent({
             type: 'step.fallback',
@@ -2758,20 +2768,69 @@ export class Bridge {
     return updated;
   }
 
-  codeFor(projectId: string, stepId: string): CodeIssueResult {
-    this.touchActivity();
+  private findJobIdForStep(projectId: string, stepId: string): string {
     this.store.requireProject(projectId);
-    const cleanStepId = assertEntityId(stepId, 'bước');
-    let targetJobId: string | undefined;
     for (const job of this.store.listJobs(projectId)) {
-      if (job.steps.some(st => st.id === cleanStepId)) {
-        targetJobId = job.id;
-        break;
+      if (job.steps.some(step => step.id === stepId)) {
+        return job.id;
       }
     }
-    if (!targetJobId) {
-      throw new BridgeError('Không tìm thấy bước thực hiện', 404, 'STEP_NOT_FOUND');
-    }
+    throw new BridgeError('Không tìm thấy bước thực hiện', 404, 'STEP_NOT_FOUND');
+  }
+
+  passToFallback(projectId: string, stepId: string): Job {
+    this.touchActivity();
+    const cleanStepId = assertEntityId(stepId, 'bước');
+    const jobId = this.findJobIdForStep(projectId, cleanStepId);
+    const updated = this.mutateJob(projectId, jobId, (job, queueEvent) => {
+      const step = job.steps.find(s => s.id === cleanStepId)!;
+      const manual = step.attempts.at(-1);
+      if (isFinishedState(job.state) || isFinishedState(step.state) || manual?.state === 'done') {
+        throw new BridgeError('Bước đã kết thúc', 409, 'STEP_FINISHED');
+      }
+      if (step.via !== 'code') {
+        throw new BridgeError('Bước này không dùng mã yêu cầu thủ công', 400, 'NOT_CODE_STEP');
+      }
+      if (step.state !== 'waiting-owner') {
+        throw new BridgeError('Bước này chưa chờ chủ dự án', 409, 'STEP_NOT_ACTIVE');
+      }
+      const next = this.nextFallbackAgent(step);
+      if (!next) {
+        throw new BridgeError('Không còn agent dự phòng', 409, 'NO_FALLBACK');
+      }
+
+      this.store.revokeStepCodes(projectId, step.id);
+      // Record the skipped primary even if the owner never issued a code.
+      const attempt: Attempt = manual ?? { id: newId('att'), agent: step.agent, nextSeq: 1, state: 'failed' };
+      if (!manual) step.attempts.push(attempt);
+      const reported = manual?.state === 'failed';
+      attempt.state = 'failed';
+      attempt.reasonCode ??= 'owner_fallback';
+      this.heldLines.delete(attempt.id);
+      this.attemptValidOutput.delete(attempt.id);
+      this.store.clearHeldLines(projectId, attempt.id);
+
+      step.via = 'direct';
+      step.state = 'waiting';
+      if (!reported) queueEvent({
+        type: 'attempt.failed', jobId, stepId: step.id, attemptId: attempt.id,
+        agent: attempt.agent, state: 'failed', reasonCode: 'owner_fallback',
+      });
+      queueEvent({
+        type: 'step.fallback', jobId, stepId: step.id, candidateId: step.candidateId, agent: next,
+        reasonCode: 'owner_fallback',
+      });
+      this.recomputeJobStateAfterStepChange(projectId, job, queueEvent);
+      return { save: true, result: job };
+    })!;
+    queueMicrotask(() => { void this.pump(); });
+    return updated;
+  }
+
+  codeFor(projectId: string, stepId: string): CodeIssueResult {
+    this.touchActivity();
+    const cleanStepId = assertEntityId(stepId, 'bước');
+    const targetJobId = this.findJobIdForStep(projectId, cleanStepId);
 
     return this.mutateJob<CodeIssueResult>(projectId, targetJobId, (job, queueEvent) => {
       const step = job.steps.find(s => s.id === cleanStepId)!;

@@ -25,7 +25,8 @@ export interface Snapshot {
   draft: Draft; revision: number; stateHash: string; scope: Scope; structure: Structure;
 }
 /** One edit made through a merge carries the transaction it belongs to and who proposed it. T14 replay ignores both. */
-export type TrackedEdit = Edit & { tx?: string; by?: string; /** Page-made id of one owner stroke, so a lost answer never saves it twice. */ uid?: string };
+export type TrackedEdit = Edit & { tx?: string; by?: string; /** Page-made id of one owner stroke, so a lost answer never saves it twice. */ uid?: string;
+  /** Owner strokes this edit was put together from. */ uids?: string[] };
 
 /** Lines an agent may send. `seq` starts at 1 in every attempt. */
 export type AgentLine = { jobId: string; seq: number } & (

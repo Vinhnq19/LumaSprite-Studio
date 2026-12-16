@@ -81,6 +81,12 @@ test('exportUnityPackage writes whole-pixel hitboxes, because the Unity reader t
     assert.ok(Object.values(rect).every(Number.isInteger), JSON.stringify(rect));
     assert.ok(rect.w > 0 && rect.h > 0);
   }
+  asset.metadata.hitbox = { x: 47.5, y: 47.5, w: 0.5, h: 0.5 };
+  const corner = exportUnityPackage({ props: [{ id: 'wooden-barrel', asset }] }).manifest.props[0].collisionRect;
+  assert.deepEqual(corner, { x: 47, y: 47, w: 1, h: 1 }, 'a thin box at the edge stays inside the canvas');
+  delete asset.metadata.hitbox;
+  const none = { ...RPG_PROP_SPECS['wooden-barrel'], collisionRect: { x: 0, y: 0, w: 0, h: 0 } };
+  assert.deepEqual(exportUnityPackage({ props: [{ id: 'wooden-barrel', asset, spec: none }] }).manifest.props[0].collisionRect, none.collisionRect, 'no box stays no box');
 });
 
 test('exportUnityPackage rejects a prop whose spec split falls outside the resized asset', () => {

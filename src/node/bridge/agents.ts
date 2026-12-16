@@ -37,13 +37,20 @@ export const binaries: Record<AgentName, () => string | undefined> = {
   antigravity: () => firstExisting(process.env.LUMASPRITE_AGY_BIN, join(homedir(), '.gemini/bin/agy.exe'), onPath('agy.exe', 'agy')),
 };
 
+/** What a CLI needs to start, find its own login and reach the network. Proxy addresses are passed as they are. */
+const childVars = new Set(`PATH PATHEXT SYSTEMROOT WINDIR SYSTEMDRIVE COMSPEC OS HOME HOMEDRIVE HOMEPATH USERPROFILE USERNAME USERDOMAIN COMPUTERNAME
+  USER LOGNAME SHELL APPDATA LOCALAPPDATA PROGRAMDATA ALLUSERSPROFILE PUBLIC PROGRAMFILES PROGRAMFILES(X86) PROGRAMW6432 COMMONPROGRAMFILES
+  COMMONPROGRAMFILES(X86) COMMONPROGRAMW6432 TEMP TMP TMPDIR NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE PROCESSOR_IDENTIFIER PROCESSOR_LEVEL PROCESSOR_REVISION
+  LANG LANGUAGE LC_ALL LC_COLLATE LC_CTYPE LC_MESSAGES LC_MONETARY LC_NUMERIC LC_TIME TZ TERM XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+  HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY NODE_EXTRA_CA_CERTS NODE_USE_SYSTEM_CA SSL_CERT_FILE SSL_CERT_DIR CODEX_HOME`.split(/\s+/));
+
 /**
  * The owner forbids paid API routes. Provider keys and base URLs in the environment silently redirect a CLI
- * (on this machine user settings send `claude` to another vendor), so children never inherit them.
+ * (on this machine user settings send `claude` to another vendor), and other programs keep secrets there under any name.
+ * So children get only the variables listed above.
  */
 export function childEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !/^(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_(?!HOME)|GEMINI_|GOOGLE_)/i.test(key) && !/(API_KEY|_TOKEN|_SECRET)/i.test(key)));
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => childVars.has(key.toUpperCase())));
 }
 const quota = (text: string) => /usage limit|rate.?limit|quota|resource.?exhausted|\b429\b/i.test(text);
 const failure = (error: string): RunResult => ({status: quota(error) ? 'quota' : 'failed', error: error.slice(0, 500)});

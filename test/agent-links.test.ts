@@ -51,6 +51,21 @@ test('children never inherit provider keys or another vendor\'s address', () => 
   finally { names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i]; }); }
 });
 
+test('children get only listed variables, so an unknown secret never reaches a CLI', () => {
+  const hidden = ['DB_PASSWORD', 'DATABASE_URL', 'PGPASS', 'MY_PRIVATE_KEY', 'NODE_OPTIONS', 'LC_API_KEY', 'LUMASPRITE_TEST_UNKNOWN'], kept = ['HTTPS_PROXY', 'CODEX_HOME', 'LC_ALL'];
+  const names = [...hidden, ...kept], before = names.map(n => process.env[n]);
+  for (const n of names) process.env[n] = 'x';
+  try {
+    const env = childEnv();
+    for (const n of hidden) assert.equal(env[n], undefined, n);
+    for (const n of kept) assert.equal(env[n], 'x', n);
+    if (process.platform === 'win32') {
+      const upper = new Set(Object.keys(env).map(k => k.toUpperCase()));
+      for (const n of ['SYSTEMROOT', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'TEMP', 'PATHEXT']) if (process.env[n]) assert.ok(upper.has(n), n);
+    }
+  } finally { names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i]; }); }
+});
+
 for (const [name, env, link] of [['Codex', 'LUMASPRITE_CODEX_BIN', codex], ['Antigravity', 'LUMASPRITE_AGY_BIN', antigravity]] as const) {
   test(`${name}: abort ends a CLI that never answers its first request`, () => withServer(env, '()=>{}', async cwd => {
     const stop = new AbortController(), start = Date.now();

@@ -2,8 +2,10 @@ import {draftFor,replay,type Edit,type Draft,type Source} from '../../src/workbe
 import type {Point} from '../../src/rig/retarget-motion.ts';
 import type {Rect} from '../../src/workbench/layer-shift.ts';
 import type {PerFrame,TrackedEdit} from '../../src/workbench/agent-edit/contract.ts';
+import {draftKeyOf} from '../../src/workbench/agent-edit/merge.ts';
 import type {ClipRecord} from '../../src/node/bridge/store.ts';
 import {initAgentPanel} from './agents.ts';
+import {MAX_UNSENT_BYTES,buildHeldEdits,cleanEdit,formatHeldClash,mergeHeld,normalizeStoredGroups,parseUnsentBundle,planHeld,savedUids,serializeUnsentBundle,type HeldGroup,type HeldPlan} from './held.ts';
 
 export type HighlightKind = 'clean' | 'conflict' | 'protected';
 
@@ -49,6 +51,7 @@ export interface EditorHost {
   reload(clip: ClipRecord): void;
   setSyncHooks(hooks: ClipSyncHooks | undefined): void;
   setNotice(message: string, bad?: boolean): void;
+  setBridgeReachable(reachable: boolean): void;
   /** While true the saved draft is not known yet, so nothing can be drawn. */
   setConnecting(on: boolean): void;
   onChange(listener: (kind: HostChangeKind) => void): () => void;
@@ -84,6 +87,7 @@ let stroke=new Map<number,Point>();
 let lockAdding=true;
 let previewOverlay:PreviewOverlay|undefined;
 let syncHooks:ClipSyncHooks|undefined;
+let bridgeReachable=true;
 let connecting=false;
 let syncChain:Promise<void>=Promise.resolve();
 
@@ -292,9 +296,11 @@ function seek(i:number){
 }
 
 // Saving to the bridge. Strokes go out one at a time in drawing order. The first one that fails stops the queue: it and everything after it
-// is kept, also across a closed page, until the owner puts it back or drops it.
-interface Queue{inflight:TrackedEdit[];failed:TrackedEdit[];run:number;external:number;busy:boolean;stored:boolean;deferred?:ClipRecord}
+// is kept with the draft it was drawn on, also across a closed page, until the owner puts it back or drops it.
+interface PendingClash{clipId:string;revision:number;draftKey:string;held:string;plan:HeldPlan}
+interface Queue{inflight:TrackedEdit[];inflightBase?:TrackedEdit[];failed:HeldGroup[];run:number;external:number;busy:boolean;stored:boolean;deferred?:ClipRecord}
 const queues=new Map<string,Queue>();
+let pendingClash:PendingClash|undefined;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const windowId=newId();
 // Held while this page lives, so other windows can tell a closed page's strokes from ours.
@@ -305,10 +311,24 @@ const queueOf=(clipId:string):Queue=>{
   if(!q){q={inflight:[],failed:[],run:0,external:0,busy:false,stored:true};queues.set(clipId,q)}
   return q;
 };
+const heldCount=(q:Queue)=>q.failed.reduce((n,g)=>n+g.strokes.length,0);
+const allGroups=(q:Queue):HeldGroup[]=>q.inflight.length?[...q.failed,{baseEdits:q.inflightBase,strokes:q.inflight}]:q.failed;
+const pushFailed=(q:Queue)=>{
+  if(!q.inflight.length)return;
+  q.failed.push({...(q.inflightBase!==undefined?{baseEdits:q.inflightBase}:{}),strokes:q.inflight});
+  q.inflight=[];q.inflightBase=undefined;
+};
 const unsentPrefix=(clipId:string)=>['lumasprite-unsent',syncHooks?.project,clipId,db[clipId].hash.slice(0,16),''].join('|');
+
+function mergeHeldGroups(q:Queue,incoming:readonly HeldGroup[],saved:ReadonlySet<string>){
+  const merged=mergeHeld(q.failed,q.inflight,incoming,saved);
+  q.failed=merged.groups;
+  return merged;
+}
+
 function storeUnsent(clipId:string){
-  const q=queueOf(clipId),all=[...q.failed,...q.inflight],key=unsentPrefix(clipId)+windowId;
-  try{if(all.length)localStorage.setItem(key,JSON.stringify(all));else localStorage.removeItem(key);q.stored=true}
+  const q=queueOf(clipId),groups=allGroups(q),key=unsentPrefix(clipId)+windowId;
+  try{if(groups.length)localStorage.setItem(key,JSON.stringify({version:2,groups}));else localStorage.removeItem(key);q.stored=true}
   catch{q.stored=false} // off or full: closing the page then warns
 }
 /** Takes over strokes left by pages that were closed or crashed. */
@@ -322,37 +342,151 @@ function adoptClip(clipId:string,open:Set<string|undefined>){
   const prefix=unsentPrefix(clipId),q=queueOf(clipId);
   try{
     for(const key of Object.keys(localStorage))if(key.startsWith(prefix)&&key!==prefix+windowId&&!open.has(lockName(key.slice(prefix.length)))){
-      const known=new Set([...q.failed,...q.inflight].map(e=>e.uid));
-      q.failed.push(...(JSON.parse(localStorage.getItem(key)||'[]') as TrackedEdit[]).filter(e=>!known.has(e.uid)));
+      const groups=normalizeStoredGroups(JSON.parse(localStorage.getItem(key)||'[]'));
+      mergeHeldGroups(q,groups,new Set());
       localStorage.removeItem(key);
     }
   }catch{/* storage may be off */}
   storeUnsent(clipId);
 }
 function offerUnsent(){
-  if(syncHooks){
-    const q=queueOf(base.id),saved=new Set(stack.edits.map(e=>e.uid)); // the bridge may have saved it although its answer was lost
-    if(q.failed.some(e=>saved.has(e.uid))){q.failed=q.failed.filter(e=>!saved.has(e.uid));storeUnsent(base.id)}
+  if(!syncHooks){$('unsent').hidden=true;$('unsent-bar').hidden=true;$('unsent-clash').hidden=true;return}
+  const q=queueOf(base.id),saved=savedUids(stack.edits);
+  if(q.failed.some(g=>g.strokes.some(e=>e.uid&&saved.has(e.uid)))){
+    const pruned:HeldGroup[]=[];
+    for(const g of q.failed){
+      const kept:TrackedEdit[]=[];
+      const baseOut=g.baseEdits?[...g.baseEdits]:undefined;
+      for(const e of g.strokes){if(e.uid&&saved.has(e.uid)){if(baseOut)baseOut.push(e)}else kept.push(e)}
+      if(kept.length)pruned.push({...(baseOut?{baseEdits:baseOut}:{}),strokes:kept});
+    }
+    q.failed=pruned;storeUnsent(base.id);
   }
-  const n=syncHooks?queueOf(base.id).failed.length:0;
+  const n=heldCount(q);
+  if(!n||(pendingClash&&(pendingClash.clipId!==base.id||pendingClash.revision!==stack.revision)))pendingClash=undefined;
   $('unsent').hidden=!n;
-  $('unsent-text').textContent=n+' thao tác của bạn chưa lưu được vào bản nháp.';
+  $('unsent-bar').hidden=false;
+  const textEl=$('unsent-text');
+  textEl.classList.toggle('bad',!bridgeReachable);
+  textEl.textContent=n+' thao tác của bạn chưa lưu được vào bản nháp.'+(!bridgeReachable?' Không kết nối được cầu nối — hãy bấm "Tải nét về" để giữ lại khi cầu nối đổi cổng.':'');
+  const noteEl=$('unsent-bridge-note');
+  noteEl.classList.toggle('bad',!bridgeReachable);
+  noteEl.textContent=!bridgeReachable&&!n?'Không kết nối được cầu nối — nếu có nét chưa lưu, hãy bấm "Tải nét về" rồi nạp lại khi cầu nối mở lại.':'';
+  const clashEl=$('unsent-clash');
+  if(pendingClash&&n>0){
+    clashEl.hidden=false;
+    $('unsent-clash-text').textContent=formatHeldClash(pendingClash.plan);
+    button('unsent-nonclash').disabled=!pendingClash.plan.hasNonClashing;
+  }else{
+    clashEl.hidden=true;
+  }
 }
-$('unsent-apply').onclick=()=>{
-  const q=queueOf(base.id),left=q.failed;q.failed=[];
-  for(const [i,e] of left.entries())if(!commit(e)){q.failed.push(...left.slice(i));break}
-  storeUnsent(base.id);offerUnsent();
+
+function applyHeld(mode:'auto'|'force'|'nonclash'){
+  if(!syncHooks||connecting)return;
+  stop();
+  const clipId=base.id,hooks=syncHooks,q=queueOf(clipId);
+  const expectedRev=pendingClash?.clipId===clipId?pendingClash.revision:undefined;
+  const expectedKey=pendingClash?.clipId===clipId?pendingClash.draftKey:undefined;
+  const expectedHeld=pendingClash?.clipId===clipId?pendingClash.held:undefined;
+  syncChain=syncChain.then(async()=>{
+    if(!q.failed.length){if(clipId===base.id)offerUnsent();return}
+    const src=db[clipId],st=ensureHistory(clipId),key=draftKeyOf(src,st.edits);
+    const held=q.failed.flatMap(g=>g.strokes.map(e=>e.uid)).join(); // strokes may be added while the owner decides
+    let plan:HeldPlan;
+    try{plan=planHeld(src,q.failed,st.edits)}catch(err){msg(err instanceof Error?err.message:String(err),true);return}
+    if(mode==='auto'){
+      if(plan.clashCount>0){
+        pendingClash={clipId,revision:st.revision,draftKey:key,held,plan};
+        if(clipId===base.id)offerUnsent();
+        return;
+      }
+    }else if(st.revision!==expectedRev||key!==expectedKey||held!==expectedHeld){
+      pendingClash=plan.clashCount>0?{clipId,revision:st.revision,draftKey:key,held,plan}:undefined;
+      if(clipId===base.id){offerUnsent();msg('Bản nháp hoặc nét đang giữ vừa đổi, hãy kiểm tra lại trước khi áp.',true)}
+      return;
+    }
+    const originals=q.failed.slice();
+    const tx='unsent-'+newId();
+    const editsToApply=buildHeldEdits(src,originals,st.edits,plan,mode,tx);
+    if(!editsToApply.length){
+      if(mode==='nonclash'){
+        pendingClash=undefined;
+        if(clipId===base.id){offerUnsent();msg('Không có phần nào không trùng để áp lại.',true)}
+        return;
+      }
+      pendingClash=undefined;
+      // Cut off from the bridge, this copy of the draft may be old, so the strokes stay.
+      if(bridgeReachable){q.failed=q.failed.filter(g=>!originals.includes(g));storeUnsent(clipId)}
+      if(clipId===base.id){offerUnsent();msg(bridgeReachable?'Bản nháp hiện tại đã trùng khớp với các nét đang giữ.':'Chưa nối được cầu nối nên các nét vẫn được giữ.',!bridgeReachable)}
+      return;
+    }
+    q.busy=true;
+    let rec:ClipRecord|undefined,error:unknown;
+    try{rec=await hooks.save(clipId,st.revision,[...st.edits,...editsToApply])}catch(err){error=err}
+    const other=q.deferred;q.busy=false;q.deferred=undefined;
+    if(!rec){
+      if(error&&!(error instanceof Error&&'status' in error))bridgeReachable=false;
+      pendingClash=undefined;
+      if(other&&other.revision>ensureHistory(clipId).revision){q.external++;show(other)}
+      else if(clipId===base.id){work=replay(base,draftFor(base,stack.edits));thumbs();refresh();offerUnsent()}
+      msg(error instanceof Error?error.message:String(error),true);
+      return;
+    }
+    bridgeReachable=true;
+    const doneSet=new Set(originals);
+    q.failed=q.failed.filter(g=>!doneSet.has(g));
+    pendingClash=undefined;storeUnsent(clipId);
+    if(other&&other.revision>rec.revision)q.external++;
+    show(other&&other.revision>rec.revision?other:rec);
+    msg('Đã áp lại '+editsToApply.length+' thao tác (r'+rec.revision+').');
+    notify('edits');
+  });
+}
+
+$('unsent-apply').onclick=()=>applyHeld('auto');
+$('unsent-force').onclick=()=>applyHeld('force');
+$('unsent-nonclash').onclick=()=>applyHeld('nonclash');
+$('unsent-keep').onclick=()=>{pendingClash=undefined;offerUnsent()};
+$('unsent-drop').onclick=()=>{pendingClash=undefined;queueOf(base.id).failed=[];storeUnsent(base.id);offerUnsent()};
+$('unsent-download').onclick=()=>{
+  if(!syncHooks)return;
+  try{
+    const groups=allGroups(queueOf(base.id));
+    const text=serializeUnsentBundle(syncHooks.project,base,groups);
+    download(new Blob([text],{type:'application/json'}),'.unsent.json');
+    msg('Đã tải '+groups.reduce((n,g)=>n+g.strokes.length,0)+' thao tác chưa lưu về tệp.');
+  }catch(err){msg(err instanceof Error?err.message:String(err),true)}
 };
-$('unsent-drop').onclick=()=>{queueOf(base.id).failed=[];storeUnsent(base.id);offerUnsent()};
+input('unsent-import').onchange=async()=>{
+  try{
+    if(!syncHooks)throw Error('Cần kết nối cầu nối để nạp nét chưa lưu.');
+    const file=input('unsent-import').files?.[0];if(!file)return;
+    if(file.size>MAX_UNSENT_BYTES)throw Error('Tệp vượt quá giới hạn 20 MB.');
+    const groups=parseUnsentBundle(await file.text(),syncHooks.project,base,stack.edits);
+    const saved=savedUids(stack.edits);
+    const {added,skipped}=mergeHeldGroups(queueOf(base.id),groups,saved);
+    pendingClash=undefined;storeUnsent(base.id);offerUnsent();
+    if(added>0&&skipped>0)msg('Đã nạp '+added+' thao tác vào danh sách chờ (bỏ qua '+skipped+' thao tác đã có).');
+    else if(added>0)msg('Đã nạp '+added+' thao tác vào danh sách chờ.');
+    else msg('Tất cả '+skipped+' thao tác trong tệp đã được lưu hoặc đang giữ.');
+  }catch(err){msg(err instanceof Error?err.message:String(err),true)}
+  finally{input('unsent-import').value=''}
+};
 
 function show(clipRec:ClipRecord){
   const st=ensureHistory(clipRec.clipId);
+  const revChanged=st.revision!==clipRec.revision;
   st.edits=structuredClone(clipRec.edits);
   st.redo=[];
   st.revision=clipRec.revision;
   st.bridgeRedoCount=clipRec.redo.length;
   st.saved=JSON.stringify(st.edits);
   if(clipRec.clipId!==base.id)return;
+  if(revChanged&&pendingClash&&pendingClash.clipId===clipRec.clipId){
+    pendingClash=undefined;
+    msg('Bản nháp vừa đổi, hãy bấm "Áp lại lên bản hiện tại" để kiểm tra lại.',true);
+  }
   stack=st;
   try{work=replay(base,draftFor(base,[...st.edits,...queueOf(base.id).inflight]))}catch{work=replay(base,draftFor(base,st.edits))}
   thumbs();refresh();offerUnsent();
@@ -371,7 +505,7 @@ function reload(clipRec:ClipRecord){
 function enqueue(clipId:string,kind:'save'|'undo',send:(st:ClipStack)=>Promise<ClipRecord>,done:(rec:ClipRecord)=>void){
   const q=queueOf(clipId),run=q.run,external=q.external;
   const hold=()=>{
-    q.run++;q.failed.push(...q.inflight);q.inflight=[];storeUnsent(clipId);
+    q.run++;pushFailed(q);storeUnsent(clipId);
     if(clipId===base.id){work=replay(base,draftFor(base,stack.edits));thumbs();refresh();offerUnsent()}
     msg('Bản nháp vừa đổi ở nơi khác. Nét của bạn được giữ lại để bạn quyết định.',true);
   };
@@ -387,12 +521,14 @@ function enqueue(clipId:string,kind:'save'|'undo',send:(st:ClipStack)=>Promise<C
     try{rec=await send(ensureHistory(clipId))}catch(err){error=err}
     const other=q.deferred;q.busy=false;q.deferred=undefined;
     if(!rec){
-      if(kind==='save'){q.run++;q.failed.push(...q.inflight);q.inflight=[];storeUnsent(clipId)}
+      if(error&&!(error instanceof Error&&'status' in error))bridgeReachable=false;
+      if(kind==='save'){q.run++;pushFailed(q);storeUnsent(clipId)}
       if(other&&other.revision>ensureHistory(clipId).revision){q.external++;show(other)}
       else if(clipId===base.id){work=replay(base,draftFor(base,stack.edits));thumbs();refresh();offerUnsent()}
       msg(error instanceof Error?error.message:String(error),true);
       return;
     }
+    bridgeReachable=true;
     if(other&&other.revision>rec.revision)q.external++;
     done(rec);show(other&&other.revision>rec.revision?other:rec);notify('edits');
   });
@@ -412,11 +548,14 @@ function commit(e:TrackedEdit){
     refresh();notify('edits');return true;
   }
 
-  const hooks=syncHooks,q=queueOf(clipId),edit:TrackedEdit={...structuredClone(e),uid:e.uid??newId()};
+  const hooks=syncHooks,q=queueOf(clipId),edit=cleanEdit(e,e.uid??newId());
+  if(!q.inflight.length)q.inflightBase=structuredClone(stack.edits);
   work=nextWork;thumbs();refresh();
   q.inflight.push(edit);storeUnsent(clipId);
   enqueue(clipId,'save',st=>hooks.save(clipId,st.revision,[...st.edits,edit]),rec=>{
-    q.inflight=q.inflight.filter(x=>x!==edit);storeUnsent(clipId);
+    q.inflight=q.inflight.filter(x=>x!==edit);
+    q.inflightBase=q.inflight.length?structuredClone(rec.edits):undefined;
+    storeUnsent(clipId);
     msg('Đã lưu khung '+edit.frame+' (r'+rec.revision+').');
   });
   return true;
@@ -746,8 +885,9 @@ export const host:EditorHost={
   seekFrame:(frameNumber:number)=>seek(frameNumber-1),
   setPreview:(state:PreviewOverlay|undefined)=>{previewOverlay=state;paint()},
   reload,
-  setSyncHooks:(hooks:ClipSyncHooks|undefined)=>{syncHooks=hooks;refresh();if(hooks)void adoptUnsent()},
+  setSyncHooks:(hooks:ClipSyncHooks|undefined)=>{syncHooks=hooks;bridgeReachable=true;refresh();offerUnsent();if(hooks)void adoptUnsent()},
   setNotice:msg,
+  setBridgeReachable:(reachable:boolean)=>{if(bridgeReachable===reachable)return;bridgeReachable=reachable;offerUnsent()},
   setConnecting:(on:boolean)=>{connecting=on},
   onChange:(listener:(kind:HostChangeKind)=>void)=>{
     changeListeners.add(listener);

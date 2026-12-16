@@ -425,6 +425,13 @@ export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeSe
           return;
         }
 
+        const fallbackMatch = /^\/steps\/([^/]+)\/fallback$/.exec(sub);
+        if (fallbackMatch && method === 'POST') {
+          const job = bridge.passToFallback(projectId, decodeURIComponent(fallbackMatch[1]));
+          sendJson(res, 200, { job });
+          return;
+        }
+
         if (sub === '/merge/preview' && method === 'POST') {
           const body = await readJsonBody(req);
           const target = parsePreviewTarget(body);

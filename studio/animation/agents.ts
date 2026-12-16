@@ -251,6 +251,7 @@ function formatReasonPhrase(reasonCode?: string, fallbackText?: string): string 
     case 'missing_done': return 'thiếu tín hiệu kết thúc';
     case 'unclosed_gap': return 'thiếu dòng giữa chuỗi lệnh';
     case 'owner_cancel': return 'bạn đã hủy';
+    case 'owner_fallback': return 'chuyển thủ công sang dự phòng';
     case 'auto_merge_error': return 'lỗi tự gộp';
     case 'output_limit_exceeded': return 'vượt giới hạn dữ liệu xuất';
     default: return fallbackText ?? '';
@@ -402,6 +403,9 @@ export function initAgentPanel(host: EditorHost): void {
   // Tracking & live control state
   const pausedLiveJobs = new Set<string>();
   const issuedCodes = new Map<string, CodeIssueResult>();
+  let fallbackConfirmStepId = '';
+  let fallbackBusyStepId = '';
+  const fallbackErrors = new Map<string, string>();
   const attemptActivityMs = new Map<string, number>();
   let activityTickTimer: number | undefined;
   let manualCodeInput = '';
@@ -888,6 +892,7 @@ export function initAgentPanel(host: EditorHost): void {
             signal: ctrl.signal,
           });
           if (!res.ok || !res.body) throw Error(`Stream HTTP ${res.status}`);
+          host.setBridgeReachable(true);
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buf = '';
@@ -912,6 +917,7 @@ export function initAgentPanel(host: EditorHost): void {
           }
         } catch {
           if (ctrl.signal.aborted) return;
+          host.setBridgeReachable(false);
           await new Promise(r => setTimeout(r, 500));
         }
       }
@@ -1519,6 +1525,14 @@ export function initAgentPanel(host: EditorHost): void {
     }
   }
 
+  function nextUntriedFallback(step: Step): AgentName | undefined {
+    const tried = new Set<AgentName>([step.agent, ...step.attempts.map(a => a.agent)]);
+    for (const fb of step.fallback) {
+      if (!tried.has(fb)) return fb;
+    }
+    return undefined;
+  }
+
   function countCandidatePixels(cand: Candidate | undefined): { batches: number; pixels: number } {
     if (!cand) return { batches: 0, pixels: 0 };
     let pixels = 0;
@@ -1666,7 +1680,9 @@ export function initAgentPanel(host: EditorHost): void {
         if (step.via === 'code') {
           const manualBox = el('div', { class: 'ap-card', style: 'margin-top:6px' });
           manualBox.append(el('strong', {}, 'Chuyển giao thủ công'));
-          const issued = issuedCodes.get(step.id);
+          const last = step.attempts.at(-1), mine = issuedCodes.get(step.id);
+          // A refused attempt ends its code, and so does a newer code from another window.
+          const issued = last?.id === mine?.attemptId && last?.state !== 'failed' && last?.state !== 'cancelled' ? mine : undefined;
           if (issued) {
             const fetchCmd = `node scripts/studio-bridge.ts fetch ${issued.code}`;
             const submitCmd = `node scripts/studio-bridge.ts submit ${issued.code} <file>`;
@@ -1694,6 +1710,57 @@ export function initAgentPanel(host: EditorHost): void {
               render();
             };
             manualBox.append(el('div', {}, issueBtn));
+          }
+          const nextFb = step.state === 'waiting-owner' ? nextUntriedFallback(step) : undefined;
+          if (nextFb) {
+            const fbLabel = AGENT_LABELS[nextFb];
+            if (fallbackConfirmStepId === step.id) {
+              const confirmBtn = el('button', { type: 'button', class: 'ap-small active', 'data-step-fallback-confirm': step.id }, 'Xác nhận chuyển');
+              confirmBtn.disabled = fallbackBusyStepId === step.id;
+              confirmBtn.onclick = async () => {
+                if (fallbackBusyStepId === step.id) return;
+                fallbackBusyStepId = step.id;
+                fallbackErrors.delete(step.id);
+                render();
+                try {
+                  await api<{ job: Job }>(
+                    `/api/projects/${encodeURIComponent(projectId)}/steps/${encodeURIComponent(step.id)}/fallback`,
+                    { method: 'POST' },
+                  );
+                  issuedCodes.delete(step.id);
+                  fallbackConfirmStepId = '';
+                  await refreshProjectState();
+                } catch (err) {
+                  fallbackErrors.set(step.id, err instanceof Error ? err.message : String(err));
+                } finally {
+                  fallbackBusyStepId = '';
+                  render();
+                }
+              };
+              const cancelConfirmBtn = el('button', { type: 'button', class: 'ap-small' }, 'Thôi');
+              cancelConfirmBtn.disabled = fallbackBusyStepId === step.id;
+              cancelConfirmBtn.onclick = () => {
+                fallbackConfirmStepId = '';
+                fallbackErrors.delete(step.id);
+                render();
+              };
+              manualBox.append(
+                el('div', { class: 'ap-warn', style: 'margin-top:6px' }, `Mã yêu cầu cũ sẽ ngừng hoạt động. Chuyển sang ${fbLabel}?`),
+                el('div', { class: 'row', style: 'margin-top:4px' }, confirmBtn, cancelConfirmBtn),
+              );
+            } else {
+              const fbBtn = el('button', { type: 'button', class: 'ap-small', style: 'margin-top:6px', 'data-step-fallback': step.id }, `Chuyển sang ${fbLabel}`);
+              fbBtn.onclick = () => {
+                fallbackConfirmStepId = step.id;
+                fallbackErrors.delete(step.id);
+                render();
+              };
+              manualBox.append(el('div', {}, fbBtn));
+            }
+          }
+          const fbErr = fallbackErrors.get(step.id);
+          if (fbErr) {
+            manualBox.append(el('div', { class: 'ap-err ap-pre', style: 'margin-top:4px' }, fbErr));
           }
           stepBox.append(manualBox);
         }
@@ -2928,12 +2995,18 @@ export function initAgentPanel(host: EditorHost): void {
         method: 'POST',
         body: JSON.stringify(body),
       });
+      host.setBridgeReachable(true);
       void refreshProjectState().catch(() => {}); // the save already succeeded, whatever happens to this read
       return res.clip;
     } catch (err) {
-      if (err instanceof BridgeHttpError && err.status === 409 && err.details?.clip) {
-        host.reload(err.details.clip);
-        host.setNotice(`Bản nháp đã đổi ở nơi khác. Đã tải lại r${err.details.clip.revision}.`, true);
+      if (err instanceof BridgeHttpError) {
+        host.setBridgeReachable(true);
+        if (err.status === 409 && err.details?.clip) {
+          host.reload(err.details.clip);
+          host.setNotice(`Bản nháp đã đổi ở nơi khác. Đã tải lại r${err.details.clip.revision}.`, true);
+        }
+      } else {
+        host.setBridgeReachable(false);
       }
       throw err;
     }
@@ -2961,7 +3034,8 @@ export function initAgentPanel(host: EditorHost): void {
     try {
       const listRes = await api<{ projects: { id: string; name: string }[] }>('/api/projects');
       if (listRes.projects.length === 0) {
-        await api('/api/projects', { method: 'POST', body: JSON.stringify({ id: projectId, name: 'LumaSprite Studio' }) });
+        await api('/api/projects', { method: 'POST', body: JSON.stringify({ id: projectId, name: 'LumaSprite Studio' }) })
+          .catch(err => { if (!(err instanceof BridgeHttpError && err.status === 409)) throw err; }); // another window opened at the same moment made it
       } else if (!listRes.projects.some(p => p.id === projectId)) {
         projectId = listRes.projects[0].id;
       }

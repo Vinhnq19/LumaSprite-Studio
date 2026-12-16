@@ -228,10 +228,10 @@ function packAssetAllFrames(
   return { sheetImg: packed.sheet, normalImg, colorImgs, rects };
 }
 
-/** Unity reads these as whole pixels and turns a fraction, left by scaling an asset, into 0. Rounds the edges so the far side stays put. */
+/** Unity reads these as whole pixels and turns a fraction, left by scaling an asset, into 0. Grows the box to the pixels it touches, so it never leaves the canvas. */
 function wholeRect(r: { x: number; y: number; w: number; h: number }) {
-  const x = Math.round(r.x), y = Math.round(r.y);
-  return { x, y, w: Math.max(1, Math.round(r.x + r.w) - x), h: Math.max(1, Math.round(r.y + r.h) - y) };
+  const e = 1e-6, x = Math.floor(r.x + e), y = Math.floor(r.y + e);
+  return { x, y, w: Math.max(0, Math.ceil(r.x + r.w - e) - x), h: Math.max(0, Math.ceil(r.y + r.h - e) - y) };
 }
 
 function buildClipsFromTags(

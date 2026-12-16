@@ -218,6 +218,7 @@ export type EventReasonCode =
   | 'missing_done'
   | 'unclosed_gap'
   | 'auto_merge_error'
+  | 'owner_fallback'
   | 'owner_cancel';
 
 export interface BridgeEvent {
