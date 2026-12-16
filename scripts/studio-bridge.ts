@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Source } from '../src/workbench/animation-edit.ts';
+import { isLayerProject, type Source } from '../src/workbench/animation-edit.ts';
 import { agents } from '../src/node/bridge/agents.ts';
 import { serveBridge, type BridgeInfo } from '../src/node/bridge/http.ts';
 import { readProjectSources } from '../src/node/bridge/project-sources.ts';
@@ -64,7 +64,7 @@ async function cmdServe(flags: Record<string, string>): Promise<void> {
       pageFile: flags.page ? resolve(flags.page) : undefined,
       idleGraceMs: flags['idle-ms'] !== undefined ? Number(flags['idle-ms']) : undefined,
       links: agents,
-      sources: projectId => readProjectSources(dataDir, projectId) ?? (projectId.startsWith('studio-') ? {} : builtInClips()),
+      sources: projectId => readProjectSources(dataDir, projectId) ?? (isLayerProject(projectId) ? {} : builtInClips()),
       onShutdown: () => {
         process.exit(0);
       },

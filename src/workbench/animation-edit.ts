@@ -9,11 +9,15 @@ export interface SourceOrigin {
   frames:string[];
   /** Asset size at handover, and the part of it this source covers. */
   size:[number,number]; crop:{x:number;y:number;w:number;h:number};
+  /** Pixels of the crop that the owner left out of the selection. They cannot be painted. */
+  outside?:number[];
   /** Tile size when the asset is a tileset. */
   tile?:number;
   /** Address of the Studio that made it. */
   studio:string;
 }
+/** The bridge keeps each Studio project apart, under a name made from its ID. */
+export const isLayerProject = (id:string):boolean => /^studio-[a-f0-9]{24}$/.test(id);
 export interface Source {
   id:string; hash:string; motion:Motion & {travel?: unknown; end?:string}; pixels:number[][]; palette:number[];
   origin?:SourceOrigin;
@@ -40,7 +44,7 @@ export function replay(source:Source,draft:Draft):Source {
   const motion=structuredClone(source.motion), pixels=source.pixels.slice();
   const [w,h]=motion.canvas;
   const inside=(x:number,y:number)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<w&&y>=0&&y<h;
-  const changed=new Set<number>();
+  const changed=new Set<number>(), outside=new Set(source.origin?.outside);
   for(const edit of draft.edits) {
     const i=edit.frame-1;
     check(Number.isInteger(edit.frame)&&i>=0&&i<motion.count,'Sai số khung');
@@ -58,6 +62,7 @@ export function replay(source:Source,draft:Draft):Source {
       changed.add(i);
       for(const [x,y] of edit.points){
         check(inside(x,y),'Pixel ngoài ô');
+        check(!outside.has(y*w+x),'Pixel ngoài vùng đã chọn khi giao');
         pixels[i][y*w+x]=edit.color;
       }
     }else if(edit.op==='joint'){

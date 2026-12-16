@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { draftOf, handOver, propose, studioWithBridge, snapshotOf, type LayerRun, type StudioRun } from '../../scripts/agent-layer-run.ts';
+import { readProjectSources } from '../../src/node/bridge/project-sources.ts';
 import { mistfenProject } from '../../scripts/mistfen-terrain.ts';
 import { celFor, newDocument } from '../../src/studio/pixel/model.ts';
 import { buildRpgPropAsset } from '../../src/studio/rpg-props.ts';
@@ -142,4 +143,67 @@ test('in a project too large for memory the draft is received and undone across 
   await expect.poll(() => now(0) !== before[0] && now(1) !== before[1], { timeout: 30_000 }).toBeTruthy();
   await page.keyboard.press('Control+z');
   await expect.poll(() => now(0) === before[0] && now(1) === before[1], { timeout: 30_000 }).toBeTruthy();
+});
+
+test('an older, slower load never replaces the newer project under the dialog', async ({ page }) => {
+  let doc = chest(); const a = doc.assets[0], layer = a.layers.find(l => l.name === 'trim')!, gold = a.palette[8];
+  const run: LayerRun = { projectId: doc.id, assetId: a.id, layerId: layer.id, frame: 2, instruction: 'x' }, h = await handOver(s, run);
+  await propose(h, run, 'claude', [{ color: gold, points: [[1, 1], [2, 1]] }]);
+  await page.goto(`${s.app.url}#${new URLSearchParams({ 'agent-draft': h.clipId, project: doc.id })}`);
+  await expect(page.locator('#agent-return-info')).toContainText('2 pixel sẽ đổi');
+  let loads = 0;
+  await page.route(`**/api/pixel/projects/${doc.id}`, async route => { const slow = route.request().method() === 'GET' && loads++ === 0, res = await route.fetch(); if (slow) await new Promise(r => setTimeout(r, 1500)); await route.fulfill({ response: res }); });
+  const tell = () => page.request.post(`${s.app.url}api/studio/workbench-event`, { headers: { origin: new URL(s.app.url).origin, 'content-type': 'application/json' }, data: { type: 'pixel-saved', projectId: doc.id, revision: doc.revision } });
+  doc = s.store.save(doc.id, doc.revision, s.store.load(doc.id, true), 'một'); await tell(); await expect.poll(() => loads).toBeGreaterThan(0); // the file watcher may announce the same save again
+  doc = s.store.load(doc.id, true); const b = doc.assets[0], cel = celFor(b, layer.id, b.frames[1].id, true)!; cel.data = cel.data!.slice(); cel.data[33] = 0xff00ffff; delete cel.blob;
+  doc = s.store.save(doc.id, doc.revision, doc, 'hai'); await tell();
+  await page.waitForTimeout(2200); await expect(page.locator('#agent-return-info')).toContainText('1 pixel sẽ đổi. Giữ 1 pixel của bạn');
+  await page.locator('#agent-return-apply').click();
+  await expect.poll(() => celFor(asset(doc.id), layer.id, a.frames[1].id)!.data!.slice(33, 35).join()).toBe([0xff00ffff, gold].join());
+});
+
+test('leaving waits for a slow undo, and a page shows only the work on its own layer', async ({ page }) => {
+  const doc = chest(), a = doc.assets[0], gold = a.palette[8], of = (name: string): LayerRun => ({ projectId: doc.id, assetId: a.id, layerId: a.layers.find(l => l.name === name)!.id, frame: 1, instruction: `việc ${name}` });
+  await propose(await handOver(s, of('body')), of('body'), 'claude', [{ color: gold, points: [[1, 1]] }]);
+  await propose(await handOver(s, of('trim')), of('trim'), 'claude', [{ color: gold, points: [[1, 1]] }]);
+  const h = await handOver(s, of('trim')); await page.goto(h.url); await expect(page.locator('#state')).toContainText('r1');
+  const jobs = await page.evaluate(async () => { const tabs = [...document.querySelectorAll<HTMLElement>('#agent-panel button')]; tabs.find(b => /Tiến độ|Lượt|Theo dõi/.test(b.textContent ?? ''))?.click(); await new Promise(r => setTimeout(r, 300)); return document.querySelector('#agent-panel')!.textContent ?? ''; });
+  expect(jobs).toContain('việc trim'); expect(jobs).not.toContain('việc body');
+  const box = (await page.locator('#board').boundingBox())!, dot = (x: number) => page.locator('#board').click({ position: { x: box.width * (x + .5) / 32, y: box.height * 3.5 / 32 } });
+  await dot(1); await expect(page.locator('#state')).toContainText('r2'); await dot(2); await expect(page.locator('#state')).toContainText('r3');
+  await page.route('**/clips/undo', async route => { await new Promise(r => setTimeout(r, 900)); await route.continue(); });
+  await page.locator('#undo').click(); await page.locator('#return').click();
+  await expect(page.locator('#agent-return-info')).toContainText('2 pixel sẽ đổi', { timeout: 10_000 });
+});
+
+test('waiting to go back blocks new strokes, and a bridge that never answers gives the button back', async ({ page }) => {
+  test.setTimeout(60_000);
+  const doc = chest(), a = doc.assets[0], h = await handOver(s, { projectId: doc.id, assetId: a.id, layerId: a.layers.find(l => l.name === 'trim')!.id, frame: 1, instruction: 'x' });
+  await page.goto(h.url); await expect(page.locator('#state')).toContainText('r0');
+  const box = (await page.locator('#board').boundingBox())!, dot = (x: number) => page.locator('#board').click({ position: { x: box.width * (x + .5) / 32, y: box.height * 3.5 / 32 } });
+  await page.locator('[data-tool=pen]').click(); await dot(1); await expect(page.locator('#state')).toContainText('r1');
+  await page.route('**/clips/undo', () => new Promise(() => {})); await page.locator('#undo').click();
+  await page.locator('#return').click(); await expect(page.locator('#return')).toBeDisabled();
+  let saves = 0; page.on('request', req => { if (req.url().endsWith('/clips/save')) saves++; }); await dot(5);
+  await expect(page.locator('#notice')).toContainText('chưa trả lời', { timeout: 15_000 }); await expect(page.locator('#return')).toBeEnabled();
+  await expect(page).toHaveURL(/project=studio-/); expect(saves).toBe(0);
+});
+
+test('kept strokes that cannot be saved together do not stop later saves or the way back', async ({ page }) => {
+  const doc = newDocument('Nhiều nét', 16, 16), a = doc.assets[0], layer = a.layers[0];
+  a.palette = Array.from({ length: 32 }, (_, i) => (((i + 1) * 7 << 24) | 0x3366ff) >>> 0);
+  a.frames = Array.from({ length: 64 }, (_, i) => ({ id: `f${i}`, duration: 100 })); layer.cels = { f0: 'c0' }; a.cels = { c0: { id: 'c0', data: new Uint32Array(256).fill(a.palette[0]) } };
+  const saved = s.store.create(doc.name, 16, 16, 0, doc), h = await handOver(s, { projectId: saved.id, assetId: a.id, layerId: layer.id, frame: 1, instruction: 'x' });
+  await page.goto(h.url); await expect(page.locator('#state')).toContainText('r0');
+  const at = new URLSearchParams(new URL(h.url).search), hash = readProjectSources(join(root, 'bridge'), at.get('project')!)![h.clipId].hash;
+  for (const half of [0, 1]) {
+    const strokes = Array.from({ length: 1024 }, (_, i) => ({ frame: (i >> 4) + 1, op: 'paint', color: a.palette[half * 16 + (i & 15)], points: [[i & 15, half + 2]], uid: `n${half}-${i}` }));
+    await page.locator('#unsent-import').setInputFiles({ name: `${half}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, project: at.get('project'), clip: h.clipId, hash, baseEdits: [], strokes })) });
+    await expect(page.locator('#unsent-text')).toContainText(String((half + 1) * 1024));
+  }
+  await page.locator('#unsent-apply').click(); await expect(page.locator('#notice')).toHaveClass(/bad/);
+  await page.locator('#return').click(); await expect(page.locator('#notice')).toContainText('Còn nét chưa lưu'); await expect(page.locator('#return')).toBeEnabled();
+  await page.locator('[data-tool=pen]').click(); await page.locator('#palette button').nth(3).click();
+  const box = (await page.locator('#board').boundingBox())!; await page.locator('#board').click({ position: { x: box.width * 8.5 / 16, y: box.height * 8.5 / 16 } });
+  await expect(page.locator('#state')).toContainText('r1'); await expect(page.locator('#unsent-text')).toContainText('2048');
 });

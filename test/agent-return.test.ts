@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applyReturn, planReturn, returnUnlinks } from '../src/studio/agent-return.ts';
+import { registerTileset } from '../src/studio/map-commands.ts';
+import { applyReturn, planReturn, returnNewBytes, returnUnlinks } from '../src/studio/agent-return.ts';
 import { celFor, duplicateFrame, newDocument, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { bridgeProjectOf, layerSource } from '../src/node/studio/agent-source.ts';
 import { MAX_PROJECT_SOURCES, readProjectSources, writeProjectSource } from '../src/node/bridge/project-sources.ts';
 import { buildPrompt } from '../src/node/bridge/prompt.ts';
-import { draftFor, replay } from '../src/workbench/animation-edit.ts';
+import { draftFor, isLayerProject, replay } from '../src/workbench/animation-edit.ts';
 
 const red = 0xff0000ff, blue = 0x0000ffff;
 function fixture() {
@@ -83,4 +84,37 @@ test('Source store: latest handovers are kept, each Studio project apart', () =>
     // Studio may prune a source between the bridge reading the list and the picture.
     const open = readProjectSources(dir, id)!; rmSync(join(dir, 'project-sources', id), { recursive: true }); assert.equal(open['a/9'], undefined);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Source: pixels left out of the selection cannot be painted, whole tiles on a tileset', () => {
+  const { doc, a, layer } = fixture(), make = (selected: number[]) => layerSource(doc, a.id, layer.id, 'x', { x: 0, y: 0, w: 4, h: 1 }, selected);
+  const s = make([0, 3]); assert.deepEqual(s.origin!.outside, [1, 2]); assert.notEqual(s.id, make([0, 1, 2, 3]).id);
+  const paint = (x: number) => replay(s, draftFor(s, [{ frame: 1, op: 'paint', color: s.palette[0], points: [[x, 0]] }]));
+  paint(3); assert.throws(() => paint(1), /ngoài vùng đã chọn/);
+  const big = newDocument('Tile', 128, 96, red), t = big.assets[0]; big.studio = { version: 1 };
+  registerTileset(big, t.id, t.frames[0].id, 16, 'Đất', 'ground');
+  const tiles = layerSource(big, t.id, t.layers[0].id, 'x', { x: 3, y: 2, w: 40, h: 4 }, [2 * 128 + 3, 5 * 128 + 42]);
+  assert.deepEqual(tiles.origin!.crop, { x: 0, y: 0, w: 48, h: 16 });
+  assert.equal(tiles.origin!.outside!.length, 256); assert.ok(tiles.origin!.outside!.every(i => i % 48 >= 16 && i % 48 < 32));
+});
+
+test('Source: resizing the asset makes a new handover, and large new pictures are counted for undo', () => {
+  const { doc, a, layer, source } = fixture(), crop = { x: 0, y: 0, w: 2, h: 2 }, one = layerSource(doc, a.id, layer.id, 'x', crop);
+  const wide = copy(doc); wide.assets[0].w = 8; wide.assets[0].h = 2; assert.notEqual(layerSource(wide, a.id, layer.id, 'x', crop).id, one.id);
+  const empty = copy(doc); empty.assets[0].cels = {}; empty.assets[0].layers[0].cels = {};
+  const after = source.pixels.map(f => f.slice()); after[0][0] = blue;
+  assert.equal(returnNewBytes(empty, planReturn(empty, source.origin!, source.pixels.map(f => f.map(() => 0)), source.pixels.map(f => f.map((_, i) => i ? 0 : blue)))), 64);
+  assert.equal(returnNewBytes(doc, planReturn(doc, source.origin!, source.pixels, after)), 0);
+  assert.ok(isLayerProject(bridgeProjectOf('A'))); assert.ok(!isLayerProject('studio-team'));
+});
+
+test('Return: a full-size draft is planned quickly, and the picture that frames stop sharing is counted too', () => {
+  const doc = newDocument('Lớn', 128, 128, red), a = doc.assets[0], layer = a.layers[0];
+  for (let i = 1; i < 32; i++) duplicateFrame(a, a.frames[0].id, 'linked');
+  const source = layerSource(doc, a.id, layer.id, 'x'), after = source.pixels.map((f, n) => f.map((_, i) => n === 0 && i === 0 ? red : blue));
+  const start = performance.now(), plan = planReturn(doc, source.origin!, source.pixels, after);
+  assert.equal(returnUnlinks(doc, plan).length, 32);
+  assert.equal(returnNewBytes(doc, plan), 33 * 128 * 128 * 4);
+  assert.equal(applyReturn(doc, plan), 32 * 128 * 128 - 1);
+  assert.ok(performance.now() - start < 5000, `${Math.round(performance.now() - start)} ms`);
 });

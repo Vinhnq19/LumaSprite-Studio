@@ -66,10 +66,14 @@ export class Session {
     if (!this.layer) this.layerId = this.asset?.layers.find(l => l.type === 'image')?.id ?? this.asset?.layers[0]?.id ?? '';
     if (!this.frame) this.frameId = this.asset?.frames[0]?.id ?? '';
   }
+  private opening = 0;
+  /** Two opens can overlap when saves from elsewhere follow each other. Only the last one may replace the project. */
   async open(id: string): Promise<void> {
+    const ticket = ++this.opening;
     await this.flush(); if (this.doc) await api(`${this.path}/close`, 'POST', {});
     this.loading.clear(); this.pinnedResources.clear(); this.pinnedCels.clear();
-    this.doc = await api(`projects/${id}`); this.assetId = ''; this.layerId = ''; this.frameId = ''; this.dirty = false; this.conflict = false; this.history.clear(); this.normalize();
+    const opened = await api(`projects/${id}`); if (ticket !== this.opening) return;
+    this.doc = opened; this.assetId = ''; this.layerId = ''; this.frameId = ''; this.dirty = false; this.conflict = false; this.history.clear(); this.normalize();
     localStorage.setItem('pxl.pixel.last', id); this.onstatus(`Đã mở · r${this.doc!.revision}`); this.onchange(); await this.loadFrame();
     const saved = await draft('get', id); if (saved) this.onstatus('Có bản nháp chưa lưu. Dùng Khôi phục bản nháp để xem lại.');
   }

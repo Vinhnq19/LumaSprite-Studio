@@ -14,7 +14,7 @@ export const bridgeProjectOf = (projectId: string): string => 'studio-' + create
 const label = (text: string) => text.replaceAll('/', '∕').trim().slice(0, 60) || 'Không tên';
 
 /** Freezes one layer of an asset, or the part of it in `crop`, as something agents can edit. Pixel data must be loaded. */
-export function layerSource(doc: PixelDocument, assetId: string, layerId: string, studio: string, crop?: Crop): Source {
+export function layerSource(doc: PixelDocument, assetId: string, layerId: string, studio: string, crop?: Crop, selected?: readonly number[]): Source {
   const asset = doc.assets.find(a => a.id === assetId), layer = asset?.layers.find(l => l.id === layerId);
   if (!asset || !layer) throw new StudioError('Không tìm thấy asset hoặc layer.', 404);
   if (layer.type !== 'image') throw new StudioError('Chọn một layer ảnh, không phải nhóm.');
@@ -36,10 +36,15 @@ export function layerSource(doc: PixelDocument, assetId: string, layerId: string
     if (cel && !cel.data) throw new StudioError('Cel chưa tải.', 500);
     return cut(cel?.data);
   });
+  // A selection need not be a rectangle. On a tileset it counts whole tiles.
+  const cell = (i: number) => tile ? `${Math.floor(i % asset.w / tile)},${Math.floor(Math.floor(i / asset.w) / tile)}` : String(i);
+  const picked = selected && new Set(selected.map(cell));
+  const outside = picked ? Array.from({ length: w * h }, (_, i) => i).filter(i => !picked.has(cell((y + Math.floor(i / w)) * asset.w + x + i % w))) : [];
+  if (outside.length === w * h) throw new StudioError('Vùng chọn đang trống.');
   const context = asset.frames.map(f => cut(composite(asset, f.id).data));
   const palette = [...new Set([...asset.palette, ...pixels.flat()])].filter(v => v !== 0);
   if (!palette.length) throw new StudioError('Asset chưa có bảng màu để giao cho agent.');
-  const hash = createHash('sha256').update(JSON.stringify([assetId, layerId, x, y, w, h, asset.frames.map(f => [f.id, f.duration]), palette, pixels, context])).digest('hex');
+  const hash = createHash('sha256').update(JSON.stringify([assetId, layerId, asset.w, asset.h, x, y, w, h, outside, asset.frames.map(f => [f.id, f.duration]), palette, pixels, context])).digest('hex');
   const pivot = asset.metadata.pivot ?? { x: .5, y: .5 };
   return {
     id: `${label(asset.name)}/${label(layer.name)}${crop || tile ? ` ${x},${y}` : ''} · ${hash.slice(0, 8)}`, hash, palette, pixels, context,
@@ -50,7 +55,7 @@ frames: asset.frames.map((f, index) => ({ index, ms: f.duration, dy: 0, contacts
     },
     origin: {
       projectId: doc.id, projectName: doc.name, assetId, assetName: asset.name, layerId, layerName: layer.name, frames: asset.frames.map(f => f.id),
-      size: [asset.w, asset.h], crop: { x, y, w, h }, ...(tile && { tile }), studio,
+      size: [asset.w, asset.h], crop: { x, y, w, h }, ...(tile && { tile }), ...(outside.length && { outside }), studio,
     },
   };
 }

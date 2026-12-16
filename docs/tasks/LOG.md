@@ -514,3 +514,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck 0, build 0, npm test 419/421 và 2 todo cũ, e2e 98/98, ma trận 30 PASS 0 FAIL 18 NOT_RUN. Codex thật sửa rương 12 px, Claude thật sửa tile 7 px, đạt hết các mục. Chạy được trên bản sao sạch không có out/review.
 - State: done — Carbon review hai lượt, 15 lỗi đã sửa. Lượt ba trả về rỗng vì Gemini hết hạn mức 5 giờ tới 21:54, nên năm bản sửa cuối chưa có xác nhận độc lập. Chưa push.
 - Next: cho Carbon xác nhận năm bản sửa cuối, rồi Owner chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.
+
+## 2026-12-16 20:20 · Claude · T16A2 · review của Codex
+- Done: Codex Astra review chỉ đọc bốn lượt thay Carbon. Sửa 12 lỗi Codex nêu và 2 lỗi Claude tự thấy: hai lượt mở dự án chồng nhau (studio/pixel/session.ts), vùng chọn rời nhau, Hoàn tác với hình mới quá lớn, hàng đợi lưu bị hỏng sau một lỗi, nút Đưa về chờ lưu xong.
+- Checks: typecheck 0, build 0, npm test 422/424 và 2 todo cũ, e2e 102/102, rương và tile giả lập 7/7, ma trận 30 PASS 0 FAIL 18 NOT_RUN. Không chạy lại agent thật sau các bản sửa này.
+- State: done — Codex xác nhận đã đóng hết, không còn lỗi mới. Chưa push.
+- Next: Owner chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.

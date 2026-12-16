@@ -32,18 +32,29 @@ Trạng thái: xong. Owner duyệt [plan](../plans/T16A2-agent-prop-tile-plan.md
 | 7 | Bản sao sạch không có `out/review/` | PASS: `npm ci`, rồi giao và nhận một đạo cụ |
 | 8 | Clip Ranger và Knight | PASS, toàn bộ e2e cũ của trang giao việc |
 | 9 | Ma trận kiểm kê | 30 PASS, 0 FAIL, 18 NOT_RUN. Trước đó 28, 2, 18 |
-| 10 | Kiểm tra chung | typecheck 0, build 0, npm test 419/421 và 2 todo cũ, e2e 98/98. Không đổi mã C# nên không chạy lại Unity |
+| 10 | Kiểm tra chung | typecheck 0, build 0, npm test 422/424 và 2 todo cũ, e2e 102/102. Không đổi mã C# nên không chạy lại Unity |
 
 Ảnh trước và sau của lượt agent thật: `.cache/t16a2/live.png`. Chấm hồng là nét giả lập của Owner. PASS chỉ nói công cụ chạy đúng, không phải duyệt hình.
 
-## Review của Carbon
+## Review của Carbon và Codex
 
 - Lượt 1: 10 lỗi và 4 test chưa chứng minh đúng tên. Nặng nhất là bấm đưa về khi mất kết nối làm mất nét, và tab khác lưu khi hộp nhận đang mở.
 - Lượt 2: xác nhận cả 10 đã đóng, tìm thêm 5 lỗi do bản sửa gây ra, trong đó Hoàn tác hỏng ở dự án lớn.
 - Lượt 3: không có kết quả. Gemini hết hạn mức 5 giờ và trả về câu trả lời rỗng. **Năm bản sửa cuối chỉ được kiểm bằng test, Carbon chưa xác nhận.** Ba trong năm có test riêng: Hoàn tác ở dự án lớn, hai lần lưu liên tiếp và đóng hộp giữa chừng, nguồn bị xóa giữa hai lần đọc. Hai chỗ còn lại chưa có test riêng: đổi khung xem thử khi đang tải, và địa chỉ trỏ tới clip không có.
 
+Owner đổi sang Codex (`gpt-6.3-astra`, chỉ đọc) để kiểm thay lượt 3:
+
+- Lượt 1: năm bản sửa trên mới đóng 2, còn hở 3. Tìm thêm 6 lỗi, gồm vùng chọn rời nhau bị giao cả phần ở giữa, và Hoàn tác mất tác dụng khi nhận vào layer trống rất lớn.
+- Lượt 2: đóng 7 trong 9, tìm thêm 2 lỗi do bản sửa.
+- Lượt 3: đóng hết 4 điểm còn lại, tìm thêm 1 lỗi. Lỗi này có từ T14.5: một lần lưu hỏng làm mọi lần lưu sau bị bỏ qua.
+- Lượt 4: đóng, không còn lỗi mới.
+
+Khi lặp test nhiều lần, Claude tìm thêm 2 lỗi: trang hiện "Cầu nối" trước khi nối xong, và bản nháp lớn bị tính chậm.
+
 ## Giới hạn
 
+- Vùng chọn không liền nhau vẫn giao được, agent không sửa được phần nằm ngoài vùng chọn.
+- Bản nháp tạo hình mới quá lớn (trên 56 MB) bị từ chối, vì nhận vào sẽ không hoàn tác được.
 - Mỗi lần giao một layer. Muốn sửa nhiều layer thì giao nhiều lần.
 - Agent không thêm khung, không đổi nhịp, pivot hay va chạm.
 - Ảnh ghép để xem là ảnh lúc giao. Vẽ thêm sau đó thì trang giao việc không cập nhật, nhưng lúc nhận về vẫn so với bản hiện tại.

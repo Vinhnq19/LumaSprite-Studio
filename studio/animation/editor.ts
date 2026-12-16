@@ -89,7 +89,12 @@ let previewOverlay:PreviewOverlay|undefined;
 let syncHooks:ClipSyncHooks|undefined;
 let bridgeReachable=true;
 let connecting=false;
+/** Set while the page waits to go back to Studio. A stroke begun now would be lost with the page. */
+let leaving=false;
+const SETTLE_MS=10_000;
 let syncChain:Promise<void>=Promise.resolve();
+/** One failed step is reported and must not stop the ones after it. Strokes it could not save stay in the queue. */
+function queueSync(step:()=>Promise<void>){syncChain=syncChain.then(step).catch(err=>msg(err instanceof Error?err.message:String(err),true))}
 
 const notify=(kind:HostChangeKind)=>{for(const fn of changeListeners)fn(kind)};
 const ensureHistory=(id:string):ClipStack=>{
@@ -251,6 +256,7 @@ function paint(preview=work){
     ctx.restore();
   }
 
+  for(const i of base.origin?.outside??[]){ctx.fillStyle='#101419aa';ctx.fillRect(i%w*zoom,Math.floor(i/w)*zoom,zoom,zoom)}
   if(selection){
     const [l,t,r,b]=selection;
     ctx.strokeStyle='#ffc763';ctx.setLineDash([5,3]);ctx.strokeRect(l*zoom,t*zoom,(r-l+1)*zoom,(b-t+1)*zoom);ctx.setLineDash([]);
@@ -279,7 +285,7 @@ function refresh(){
   button('redo').disabled=syncHooks?!stack.bridgeRedoCount:!stack.redo.length;
   $('read').textContent='Khung '+(index+1)+' / '+work.motion.count+' · '+f.ms+' ms · Tổng '+work.motion.duration+' ms';
   $('state').textContent=syncHooks
-    ?('Cầu nối · r'+stack.revision)
+    ?(connecting?'Đang nối với cầu nối…':'Cầu nối · r'+stack.revision)
     :(dirty()?'Chưa lưu':stack.edits.length?'Đã lưu nháp':'Bản gốc');
   Array.from(strip.children).forEach((b,i)=>{
     b.classList.toggle('active',i===index);
@@ -406,7 +412,7 @@ function applyHeld(mode:'auto'|'force'|'nonclash'){
   const expectedRev=pendingClash?.clipId===clipId?pendingClash.revision:undefined;
   const expectedKey=pendingClash?.clipId===clipId?pendingClash.draftKey:undefined;
   const expectedHeld=pendingClash?.clipId===clipId?pendingClash.held:undefined;
-  syncChain=syncChain.then(async()=>{
+  queueSync(async()=>{
     if(!q.failed.length){if(clipId===base.id)offerUnsent();return}
     const src=db[clipId],st=ensureHistory(clipId),key=draftKeyOf(src,st.edits);
     const held=q.failed.flatMap(g=>g.strokes.map(e=>e.uid)).join(); // strokes may be added while the owner decides
@@ -526,7 +532,7 @@ function enqueue(clipId:string,kind:'save'|'undo',send:(st:ClipStack)=>Promise<C
     if(clipId===base.id){work=replay(base,draftFor(base,stack.edits));thumbs();refresh();offerUnsent()}
     msg('Bản nháp vừa đổi ở nơi khác. Nét của bạn được giữ lại để bạn quyết định.',true);
   };
-  syncChain=syncChain.then(async()=>{
+  queueSync(async()=>{
     if(run!==q.run)return; // already kept with the stroke that failed before it
     if(external!==q.external){
       // Another window or a merge changed the draft after this was drawn. The owner decides again, on what is there now.
@@ -707,6 +713,7 @@ function drag(e:PointerEvent){
 }
 
 board.onpointerdown=e=>{
+  if(leaving)return;
   if(e.button!==0||down)return;
   stop();const [x,y]=pos(e);
   if(x<0||y<0||x>=w||y>=h)return;
@@ -797,13 +804,22 @@ input('open').onchange=async()=>{
     }
   }catch(err){msg(String(err),true)}finally{input('open').value=''}
 };
-$('return').onclick=()=>{
-  const o=base.origin;if(!o)return;
-  if(!syncHooks||connecting||!bridgeReachable){msg('Trang đang mất kết nối với cầu nối nên nét chưa được lưu. Mở lại từ Xưởng Vẽ, hoặc bấm Lưu nháp JSON để giữ nét.',true);return}
-  const q=queueOf(base.id);
-  if(q.inflight.length||q.failed.length){msg('Còn nét chưa lưu lên cầu nối. Đợi lưu xong rồi bấm lại.',true);return}
+$('return').onclick=async()=>{
+  const o=base.origin,id=base.id;if(!o)return;
+  // An undo or a stroke may still be on its way to the bridge, and Studio reads the draft from there.
+  button('return').disabled=leaving=true;
+  const settled=(async()=>{for(let seen;seen!==syncChain;){seen=syncChain;await seen}return true})();
+  const inTime=await Promise.race([settled,new Promise<boolean>(r=>setTimeout(r,SETTLE_MS,false))]);
+  button('return').disabled=leaving=false;
+  if(!inTime){msg('Cầu nối chưa trả lời nên chưa đưa về được. Nét vẫn còn trên trang này, đợi một chút rồi bấm lại.',true);return}
+  if(down)return;
+  if(base.id!==id)return;
+  if(connecting){msg('Đang nối với cầu nối. Đợi một chút rồi bấm lại.',true);return}
+  if(!syncHooks||!bridgeReachable){msg('Trang đang mất kết nối với cầu nối nên nét chưa được lưu. Mở lại từ Xưởng Vẽ, hoặc bấm Lưu nháp JSON để giữ nét.',true);return}
+  const q=queueOf(id);
+  if(q.busy||q.inflight.length||q.failed.length){msg('Còn nét chưa lưu lên cầu nối. Đợi lưu xong rồi bấm lại.',true);return}
   if(!stack.edits.length){msg('Bản nháp chưa có thay đổi nào để đưa về.',true);return}
-  location.href=o.studio+'/#'+new URLSearchParams({'agent-draft':base.id,project:o.projectId});
+  location.href=o.studio+'/#'+new URLSearchParams({'agent-draft':id,project:o.projectId});
 };
 $('timing').onclick=()=>commit({op:'time',frame:index+1,ms:input('ms').valueAsNumber});
 $('play').onclick=toggle;$('next').onclick=()=>seek(index+1);$('prev').onclick=()=>seek(index-1);
@@ -915,7 +931,7 @@ export const host:EditorHost={
   setSyncHooks:(hooks:ClipSyncHooks|undefined)=>{syncHooks=hooks;bridgeReachable=true;refresh();offerUnsent();if(hooks)void adoptUnsent()},
   setNotice:msg,
   setBridgeReachable:(reachable:boolean)=>{if(bridgeReachable===reachable)return;bridgeReachable=reachable;offerUnsent()},
-  setConnecting:(on:boolean)=>{connecting=on},
+  setConnecting:(on:boolean)=>{const done=connecting&&!on;connecting=on;if(done)refresh()},
   onChange:(listener:(kind:HostChangeKind)=>void)=>{
     changeListeners.add(listener);
     return ()=>changeListeners.delete(listener);
@@ -924,8 +940,8 @@ export const host:EditorHost={
 
 for(const a of new Set(Object.keys(db).map(id=>id.split('/')[0])))actor.add(new Option(a,a));
 // A page opened for one layer starts on it, also before the bridge answers.
-const [firstActor,firstClip]=(new URLSearchParams(location.hash.slice(1)).get('clip')??'').split('/');
-const known=!!firstClip&&Object.hasOwn(db,firstActor+'/'+firstClip);
+const asked=new URLSearchParams(location.hash.slice(1)).get('clip')??'',known=Object.hasOwn(db,asked);
+const [firstActor,firstClip]=asked.split('/');
 if(known)actor.value=firstActor;
 actor.onchange=()=>list();clip.onchange=init;list(known?firstClip:undefined);requestAnimationFrame(tick);
 initAgentPanel(host);

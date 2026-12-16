@@ -34,10 +34,22 @@ const wantedOf = (plan: ReturnPlan, takeConflicts: boolean) => plan.changes.filt
 export const returnUnlinks = (doc: PixelDocument, plan: ReturnPlan, takeConflicts = false): string[] =>
   framesToUnlink(doc.assets.find(a => a.id === plan.assetId)!, plan.layerId, wantedOf(plan, takeConflicts));
 
+/** Bytes of whole pictures this plan makes or drops. Undo has to keep them in full. */
+export function returnNewBytes(doc: PixelDocument, plan: ReturnPlan, takeConflicts = false): number {
+  const asset = doc.assets.find(a => a.id === plan.assetId)!, wanted = wantedOf(plan, takeConflicts);
+  const empty = new Set(wanted.filter(c => !celFor(asset, plan.layerId, c.frameId)).map(c => c.frameId));
+  const cels = asset.layers.find(l => l.id === plan.layerId)!.cels, unlinked = framesToUnlink(asset, plan.layerId, wanted);
+  // The picture they shared goes away when nothing shows it any more. Counted always, to stay on the safe side.
+  return (empty.size + unlinked.length + new Set(unlinked.map(f => cels[f])).size) * asset.w * asset.h * 4;
+}
+
 /** A linked picture stays linked only when every frame showing it gets the same pixels and no other layer uses it. */
 function framesToUnlink(asset: PixelAsset, layerId: string, changes: readonly ReturnChange[]): string[] {
   const cels = asset.layers.find(l => l.id === layerId)!.cels, byFrame = new Map<string, string[]>(), out: string[] = [];
-  for (const c of changes) byFrame.set(c.frameId, [...byFrame.get(c.frameId) ?? [], `${c.index}:${c.after}`]);
+  for (const c of changes) {
+    const list = byFrame.get(c.frameId);
+    if (list) list.push(`${c.index}:${c.after}`); else byFrame.set(c.frameId, [`${c.index}:${c.after}`]);
+  }
   for (const [frameId, list] of byFrame) {
     const sharing = asset.frames.filter(f => cels[f.id] && cels[f.id] === cels[frameId]);
     const elsewhere = asset.layers.some(l => l.id !== layerId && Object.values(l.cels).includes(cels[frameId]));

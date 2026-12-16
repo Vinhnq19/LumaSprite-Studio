@@ -1,10 +1,12 @@
 // T16A2: gives the open layer to agents, and takes their draft back as one undo step.
-import { applyReturn, planReturn, returnUnlinks, type ReturnPlan } from '../../src/studio/agent-return.ts';
+import { applyReturn, planReturn, returnNewBytes, returnUnlinks, type ReturnPlan } from '../../src/studio/agent-return.ts';
 import { composite, type Cel, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import type { Img } from '../../src/studio/raster.ts';
 import type { SourceOrigin } from '../../src/workbench/animation-edit.ts';
 import type { Session } from './session.ts';
 
+/** Undo keeps 64 MiB and drops a step that does not fit. */
+const UNDO_BYTES = 56 * 1024 * 1024;
 interface Draft { origin: SourceOrigin; before: number[][]; after: number[][] }
 interface Options { session: Session; painter: { selection?: Uint8Array; floating?: unknown; draw(): void }; open(projectId: string, assetId: string, layerId: string, frameId: string): Promise<void>; notice(text: string): void }
 
@@ -47,6 +49,7 @@ export class AgentHandoff {
     $('agent-return-form').onsubmit = e => { e.preventDefault(); try { this.apply(); } catch (err) { this.info(err); } };
   }
   private get dialog() { return $<HTMLDialogElement>('agent-return-dialog'); }
+  private lock(on: boolean): void { $<HTMLSelectElement>('agent-return-frame').disabled = $<HTMLInputElement>('agent-return-take').disabled = on; if (on) $<HTMLButtonElement>('agent-return-apply').disabled = true; }
   private forget(): void { this.run++; this.frameRun++; this.draft = undefined; this.held = new Map(); this.shown = ''; }
   private info(e: unknown) { $('agent-return-info').textContent = e instanceof Error ? e.message : String(e); }
 
@@ -57,15 +60,19 @@ export class AgentHandoff {
     if (painter.floating) throw new Error('Đặt hoặc hủy vùng đang nổi trước khi giao.');
     await session.flush();
     if (session.dirty || session.conflict) throw new Error('Dự án chưa lưu được nên chưa giao cho agent.');
-    let crop: { x: number; y: number; w: number; h: number } | undefined;
+    let crop: { x: number; y: number; w: number; h: number } | undefined, selected: number[] | undefined;
     const mask = painter.selection;
     if (mask) {
       let left = asset.w, top = asset.h, right = -1, bottom = -1;
       mask.forEach((on, i) => { if (!on) return; const x = i % asset.w, y = Math.floor(i / asset.w); left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); });
-      if (right >= 0) crop = { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+      if (right >= 0) {
+        crop = { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+        const on: number[] = []; mask.forEach((v, i) => { if (v) on.push(i); });
+        if (on.length < crop.w * crop.h) selected = on;
+      }
     }
     const { url } = await json<{ url: string }>('/api/studio/agent-source', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectId: session.doc.id, assetId: asset.id, layerId: layer.id, revision: session.doc.revision, ...(crop && { crop }) }) });
+      body: JSON.stringify({ projectId: session.doc.id, assetId: asset.id, layerId: layer.id, revision: session.doc.revision, ...(crop && { crop }), ...(selected && { selected }) }) });
     location.href = url;
   }
 
@@ -89,7 +96,8 @@ export class AgentHandoff {
 
   /** Opens the project and compares. False when a newer load or closing the dialog took over. */
   private async begin(draft: Draft): Promise<boolean> {
-    const run = ++this.run;
+    const run = ++this.run; this.frameRun++;
+    this.lock(true); // until the new comparison is ready, nothing may draw or apply the old one
     this.draft = draft; this.shown = '';
     try { return await this.load(draft, () => run === this.run); }
     catch (e) {
@@ -117,6 +125,7 @@ export class AgentHandoff {
     $<HTMLInputElement>('agent-return-take').checked = false;
     await this.showFrame([...touched][0]);
     if (!current()) return false;
+    this.lock(false);
     if (!this.dialog.open) this.dialog.showModal();
     return true;
   }
@@ -150,7 +159,9 @@ export class AgentHandoff {
     $('agent-return-conflict-row').hidden = !plan.conflicts;
     $('agent-return-conflicts').textContent = `Dùng bản nháp cả ở ${plan.conflicts} pixel bạn đã sửa sau khi giao`;
     $('agent-return-info').textContent = `${count} pixel sẽ đổi.${plan.conflicts && !this.take ? ` Giữ ${plan.conflicts} pixel của bạn.` : ''}${unlink.length ? ` ${unlink.length} khung đang dùng chung hình sẽ được tách riêng.` : ''}`;
-    $<HTMLButtonElement>('agent-return-apply').disabled = !count;
+    const tooBig = returnNewBytes(now, plan, this.take) > UNDO_BYTES;
+    if (tooBig) $('agent-return-info').textContent = 'Nhận bản này sẽ tạo hình mới quá lớn nên không hoàn tác được. Giao lại trên một asset nhỏ hơn hoặc ít khung hơn.';
+    $<HTMLButtonElement>('agent-return-apply').disabled = !count || tooBig;
   }
 
   private apply(): void {

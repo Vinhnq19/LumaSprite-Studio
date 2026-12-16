@@ -1,4 +1,4 @@
-import { replay, type Source } from '../../src/workbench/animation-edit.ts';
+import { isLayerProject, replay, type Source } from '../../src/workbench/animation-edit.ts';
 import {
   type AgentName,
   type Attempt,
@@ -114,7 +114,7 @@ function readTokenFromLocation(): { token: string | undefined; projectId: string
     }
     if (hashProject) {
       projectId = hashProject;
-      if (!hashProject.startsWith('studio-')) sessionStorage.setItem(PROJECT_KEY, hashProject);
+      if (!isLayerProject(hashProject)) sessionStorage.setItem(PROJECT_KEY, hashProject);
     }
     if (hashToken || hashProject) {
       params.delete('token');
@@ -815,6 +815,13 @@ export function initAgentPanel(host: EditorHost): void {
           api<ProjectState>(`/api/projects/${encodeURIComponent(projectId)}`),
           api<{ variants: StoredVariant[] }>(`/api/projects/${encodeURIComponent(projectId)}/variants`),
         ]);
+        if (isLayerProject(projectId)) {
+          // This page holds one layer. Work on the project's other layers belongs to their own pages.
+          const mine = new Set(next.snapshots.filter(s => host.getSourceById(s.clipId)).map(s => s.id));
+          next.jobs = next.jobs.filter(j => mine.has(j.snapshotId));
+          next.snapshots = next.snapshots.filter(s => mine.has(s.id));
+          next.candidates = next.candidates.filter(c => mine.has(c.snapshotId));
+        }
         state = next;
         storedVariants = varRes.variants ?? next.variants ?? [];
         const liveIds = new Set<string>();
@@ -3052,7 +3059,7 @@ export function initAgentPanel(host: EditorHost): void {
     try {
       const listRes = await api<{ projects: { id: string; name: string }[] }>('/api/projects');
       // Work from Studio keeps to its own project. The built-in clips use the first project that is not one of those.
-      const own = projectId.startsWith('studio-'), usable = listRes.projects.filter(p => own ? p.id === projectId : !p.id.startsWith('studio-'));
+      const own = isLayerProject(projectId), usable = listRes.projects.filter(p => own ? p.id === projectId : !isLayerProject(p.id));
       if (usable.length === 0) {
         await api('/api/projects', { method: 'POST', body: JSON.stringify({ id: projectId, name: 'LumaSprite Studio' }) })
           .catch(err => { if (!(err instanceof BridgeHttpError && err.status === 409)) throw err; }); // another window opened at the same moment made it

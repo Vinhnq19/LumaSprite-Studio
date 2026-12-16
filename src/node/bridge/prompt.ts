@@ -148,6 +148,10 @@ export function buildPrompt(
     lines.push('');
   }
 
+  if (source.origin?.outside) {
+    const blocked = new Set(source.origin.outside);
+    lines.push('## Selection (# may be painted, - may not)', ...Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => blocked.has(y * w + x) ? '-' : '#').join('')), '');
+  }
   if (source.context) {
     // Letters of the palette above where the colour is the same, new ones elsewhere, so nobody paints with a colour that is not allowed.
     const look = new Map(entries.map(e => [e.color, e.key])), extra: string[] = [];
