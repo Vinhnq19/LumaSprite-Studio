@@ -60,7 +60,13 @@ Studio có máy chủ MCP để agent đọc và vẽ từng pixel, kiểm nét 
 
 Công cụ MCP ghi thẳng vào dự án, không qua bước duyệt. Nên **Sao lưu ZIP** trước khi giao việc lớn.
 
-Trang **Chỉnh animation** cho phép giao việc cho ba agent, xem bản nháp và chọn phần muốn giữ. Trang này cần ảnh nguồn không có trong repo, nên bản clone mới chưa mở được.
+Muốn duyệt trước khi ghi thì giao việc ngay trong Xưởng Vẽ:
+
+1. Chọn layer, khoanh vùng nếu chỉ muốn sửa một phần, rồi bấm **Nhờ agent sửa**.
+2. Trên trang giao việc, ghi yêu cầu và chọn Claude, Codex hoặc Antigravity. Xem đề xuất, giữ phần bạn muốn.
+3. Bấm **Đưa về Xưởng Vẽ** rồi **Nhận vào layer**. Pixel bạn vẽ sau khi giao được giữ nguyên, và một lần Hoàn tác là trở lại như cũ.
+
+Cần cài sẵn và đăng nhập công cụ dòng lệnh của agent đó. Trang **Chỉnh animation** dùng chung cách làm này cho các clip mẫu, nhưng ảnh nguồn của chúng không có trong repo.
 
 Quy trình chi tiết: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md). Các lệnh khác: `node bin/lumasprite.js --help`.
 
@@ -80,7 +86,7 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 ## Giới hạn hiện tại
 
 - Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. Bộ mẫu cho nhà cửa, vật phẩm và giao diện còn đang làm.
-- Trong Studio, agent mới đề xuất sửa được animation, chưa đề xuất được cho đạo cụ và tile.
+- Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
 - Tilemap trong Unity chưa hỗ trợ ô động, và mới thử với bộ render mặc định.
 
 ## Giấy phép và báo lỗi

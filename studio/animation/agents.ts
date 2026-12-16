@@ -114,7 +114,7 @@ function readTokenFromLocation(): { token: string | undefined; projectId: string
     }
     if (hashProject) {
       projectId = hashProject;
-      sessionStorage.setItem(PROJECT_KEY, hashProject);
+      if (!hashProject.startsWith('studio-')) sessionStorage.setItem(PROJECT_KEY, hashProject);
     }
     if (hashToken || hashProject) {
       params.delete('token');
@@ -123,6 +123,9 @@ function readTokenFromLocation(): { token: string | undefined; projectId: string
       history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
     }
   }
+  // The page was filled with the clips of one project. It names that project itself, so the tab only remembers animation projects.
+  const filled = new URLSearchParams(location.search).get('project') ?? undefined;
+  if (filled) projectId = filled;
   return { token, projectId };
 }
 
@@ -1098,7 +1101,8 @@ export function initAgentPanel(host: EditorHost): void {
   function renderGiaoViec(): HTMLElement[] {
     const src = host.getWork();
     const hasTravel = src.motion.travel !== undefined;
-    if (hasTravel && structure === 'free') structure = 'sync';
+    const pixelsOnly = src.origin !== undefined;
+    if ((hasTravel || pixelsOnly) && structure === 'free') structure = 'sync';
     const scope = buildScope();
     const [w, h] = src.motion.canvas;
 
@@ -1181,7 +1185,8 @@ export function initAgentPanel(host: EditorHost): void {
       el('div', { class: 'ap-field' }, el('label', { for: 'ap-mode' }, 'Chế độ làm việc'), modeSel),
       el('div', { class: 'ap-field', style: 'margin-top:6px' }, el('label', { for: 'ap-receive' }, 'Nhận kết quả'), recSel),
       workMode === 'parallel' ? el('div', { class: 'ap-warn', style: 'margin-top:4px' }, 'Song song luôn chờ bạn chọn hoặc ghép trước khi gộp.') : '',
-      el('div', { class: 'ap-field', style: 'margin-top:6px' }, el('label', { for: 'ap-structure' }, 'Cấu trúc'), strSel),
+      pixelsOnly ? el('div', { class: 'ap-muted', style: 'margin-top:4px' }, 'Agent chỉ sửa pixel của layer này. Số khung, nhịp và pivot giữ nguyên.')
+        : el('div', { class: 'ap-field', style: 'margin-top:6px' }, el('label', { for: 'ap-structure' }, 'Cấu trúc'), strSel),
       hasTravel ? el('div', { class: 'ap-muted', style: 'margin-top:4px' }, 'Clip có lịch di chuyển nên khóa cấu trúc tự do.') : '',
     );
 
@@ -3046,13 +3051,15 @@ export function initAgentPanel(host: EditorHost): void {
   void (async () => {
     try {
       const listRes = await api<{ projects: { id: string; name: string }[] }>('/api/projects');
-      if (listRes.projects.length === 0) {
+      // Work from Studio keeps to its own project. The built-in clips use the first project that is not one of those.
+      const own = projectId.startsWith('studio-'), usable = listRes.projects.filter(p => own ? p.id === projectId : !p.id.startsWith('studio-'));
+      if (usable.length === 0) {
         await api('/api/projects', { method: 'POST', body: JSON.stringify({ id: projectId, name: 'LumaSprite Studio' }) })
           .catch(err => { if (!(err instanceof BridgeHttpError && err.status === 409)) throw err; }); // another window opened at the same moment made it
-      } else if (!listRes.projects.some(p => p.id === projectId)) {
-        projectId = listRes.projects[0].id;
+      } else if (!usable.some(p => p.id === projectId)) {
+        projectId = usable[0].id;
       }
-      sessionStorage.setItem(PROJECT_KEY, projectId);
+      if (!own) sessionStorage.setItem(PROJECT_KEY, projectId);
       host.setSyncHooks({
         project: projectId,
         save: (clipId, expectedRevision, edits) => syncClip('save', { clipId, expectedRevision, edits }),

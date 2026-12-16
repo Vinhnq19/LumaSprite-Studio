@@ -13,6 +13,7 @@
     "bin",
     "dist",
     "scripts/build.js",
+    "scripts/animation-page.js",
     "scripts/launch-studio.js",
     "scripts/mock-external-engine.mjs",
     "start-studio.bat",

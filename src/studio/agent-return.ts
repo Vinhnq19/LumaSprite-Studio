@@ -1,0 +1,61 @@
+// T16A2. Brings an agent draft back into the layer it was copied from. Pure, shared by the page, the server and the tests.
+import { celFor, isLocked, unlinkCel, type PixelAsset, type PixelDocument } from './pixel/model.ts';
+import type { SourceOrigin } from '../workbench/animation-edit.ts';
+
+export interface ReturnChange { frameId: string; /** Pixel index in the whole asset. */ index: number; now: number; after: number; /** The layer changed here after the handover. */ conflict: boolean }
+export interface ReturnPlan { assetId: string; layerId: string; changes: ReturnChange[]; conflicts: number }
+
+/** Compares three states per pixel: at handover, in the project now, and in the draft. Throws when the layer can no longer take it. */
+export function planReturn(doc: PixelDocument, origin: SourceOrigin, before: readonly ArrayLike<number>[], after: readonly ArrayLike<number>[]): ReturnPlan {
+  if (doc.id !== origin.projectId) throw new Error('Bản nháp này thuộc dự án khác.');
+  const asset = doc.assets.find(a => a.id === origin.assetId);
+  if (!asset) throw new Error(`Asset “${origin.assetName}” không còn trong dự án.`);
+  const layer = asset.layers.find(l => l.id === origin.layerId);
+  if (!layer || layer.type !== 'image') throw new Error(`Layer “${origin.layerName}” không còn trong asset.`);
+  if (isLocked(asset, layer)) throw new Error(`Layer “${layer.name}” đang khóa. Mở khóa rồi nhận lại.`);
+  if (asset.w !== origin.size[0] || asset.h !== origin.size[1]) throw new Error('Asset đã đổi cỡ sau khi giao, nên không đặt lại đúng chỗ được.');
+  const { x, y, w, h } = origin.crop, changes: ReturnChange[] = [];
+  origin.frames.forEach((frameId, f) => {
+    if (!Array.from(before[f]).some((v, i) => v !== after[f][i])) return;
+    if (!asset.frames.some(v => v.id === frameId)) throw new Error(`Khung ${f + 1} đã bị xóa sau khi giao.`);
+    const cel = celFor(asset, layer.id, frameId);
+    if (cel && !cel.data) throw new Error('Cel chưa tải.');
+    for (let i = 0; i < w * h; i++) {
+      if (before[f][i] === after[f][i]) continue;
+      const index = (y + Math.floor(i / w)) * asset.w + x + i % w, now = cel?.data?.[index] ?? 0;
+      if (now !== after[f][i]) changes.push({ frameId, index, now, after: after[f][i], conflict: now !== before[f][i] });
+    }
+  });
+  return { assetId: asset.id, layerId: layer.id, changes, conflicts: changes.filter(c => c.conflict).length };
+}
+
+const wantedOf = (plan: ReturnPlan, takeConflicts: boolean) => plan.changes.filter(c => takeConflicts || !c.conflict);
+/** Frames that stop sharing their picture with another frame or layer when the plan is applied this way. */
+export const returnUnlinks = (doc: PixelDocument, plan: ReturnPlan, takeConflicts = false): string[] =>
+  framesToUnlink(doc.assets.find(a => a.id === plan.assetId)!, plan.layerId, wantedOf(plan, takeConflicts));
+
+/** A linked picture stays linked only when every frame showing it gets the same pixels and no other layer uses it. */
+function framesToUnlink(asset: PixelAsset, layerId: string, changes: readonly ReturnChange[]): string[] {
+  const cels = asset.layers.find(l => l.id === layerId)!.cels, byFrame = new Map<string, string[]>(), out: string[] = [];
+  for (const c of changes) byFrame.set(c.frameId, [...byFrame.get(c.frameId) ?? [], `${c.index}:${c.after}`]);
+  for (const [frameId, list] of byFrame) {
+    const sharing = asset.frames.filter(f => cels[f.id] && cels[f.id] === cels[frameId]);
+    const elsewhere = asset.layers.some(l => l.id !== layerId && Object.values(l.cels).includes(cels[frameId]));
+    if (cels[frameId] && elsewhere || sharing.length > 1 && sharing.some(f => byFrame.get(f.id)?.join() !== list.join())) out.push(frameId);
+  }
+  return out;
+}
+
+/** Writes the plan. Pixels changed after the handover are kept unless `takeConflicts` is set. Returns how many pixels changed. */
+export function applyReturn(doc: PixelDocument, plan: ReturnPlan, takeConflicts = false): number {
+  const asset = doc.assets.find(a => a.id === plan.assetId)!, wanted = wantedOf(plan, takeConflicts);
+  for (const frameId of framesToUnlink(asset, plan.layerId, wanted)) unlinkCel(asset, plan.layerId, frameId);
+  const copied = new Set<string>();
+  for (const c of wanted) {
+    const cel = celFor(asset, plan.layerId, c.frameId, true)!;
+    // The old buffer belongs to the undo history.
+    if (!copied.has(cel.id)) { cel.data = cel.data!.slice(); delete cel.blob; copied.add(cel.id); }
+    cel.data![c.index] = c.after;
+  }
+  return wanted.length;
+}

@@ -159,6 +159,11 @@ function paint(preview=work){
   const bg=select('bg').value;
   ctx.fillStyle=bg;ctx.fillRect(0,0,w*zoom,h*zoom);
   ctx.imageSmoothingEnabled=false;
+  if(base.context&&input('context').checked){
+    // The asset as it was at handover, faint, so the layer is drawn in its place.
+    const c=document.createElement('canvas');pixels(c,base.context[index]);
+    ctx.globalAlpha=.35;ctx.drawImage(c,0,0,board.width,board.height);ctx.globalAlpha=1;
+  }
   if(input('ghost').checked&&!playing){
     ctx.globalAlpha=.24;
     for(const n of [index-1,index+1])if(work.pixels[n]){
@@ -189,7 +194,8 @@ function paint(preview=work){
   });
   const activeFrame=(!isDragPreview&&previewOverlay?.showOverlay!==false&&previewOverlay?.motion?.frames[index])||f;
   const outside=Object.values(activeFrame.joints).filter(([x,y])=>!shown[y*w+x]).length;
-  $('delta').textContent=count+' px đổi · '+stack.edits.length+' lệnh · '+(outside?outside+' mốc ngoài hình':'Khớp trong hình');
+  $('delta').textContent=count+' px đổi · '+stack.edits.length+' lệnh · '+(base.origin?'layer '+base.origin.layerName:outside?outside+' mốc ngoài hình':'Khớp trong hình');
+  if(base.origin?.tile)paintTiled(hasOverlay&&previewOverlay?.showOverlay!==false?previewOverlay!.pixels![index]:shown);
 
   if(!isDragPreview&&previewOverlay?.highlights){
     const frameHl=previewOverlay.highlights.get(index+1);
@@ -221,7 +227,7 @@ function paint(preview=work){
     for(let i=0;i<h;i++)ctx.fillRect(0,i*zoom,w*zoom,1);
   }
   const xy=(v:number)=>(v+.5)*zoom;
-  if(input('rig').checked){
+  if(input('rig').checked&&!base.origin){
     ctx.lineWidth=1.5;
     for(const [a,b] of links){
       const [x,y]=activeFrame.joints[a],[u,v]=activeFrame.joints[b];
@@ -250,8 +256,19 @@ function paint(preview=work){
     ctx.strokeStyle='#ffc763';ctx.setLineDash([5,3]);ctx.strokeRect(l*zoom,t*zoom,(r-l+1)*zoom,(b-t+1)*zoom);ctx.setLineDash([]);
   }
   $('area').textContent=selection?selection.join(','):'';
-  $('coord').textContent=activeFrame.joints[joint.value].join(' , ');
+  $('coord').textContent=activeFrame.joints[joint.value]?.join(' , ')??'';
   updateRegionUi();
+}
+
+/** Nine copies side by side show a broken repeat. The edge counts are a measurement, not a verdict. */
+function paintTiled(shown:readonly number[]){
+  const one=document.createElement('canvas');pixels(one,[...shown]);
+  const c=canvas('tiled'),k=Math.max(1,Math.floor(216/(3*Math.max(w,h))));
+  c.width=w*3*k;c.height=h*3*k;
+  const g=c.getContext('2d')!;g.imageSmoothingEnabled=false;
+  for(let i=0;i<9;i++)g.drawImage(one,i%3*w*k,Math.floor(i/3)*h*k,w*k,h*k);
+  const ref=base.pixels[index],count=(on:(x:number,y:number)=>boolean)=>shown.reduce((n,v,i)=>n+(v!==ref[i]&&on(i%w,Math.floor(i/w))?1:0),0);
+  $('edges').textContent=`Pixel đổi ở mép: trên ${count((_,y)=>y===0)} · phải ${count(x=>x===w-1)} · dưới ${count((_,y)=>y===h-1)} · trái ${count(x=>x===0)}`;
 }
 
 function refresh(){
@@ -590,7 +607,7 @@ function resize(){
 function setTool(t:string){
   tool=t;
   document.querySelectorAll<HTMLElement>('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
-  input('rig').checked=t==='joint'||t==='box';
+  input('rig').checked=!base.origin&&(t==='joint'||t==='box');
   msg(t==='joint'?'Kéo mốc khớp hoặc dùng nút mũi tên. Bật dịch vùng nếu muốn đổi cả pixel.':
     t==='box'?'Khoanh hình chữ nhật quanh khớp hoặc vùng cần giao cho agent.':
     t==='lock'?'Bấm hoặc kéo để khóa/mở khóa pixel (kể cả pixel đã tẩy).':
@@ -608,6 +625,7 @@ function init(){
   const id=actor.value+'/'+clip.value;
   previewOverlay=undefined; // it belongs to the clip being left, which may have another frame size
   base=db[id];[w,h]=base.motion.canvas;
+  document.body.classList.toggle('still',!!base.origin);$('tile-view').hidden=!base.origin?.tile;
   stack=ensureHistory(id);work=replay(base,draftFor(base,stack.edits));
   $('label').textContent=w+'×'+h+' · '+base.hash.slice(0,8);
   input('loop').checked=work.motion.end==='loop';
@@ -616,20 +634,21 @@ function init(){
     const label=labels[k]||labels[k.slice(0,-1)]+(k.endsWith('N')?' gần':' xa');
     joint.add(new Option(label,k));
   }
-  joint.value='handN';
+  joint.value=base.origin?'':'handN';
   $('palette').replaceChildren();
   for(const n of base.palette){
     const b=document.createElement('button');b.style.background=hex(n);b.title=hex(n);
     b.onclick=()=>{chooseColor(n);setTool('pen')};$('palette').append(b);
   }
-  chooseColor(base.palette[0]);thumbs();resize();setTool('joint');refresh();
+  chooseColor(base.palette[0]);thumbs();resize();setTool(base.origin?'pen':'joint');refresh();
   offerUnsent();notify('clip');
 }
 
 function list(n='Idle'){
   clip.replaceChildren();
-  for(const id of Object.keys(db))if(id.startsWith(actor.value+'/'))clip.add(new Option(id.split('/')[1]));
-  clip.value=n;init();
+  for(const id of Object.keys(db))if(id.startsWith(actor.value+'/')){const n=id.split('/')[1];clip.add(new Option(n,n))}
+  clip.value=n;if(clip.selectedIndex<0)clip.selectedIndex=clip.options.length-1;
+  init();
 }
 
 function move(x:number,y:number){
@@ -778,6 +797,14 @@ input('open').onchange=async()=>{
     }
   }catch(err){msg(String(err),true)}finally{input('open').value=''}
 };
+$('return').onclick=()=>{
+  const o=base.origin;if(!o)return;
+  if(!syncHooks||connecting||!bridgeReachable){msg('Trang đang mất kết nối với cầu nối nên nét chưa được lưu. Mở lại từ Xưởng Vẽ, hoặc bấm Lưu nháp JSON để giữ nét.',true);return}
+  const q=queueOf(base.id);
+  if(q.inflight.length||q.failed.length){msg('Còn nét chưa lưu lên cầu nối. Đợi lưu xong rồi bấm lại.',true);return}
+  if(!stack.edits.length){msg('Bản nháp chưa có thay đổi nào để đưa về.',true);return}
+  location.href=o.studio+'/#'+new URLSearchParams({'agent-draft':base.id,project:o.projectId});
+};
 $('timing').onclick=()=>commit({op:'time',frame:index+1,ms:input('ms').valueAsNumber});
 $('play').onclick=toggle;$('next').onclick=()=>seek(index+1);$('prev').onclick=()=>seek(index-1);
 $('drop').onclick=()=>{deselect();paint();notify('selection')};
@@ -787,7 +814,7 @@ $('remember-region').onclick=()=>{
   msg('Đã thêm vùng ['+selection.join(',')+'] của khung '+(index+1)+' vào yêu cầu.');
 };
 $('undo').onclick=()=>undo();$('redo').onclick=()=>undo(true);
-for(const id of ['rig','grid','ghost','diff','bg','joint'])$(id).onchange=()=>paint();
+for(const id of ['rig','grid','ghost','diff','bg','joint','context'])$(id).onchange=()=>paint();
 select('zoom').onchange=resize;window.onresize=resize;
 document.querySelectorAll<HTMLElement>('[data-tool]').forEach(b=>b.onclick=()=>{stop();setTool(b.dataset.tool!)});
 document.querySelectorAll<HTMLElement>('[data-d]').forEach(b=>b.onclick=()=>{
@@ -895,6 +922,10 @@ export const host:EditorHost={
   },
 };
 
-for(const a of new Set(Object.keys(db).map(id=>id.split('/')[0])))actor.add(new Option(a));
-actor.onchange=()=>list();clip.onchange=init;list();requestAnimationFrame(tick);
+for(const a of new Set(Object.keys(db).map(id=>id.split('/')[0])))actor.add(new Option(a,a));
+// A page opened for one layer starts on it, also before the bridge answers.
+const [firstActor,firstClip]=(new URLSearchParams(location.hash.slice(1)).get('clip')??'').split('/');
+const known=!!firstClip&&Object.hasOwn(db,firstActor+'/'+firstClip);
+if(known)actor.value=firstActor;
+actor.onchange=()=>list();clip.onchange=init;list(known?firstClip:undefined);requestAnimationFrame(tick);
 initAgentPanel(host);

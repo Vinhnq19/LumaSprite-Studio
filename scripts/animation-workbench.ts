@@ -31,12 +31,8 @@ for(const [id,pin] of Object.entries(manifest) as [string,{sheet:string;motion:s
   all[id]={id,hash:pin.sheet+':'+pin.motion,motion,pixels,palette:[...new Set(image.data)].filter(Boolean)};
 }
 if(cmd==='build'){
-  const {build}=await import('vite');
-  const result=await build({configFile:false,build:{write:false,lib:{entry:'studio/animation/editor.ts',name:'MotionDesk',formats:['iife']}}});
-  const bundle=(Array.isArray(result)?result[0]:result).output[0].code;
-  const html=fs.readFileSync('studio/animation/index.html','utf8')
-    .replace('<!--data-->',()=>JSON.stringify(all).replaceAll('<','\\u003c'))
-    .replace('<!--code-->',()=>bundle.replaceAll('</script','<\\/script'));
+  const page=await (await import('./animation-page.js')).buildAnimationPage(process.cwd()) as string;
+  const html=page.replace('<!--data-->',()=>JSON.stringify(all).replaceAll('<','\\u003c'));
   fs.mkdirSync('out/review/t14',{recursive:true});
   fs.writeFileSync('out/review/t14/index.html',html);
   fs.writeFileSync('out/review/t14/sources.json',JSON.stringify(all));

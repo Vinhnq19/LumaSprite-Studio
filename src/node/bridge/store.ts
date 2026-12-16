@@ -114,11 +114,11 @@ export function containPath(root: string, ...segments: string[]): string {
   return target;
 }
 
-export function writeJsonAtomic(filePath: string, data: unknown): void {
+export function writeJsonAtomic(filePath: string, data: unknown, indent = 2): void {
   const dir = dirname(filePath);
   mkdirSync(dir, { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
-  const payload = JSON.stringify(data, null, 2);
+  const payload = JSON.stringify(data, null, indent);
   try {
     writeFileSync(tmpPath, payload, 'utf8');
     let lastError: unknown;

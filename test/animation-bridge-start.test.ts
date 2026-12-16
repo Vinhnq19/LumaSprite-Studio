@@ -73,7 +73,7 @@ async function waitFor(predicate: () => boolean | Promise<boolean>, timeoutMs = 
   throw Error(`Timed out after ${timeoutMs} ms`);
 }
 
-test('serveStudio starts without bridge when sources or page are missing and /animation explains build command', async () => {
+test('serveStudio starts without bridge when the page is missing and /animation explains the build command', async () => {
   const env = makeTempEnv('luma-studio-missing-');
   try {
     const sourcesFile = join(env.root, 'missing-sources.json');
@@ -95,7 +95,7 @@ test('serveStudio starts without bridge when sources or page are missing and /an
       const res = await fetch(`${studio.url}animation`, { redirect: 'manual' });
       assert.equal(res.status, 503);
       const html = await res.text();
-      assert.match(html, /node scripts\/animation-workbench\.ts build/);
+      assert.match(html, /npm run build/);
     } finally {
       await studio.close();
     }
@@ -115,7 +115,7 @@ test('serveStudio without animationBridge does not start bridge and /animation r
       const res = await fetch(`${studio.url}animation`, { redirect: 'manual' });
       assert.equal(res.status, 503);
       const html = await res.text();
-      assert.match(html, /animation-workbench\.ts build/);
+      assert.match(html, /npm run build/);
     } finally {
       await studio.close();
     }

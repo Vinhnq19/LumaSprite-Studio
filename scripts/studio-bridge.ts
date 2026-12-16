@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Source } from '../src/workbench/animation-edit.ts';
 import { agents } from '../src/node/bridge/agents.ts';
 import { serveBridge, type BridgeInfo } from '../src/node/bridge/http.ts';
+import { readProjectSources } from '../src/node/bridge/project-sources.ts';
 import { probeBridge } from '../src/node/bridge/launch.ts';
 import { BridgeError, containPath, defaultBridgeDataDir } from '../src/node/bridge/store.ts';
 
@@ -46,10 +47,13 @@ function readAllStdin(): Promise<string> {
 async function cmdServe(flags: Record<string, string>): Promise<void> {
   const dataDir = resolve(flags.data ?? defaultBridgeDataDir());
   const sourcesFile = flags.sources ? resolve(flags.sources) : undefined;
-  let sourcesMap: Record<string, Source> = {};
-  if (sourcesFile) {
-    sourcesMap = JSON.parse(readFileSync(sourcesFile, 'utf8')) as Record<string, Source>;
-  }
+  // Read again when the file changes: the built-in clips may be built while Studio is open.
+  let builtIn: { stamp: number; clips: Record<string, Source> } = { stamp: -1, clips: {} };
+  const builtInClips = () => {
+    const stamp = sourcesFile && existsSync(sourcesFile) ? statSync(sourcesFile).mtimeMs : 0;
+    if (stamp !== builtIn.stamp) builtIn = { stamp, clips: stamp ? JSON.parse(readFileSync(sourcesFile!, 'utf8')) as Record<string, Source> : {} };
+    return builtIn.clips;
+  };
 
   let server;
   try {
@@ -60,7 +64,7 @@ async function cmdServe(flags: Record<string, string>): Promise<void> {
       pageFile: flags.page ? resolve(flags.page) : undefined,
       idleGraceMs: flags['idle-ms'] !== undefined ? Number(flags['idle-ms']) : undefined,
       links: agents,
-      sources: () => sourcesMap,
+      sources: projectId => readProjectSources(dataDir, projectId) ?? (projectId.startsWith('studio-') ? {} : builtInClips()),
       onShutdown: () => {
         process.exit(0);
       },

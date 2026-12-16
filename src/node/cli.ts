@@ -39,7 +39,7 @@ export async function main(args: string[]): Promise<number> {
       animationBridge: {
         dataDir: join(homedir(), '.lumasprite', 'bridge'),
         sourcesFile: join(pkgRoot, 'out', 'review', 't14', 'sources.json'),
-        pageFile: join(pkgRoot, 'out', 'review', 't14', 'index.html'),
+        pageFile: join(pkgRoot, 'dist', 'studio', 'animation.html'),
       },
     });
     console.log(`LumaSprite Studio: ${studio.url}  (workspace: ${root}; Ctrl+C to stop)`);

@@ -508,3 +508,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck 0, build 0, npm test 414/416 và 2 todo cũ, e2e 91/91, Mistfen giữ liên kết PASS và PlayMode 20/20, dựng exe PASS, T15 35/35, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Chưa thử URP, không có review độc lập.
 - State: done — Owner chọn tự bước lên, không nêu lỗi khác. Chưa push.
 - Next: Owner duyệt plan T16A2 (docs/plans/T16A2-agent-prop-tile-plan.md) hoặc chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.
+
+## 2026-12-16 19:31 · Claude · T16A2
+- Done: nút Nhờ agent sửa và hộp Nhận bản nháp trong Xưởng Vẽ (studio/pixel/agent-handoff.ts), chụp layer thành nguồn (src/node/studio/agent-source.ts), ghi về so ba bên (src/studio/agent-return.ts), nguồn theo dự án trong cầu nối (src/node/bridge/project-sources.ts), trang giao việc dựng sẵn trong build. Script thử scripts/agent-layer-run.ts. Cập nhật README, AGENT_GUIDE, asset-audit.
+- Checks: typecheck 0, build 0, npm test 419/421 và 2 todo cũ, e2e 98/98, ma trận 30 PASS 0 FAIL 18 NOT_RUN. Codex thật sửa rương 12 px, Claude thật sửa tile 7 px, đạt hết các mục. Chạy được trên bản sao sạch không có out/review.
+- State: done — Carbon review hai lượt, 15 lỗi đã sửa. Lượt ba trả về rỗng vì Gemini hết hạn mức 5 giờ tới 21:54, nên năm bản sửa cuối chưa có xác nhận độc lập. Chưa push.
+- Next: cho Carbon xác nhận năm bản sửa cuối, rồi Owner chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.

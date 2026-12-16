@@ -636,10 +636,9 @@ export class Bridge {
 
   private getSource(projectId: string, clipId: string): Source {
     const map = this.sourcesFn(assertProjectId(projectId));
-    if (!map || !Object.hasOwn(map, clipId)) {
-      throw new BridgeError(`Không tìm thấy nguồn clip: ${clipId}`, 404, 'CLIP_NOT_FOUND');
-    }
-    return map[clipId];
+    const source = map && Object.hasOwn(map, clipId) ? map[clipId] : undefined;
+    if (!source) throw new BridgeError(`Không tìm thấy nguồn clip: ${clipId}`, 404, 'CLIP_NOT_FOUND');
+    return source;
   }
 
   private workDirFor(projectId: string, agent: AgentName): string {
@@ -1351,6 +1350,9 @@ export class Bridge {
 
     if (!VALID_STRUCTURE.has(input.structure)) {
       throw new BridgeError('Cấu trúc không hợp lệ', 400, 'INVALID_STRUCTURE');
+    }
+    if (input.structure === 'free' && source.origin) {
+      throw new BridgeError('Đạo cụ và tile chỉ sửa pixel trên khung có sẵn', 400, 'PIXELS_ONLY');
     }
     if (input.structure === 'free' && source.motion.travel !== undefined) {
       throw new BridgeError('Lịch di chuyển khóa cấu trúc tự do', 400, 'TRAVEL_LOCKS_FREE');

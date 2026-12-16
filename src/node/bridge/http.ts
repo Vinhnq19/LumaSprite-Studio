@@ -140,6 +140,9 @@ function parsePreviewTarget(body: Record<string, unknown>): PreviewTarget {
   return String(body.candidateId ?? '');
 }
 
+const DATA_SLOT = '<!--data-->';
+const emptyPage = (text: string) => `<!doctype html><html lang="vi"><meta charset="utf-8"><title>Giao việc cho agent</title><body><p>${text}</p></body></html>`;
+
 export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeServer> {
   const dataDir = resolve(options.dataDir);
   // Beside the data folder, not in it: bridge.json there holds the token that can do everything, approving included.
@@ -218,12 +221,22 @@ export async function serveBridge(options: ServeBridgeOptions): Promise<BridgeSe
           throw new BridgeError('Phương thức không được phép', 405, 'METHOD_NOT_ALLOWED');
         }
         if (pathname === '/' && pageFile && existsSync(pageFile)) {
-          res.writeHead(200, {
-            'content-type': 'text/html; charset=utf-8',
-            'cache-control': 'no-store',
-            ...NO_FRAMING,
-          });
-          res.end(method === 'HEAD' ? undefined : readFileSync(pageFile));
+          const projectId = assertProjectId(url.searchParams.get('project') ?? 'default');
+          let page = readFileSync(pageFile, 'utf8');
+          // A page without built-in clips gets the clips of one project. Pictures of a Studio project need that project's key.
+          if (page.includes(DATA_SLOT)) {
+            if (projectId !== 'default' && !safeEqual(url.searchParams.get('key') ?? '', projectTokenOf(token, projectId))) {
+              page = emptyPage('Liên kết này đã hết hạn. Quay lại Xưởng Vẽ rồi bấm “Nhờ agent sửa” lần nữa.');
+            } else {
+              // A Studio page shows the one layer it was opened for. Its project may hold many large ones.
+              const all = options.sources(projectId), clip = url.searchParams.get('clip') ?? '', one = projectId !== 'default' && Object.hasOwn(all, clip) ? all[clip] : undefined;
+              const data = projectId === 'default' ? all : one ? { [clip]: one } : {};
+              page = Object.keys(data).length ? page.replace(DATA_SLOT, () => JSON.stringify(data).replaceAll('<', '\\u003c'))
+                : emptyPage(projectId !== 'default' ? 'Bản giao này không còn trên máy. Quay lại Xưởng Vẽ rồi bấm “Nhờ agent sửa” lần nữa.' : 'Máy này chưa có clip animation mẫu. Trong Xưởng Vẽ, chọn một layer rồi bấm “Nhờ agent sửa”.');
+            }
+          }
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...NO_FRAMING });
+          res.end(method === 'HEAD' ? undefined : page);
           return;
         }
         if (staticDir && pathname !== '/') {

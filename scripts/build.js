@@ -2,6 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildAnimationPage } from './animation-page.js';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const source = join(root, 'src');
@@ -30,4 +31,5 @@ if (!existsSync(join(studio, 'index.html'))) {
     root: studio,
     build: { outDir: join(output, 'studio'), emptyOutDir: false, target: 'es2022', modulePreload: { polyfill: false } },
   });
+  writeFileSync(join(output, 'studio', 'animation.html'), await buildAnimationPage(root));
 }

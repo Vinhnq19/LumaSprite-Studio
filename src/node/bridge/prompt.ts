@@ -96,7 +96,11 @@ export function buildPrompt(
   lines.push(`canvas: [${w}, ${h}] (0-based x: 0..${w - 1}, y: 0..${h - 1})`);
   lines.push(`pivot: [${px}, ${py}]`);
   lines.push(`frameCount: ${state.motion.count} (1-based)`);
-  lines.push(`lockFeet: ${state.motion.lockFeet}`);
+  if (source.origin) {
+    const o = source.origin;
+    lines.push(`subject: layer "${o.layerName}" of "${o.assetName}", ${o.tile ? `tileset cells of ${o.tile} px. Edge pixels must still meet the neighbouring cells` : 'one still per frame'}`,
+      'You edit this layer only. The other layers are shown further down for reference.');
+  } else lines.push(`lockFeet: ${state.motion.lockFeet}`);
   if (state.motion.travel !== undefined) {
     lines.push('travel: locked (time edits are forbidden)');
   }
@@ -131,8 +135,8 @@ export function buildPrompt(
       .map(([name, [jx, jy]]) => `${name}=[${jx},${jy}]`)
       .join(' ');
     const contactsText = mf.contacts.length > 0 ? mf.contacts.join(',') : 'none';
-    lines.push(`### Frame ${f} [${roleLabel}] ms=${mf.ms} dy=${mf.dy} contacts=[${contactsText}]`);
-    lines.push(`joints: ${jointsText}`);
+    if (source.origin) lines.push(`### Frame ${f} [${roleLabel}] ms=${mf.ms}`);
+    else lines.push(`### Frame ${f} [${roleLabel}] ms=${mf.ms} dy=${mf.dy} contacts=[${contactsText}]`, `joints: ${jointsText}`);
     const rowPixels = state.pixels[fi];
     for (let y = 0; y < h; y++) {
       let row = '';
@@ -144,15 +148,34 @@ export function buildPrompt(
     lines.push('');
   }
 
+  if (source.context) {
+    // Letters of the palette above where the colour is the same, new ones elsewhere, so nobody paints with a colour that is not allowed.
+    const look = new Map(entries.map(e => [e.color, e.key])), extra: string[] = [];
+    let next = 0x0400;
+    const rows: string[] = [];
+    for (const f of visibleFrames) {
+      rows.push(`### Frame ${f} whole asset`);
+      for (let y = 0; y < h; y++) rows.push(source.context[f - 1].slice(y * w, (y + 1) * w).map(colour => {
+        let key = look.get(colour);
+        if (!key) { key = String.fromCodePoint(next++); look.set(colour, key); extra.push(`${key}=${colour}`); }
+        return key;
+      }).join(''));
+    }
+    lines.push('## Reference: all layers together at handover (do not edit)');
+    if (extra.length) lines.push(`colours only seen here, not allowed in paint: ${extra.join(' ')}`);
+    lines.push(...rows, '');
+  }
+
   const sampleFrame = snapshot.scope.frames[0] ?? 1;
   const sampleColor = source.palette[0] ?? 0;
+  const still = source.origin !== undefined;
   const sampleJoint = Object.keys(state.motion.frames[(sampleFrame - 1)]?.joints ?? {})[0] ?? 'handN';
   const sampleJointPt = state.motion.frames[(sampleFrame - 1)]?.joints[sampleJoint] ?? [0, 0];
 
   lines.push('## Output Protocol (AgentLine)');
   lines.push('Rules: no tools, no code fence, one JSON object per line, send each batch as soon as it is ready. `seq` starts at 1.');
   if (snapshot.structure === 'sync') {
-    lines.push('Structure is sync: `time` edits and `frames` lines are forbidden.');
+    lines.push(source.origin ? 'Only `paint` edits are allowed. `joint`, `time` and `frames` are rejected. Colour 0 erases.' : 'Structure is sync: `time` edits and `frames` lines are forbidden.');
   } else {
     lines.push('Structure is free: propose pixel/joint/time batches as needed, and send one `frames` line defining the complete frame sequence.',
       `A frame list has 2 to 64 entries. \`from\` is 1 to ${source.motion.count}. \`ms\` is a multiple of 10 from 10 to 10000, also in \`time\` edits: to reach a total, use unequal durations.`,
@@ -161,14 +184,14 @@ export function buildPrompt(
   lines.push('Examples (one JSON object per line):');
   lines.push(`progress: {"jobId":"${job.id}","seq":1,"type":"progress","text":"Starting frame ${sampleFrame}"}`);
   lines.push(`paint: {"jobId":"${job.id}","seq":2,"type":"batch","edits":[{"frame":${sampleFrame},"op":"paint","color":${sampleColor},"points":[[0,0]]}]}`);
-  lines.push(`joint: {"jobId":"${job.id}","seq":3,"type":"batch","edits":[{"frame":${sampleFrame},"op":"joint","name":"${sampleJoint}","x":${sampleJointPt[0]},"y":${sampleJointPt[1]}}]}`);
+  if (!still) lines.push(`joint: {"jobId":"${job.id}","seq":3,"type":"batch","edits":[{"frame":${sampleFrame},"op":"joint","name":"${sampleJoint}","x":${sampleJointPt[0]},"y":${sampleJointPt[1]}}]}`);
   if (snapshot.structure === 'free') {
     if (state.motion.travel === undefined) {
       lines.push(`time: {"jobId":"${job.id}","seq":4,"type":"batch","edits":[{"frame":${sampleFrame},"op":"time","ms":100}]}`);
     }
     lines.push(`frames: {"jobId":"${job.id}","seq":5,"type":"frames","frames":[{"from":${sampleFrame},"ms":100,"phase":"idle"},{"from":${sampleFrame},"ms":100,"phase":"idle","paint":[{"color":${sampleColor},"points":[[0,0]]}]}]}`);
   }
-  lines.push(`done: {"jobId":"${job.id}","seq":${snapshot.structure === 'free' ? 6 : 4},"type":"done"}`);
+  lines.push(`done: {"jobId":"${job.id}","seq":${snapshot.structure === 'free' ? 6 : still ? 3 : 4},"type":"done"}`);
 
   return lines.join('\n');
 }

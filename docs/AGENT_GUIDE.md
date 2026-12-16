@@ -11,6 +11,10 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 3. **Kiểm tra chất lượng nét bằng `lint_craft`** (xem thêm `measureLineRegularity` trong `src/studio/pixel/craft-linter.ts`) và tỉa nhẹ viền thừa bằng `clean_mixels` (`thinOutline: true` giữ nguyên nhánh 1 px).
 4. **Nghiệm thu bằng `render_inspection`** hoặc xuất GIF/PNG trước khi chốt.
 
+### Khi được giao việc từ Studio (T16A2)
+
+Chủ dự án có thể giao một layer qua cầu nối thay vì để agent ghi thẳng bằng MCP. Gói việc ghi rõ layer, vùng, khung và bảng màu được dùng. Chỉ gửi lệnh `paint`, màu `0` là tẩy. Phần "Reference" là ảnh ghép mọi layer, chỉ để xem. Với tile, pixel ở mép vẫn phải khớp ô bên cạnh. Chi tiết: [T16A2](tasks/T16A2-agent-props-tiles.md).
+
 ## 2. Nhân Vật, Animation & Hậu Kỳ
 
 - **2D Rig (`src/rig/animator.ts`, `src/rig/rotsprite.ts`):** dùng `generateRigCycle` với `squashStretch: true` (neo đáy chân `y = 51`), `afterimage: true` và `BackIn` / `BackOut` trên chuỗi `slash`.

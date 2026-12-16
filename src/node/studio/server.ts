@@ -7,7 +7,11 @@ import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentPath } from '../../studio/agent-contract.ts';
 import { diagnosticOf } from '../../studio/diagnostic.ts';
-import { type BridgeInfo } from '../bridge/http.ts';
+import { projectTokenOf, type BridgeInfo } from '../bridge/http.ts';
+import { readProjectSources, writeProjectSource } from '../bridge/project-sources.ts';
+import type { ClipRecord } from '../bridge/store.ts';
+import { draftFor, replay } from '../../workbench/animation-edit.ts';
+import { bridgeProjectOf, layerSource, type Crop } from './agent-source.ts';
 import { ensureBridge, probeBridge } from '../bridge/launch.ts';
 import { StudioAgentApi } from './agent-api.ts';
 import { pixelApi } from './pixel-api.ts';
@@ -17,6 +21,7 @@ import { safePath, StudioError } from './store.ts';
 
 export interface AnimationBridgeOption {
   dataDir: string;
+  /** Built-in animation clips. May be missing: work on project layers does not need it. */
   sourcesFile: string;
   pageFile: string;
   workRoot?: string;
@@ -62,7 +67,7 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
   const bridgeCfg = options.animationBridge;
-  const bridgeReady = () => Boolean(bridgeCfg && existsSync(bridgeCfg.sourcesFile) && existsSync(bridgeCfg.pageFile));
+  const bridgeReady = () => Boolean(bridgeCfg && existsSync(bridgeCfg.pageFile));
   let studioClosed = false;
   let bridgeError: string | undefined;
   let attachReq: ClientRequest | undefined;
@@ -153,7 +158,36 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
     return starting;
   };
 
-  if (bridgeReady()) {
+  const liveBridge = async (): Promise<BridgeInfo> => {
+    if (!bridgeReady()) throw new StudioError('Trang giao việc chưa được build. Chạy npm run build rồi mở lại Studio.', 503);
+    const info = (attachAlive ? await probeBridge(bridgeCfg!.dataDir) : undefined) ?? await startOrRestartBridge();
+    if (!info) throw new StudioError(`Không khởi động được cầu nối agent. ${bridgeError ?? ''}`.trim(), 503);
+    return info;
+  };
+  /** Copies a layer for agents and returns the page where the work is given out. */
+  const handLayerToAgents = async (input: { projectId?: unknown; assetId?: unknown; layerId?: unknown; revision?: unknown; crop?: unknown }): Promise<{ url: string; clipId: string }> => {
+    const doc = store.load(String(input.projectId ?? ''), true);
+    if (doc.revision !== input.revision) throw new StudioError('Dự án vừa đổi ở nơi khác. Tải lại rồi giao lại.', 409);
+    const source = layerSource(doc, String(input.assetId ?? ''), String(input.layerId ?? ''), ownOrigin, input.crop as Crop | undefined);
+    const info = await liveBridge(), project = bridgeProjectOf(doc.id);
+    writeProjectSource(bridgeCfg!.dataDir, project, source);
+    const key = projectTokenOf(info.token, project), shown = new URLSearchParams({ project, key, clip: source.id });
+    return { clipId: source.id, url: `http://127.0.0.1:${info.port}/?${shown}#${new URLSearchParams({ token: info.token, project, clip: source.id })}` };
+  };
+  /** The saved draft of a handed-over layer, replayed on the copy it started from. */
+  const readAgentDraft = async (projectId: string, clipId: string) => {
+    if (!bridgeCfg) throw new StudioError('Studio này không có cầu nối agent.', 503);
+    const project = bridgeProjectOf(projectId), source = readProjectSources(bridgeCfg.dataDir, project)?.[clipId];
+    if (!source?.origin || source.origin.projectId !== projectId) throw new StudioError('Không tìm thấy bản giao này.', 404);
+    const info = await liveBridge();
+    const response = await fetch(`http://127.0.0.1:${info.port}/api/projects/${project}`, { headers: { authorization: `Bearer ${info.token}` } });
+    if (!response.ok) throw new StudioError('Không đọc được bản nháp từ cầu nối.', 502);
+    const clips = (await response.json() as { clips: Record<string, ClipRecord> }).clips;
+    const edits = (Object.hasOwn(clips, clipId) ? clips[clipId].edits : []);
+    return { origin: source.origin, before: source.pixels, after: replay(source, draftFor(source, edits)).pixels };
+  };
+
+  if (bridgeReady() && existsSync(bridgeCfg!.sourcesFile)) {
     void startOrRestartBridge();
   }
 
@@ -175,7 +209,7 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
       if (url.pathname === '/animation') {
         if (req.method !== 'GET' && req.method !== 'HEAD') throw new StudioError('Method không được phép.', 405);
         if (!bridgeReady()) {
-          const html = '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Chưa build Animation Workbench</title><body><p>Trang Animation Workbench chưa sẵn sàng (thiếu trang hoặc nguồn). Chạy lệnh: <code>node scripts/animation-workbench.ts build</code></p></body></html>';
+          const html = '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Chưa build Animation Workbench</title><body><p>Trang Animation Workbench chưa sẵn sàng (thiếu trang). Chạy lệnh: <code>npm run build</code></p></body></html>';
           res.writeHead(503, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
           res.end(req.method === 'HEAD' ? undefined : html);
           return;
@@ -194,6 +228,16 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
           'cache-control': 'no-store',
         });
         res.end();
+        return;
+      }
+      if (url.pathname === '/api/studio/agent-source') {
+        if (req.method !== 'POST') throw new StudioError('Method không được phép.', 405);
+        json(res, await handLayerToAgents(await body(req)));
+        return;
+      }
+      if (url.pathname === '/api/studio/agent-draft') {
+        if (req.method !== 'GET') throw new StudioError('Method không được phép.', 405);
+        json(res, await readAgentDraft(url.searchParams.get('project') ?? '', url.searchParams.get('clip') ?? ''));
         return;
       }
       if (await pixel.route(req, res, url, () => body(req))) return;

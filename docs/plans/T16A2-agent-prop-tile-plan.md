@@ -1,6 +1,6 @@
 # T16A2 · Agent đề xuất sửa đạo cụ và tile
 
-Trạng thái: chờ Owner duyệt. Viết ngày 16/12/2026, chưa sửa mã. T16B đã xong nên có tile thật để thử.
+Trạng thái: Owner duyệt ngày 16/12/2026. Claude tự viết, Antigravity model Carbon review chỉ đọc. Không giao Codex viết.
 
 ## Mục tiêu
 
@@ -13,8 +13,8 @@ Xong task này, hai ô FAIL cuối cùng trong ma trận T14.6 thành PASS. T16B
 | Cần | Hiện trạng |
 |---|---|
 | Giao việc, phân vai, chạy song song, dự phòng, chọn vùng, khóa pixel, xử lý xung đột, hoàn tác | Đã có ở trang Chỉnh animation (T14.5, T14.6) |
-| Nguồn cho agent | Nạp một lần từ `out/review/t14/sources.json` khi cầu nối khởi động (`scripts/studio-bridge.ts:49`). Chỉ có các clip Ranger và Knight |
-| Trang giao việc | Nguồn nhúng cứng vào HTML (`studio/animation/editor.ts:73`). Bản clone mới thiếu ảnh nguồn nên trang báo 503 |
+| Nguồn cho agent | Nạp một lần từ `out/review/t14/sources.json` khi cầu nối khởi động (`scripts/studio-bridge.ts` dòng 49). Chỉ có các clip Ranger và Knight |
+| Trang giao việc | Nguồn nhúng cứng vào HTML (`studio/animation/editor.ts` dòng 73). Bản clone mới thiếu ảnh nguồn nên trang báo 503 |
 | Khớp xương | Trang và prompt giả định khung nào cũng có khớp. Đạo cụ và tile không có |
 | Ghi về layer | Chưa có. Bản thử rương T14.6C gộp các layer làm một rồi dừng ở đó |
 
@@ -62,15 +62,15 @@ Không làm bảng giao việc riêng trong Xưởng Vẽ: phải viết lại k
 
 | Gói | Nội dung | Viết → review |
 |---|---|---|
-| 0 | Task file, dòng BOARD, chạy baseline, chốt kiểu dữ liệu nguồn và brief | Claude → Codex Astra |
-| 1 | Chụp nguồn từ dự án, cầu nối đọc nguồn theo yêu cầu, prompt không khớp | Codex Sol → Claude |
-| 2 | Trang dựng trong build, ẩn khớp, xem tile 3×3 | Codex Sol → Claude |
-| 3 | Nút giao việc, so ba bên, ghi về layer, tách liên kết | Codex Sol → Claude |
-| 4 | Kịch bản đầu cuối, agent thật, cập nhật `scripts/asset-audit.ts` và README | Claude → Codex Astra |
+| 0 | Task file, dòng BOARD, chạy baseline, chốt kiểu dữ liệu nguồn | Claude → Carbon |
+| 1 | Chụp nguồn từ dự án, cầu nối đọc nguồn theo yêu cầu, prompt không khớp | Claude → Carbon |
+| 2 | Trang dựng trong build, ẩn khớp, xem tile 3×3 | Claude → Carbon |
+| 3 | Nút giao việc, so ba bên, ghi về layer, tách liên kết | Claude → Carbon |
+| 4 | Kịch bản đầu cuối, agent thật, cập nhật `scripts/asset-audit.ts` và README | Claude → Carbon |
 
 Các gói chạy lần lượt vì chung tệp. Mỗi gói viết test hỏng trước. Người viết không tự xác nhận bản sửa của mình.
 
-**Hạn mức lúc 16:45 ngày 16/12:** Codex còn 73% tuần và 19% khung 5 giờ, làm mới khoảng 18:20. Claude còn 16% tuần, làm mới 02:00 ngày 18/12. Vì vậy Codex viết phần lớn, Claude chỉ đọc diff và chạy kiểm tra. Claude còn dưới 8% thì dừng ở ranh giới gói, ghi LOG và chờ làm mới. Gemini và Antigravity không dùng để viết hay review, giống T15 và T16A.
+Carbon review ở chế độ `--mode plan`. Claude sửa lỗi, Carbon kiểm lại bản sửa. Hết hạn mức giữa chừng thì dừng ở ranh giới gói và ghi LOG.
 
 ## Kiểm chứng
 

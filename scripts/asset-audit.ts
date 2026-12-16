@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { inflateSync } from 'node:zlib';
@@ -24,6 +24,8 @@ import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { decodePng } from '../src/node/studio/png.ts';
 import { productionCatalog, productionRequest } from '../src/node/studio/production-worker.ts';
 import { serveStudio } from '../src/node/studio/server.ts';
+import { applyReturn, planReturn } from '../src/studio/agent-return.ts';
+import { draftOf, handOver, propose, studioWithBridge, type LayerRun } from './agent-layer-run.ts';
 import { terrainRequest } from '../src/node/studio/terrain-worker.ts';
 import { exportUnityPackage, type UnityPackageManifest } from '../src/node/studio/unity-export.ts';
 
@@ -213,6 +215,24 @@ function loadUnityOverrides(): Map<string, { state: CellState; evidence: string 
   return map;
 }
 
+/** Hands one layer of a copy of the project to an agent and takes the draft back, as the buttons in Studio do. The agent's answer is scripted. */
+async function proposalRoundTrip(dir: string, from: string, projectId: string, crop?: { x: number; y: number; w: number; h: number }): Promise<{ ok: boolean; note: string }> {
+  cpSync(join(from, projectId), join(dir, 'projects', projectId), { recursive: true });
+  const s = await studioWithBridge(dir);
+  try {
+    const base = s.store.load(projectId, true), asset = base.assets[0];
+    const layer = asset.layers.find(l => l.type === 'image')!, at = crop ?? { x: 0, y: 0, w: asset.w, h: asset.h };
+    const run: LayerRun = { projectId: base.id, assetId: asset.id, layerId: layer.id, crop, frame: 1, instruction: 'Kiểm kê' }, h = await handOver(s, run);
+    const old = celFor(asset, layer.id, asset.frames[0].id)?.data, color = asset.palette.find(v => v !== 0 && v !== (old?.[at.y * asset.w + at.x] ?? 0))!;
+    await propose(h, run, 'claude', [{ color, points: [[0, 0]] }]);
+    const d = await draftOf(s, run, h.clipId), count = applyReturn(base, planReturn(base, d.origin, d.before, d.after));
+    s.store.save(base.id, base.revision, base, 'Nhận bản nháp agent');
+    const a = s.store.load(projectId, true).assets[0], now = celFor(a, layer.id, a.frames[0].id)!.data!;
+    const changed = now.reduce((n, v, i) => n + (v !== (old?.[i] ?? 0) ? 1 : 0), 0);
+    return { ok: count === 1 && changed === 1 && now[at.y * asset.w + at.x] === color, note: `giao layer “${layer.name}”${crop ? ` vùng ${crop.x},${crop.y} ${crop.w}×${crop.h}` : ''} qua cầu nối, nhận về và lưu: ${changed} pixel đổi đúng chỗ (câu trả lời của agent do script giả lập)` };
+  } finally { await s.app.close(); }
+}
+
 async function auditPropChest(runDir: string, record: Recorder): Promise<void> {
   const root = join(runDir, 'prop-project');
   mkdirSync(root, { recursive: true });
@@ -400,10 +420,10 @@ async function auditPropChest(runDir: string, record: Recorder): Promise<void> {
       rollbackRes.status === 200 && revertedOnDisk === 'Ruong thu';
     const unknownEdit = editRes.status === 404 && editRes.body?.error?.code === 'UNKNOWN_OPERATION';
     if (!httpCallsOk || (!unknownEdit && editRes.status !== 200)) throw new Error(`prop/agent-proposes: phản hồi không kết luận được (asset.edit HTTP ${editRes.status}).`);
-    const passed = !unknownEdit;
+    const trip = await proposalRoundTrip(join(runDir, 'prop-agent'), root, saved.id), passed = trip.ok;
     record(
       'prop', 'agent-proposes', passed ? 'PASS' : 'FAIL',
-      `capabilities HTTP ${capRes.status} (khớp contract=${isDeepStrictEqual(liveOpKeys, contractOps)}, ${mutationOps.length} mutation [${mutationOps.map(([k]) => k).join(', ')}]); assets.list HTTP ${listRes.status}, asset.rename HTTP ${renameRes.status} (đĩa="${renamedOnDisk}") + rollback HTTP ${rollbackRes.status} (đĩa="${revertedOnDisk}"); asset.edit trả HTTP ${editRes.status} ${editRes.body?.error?.code} (xác nhận thiếu op=${unknownEdit}; asset.create chỉ nhận [${createFields.join(', ')}]).`,
+      `${trip.note}. Agent API v1: capabilities HTTP ${capRes.status} (khớp contract=${isDeepStrictEqual(liveOpKeys, contractOps)}, ${mutationOps.length} mutation [${mutationOps.map(([k]) => k).join(', ')}]); assets.list HTTP ${listRes.status}, asset.rename HTTP ${renameRes.status} (đĩa="${renamedOnDisk}") + rollback HTTP ${rollbackRes.status} (đĩa="${revertedOnDisk}"); asset.edit trả HTTP ${editRes.status} ${editRes.body?.error?.code} (xác nhận thiếu op=${unknownEdit}; asset.create chỉ nhận [${createFields.join(', ')}]).`,
     );
   } finally { await app.close(); }
 
@@ -572,10 +592,10 @@ async function auditTile(runDir: string, record: Recorder): Promise<void> {
     const unknownEdit = editRes.status === 404 && editRes.body?.error?.code === 'UNKNOWN_OPERATION';
     const readOk = capRes.status === 200 && isDeepStrictEqual(liveOpKeys, contractOps) && listRes.status === 200 && listedMap?.id === mapId;
     if (!readOk || (!unknownEdit && editRes.status !== 200)) throw new Error(`tile/agent-proposes: phản hồi không kết luận được (tilemap.edit HTTP ${editRes.status}).`);
-    const passed = !unknownEdit;
+    const trip = await proposalRoundTrip(join(runDir, 'tile-agent'), root, saved.id, { x: 16, y: 16, w: 16, h: 16 }), passed = trip.ok;
     record(
       'tile', 'agent-proposes', passed ? 'PASS' : 'FAIL',
-      `capabilities HTTP ${capRes.status} (khớp contract=${isDeepStrictEqual(liveOpKeys, contractOps)}), tilemaps.list HTTP ${listRes.status} (thấy '${listedMap?.id}' ${listedMap?.cells?.w}x${listedMap?.cells?.h}); ${mutationOps.length} mutation [${mutationOps.join(', ')}], tilemap.edit trả HTTP ${editRes.status} ${editRes.body?.error?.code} (xác nhận thiếu op=${unknownEdit}).`,
+      `${trip.note}. Agent API v1: capabilities HTTP ${capRes.status} (khớp contract=${isDeepStrictEqual(liveOpKeys, contractOps)}), tilemaps.list HTTP ${listRes.status} (thấy '${listedMap?.id}' ${listedMap?.cells?.w}x${listedMap?.cells?.h}); ${mutationOps.length} mutation [${mutationOps.join(', ')}], tilemap.edit trả HTTP ${editRes.status} ${editRes.body?.error?.code} (xác nhận thiếu op=${unknownEdit}).`,
     );
   } finally { await app.close(); }
 
@@ -1005,7 +1025,7 @@ function auditStaticSuspicions(record: Recorder): void {
   );
 
   const propRe = /\b(buildRpgPropAsset|RPG_PROP_SPECS|rpg-props)\b/;
-  const uiProp = searchMatches(['studio'], propRe);
+  const uiProp = searchMatches(['studio'], propRe).filter(h => !h.loc.startsWith('studio/e2e/'));
   const serverProp = searchMatches(['src/node/studio'], propRe).filter(h => !h.loc.startsWith('src/node/studio/unity-export.ts:'));
   const kitProp = searchMatches(['src/studio/pixel/starter-kits.ts'], propRe);
   const propCalls = searchMatches(['src', 'scripts'], /\bbuildRpgPropAsset\s*\(/).filter(h => !h.loc.startsWith('src/studio/rpg-props.ts:')).map(h => h.loc);

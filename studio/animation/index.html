@@ -60,12 +60,13 @@ details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#j
   .layout{grid-template-columns:1fr}
   #inspector article+article{border-left:none;border-top:1px solid var(--edge)}
 }
+.still [data-tool=joint],.still #pose,.still #move-label,.still #rig-label,.still #timing-row,.still #track,body:not(.still) .still-only{display:none!important}#tiled{image-rendering:pixelated}
 </style>
 <main>
 <header><strong><i></i>Animation Workbench</strong><small>T14</small>
 <select id=actor aria-label="Nhân vật"></select><select id=clip aria-label="Clip"></select>
 <span id=label></span><label class="file push">Mở nháp<input type=file accept=".json" id=open hidden></label>
-<button id=save>Lưu nháp JSON</button><button id=png>Xuất sheet PNG</button></header>
+<button id=return class=still-only>Đưa về Xưởng Vẽ</button><button id=save>Lưu nháp JSON</button><button id=png>Xuất sheet PNG</button></header>
 <div class=layout>
 <section>
 <nav id=tools><button data-tool="joint" class=active>Khớp</button><button data-tool="box">Chọn vùng</button><button data-tool="pen">Bút</button><button data-tool="erase">Tẩy</button><button data-tool="pick">Hút màu</button><button data-tool="lock">Khóa pixel</button>
@@ -73,7 +74,7 @@ details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#j
 <div id=viewport><canvas id=board></canvas></div>
 <nav><select id=zoom aria-label="Độ phóng"><option value=0>Vừa khung</option><option>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select>
 <select id=bg aria-label="Nền"><option value="#344453">Lam</option><option value="#e6dac4">Sáng</option><option value="#191e2c">Đêm</option><option value="#688b6c">Rêu</option></select>
-<label><input id=rig type=checkbox checked>Khớp</label><label><input type=checkbox id=grid>Lưới</label><label><input type=checkbox id=ghost>Bóng khung kề</label><label><input type=checkbox id=diff>Vùng đổi</label>
+<label id=rig-label><input id=rig type=checkbox checked>Khớp</label><label class=still-only><input type=checkbox id=context checked>Các layer khác</label><label><input type=checkbox id=grid>Lưới</label><label><input type=checkbox id=ghost>Bóng khung kề</label><label><input type=checkbox id=diff>Vùng đổi</label>
 <span id=xy class="num push"></span></nav>
 <div id=notice role=status></div>
 <nav id=unsent hidden><span id=unsent-text></span><span class=push id=unsent-actions><button id=unsent-apply>Áp lại lên bản hiện tại</button><button id=unsent-download>Tải nét về</button><button id=unsent-drop>Bỏ các thao tác này</button></span><div id=unsent-clash hidden><span id=unsent-clash-text></span><button id=unsent-force>Áp đè tất cả</button><button id=unsent-nonclash>Chỉ áp phần không trùng</button><button id=unsent-keep>Vẫn giữ lại</button></div></nav>
@@ -82,13 +83,14 @@ details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#j
 <article><h3>ĐỐI CHIẾU · 1×</h3>
 <div class=preview><div><canvas id=original></canvas><span>Gốc</span></div><div><canvas id=native></canvas><span>Nháp</span></div><div id=proposal-preview-wrap hidden><canvas id=proposal-1x></canvas><span>Đề xuất</span></div></div>
 <div id=delta class=num></div></article>
-<article><h3>TƯ THẾ</h3>
+<article id=tile-view hidden><h3>GHÉP 3×3</h3><canvas id=tiled></canvas><div id=edges class=num></div></article>
+<article><div id=pose><h3>TƯ THẾ</h3>
 <div class=row><select id=joint aria-label="Khớp"></select><span class=num id=coord></span></div>
-<div class=row id=nudge><button data-d="-1,0">←</button><button data-d="0,-1">↑</button><button data-d="0,1">↓</button><button data-d="1,0">→</button><button id=drop>Bỏ vùng</button></div>
-<div class=row><button id=remember-region disabled>Thêm vùng này vào yêu cầu</button><span id=remember-count class=num></span></div>
-<div class=row><label><input type=checkbox id=move> Dịch cả vùng pixel</label><small id=area></small></div></article>
+<div class=row id=nudge><button data-d="-1,0">←</button><button data-d="0,-1">↑</button><button data-d="0,1">↓</button><button data-d="1,0">→</button></div></div>
+<div class=row><button id=drop>Bỏ vùng</button><button id=remember-region disabled>Thêm vùng này vào yêu cầu</button><span id=remember-count class=num></span></div>
+<div class=row><label id=move-label><input type=checkbox id=move> Dịch cả vùng pixel</label><small id=area></small></div></article>
 <article><h3>BẢNG MÀU <span class=num id=hex></span></h3><div id=palette></div></article>
-<article><div class=row><label>Khung <input id=ms type=number min=10 max=10000 step=10> ms</label><button id=timing>Đặt nhịp</button></div>
+<article><div class=row id=timing-row><label>Khung <input id=ms type=number min=10 max=10000 step=10> ms</label><button id=timing>Đặt nhịp</button></div>
 <div class=row><button id=frame>Xuất khung</button><button id=track>Xuất khớp</button></div></article>
 </aside>
 <aside id=agent-panel aria-label="Bảng phối hợp agent"></aside>
