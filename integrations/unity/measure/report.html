@@ -50,15 +50,16 @@ textarea{width:100%;min-height:90px;font:inherit;padding:8px;border:1px solid va
 </style>
 <main>
 <h1>T15 · Quy chuẩn tỷ lệ và chuyển động</h1>
-<p>Ảnh chụp từ Unity Play Mode, camera 320×208. Trang này là bản đề xuất, chưa phải chuẩn cho tới khi Owner duyệt. Hình có nhãn TẠM chỉ để đo, không phải asset.</p>
-<nav><a href="#play">Chơi thử</a><a href="#ask">Cần duyệt</a><a href="#scale">Tỷ lệ</a><a href="#shots">Ảnh 1×</a><a href="#motion">Chuyển động</a><a href="#look">Sáng, viền, màu</a><a href="#results">Kết quả đo</a></nav>
+<p>Ảnh chụp từ Unity Play Mode, camera 320×208. Owner duyệt làm chuẩn ngày 16/12/2026: nhảy mức gốc 15/13 px, lấy đà 260 ms, bật khung nối của Ranger, sáng trên trái, viền tối 1 px. Hình có nhãn TẠM chỉ để đo, không phải asset.</p>
+<nav><a href="#play">Chơi thử</a><a href="#ask">Phiếu duyệt</a><a href="#scale">Tỷ lệ</a><a href="#shots">Ảnh 1×</a><a href="#motion">Chuyển động</a><a href="#look">Sáng, viền, màu</a><a href="#results">Kết quả đo</a></nav>
 
 <h2 id="play">Chơi thử</h2>
 <p>Mở <code>.cache/t15/play/LumaMeasure.exe</code> trong thư mục LumaSprite-Studio.</p>
 <p><kbd>A</kbd> <kbd>D</kbd> chạy · <kbd>Space</kbd> nhảy · <kbd>S</kbd> hạ người · <kbd>Shift</kbd> lướt · <kbd>C</kbd> trượt · <kbd>J</kbd> đánh · <kbd>E</kbd> mở rương, cửa · <kbd>1</kbd> <kbd>2</kbd> hai bản Hurt · <kbd>3</kbd> ngã · <kbd>R</kbd> đặt lại</p>
 <p><kbd>Tab</kbd> đổi nhân vật · <kbd>N</kbd> ngày/đêm · <kbd>G</kbd> độ cao nhảy gốc · <kbd>L</kbd> lấy đà · <kbd>K</kbd> khung nối của Ranger · <kbd>F2</kbd> chạy chuỗi mẫu · <kbd>F3</kbd> giới hạn FPS · <kbd>H</kbd> ẩn chữ</p>
 
-<h2 id="ask">Owner cần duyệt</h2>
+<h2 id="ask">Phiếu duyệt</h2>
+<p>Phiếu ngày 16/12/2026 đã ghi vào <code>docs/tasks/T15-unity-measure.md</code>. Dùng lại mẫu này nếu cần đổi quyết định.</p>
 <form id="form"><!--form--><p><label for="note"><b>Ghi chú</b></label></p><textarea id="note"></textarea>
 <div class="controls"><button type="button" id="copy">Sao chép phiếu</button><span id="copied" role="status"></span></div><textarea id="ballot" aria-label="Phiếu để chép" readonly hidden></textarea></form>
 <p>Hai bản Hurt của Ranger được giữ ngang nhau. Knight chỉ có một bản.</p>
@@ -84,7 +85,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:8px;border:1px solid va
 
 <h2 id="look">Hướng sáng, viền, màu, độ tương phản</h2>
 <h3>Hướng sáng</h3>
-<p>Đề xuất sáng từ trên trái, theo mặc định đang có trong mã (<code>art-direction.ts</code>). Bảng dưới so độ sáng (0–255) của ba pixel sát viền ở hai phía. Số dương nghĩa là phía trái hoặc phía trên sáng hơn. Đây là phép đo thô vì trang phục mỗi bên khác màu.</p>
+<p>Chuẩn là sáng từ trên trái, theo mặc định đang có trong mã (<code>art-direction.ts</code>). Bảng dưới so độ sáng (0–255) của ba pixel sát viền ở hai phía. Số dương nghĩa là phía trái hoặc phía trên sáng hơn. Đây là phép đo thô vì trang phục mỗi bên khác màu.</p>
 <!--lights-->
 <h3>Viền</h3>
 <p>Ranger và Knight có viền ngoài kín dày 1 px, một màu <code>#13122b</code>. Rương dùng <code>#120022</code>. Tile không có viền ngoài. Khi lật trái phải, hướng sáng cũng lật theo.</p>

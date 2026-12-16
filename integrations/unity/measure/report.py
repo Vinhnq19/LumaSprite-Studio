@@ -245,8 +245,7 @@ def results():
                      f"{num(run['averageFps'])} FPS", f"Lệch nhịp {num(lag)} ms, cho phép {num(1000 / target)} ms · trạng thái từng bước "
                      f"{'giống' if same else 'KHÁC'} các lượt kia · 1% thấp {num(run['onePercentLowFps'])} FPS · "
                      f"khung dài nhất {num(run['longestFrameMs'])} ms · bỏ {num(run['droppedMs'])} ms", '<code>probe.json</code>'))
-    for label, why in (('Tay cầm', 'Chỉ làm bàn phím'), ('Tích hợp vào bản production', 'Ngoài phạm vi T15'),
-                       ('Cảm giác điều khiển và tỷ lệ', 'Chờ Owner chơi thử')):
+    for label, why in (('Tay cầm', 'Chỉ làm bàn phím'), ('Tích hợp vào bản production', 'Ngoài phạm vi T15')):
         body.append((label, badge('NOT_RUN'), '–', why, '–'))
     return table(('Phép đo', 'Kết quả', 'Số đo', 'Điều kiện', 'Bằng chứng'), body)
 
@@ -261,8 +260,8 @@ def facts():
                    for a in ('Ranger', 'Knight')) for key in ('foot-slide/frame-change', 'foot-slide/within-frame')]
     lines = (
         ('Tầm Attack tính từ tâm thân', *reach, 'Khung 5–6, tính cả vệt chém'),
-        ('Đỉnh nhảy, mức đề xuất', *both(jump + 'apex'), 'Bay 600 ms. Đỉnh cao hơn mặt bậc 32 là 8 px'),
-        ('Đỉnh nhảy, mức gốc trong clip', *both('jump/True/False/apex'), 'Không lên được bậc 16'),
+        ('Đỉnh nhảy, mức 40 px (không chọn)', *both(jump + 'apex'), 'Bay 600 ms. Đỉnh cao hơn mặt bậc 32 là 8 px'),
+        ('Đỉnh nhảy, mức gốc (đã chốt)', *both('jump/True/False/apex'), 'Không lên được bậc 16'),
         ('Nhấn nhảy tới lúc rời đất', *both(jump + 'latency/liftoff', 'bước'), '0 bước nghĩa là ngay trong bước 10 ms đó'),
         ('Như trên, có lấy đà', *both('jump/False/True/latency/liftoff', 'bước'), '26 bước = 260 ms'),
         ('Chân vẽ cao hơn thân vật lý khi bay', *both(jump + 'drawn-feet-above-body'), 'Do chân co lên trong ô gốc'),

@@ -43,6 +43,7 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 | **Claude painters may view Warrior locally; Codex never** (2026-12-12) | Viewing for an experiment only; nothing committed, design not copied. r8 m5 showed viewing it did not help (lost to m3 1-1-6). Codex gets derived numbers only. |
 | **Historical hand-painting method through r10, `game-pixel-painter` and M3** (2026-12-12, r8 + r9) | Sketch passes (silhouette → 3 values → outline/details). Brief: [agent-paint-brief-v3.md](plans/agent-paint-brief-v3.md). Painters author pixels; scripts may stamp, shift or recolour painted shapes but not generate body shapes. |
 | **Agent Sprite Forge scope** (2026-12-12) | The earlier rejection applied to its image API route. Use the local `pixel_look.py` request and extraction steps with the approved built-in generator. Never run its paid routing commands. |
+| **Side-view scale and control standard** (2026-12-16, T15) | 16 px tiles, PPU 32, 320×208 camera, 32×64 px door opening. Floor edge is pivot + 1 (Ranger 59, Knight 54). Jump apex stays at the authored 15 px (Ranger) and 13 px (Knight) with the 260 ms launch, so a 16 px step cannot be climbed. Ranger link frames on. Light from the upper left, 1 px dark outline. Both Hurts kept. Details: [T15](tasks/T15-unity-measure.md). |
 | One commit per phase, straight to `main` | Commit messages end with the Co-Authored-By line. Do not push unless the owner asks. |
 
 ## 2. What the blind tests taught (do not relearn these)

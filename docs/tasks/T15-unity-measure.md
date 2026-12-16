@@ -1,8 +1,23 @@
 # T15 · Đo tỷ lệ và chuyển động trong Unity
 
-Trạng thái: đo xong ngày 16/12/2026, chờ Owner duyệt tỷ lệ và cảm giác điều khiển. Owner đã duyệt plan và các mặc định cùng ngày.
+Trạng thái: xong. Owner duyệt plan, rồi duyệt tỷ lệ và cảm giác điều khiển ngày 16/12/2026.
 
 Nguồn yêu cầu: [roadmap](../plans/T14.6-T18-game-asset-roadmap.md) phần T15 và [T14](T14-workbench.md) phần T15. Owner yêu cầu không dùng Gemini/Antigravity cho task này.
+
+## Owner chốt ngày 16/12/2026
+
+| Mục | Quyết định |
+|---|---|
+| Tỷ lệ nhân vật, cửa 64 px, tile 16 px | Đạt. Ghi chú: "Tỷ lệ nhân vật hơi lớn nhưng vẫn đạt" |
+| Độ cao nhảy | Mức gốc trong clip, Ranger 15 px và Knight 13 px. Thay cho mức 40 px trong plan |
+| Lấy đà trước khi nhảy | Có, 260 ms |
+| Khung nối của Ranger | Bật |
+| Cảm giác điều khiển chung | Đạt |
+| Hướng sáng trên trái, viền tối 1 px | Đồng ý làm chuẩn |
+
+Hệ quả cho T16B và T17, suy ra từ số đo: với mức nhảy này không nhân vật nào lên được bậc 16 px hay sàn cao 40 px của cảnh đo. Cách cho nhân vật đổi độ cao trong màn chơi chưa được chốt. Hurt vẫn giữ cả hai bản.
+
+Trong bản chơi thử, mức đã chốt tương ứng với bật `G`, `L` và `K`. Bản này là công cụ đo nên giữ nguyên mặc định cũ.
 
 ## Xem và chơi thử
 

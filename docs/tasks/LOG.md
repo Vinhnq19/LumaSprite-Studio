@@ -430,3 +430,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Unity 6000.3.21f1 Play Mode 35/35, 1.336 phép kiểm đạt. FPS thật giữ đúng 30, 60, 120 và VSync 180 Hz, trạng thái từng bước giống nhau. Lệch nhịp 10 ms FAIL ở 120 và 180 vì vượt một khung hiển thị. Phím thật đã thử trên exe: chạy, nhảy, đánh, mở rương, đổi nhân vật, đổi đêm. typecheck exit 0, Node 363/365 và 2 todo cũ. Không chạy e2e vì không đổi giao diện Studio. Astra review phần của Claude, các lỗi đã báo đều đóng.
 - State: waiting-owner — chờ Owner duyệt tỷ lệ và cảm giác điều khiển. Nguồn duyệt, projects/ và Production Defaults giữ nguyên. Chưa push.
 - Next: Owner chơi thử rồi dán phiếu từ trang vào chat. Sau đó ghi quyết định vào task file. T16 chỉ bắt đầu sau khi duyệt.
+
+## 2026-12-16 10:47 · Claude · T15 · chốt
+- Done: Ghi phiếu duyệt của Owner vào task file, HANDOFF §1 và trang quy chuẩn. Đóng T15.
+- Checks: Dựng lại trang từ kết quả đo cũ. Không đổi mã C#, không chạy lại Unity.
+- State: done — Owner duyệt tỷ lệ và cảm giác điều khiển, chọn nhảy mức gốc 15/13 px, có lấy đà, bật khung nối.
+- Next: Chốt cách đổi độ cao trong màn chơi vì bậc 16 px không nhảy lên được, rồi lập plan T16A.
