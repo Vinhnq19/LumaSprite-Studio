@@ -196,9 +196,9 @@ async function fixture(t: TestContext) {
   origin = `http://127.0.0.1:${address.port}`;
   t.after(async () => { await api.close(); await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); });
   const get = (operation: string, fields: Record<string, string> = {}) => fetch(`${origin}/api/pixel/projects/${doc.id}/production?` +
-    new URLSearchParams({ operation, revision: String(doc.revision), ...fields }));
+    new URLSearchParams({ operation, revision: String(doc.revision), ...fields }), { headers: { connection: 'close' } }); // see export-names.test.ts
   const post = async (operation: string, input: unknown) => {
-    const response = await fetch(origin + agentPath, { method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    const response = await fetch(origin + agentPath, { method: 'POST', headers: { connection: 'close', origin, 'content-type': 'application/json' },
       body: JSON.stringify({ version: 1, operation, projectId: doc.id, input,
         ...(operation === 'package.start' && { expectedRevision: doc.revision }) }) });
     assert.equal(response.status, 200, await response.clone().text());

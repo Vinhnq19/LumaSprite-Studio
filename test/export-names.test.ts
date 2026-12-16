@@ -156,7 +156,9 @@ test('backup, restore and copy preserve frame assignments outside undo', async t
   const app = await serveStudio(f.root, { port: 0 });
   t.after(() => app.close());
   const backupUrl = new URL(`api/pixel/projects/${f.doc.id}/backup`, app.url);
-  const backup = await fetch(backupUrl);
+  // Exports below keep this process busy for seconds. The server then drops a kept connection just as fetch reuses it.
+  const close = { connection: 'close' };
+  const backup = await fetch(backupUrl, { headers: close });
   assert.equal(backup.status, 200);
   const backups = new Map(Object.entries(unzipTestStored(Buffer.from(await backup.arrayBuffer()))));
   assert.equal(backups.get('exports.json')?.toString(), ledgerText);
@@ -166,7 +168,7 @@ test('backup, restore and copy preserve frame assignments outside undo', async t
     return cel ? [[cel[1], bytes.toString('base64')]] : [];
   }));
   const restore = await fetch(new URL('api/pixel/projects', app.url), { method: 'POST',
-    headers: { origin: backupUrl.origin, 'content-type': 'application/json' },
+    headers: { ...close, origin: backupUrl.origin, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Khôi phục', backup: { document, blobs, exportLedger: ledgerText } }) });
   assert.equal(restore.status, 201, await restore.clone().text());
   const restored: PixelDocument = wireParse(await restore.text());
@@ -190,7 +192,7 @@ test('backup, restore and copy preserve frame assignments outside undo', async t
   // Saving the project must still work; only a later export or restore complains.
   const rescued = f.store.copy('Cứu dữ liệu', f.store.load(f.doc.id), f.doc.id);
   assert.equal(readFileSync(join(f.store.dir(rescued.id), 'exports.json'), 'utf8'), '{broken');
-  const damaged = await fetch(backupUrl);
+  const damaged = await fetch(backupUrl, { headers: close });
   assert.equal(damaged.status, 200);
   assert.equal(unzipTestStored(Buffer.from(await damaged.arrayBuffer()))['exports.json'].toString(), '{broken');
 });

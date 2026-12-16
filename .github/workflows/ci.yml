@@ -14,7 +14,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
-      - run: npm run check
+      - run: npm run typecheck
+      - name: Tests
+        shell: bash
+        # Same as npm test, plus annotations that name each failed test.
+        run: >-
+          node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-concurrency=4
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./scripts/ci-reporter.js --test-reporter-destination=stdout
+          "test/**/*.test.ts"
       - name: Installed package runs
         shell: bash
         run: |

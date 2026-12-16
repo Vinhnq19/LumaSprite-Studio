@@ -64,7 +64,10 @@ function makeTempEnv(prefix: string) {
   };
 }
 
-async function waitFor(predicate: () => boolean | Promise<boolean>, timeoutMs = 8000): Promise<void> {
+/** The real bridge runs in its own process. It must not give up before a busy machine has attached Studio to it. */
+const IDLE_MS = 2000;
+
+async function waitFor(predicate: () => boolean | Promise<boolean>, timeoutMs = 20_000): Promise<void> {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
     if (await predicate()) return;
@@ -140,7 +143,7 @@ test('serveStudio holds studio attachment past idleGraceMs, redirects /animation
         sourcesFile,
         pageFile,
         workRoot: env.workRoot,
-        idleGraceMs: 200,
+        idleGraceMs: IDLE_MS,
       },
     });
     let pid = 0;
@@ -150,8 +153,8 @@ test('serveStudio holds studio attachment past idleGraceMs, redirects /animation
       const info = (await probeBridge(env.dataDir))!;
       pid = info.pid;
 
-      // With Studio open and NO window attached, bridge stays alive well past idleGraceMs (200 ms)
-      await new Promise(r => setTimeout(r, 600));
+      // With Studio open and NO window attached, bridge stays alive well past idleGraceMs
+      await new Promise(r => setTimeout(r, IDLE_MS + 500));
       const stillAlive = await probeBridge(env.dataDir);
       assert.equal(stillAlive?.pid, pid);
       assert.equal(isPidAlive(pid), true);
@@ -176,7 +179,7 @@ test('serveStudio holds studio attachment past idleGraceMs, redirects /animation
     }
 
     // After studio.close(), studio attach closes and bridge exits on its own
-    await waitFor(() => !existsSync(join(env.dataDir, 'bridge.json')) && !isPidAlive(pid), 6000);
+    await waitFor(() => !existsSync(join(env.dataDir, 'bridge.json')) && !isPidAlive(pid));
   } finally {
     env.cleanup();
   }
@@ -238,7 +241,7 @@ test('if bridge dies later, /animation restarts it and re-attaches studio', asyn
         sourcesFile,
         pageFile,
         workRoot: env.workRoot,
-        idleGraceMs: 200,
+        idleGraceMs: IDLE_MS,
       },
     });
     let pid2 = 0;
@@ -246,7 +249,7 @@ test('if bridge dies later, /animation restarts it and re-attaches studio', asyn
       await waitFor(async () => (await probeBridge(env.dataDir)) !== undefined);
       const info1 = (await probeBridge(env.dataDir))!;
       process.kill(info1.pid);
-      await waitFor(() => !isPidAlive(info1.pid), 4000);
+      await waitFor(() => !isPidAlive(info1.pid));
 
       const res = await fetch(`${studio.url}animation`, { redirect: 'manual' });
       assert.equal(res.status, 302);
@@ -257,13 +260,13 @@ test('if bridge dies later, /animation restarts it and re-attaches studio', asyn
       assert.equal(res.headers.get('location'), `http://127.0.0.1:${info2.port}/#token=${encodeURIComponent(info2.token)}`);
 
       // Re-attached studio keeps the restarted bridge alive past idleGraceMs
-      await new Promise(r => setTimeout(r, 550));
+      await new Promise(r => setTimeout(r, IDLE_MS + 500));
       assert.equal((await probeBridge(env.dataDir))?.pid, pid2);
       assert.equal(isPidAlive(pid2), true);
     } finally {
       await studio.close();
     }
-    await waitFor(() => !existsSync(join(env.dataDir, 'bridge.json')) && !isPidAlive(pid2), 6000);
+    await waitFor(() => !existsSync(join(env.dataDir, 'bridge.json')) && !isPidAlive(pid2));
   } finally {
     env.cleanup();
   }
@@ -282,7 +285,7 @@ test('the built Studio opens /animation', async () => {
     const studio = await built.serveStudio(env.projectRoot, {
       port: 0,
       uiDir: env.uiDir,
-      animationBridge: { dataDir: env.dataDir, sourcesFile, pageFile, workRoot: env.workRoot, idleGraceMs: 200 },
+      animationBridge: { dataDir: env.dataDir, sourcesFile, pageFile, workRoot: env.workRoot, idleGraceMs: IDLE_MS },
     });
     let pid = 0;
     try {

@@ -235,7 +235,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
   // 1. Import via HTTP API
   const impRes = await fetch(`${app.url}api/pixel/projects/${doc.id}/native-scenes/import`, {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: JSON.stringify({ revision: doc.revision, sourceDir: e8DayDir }),
   });
   assert.equal(impRes.status, 201, await impRes.clone().text());
@@ -246,7 +246,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
   // 2. Verify UNREVIEWED blocks production-gated export while draft export succeeds
   const blockedExport = await fetch(`${app.url}api/pixel/projects/${doc.id}/native-scenes/${sceneId}/export`, {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: JSON.stringify({ revision: doc.revision, requireApproved: true }),
   });
   assert.equal(blockedExport.status, 409);
@@ -270,7 +270,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
   };
   const saveRes = await fetch(`${app.url}api/pixel/projects/${doc.id}`, {
     method: 'PUT',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: wireStringify({ revision: doc.revision, document: edited, snapshot: true }),
   });
   assert.equal(saveRes.status, 200, await saveRes.clone().text());
@@ -300,7 +300,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
   // 6. Explicit human review -> APPROVED -> Export ZIP
   const revRes = await fetch(`${app.url}api/pixel/projects/${doc.id}/native-scenes/${sceneId}/review`, {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: JSON.stringify({ revision: doc.revision, status: 'APPROVED', note: 'QA verified B2 Mistfen' }),
   });
   assert.equal(revRes.status, 200);
@@ -309,7 +309,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
 
   const expRes = await fetch(`${app.url}api/pixel/projects/${doc.id}/native-scenes/${sceneId}/export`, {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: JSON.stringify({ revision: doc.revision, requireApproved: true }),
   });
   assert.equal(expRes.status, 200);
@@ -346,7 +346,7 @@ test('E8.4 Round-Trip, Revision-Safe Edit, Source Revision Change Warning, Revie
   writeFileSync(join(updatedSrc, 'scene.json'), JSON.stringify(s2));
   const upgradeRes = await fetch(`${app.url}api/pixel/projects/${doc.id}/native-scenes/import`, {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { connection: 'close', origin, 'content-type': 'application/json' }, // see export-names.test.ts
     body: JSON.stringify({ revision: doc.revision, sourceDir: updatedSrc }),
   });
   assert.equal(upgradeRes.status, 201, await upgradeRes.clone().text());

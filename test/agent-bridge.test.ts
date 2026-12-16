@@ -123,7 +123,7 @@ function makeFakeLink(
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-async function waitFor(predicate: () => boolean, timeoutMs = 4000): Promise<void> {
+async function waitFor(predicate: () => boolean, timeoutMs = 20_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (predicate()) return;
@@ -1010,7 +1010,7 @@ test('Fix 20 & strengthened roles: close windows during 3-step roles job; step 2
       workRoot: dirs.workRoot,
       links: { claude: fakeClaude.link, codex: fakeCodex.link, antigravity: fakeAgy.link },
       sources: () => ({ [src.id]: src }),
-      idleGraceMs: 60,
+      idleGraceMs: 1500, // a slow machine needs time to open the first window
       onShutdown: () => { shutdownCalled = true; },
     });
 
@@ -1050,7 +1050,7 @@ test('Fix 20 & strengthened roles: close windows during 3-step roles job; step 2
 
       releaseStep1();
       // Idle triggers automatically without calling armIdle()!
-      await waitFor(() => shutdownCalled, 4000);
+      await waitFor(() => shutdownCalled);
 
       const diskStore = new BridgeStore(dirs.dataDir);
       const doneJob = diskStore.getJob('proj-idle', job.id)!;

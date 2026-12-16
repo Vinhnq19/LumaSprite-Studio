@@ -170,7 +170,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 - Claude writes, Codex `gpt-6.3-astra` reviews read-only. Steps 2 and 4 also stop for the owner.
 - Scale, tile and slope rules come from [T15](tasks/T15-unity-measure.md) and [T16B](tasks/T16B-terrain.md). Reuse `scripts/mistfen-art.ts` and `scripts/mistfen-terrain.ts`.
 - Codex found real bugs in four review rounds on T16A2, some of them in fixes. Let the reviewer check the fixes too, and repeat new browser tests several times (`--repeat-each`).
-- Tests that delete a folder a child process may still use must `await rm` from `node:fs/promises`. `rmSync` ignores `maxRetries` on Windows with Node 22 and 24, which kept CI red from 2026-12-15.
+- Tests that delete a folder a child process may still use must `await rm` from `node:fs/promises`. `rmSync` ignores `maxRetries` on Windows with Node 22 and 24, which kept CI red from 2026-12-15. A failed CI test is now named in the run's public annotations (`scripts/ci-reporter.js`).
 
 ### Earlier next steps (before T14)
 

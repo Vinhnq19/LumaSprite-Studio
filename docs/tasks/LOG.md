@@ -538,3 +538,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: trước khi sửa, Node 22.13.1 hỏng 15 test, 2/2 lần. Sau khi sửa, npm test 422/424 và 2 todo cũ trên Node 22.13.1 (2 lần), 24.11.1 và 26.13.1. e2e layer 10/10. Chưa có Node 22.18 trên máy, CI xác nhận.
 - State: done khi CI xanh sau lần push này.
 - Next: T16C bước 1.
+
+## 2026-12-16 21:39 · Claude · sửa CI Windows, phần chập chờn
+- Done: sau lần push d6498ab, Windows Node 22.18 xanh, Windows Node 24 đỏ vì lỗi lúc có lúc không. Chạy ba bộ test cùng lúc trên Node 24 thì lộ ra ba nguyên nhân, đều nằm ở test: cầu nối thử tự tắt sau 60 đến 200 ms trước khi máy chậm kịp nối, kết nối giữ lại bị đóng khi tiến trình bận trên 6 giây, và giới hạn 2 giây theo đồng hồ của Phase 7A. Sửa cả ba, nới thời gian chờ điều kiện. CI in tên test hỏng ra ghi chú công khai (scripts/ci-reporter.js).
+- Checks: trước khi sửa, 6/6 lượt chạy dưới tải có lỗi. Sau khi sửa, 3/3 lượt đạt 422/424 và 2 todo cũ. Không đổi mã sản phẩm. Chưa biết chắc test nào làm đỏ lần d6498ab vì log cần đăng nhập.
+- State: xem kết quả CI của commit này trên GitHub.
+- Next: T16C bước 1.
