@@ -194,6 +194,7 @@ export {
   setTileCollision,
   setTileAttributes,
   setTileDisplay,
+  setTileFloor,
   saveMapStamp,
   removeMapStamp,
   placeMapStamp,

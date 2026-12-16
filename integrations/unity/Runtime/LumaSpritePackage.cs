@@ -102,6 +102,9 @@ public sealed class LumaMapTileData
     public string collision;
     public string drawClass;
     public Dictionary<string, object> attributes;
+    /// <summary>Standing height at both edges. A full block without a floor in the package gets the tile size.</summary>
+    public int floorLeft, floorRight;
+    public List<(int tileId, double weight)> variants = new List<(int, double)>();
 }
 
 public sealed class LumaMapTilesetData
@@ -123,7 +126,7 @@ public sealed class LumaMapLayerData
 {
     public string id, name, tilesetId, drawClass, mode;
     public bool visible, collision;
-    public int opacity;
+    public int opacity, seed;
     public List<LumaMapChunkData> chunks = new List<LumaMapChunkData>();
 }
 
@@ -608,6 +611,91 @@ public static class LumaSpritePackage
         return m;
     }
 
+    public static LumaMapTilesetData ParseTilesetJson(string jsonText)
+    {
+        var root = Json.Parse(jsonText) as Dictionary<string, object>;
+        E8Assets.Check(root != null && Json.Int(root, "version") == 1 && OptStr(root, "kind") == "pxl-tileset", "INVALID_TILESET_JSON");
+        return ReadTileset(root, 16);
+    }
+
+    static int Floor(Dictionary<string, object> tile, int edge, int size)
+    {
+        var floor = Json.Arr(tile, "floor");
+        return floor == null ? size : Convert.ToInt32(floor[edge], CultureInfo.InvariantCulture);
+    }
+
+    static List<(int tileId, double weight)> Variants(Dictionary<string, object> tile)
+    {
+        var list = new List<(int, double)>();
+        foreach (object raw in Json.Arr(tile, "variants") ?? new List<object>())
+            if (raw is Dictionary<string, object> v) list.Add((OptInt(v, "tileId"), Convert.ToDouble(v["weight"], CultureInfo.InvariantCulture)));
+        return list;
+    }
+
+    /// <summary>Same choice as pickWeightedVariant in src/studio/terrain.ts, so Unity shows the cell Studio shows.</summary>
+    public static int PickVariant(LumaMapTileData tile, int seed, int x, int y, string layerId)
+    {
+        if (tile.variants.Count == 0) return tile.id;
+        unchecked
+        {
+            int salt = (int)0x811c9dc5;
+            foreach (char c in layerId) salt = (salt ^ c) * 0x01000193;
+            int h = (seed ^ salt) * (int)0x9e3779b1 ^ x * (int)0x85ebca77 ^ y * (int)0xc2b2ae3d;
+            h = (h ^ (int)((uint)h >> 16)) * (int)0x85ebca6b;
+            h = (h ^ (int)((uint)h >> 13)) * (int)0xc2b2ae35;
+            double total = 0, sum = 0, roll = (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0;
+            foreach (var v in tile.variants) total += v.weight;
+            foreach (var v in tile.variants)
+            {
+                sum += v.weight;
+                if (roll < sum / total) return v.tileId;
+            }
+            return tile.variants[tile.variants.Count - 1].tileId;
+        }
+    }
+
+    static LumaMapTilesetData ReadTileset(Dictionary<string, object> t, int defaultSize)
+    {
+        var ts = new LumaMapTilesetData
+        {
+            id = OptStr(t, "id"),
+            name = OptStr(t, "name"),
+            image = OptStr(t, "image"),
+            tileSize = OptInt(t, "tileSize", defaultSize),
+            frameDurationMs = OptInt(t, "frameDurationMs", 200),
+        };
+        var animIds = Json.Arr(t, "animationFrameIds");
+        if (animIds != null) foreach (object aid in animIds) if (aid is string s) ts.animationFrameIds.Add(s);
+        var frameImgs = Json.Obj(t, "frameImages");
+        if (frameImgs != null) foreach (var kv in frameImgs) if (kv.Value is string s) ts.frameImages[kv.Key] = s;
+        var tiles = Json.Arr(t, "tiles");
+        if (tiles != null)
+        {
+            foreach (object rTile in tiles)
+            {
+                var td = rTile as Dictionary<string, object>;
+                if (td == null) continue;
+                var rect = Json.Obj(td, "rect");
+                bool hasMask = td.TryGetValue("mask", out object mo) && (mo is long || mo is int);
+                ts.tiles.Add(new LumaMapTileData
+                {
+                    id = OptInt(td, "id"),
+                    x = OptInt(rect, "x"),
+                    y = OptInt(rect, "y"),
+                    hasMask = hasMask,
+                    mask = hasMask ? Convert.ToInt32(mo, CultureInfo.InvariantCulture) : 0,
+                    collision = OptStr(td, "collision", "empty"),
+                    drawClass = OptStr(td, "drawClass"),
+                    attributes = Json.Obj(td, "attributes"),
+                    floorLeft = Floor(td, 0, ts.tileSize),
+                    floorRight = Floor(td, 1, ts.tileSize),
+                    variants = Variants(td),
+                });
+            }
+        }
+        return ts;
+    }
+
     public static LumaMapData ParseMapJson(string jsonText)
     {
         var root = Json.Parse(jsonText) as Dictionary<string, object>;
@@ -626,43 +714,7 @@ public static class LumaSpritePackage
         {
             foreach (object rTs in tsList)
             {
-                var t = rTs as Dictionary<string, object>;
-                if (t == null) continue;
-                var ts = new LumaMapTilesetData
-                {
-                    id = OptStr(t, "id"),
-                    name = OptStr(t, "name"),
-                    image = OptStr(t, "image"),
-                    tileSize = OptInt(t, "tileSize", map.tileSize),
-                    frameDurationMs = OptInt(t, "frameDurationMs", 200),
-                };
-                var animIds = Json.Arr(t, "animationFrameIds");
-                if (animIds != null) foreach (object aid in animIds) if (aid is string s) ts.animationFrameIds.Add(s);
-                var frameImgs = Json.Obj(t, "frameImages");
-                if (frameImgs != null) foreach (var kv in frameImgs) if (kv.Value is string s) ts.frameImages[kv.Key] = s;
-                var tiles = Json.Arr(t, "tiles");
-                if (tiles != null)
-                {
-                    foreach (object rTile in tiles)
-                    {
-                        var td = rTile as Dictionary<string, object>;
-                        if (td == null) continue;
-                        var rect = Json.Obj(td, "rect");
-                        bool hasMask = td.TryGetValue("mask", out object mo) && (mo is long || mo is int);
-                        ts.tiles.Add(new LumaMapTileData
-                        {
-                            id = OptInt(td, "id"),
-                            x = OptInt(rect, "x"),
-                            y = OptInt(rect, "y"),
-                            hasMask = hasMask,
-                            mask = hasMask ? Convert.ToInt32(mo, CultureInfo.InvariantCulture) : 0,
-                            collision = OptStr(td, "collision", "empty"),
-                            drawClass = OptStr(td, "drawClass"),
-                            attributes = Json.Obj(td, "attributes"),
-                        });
-                    }
-                }
-                map.tilesets.Add(ts);
+                if (rTs is Dictionary<string, object> t) map.tilesets.Add(ReadTileset(t, map.tileSize));
             }
         }
         var layers = Json.Arr(root, "layers");
@@ -680,8 +732,10 @@ public static class LumaSpritePackage
                     drawClass = OptStr(l, "drawClass", "floor"),
                     mode = OptStr(l, "mode", "autotile"),
                     visible = OptBool(l, "visible", true),
-                    collision = OptBool(l, "collision", false),
+                    // Studio leaves the field out when the layer blocks, which is the default.
+                    collision = OptBool(l, "collision", true),
                     opacity = OptInt(l, "opacity", 255),
+                    seed = OptInt(l, "seed"),
                 };
                 var chunks = Json.Arr(l, "chunks");
                 if (chunks != null)

@@ -11,6 +11,8 @@ namespace LumaMeasure
         public string Actor = "Ranger";
         public bool Night, ManualStep;
         public RenderTexture Target;
+        /// <summary>Set before the view wakes up to play on a map instead of the T15 measuring course.</summary>
+        public MeasureTerrain Terrain;
 
         internal bool ProbeActive { get; set; }
         internal bool DemoRunning => demo != null;
@@ -68,6 +70,13 @@ namespace LumaMeasure
                 for (int j = 0; j < backgrounds.GetLength(1); j++)
                     backgrounds[i, j] = Place(LayerNames[i], null, 0, 0, -100 + i * 10);
             SetNight(Night);
+            if (Terrain == null) DrawCourse();
+            player = Place("Actor", null, 0, 0, 10);
+            Select(Actor);
+        }
+
+        void DrawCourse()
+        {
             DrawGround(MeasureSim.GroundLeft);
             DrawGround(MeasureSim.GroundRight);
             DrawGround(MeasureSim.StepA);
@@ -98,8 +107,6 @@ namespace LumaMeasure
             var foreground = Image("foreground", bottomCenter);
             Place("Foreground", foreground, 208, MeasureSim.GroundTop, 21);
             Place("Foreground", foreground, 704, MeasureSim.GroundTop, 21);
-            player = Place("Actor", null, 0, 0, 10);
-            Select(Actor);
         }
 
         void Start()
@@ -110,12 +117,13 @@ namespace LumaMeasure
         public void Select(string actor)
         {
             if (data == null) { Actor = actor; return; }
-            var next = new MeasureSim(data, actor);
+            var next = new MeasureSim(data, actor, Terrain);
             if (Sim != null)
             {
                 next.AuthoredJump = Sim.AuthoredJump;
                 next.Anticipation = Sim.Anticipation;
                 next.Links = Sim.Links;
+                next.StepUp = Sim.StepUp;
             }
             Actor = actor;
             Sim = next;
@@ -140,12 +148,15 @@ namespace LumaMeasure
             if (shownNight != Night) SetNight(Night);
             player.sprite = ActorSprite(Sim.ClipName, Sim.Frame);
             player.flipX = Sim.Facing < 0;
-            Move(player.transform, Sim.X, Sim.Y, 0);
-            chest.sprite = Sim.ChestOpen ? chestOpen : chestClosed;
-            door.sprite = Sim.DoorOpen ? doorOpen : doorClosed;
+            Move(player.transform, Sim.X, Sim.Y - Sim.Lift, 0);
+            if (Terrain == null)
+            {
+                chest.sprite = Sim.ChestOpen ? chestOpen : chestClosed;
+                door.sprite = Sim.DoorOpen ? doorOpen : doorClosed;
+            }
 
             int halfWidth = data.cameraW / 2;
-            int centre = Mathf.Clamp(Pixel(Sim.X), halfWidth, MeasureSim.WorldWidth - halfWidth);
+            int centre = Mathf.Clamp(Pixel(Sim.X), halfWidth, (Terrain == null ? MeasureSim.WorldWidth : Terrain.Width) - halfWidth);
             Move(worldCamera.transform, centre, MeasureSim.WorldHeight / 2, -10);
             int left = centre - halfWidth;
             for (int i = 0; i < LayerNames.Length; i++)
@@ -193,7 +204,8 @@ namespace LumaMeasure
             if (Input.GetKeyDown(KeyCode.K) && Actor == "Ranger") Sim.Links = !Sim.Links;
             if (Input.GetKeyDown(KeyCode.G)) Sim.AuthoredJump = !Sim.AuthoredJump;
             if (Input.GetKeyDown(KeyCode.L)) Sim.Anticipation = !Sim.Anticipation;
-            if (Input.GetKeyDown(KeyCode.F2)) StartDemo();
+            if (Terrain != null && Input.GetKeyDown(KeyCode.B)) Sim.StepUp = !Sim.StepUp;
+            if (Terrain == null && Input.GetKeyDown(KeyCode.F2)) StartDemo();
             if (Input.GetKeyDown(KeyCode.F3)) SetFrameCap((cap + 1) % Caps.Length);
             if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
             if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
@@ -316,9 +328,9 @@ namespace LumaMeasure
                     $"{fps:F1} FPS ({FrameCapName(cap)})  |  {Actor}  |  {Sim.State}  |  {HudClip()} / khung {Sim.Frame}\n" +
                     $"Đêm {OnOff(Night)}  ·  Nối {OnOff(Actor == "Ranger" && Sim.Links)}  ·  Nhảy gốc {OnOff(Sim.AuthoredJump)}  ·  Lấy đà {OnOff(Sim.Anticipation)}  ·  Bỏ {droppedMs:F1} ms\n" +
                     "A/D hoặc ←/→ Chạy  ·  Space Nhảy  ·  S/↓ Cúi  ·  Shift Lướt  ·  C Trượt  ·  J Đánh\n" +
-                    $"E Tương tác  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm\n" +
-                    "K Nối  ·  G Nhảy gốc  ·  L Lấy đà  ·  F2 Demo  ·  F3 FPS  ·  H HUD  ·  Esc Thoát\n" +
-                    "Hình có nhãn TẠM không phải asset");
+                    (Terrain == null ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm\n" +
+                    "K Nối  ·  G Nhảy gốc  ·  L Lấy đà  ·  " + (Terrain == null ? "F2 Demo" : $"B Tự bước bậc 8 px: {OnOff(Sim.StepUp)}") + "  ·  F3 FPS  ·  H HUD  ·  Esc Thoát\n" +
+                    (Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM"));
             }
             GUI.color = color;
         }

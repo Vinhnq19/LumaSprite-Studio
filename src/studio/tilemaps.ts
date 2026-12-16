@@ -20,6 +20,8 @@ export type TileCollision = 'empty' | 'solid' | 'one-way';
 export interface TerrainTile {
   id: number; mask: number | null; x: number; y: number; collision: TileCollision;
   attributes?: TileAttributes; drawClass?: TileDrawClass; drawOffset?: { x: number; y: number }; variants?: TileVariantRef[]; frameIds?: string[];
+  /** Side view: standing height in pixels at the left and right edge. Absent means a full block. */
+  floor?: [number, number];
 }
 export interface TerrainTileset {
   version: 1; id: string; name: string; assetId: string; frameId: string; tileSize: TileSize; tiles: TerrainTile[];
@@ -68,6 +70,13 @@ export function validateTileDrawOffset(value: unknown): { x: number; y: number }
   const offset = object(value, ['x', 'y']);
   return { x: integer(offset.x, -64, 64), y: integer(offset.y, -64, 64) };
 }
+export function validateTileFloor(value: unknown, size: number, collision: unknown): [number, number] {
+  if (!Array.isArray(value) || value.length !== 2) throw new Error('Độ cao mặt sàn cần hai số, mép trái và mép phải.');
+  if (collision === 'empty') throw new Error('Ô không có va chạm thì không có độ cao mặt sàn.');
+  const floor: [number, number] = [integer(value[0], 0, size), integer(value[1], 0, size)];
+  if (!floor[0] && !floor[1]) throw new Error('Mặt sàn phải cao hơn đáy ô.');
+  return floor;
+}
 export function validateTileVariants(value: unknown): TileVariantRef[] {
   if (!Array.isArray(value) || !value.length || value.length > 16) throw new Error('Cần 1–16 biến thể ô.');
   return Array.from(value, item => {
@@ -105,7 +114,7 @@ export function validateTilesets(value: unknown, doc?: PixelDocument): Record<st
     if (!Array.isArray(v.tiles) || v.tiles.length !== 48) throw new Error('Atlas phải có 47 ô chuẩn và một ô dự phòng.');
     const ids = new Set<number>();
     const tiles = Array.from(v.tiles, (input, slot) => {
-      const t = object(input, ['id', 'mask', 'x', 'y', 'collision', 'attributes', 'drawClass', 'drawOffset', 'variants', 'frameIds']);
+      const t = object(input, ['id', 'mask', 'x', 'y', 'collision', 'attributes', 'drawClass', 'drawOffset', 'variants', 'frameIds', 'floor']);
       const id = integer(t.id, 1, 0xffffffff);
       if (ids.has(id)) throw new Error('ID ô bị trùng trong tileset.');
       ids.add(id);
@@ -118,6 +127,7 @@ export function validateTilesets(value: unknown, doc?: PixelDocument): Record<st
       if (t.drawClass !== undefined) tile.drawClass = drawClass(t.drawClass);
       if (t.drawOffset !== undefined) tile.drawOffset = validateTileDrawOffset(t.drawOffset);
       if (t.variants !== undefined) tile.variants = validateTileVariants(t.variants);
+      if (t.floor !== undefined) tile.floor = validateTileFloor(t.floor, size, t.collision);
       if (t.frameIds !== undefined) {
         if (!Array.isArray(t.frameIds) || !t.frameIds.length || t.frameIds.length > 32) throw new Error('Cần 1–32 frame cho ô.');
         tile.frameIds = Array.from(t.frameIds, mapId);

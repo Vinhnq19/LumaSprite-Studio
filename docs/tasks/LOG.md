@@ -484,3 +484,27 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: làm theo README trên bản clone mới từ GitHub (npm ci, npm run studio, MCP trả 24 công cụ) đạt; typecheck 0; npm test 404/406 và 2 todo cũ; liên kết trong hai tài liệu đều có tệp.
 - State: done. CI GitHub đỏ ở windows-latest + Node 22.18 từ 2026-12-15, năm cấu hình còn lại xanh; chưa rõ nguyên nhân vì log cần đăng nhập.
 - Next: Owner duyệt plan T16A2 ở docs/plans/T16A2-agent-prop-tile-plan.md.
+
+## 2026-12-16 16:58 · Claude · T16B
+- Done: hai ảnh mẫu đầm lầy ở .cache/t16b/concept/, trường `floor` cho ô tileset (src/studio/tilemaps.ts, map-commands.ts, terrain-worker.ts), ô nhập và lớp xem va chạm trong trình sửa bản đồ. Chưa commit.
+- Checks: typecheck 0, test tile và địa hình 25/25, e2e terrain-map 10/10. Chưa chạy toàn bộ npm test và e2e.
+- State: waiting-owner — chờ Owner chọn ảnh mẫu.
+- Next: vẽ bộ tile theo ảnh đã chọn, rồi dừng cho Owner duyệt hình.
+
+## 2026-12-16 17:16 · Claude · T16B
+- Done: bộ tile Mistfen (scripts/mistfen-art.ts, scripts/mistfen-terrain.ts), bản đồ thử ba màn hình, trang xem out/review/t16b/index.html và bản sao lưu Studio. Sửa lỗi đặt trang trí cạnh đất làm đất tự tính lại mép. Chưa commit.
+- Checks: typecheck 0, build 0, npm test 413/415 và 2 todo cũ, e2e 91/91. Bản sao lưu đã mở được trên bản build. Unity chưa chạy.
+- State: waiting-owner — chờ Owner duyệt hình bộ tile.
+- Next: sửa theo góp ý, rồi làm bộ nhập Tilemap và bộ điều khiển dốc trong Unity.
+
+## 2026-12-16 18:02 · Claude · T16B
+- Done: bộ nhập tạo Tile và Tilemap (Editor/LumaTilemapBuilder.cs, Runtime/LumaTile.cs), di chuyển trên dốc, bậc, bến, nước (measure/Runtime/MeasureTerrain.cs), cảnh và test ở integrations/unity/marsh/, bộ tile đã duyệt vào assets/tilesets/mistfen/. Bản đồ thử: bậc bùn dưới nước rộng ba ô, bến kéo dài một ô về phía bờ. Chưa commit.
+- Checks: run-marsh.ps1 nhập và giữ liên kết PASS, PlayMode 18/18, dựng exe PASS, mở exe 9 giây không lỗi. Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1, giữ liên kết T16A 6/6, T15 35/35 với 12.800 số đo không đổi. npm test 414/416 và 2 todo cũ. typecheck 0.
+- State: waiting-owner — chờ Owner chơi thử.
+- Next: sửa theo góp ý, đặt mặc định cho bậc 8 px, cập nhật README và asset-audit, chạy lại e2e, rồi commit.
+
+## 2026-12-16 18:24 · Claude · T16B
+- Done: tự bước lên bậc 8 px và mép bến là mặc định của cảnh Mistfen (phím B vẫn tắt được). Cập nhật README, AGENT_GUIDE, HANDOFF §1, THIRD_PARTY_NOTICES. Không sửa scripts/asset-audit.ts vì cột Unity của tile vốn đã PASS.
+- Checks: typecheck 0, build 0, npm test 414/416 và 2 todo cũ, e2e 91/91, Mistfen giữ liên kết PASS và PlayMode 20/20, dựng exe PASS, T15 35/35, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Chưa thử URP, không có review độc lập.
+- State: done — Owner chọn tự bước lên, không nêu lỗi khác. Chưa push.
+- Next: Owner duyệt plan T16A2 (docs/plans/T16A2-agent-prop-tile-plan.md) hoặc chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.

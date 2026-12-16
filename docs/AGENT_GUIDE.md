@@ -28,6 +28,8 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 
 Trong Unity, chép `integrations/unity/Runtime` và `integrations/unity/Editor` vào `Assets/`, rồi dùng menu **LumaSprite → Import Studio Package...**. Giới hạn đã biết: [T16A](tasks/T16A-asset-data.md).
 
+Tileset thành `LumaTile` và bản đồ của cảnh thành prefab Tilemap. Dốc và nửa bậc đặt bằng trường `floor` của ô (chiều cao mép trái, mép phải). Mẫu đầy đủ và cách kiểm: [T16B](tasks/T16B-terrain.md).
+
 Kiểm lại liên kết: `npm run build`, `node --experimental-strip-types scripts/t16a-acceptance.ts`, rồi `pwsh -File integrations/unity/run-collection-links.ps1`.
 
 ## 4. Gói Mẫu & Kiểm Chứng Unity (`6000.3.21f1`, từ source checkout)

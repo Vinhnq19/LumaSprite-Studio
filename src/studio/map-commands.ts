@@ -1,7 +1,7 @@
 import { validateDocument, uid } from './pixel/model.ts';
 import type { PixelDocument } from './pixel/model.ts';
 import { snapshot } from './pixel/history.ts';
-import { MAX_MAP_LAYERS, MAX_MAPS, MAX_TILESETS, mapId, mapName, tileDrawMargins, validateMapChunk, validateTileAttributes, validateTileDrawOffset, validateTileVariants } from './tilemaps.ts';
+import { MAX_MAP_LAYERS, MAX_MAPS, MAX_TILESETS, mapId, mapName, tileDrawMargins, validateMapChunk, validateTileAttributes, validateTileDrawOffset, validateTileFloor, validateTileVariants } from './tilemaps.ts';
 import type { TileMap, MapLayer, TerrainTileset, TileCollision, TileAttributes, TileDrawClass, TileStamp, TileVariantRef } from './tilemaps.ts';
 import { ATLAS_COLUMNS, CANONICAL_MASKS, terrainSlot } from './terrain.ts';
 import type { TileSize } from './terrain.ts';
@@ -149,7 +149,19 @@ function getTile(doc: PixelDocument, tilesetId: string, tileId: number) {
   return tile;
 }
 export function setTileCollision(doc: PixelDocument, tilesetId: string, tileId: number, collision: TileCollision): void {
-  edit(doc, next => { getTile(next, tilesetId, tileId).collision = collision; });
+  edit(doc, next => {
+    const tile = getTile(next, tilesetId, tileId);
+    tile.collision = collision;
+    if (collision === 'empty') delete tile.floor;
+  });
+}
+/** Standing height at both edges, for slopes and half steps. Null turns the tile back into a full block. */
+export function setTileFloor(doc: PixelDocument, tilesetId: string, tileId: number, floor: [number, number] | null): void {
+  edit(doc, next => {
+    const tile = getTile(next, tilesetId, tileId);
+    if (floor === null) delete tile.floor;
+    else tile.floor = validateTileFloor(floor, next.studio!.tilesets![tilesetId].tileSize, tile.collision);
+  });
 }
 export function setTileAttributes(doc: PixelDocument, tilesetId: string, tileId: number, attributes: TileAttributes): void {
   edit(doc, next => {
@@ -259,6 +271,8 @@ export class MapStroke {
     layer: MapLayer; tileset: TerrainTileset; terrainIds: Set<number>;
     loaded: Map<string, Uint32Array>; chunks: Map<string, Uint32Array>; previewIds: Map<string, string>;
   }[] = [];
+  /** Hand-placed slopes and steps of the same group. The ground treats them as neighbours but never changes them. */
+  private readonly pieces: { layer: MapLayer; tileset: TerrainTileset; loaded: Map<string, Uint32Array> }[] = [];
   private readonly previewIds = new Map<string, string>();
   private dirty?: { x: number; y: number; w: number; h: number };
   private done = false;
@@ -270,9 +284,12 @@ export class MapStroke {
     this.tileset = own(doc.studio?.tilesets, this.layer.tilesetId, 'tileset');
     this.tileIds = new Set(this.tileset.tiles.map(t => t.id));
     this.terrainIds = new Set(this.tileset.tiles.filter(t => t.mask !== null).map(t => t.id));
-    if (!readOnly && this.layer.mode !== 'regular' && this.tileset.group !== undefined) for (const layer of this.map.layers) {
+    const shaped = (set: TerrainTileset) => set.tiles.some(t => t.floor);
+    if (!readOnly && this.tileset.group !== undefined && (this.layer.mode !== 'regular' || shaped(this.tileset))) for (const layer of this.map.layers) {
       const set = doc.studio!.tilesets![layer.tilesetId];
-      if (layer !== this.layer && layer.mode !== 'regular' && set.group === this.tileset.group) {
+      if (layer === this.layer || set.group !== this.tileset.group) continue;
+      if (layer.mode === 'regular') { if (shaped(set)) this.pieces.push({ layer, tileset: set, loaded: new Map() }); }
+      else {
         this.siblings.push({ layer, tileset: set, terrainIds: new Set(set.tiles.filter(t => t.mask !== null).map(t => t.id)),
           loaded: new Map(), chunks: new Map(), previewIds: new Map() });
       }
@@ -332,9 +349,21 @@ export class MapStroke {
       h: Math.min(this.map.h, rect.y + rect.h + margins.bottom) - y };
   }
   private terrain(x: number, y: number): boolean { return this.terrainIds.has(this.get(x, y)); }
-  private hasNeighbor(x: number, y: number): boolean {
-    if (this.terrain(x, y)) return true;
-    return this.siblings.some(sib => sib.terrainIds.has(this.siblingGet(sib, x, y)));
+  /** A slope or step hides the ground edge only where it reaches the full height of that edge. */
+  private pieceJoins(set: TerrainTileset, id: number, dx: number, dy: number): boolean {
+    const tile = id ? set.tiles.find(t => t.id === id) : undefined;
+    if (!tile?.floor || tile.collision !== 'solid') return false;
+    if (dy < 0) return true;
+    const [left, right] = tile.floor, full = set.tileSize;
+    return dx > 0 ? left === full : dx < 0 ? right === full : left === full && right === full;
+  }
+  private hasNeighbor(x: number, y: number, dx: number, dy: number): boolean {
+    const nx = x + dx, ny = y + dy;
+    if (this.layer.mode === 'regular' ? this.pieceJoins(this.tileset, this.get(nx, ny), dx, dy) : this.terrain(nx, ny)) return true;
+    if (this.siblings.some(sib => sib.terrainIds.has(this.siblingGet(sib, nx, ny)))) return true;
+    if (!inMap(this.map, nx, ny)) return false;
+    const [key, offset] = address(nx, ny);
+    return this.pieces.some(p => this.pieceJoins(p.tileset, this.loadLayerBuffer(p.layer, p.tileset, new Map(), p.loaded, key)[offset], dx, dy));
   }
   private ensureHaloLoaded(x: number, y: number): void {
     const keys = new Set<string>();
@@ -351,17 +380,19 @@ export class MapStroke {
     if (this.readOnly) throw new Error('Không được sửa bằng bộ đọc bản đồ.');
     if (!inMap(this.map, x, y)) throw new Error('Ô vẽ nằm ngoài bản đồ.');
     if (!Number.isInteger(value) || value < 0 || (value !== 0 && !this.tileIds.has(value))) throw new Error('ID ô không thuộc tileset của layer.');
-    const useAutotile = autotile && this.layer.mode !== 'regular';
+    const regular = this.layer.mode === 'regular';
+    const joins = (id: number) => this.tileset.tiles.some(t => t.id === id && t.floor && t.collision === 'solid');
+    const useAutotile = regular ? this.siblings.length > 0 && (joins(value) || joins(this.get(x, y))) : autotile;
     if (useAutotile && this.siblings.length) this.ensureHaloLoaded(x, y);
     this.put(x, y, value);
     if (!useAutotile) return;
     const neighbors = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
     for (let sy = y - 1; sy <= y + 1; sy++) for (let sx = x - 1; sx <= x + 1; sx++) {
       if (!inMap(this.map, sx, sy)) continue;
-      const updatePrimary = this.terrain(sx, sy);
+      const updatePrimary = !regular && this.terrain(sx, sy);
       const activeSiblings = this.siblings.filter(sib => !sib.layer.locked && sib.layer.mode !== 'regular' && sib.terrainIds.has(this.siblingGet(sib, sx, sy)));
       if (!updatePrimary && !activeSiblings.length) continue;
-      let mask = 0; for (const [dx, dy, bit] of neighbors) if (this.hasNeighbor(sx + dx, sy + dy)) mask |= bit;
+      let mask = 0; for (const [dx, dy, bit] of neighbors) if (this.hasNeighbor(sx, sy, dx, dy)) mask |= bit;
       const slot = terrainSlot(mask);
       if (updatePrimary) this.put(sx, sy, this.tileset.tiles[slot].id);
       for (const sib of activeSiblings) this.siblingPut(sib, sx, sy, sib.tileset.tiles[slot].id);

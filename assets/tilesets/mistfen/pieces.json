@@ -1,0 +1,536 @@
+[
+  {
+    "id": 1,
+    "name": "grass-up-low",
+    "title": "Dốc cỏ lên phải, nửa thấp",
+    "collision": "solid",
+    "floor": [
+      0,
+      8
+    ],
+    "attributes": {
+      "piece": "grass-up-low",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 2,
+    "name": "grass-up-high",
+    "title": "Dốc cỏ lên phải, nửa cao",
+    "collision": "solid",
+    "floor": [
+      8,
+      16
+    ],
+    "attributes": {
+      "piece": "grass-up-high",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 3,
+    "name": "grass-down-high",
+    "title": "Dốc cỏ xuống phải, nửa cao",
+    "collision": "solid",
+    "floor": [
+      16,
+      8
+    ],
+    "attributes": {
+      "piece": "grass-down-high",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 4,
+    "name": "grass-down-low",
+    "title": "Dốc cỏ xuống phải, nửa thấp",
+    "collision": "solid",
+    "floor": [
+      8,
+      0
+    ],
+    "attributes": {
+      "piece": "grass-down-low",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 5,
+    "name": "mud-up-low",
+    "title": "Dốc bùn lên phải, nửa thấp",
+    "collision": "solid",
+    "floor": [
+      0,
+      8
+    ],
+    "attributes": {
+      "piece": "mud-up-low",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 6,
+    "name": "mud-up-high",
+    "title": "Dốc bùn lên phải, nửa cao",
+    "collision": "solid",
+    "floor": [
+      8,
+      16
+    ],
+    "attributes": {
+      "piece": "mud-up-high",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 7,
+    "name": "mud-down-high",
+    "title": "Dốc bùn xuống phải, nửa cao",
+    "collision": "solid",
+    "floor": [
+      16,
+      8
+    ],
+    "attributes": {
+      "piece": "mud-down-high",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 8,
+    "name": "mud-down-low",
+    "title": "Dốc bùn xuống phải, nửa thấp",
+    "collision": "solid",
+    "floor": [
+      8,
+      0
+    ],
+    "attributes": {
+      "piece": "mud-down-low",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 9,
+    "name": "grass-half-left",
+    "title": "Nửa bậc cỏ, đầu trái",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "grass-half-left",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 10,
+    "name": "grass-half",
+    "title": "Nửa bậc cỏ",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "grass-half",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 11,
+    "name": "grass-half-right",
+    "title": "Nửa bậc cỏ, đầu phải",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "grass-half-right",
+      "surface": "grass"
+    }
+  },
+  {
+    "id": 12,
+    "name": "grass-to-mud",
+    "title": "Chuyển cỏ sang bùn",
+    "collision": "solid",
+    "floor": [
+      16,
+      16
+    ],
+    "attributes": {
+      "piece": "grass-to-mud",
+      "surface": "mixed"
+    }
+  },
+  {
+    "id": 13,
+    "name": "mud-half-left",
+    "title": "Nửa bậc bùn, đầu trái",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "mud-half-left",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 14,
+    "name": "mud-half",
+    "title": "Nửa bậc bùn",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "mud-half",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 15,
+    "name": "mud-half-right",
+    "title": "Nửa bậc bùn, đầu phải",
+    "collision": "solid",
+    "floor": [
+      8,
+      8
+    ],
+    "attributes": {
+      "piece": "mud-half-right",
+      "surface": "mud"
+    }
+  },
+  {
+    "id": 16,
+    "name": "mud-to-grass",
+    "title": "Chuyển bùn sang cỏ",
+    "collision": "solid",
+    "floor": [
+      16,
+      16
+    ],
+    "attributes": {
+      "piece": "mud-to-grass",
+      "surface": "mixed"
+    }
+  },
+  {
+    "id": 17,
+    "name": "grass-under-up",
+    "title": "Dưới dốc cỏ lên phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "grass-under-up"
+    }
+  },
+  {
+    "id": 18,
+    "name": "grass-under-down",
+    "title": "Dưới dốc cỏ xuống phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "grass-under-down"
+    }
+  },
+  {
+    "id": 19,
+    "name": "mud-under-up",
+    "title": "Dưới dốc bùn lên phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "mud-under-up"
+    }
+  },
+  {
+    "id": 20,
+    "name": "mud-under-down",
+    "title": "Dưới dốc bùn xuống phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "mud-under-down"
+    }
+  },
+  {
+    "id": 21,
+    "name": "under-up-high",
+    "title": "Dưới nửa cao lên phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "under-up-high"
+    }
+  },
+  {
+    "id": 22,
+    "name": "under-down-high",
+    "title": "Dưới nửa cao xuống phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "under-down-high"
+    }
+  },
+  {
+    "id": 23,
+    "name": "under-half",
+    "title": "Dưới nửa bậc",
+    "collision": "empty",
+    "attributes": {
+      "piece": "under-half"
+    }
+  },
+  {
+    "id": 24,
+    "name": "water-top",
+    "title": "Mặt nước",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-top",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 25,
+    "name": "water-top-b",
+    "title": "Mặt nước 2",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-top-b",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 26,
+    "name": "water-bank-left",
+    "title": "Mặt nước sát bờ trái",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-bank-left",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 27,
+    "name": "water-bank-right",
+    "title": "Mặt nước sát bờ phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-bank-right",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 28,
+    "name": "water-shore-left",
+    "title": "Mép nước trên dốc xuống phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-shore-left",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 29,
+    "name": "water-shore-right",
+    "title": "Mép nước trên dốc lên phải",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-shore-right",
+      "surface": "water",
+      "depth": "surface"
+    }
+  },
+  {
+    "id": 30,
+    "name": "water-body",
+    "title": "Lòng nước",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-body",
+      "surface": "water",
+      "depth": "deep"
+    }
+  },
+  {
+    "id": 31,
+    "name": "water-fade",
+    "title": "Nước nông xuống sâu",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-fade",
+      "surface": "water",
+      "depth": "deep"
+    }
+  },
+  {
+    "id": 32,
+    "name": "water-deep",
+    "title": "Nước sâu",
+    "collision": "empty",
+    "attributes": {
+      "piece": "water-deep",
+      "surface": "water",
+      "depth": "deep"
+    }
+  },
+  {
+    "id": 33,
+    "name": "dock-left",
+    "title": "Bến gỗ, đầu trái",
+    "collision": "one-way",
+    "attributes": {
+      "piece": "dock-left",
+      "surface": "wood"
+    }
+  },
+  {
+    "id": 34,
+    "name": "dock",
+    "title": "Bến gỗ",
+    "collision": "one-way",
+    "attributes": {
+      "piece": "dock",
+      "surface": "wood"
+    }
+  },
+  {
+    "id": 35,
+    "name": "dock-post",
+    "title": "Bến gỗ có cọc",
+    "collision": "one-way",
+    "attributes": {
+      "piece": "dock-post",
+      "surface": "wood"
+    }
+  },
+  {
+    "id": 36,
+    "name": "dock-right",
+    "title": "Bến gỗ, đầu phải",
+    "collision": "one-way",
+    "attributes": {
+      "piece": "dock-right",
+      "surface": "wood"
+    }
+  },
+  {
+    "id": 37,
+    "name": "post-head",
+    "title": "Đầu cọc trên sàn",
+    "collision": "empty",
+    "attributes": {
+      "piece": "post-head"
+    }
+  },
+  {
+    "id": 38,
+    "name": "post",
+    "title": "Cọc",
+    "collision": "empty",
+    "attributes": {
+      "piece": "post"
+    }
+  },
+  {
+    "id": 39,
+    "name": "post-water",
+    "title": "Cọc chạm mặt nước",
+    "collision": "empty",
+    "attributes": {
+      "piece": "post-water"
+    }
+  },
+  {
+    "id": 40,
+    "name": "post-under",
+    "title": "Cọc dưới nước",
+    "collision": "empty",
+    "attributes": {
+      "piece": "post-under"
+    }
+  },
+  {
+    "id": 41,
+    "name": "post-foot",
+    "title": "Chân cọc dưới đáy",
+    "collision": "empty",
+    "attributes": {
+      "piece": "post-foot"
+    }
+  },
+  {
+    "id": 42,
+    "name": "tuft",
+    "title": "Bụi cỏ",
+    "collision": "empty",
+    "attributes": {
+      "piece": "tuft"
+    }
+  },
+  {
+    "id": 43,
+    "name": "tuft-small",
+    "title": "Cỏ thưa",
+    "collision": "empty",
+    "attributes": {
+      "piece": "tuft-small"
+    }
+  },
+  {
+    "id": 44,
+    "name": "roots",
+    "title": "Rễ dưới cỏ",
+    "collision": "empty",
+    "attributes": {
+      "piece": "roots"
+    }
+  },
+  {
+    "id": 45,
+    "name": "stones",
+    "title": "Sỏi trong đất",
+    "collision": "empty",
+    "attributes": {
+      "piece": "stones"
+    }
+  },
+  {
+    "id": 46,
+    "name": "reed",
+    "title": "Lau sậy",
+    "collision": "empty",
+    "attributes": {
+      "piece": "reed"
+    }
+  },
+  {
+    "id": 47,
+    "name": "reed-top",
+    "title": "Ngọn lau sậy",
+    "collision": "empty",
+    "attributes": {
+      "piece": "reed-top"
+    }
+  },
+  {
+    "id": 48,
+    "name": "lily",
+    "title": "Lá súng",
+    "collision": "empty",
+    "attributes": {
+      "piece": "lily"
+    }
+  }
+]

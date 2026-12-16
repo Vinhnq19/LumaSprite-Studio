@@ -29,7 +29,7 @@ npm run studio -- --root D:/MyGame/art --port 4400
 
 1. **Sảnh Dự Án:** chọn một khuôn có sẵn, tạo dự án trống hoặc nhập PNG / sprite sheet.
 2. **Xưởng Vẽ:** vẽ theo layer và khung, đặt tag cho từng animation, dọn màu rải rác, kiểm lỗi nét bằng **Linter**.
-3. **Bản đồ** và **Tileset từ vật liệu:** tạo tileset rồi ghép màn chơi.
+3. **Bản đồ** và **Tileset từ vật liệu:** tạo tileset rồi ghép màn chơi. Mỗi ô đặt được va chạm, dốc và nửa bậc.
 4. **Sản xuất:** phân loại asset, gom vào một collection, điền nguồn và giấy phép, rồi bấm **Duyệt nội dung hiện tại**.
 5. **Xuất gói Unity:** chọn collection và tải ZIP. Gói chỉ nhận asset đã duyệt. Muốn thử sớm thì bật **Xuất bản nháp**, bản nháp nằm ở thư mục `-draft` riêng.
 
@@ -37,11 +37,11 @@ npm run studio -- --root D:/MyGame/art --port 4400
 
 ## Nhập vào Unity
 
-Đã kiểm với Unity 6000.3.21f1 và URP 17.3.0, cần thêm package `com.unity.2d.sprite`.
+Đã kiểm với Unity 6000.3.21f1 và URP 17.3.0, cần thêm package `com.unity.2d.sprite` và `com.unity.2d.tilemap`.
 
 1. Chép hai thư mục `integrations/unity/Runtime` và `integrations/unity/Editor` vào `Assets/` của dự án Unity.
 2. Trong Unity, chọn **LumaSprite → Import Studio Package...** rồi chọn ZIP.
-3. Asset nằm ở `Assets/Resources/LumaSprite/<mã collection>`. Lần sau nhập lại đúng thư mục đó là cập nhật.
+3. Asset nằm ở `Assets/Resources/LumaSprite/<mã collection>`. Tileset thành các ô trong `Tiles/`, bản đồ của cảnh thành prefab Tilemap có va chạm trong `Maps/`. Lần sau nhập lại đúng thư mục đó là cập nhật.
 
 ## Dùng với agent
 
@@ -79,12 +79,12 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Bộ asset mẫu cho địa hình, nhà cửa, vật phẩm và giao diện còn đang làm.
+- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. Bộ mẫu cho nhà cửa, vật phẩm và giao diện còn đang làm.
 - Trong Studio, agent mới đề xuất sửa được animation, chưa đề xuất được cho đạo cụ và tile.
-- Tileset xuất sang Unity ở dạng tệp, chưa tự tạo Tile asset.
+- Tilemap trong Unity chưa hỗ trợ ô động, và mới thử với bộ render mặc định.
 
 ## Giấy phép và báo lỗi
 
-Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Bộ tile Mistfen chưa công bố giấy phép. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

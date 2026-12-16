@@ -1,0 +1,1 @@
+{ "name": "LumaMarsh.Editor", "references": ["LumaMarsh", "LumaMeasure", "LumaMeasure.Editor", "E8Runtime", "LumaUnityEditor"], "includePlatforms": ["Editor"] }

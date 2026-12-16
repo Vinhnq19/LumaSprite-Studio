@@ -15,7 +15,7 @@ namespace LumaMeasure
         Idle, Run, Launch, Rise, Apex, Fall, Land, Crouch, Dash, Slide, Attack, Hurt, Death
     }
 
-    public sealed class MeasureSim
+    public sealed partial class MeasureSim
     {
         public const int StepMs = 10, WorldWidth = 960, WorldHeight = 208, GroundTop = 48;
         public const int ChestX = 176, StartX = 80, RespawnX = 720, RightWall = 944, DoorX = 640;
@@ -73,8 +73,11 @@ namespace LumaMeasure
         bool Locked => Traveling || State == MeasureState.Attack || State == MeasureState.Hurt || State == MeasureState.Death;
         bool Finished => clipMs >= duration;
 
-        public MeasureSim(MeasureManifest data, string actor)
+        public MeasureSim(MeasureManifest data, string actor) : this(data, actor, null, true) { }
+
+        MeasureSim(MeasureManifest data, string actor, MeasureTerrain terrain, bool _)
         {
+            this.terrain = terrain;
             this.data = data;
             this.actor = actor;
             jump = data.Clip(actor, "Jump");
@@ -98,6 +101,7 @@ namespace LumaMeasure
             LiftoffStep = jumpPressed = leftGround = -1;
             previous = MeasureButtons.None;
             ColliderHeight = standing;
+            if (terrain != null) PlaceOnTerrain();
             SetJumpPhysics();
             Enter(MeasureState.Idle);
             link = null;
@@ -158,11 +162,11 @@ namespace LumaMeasure
                         if (State != phase) Enter(phase);
                     }
                 }
-                if (Y < -32)
+                if (Y < -32 || Drowned)
                 {
                     Falls++;
-                    X = RespawnX;
-                    Y = GroundTop;
+                    X = terrain == null ? RespawnX : safeX;
+                    Y = terrain == null ? GroundTop : safeY;
                     startX = X;
                     VelY = 0;
                     Grounded = true;
@@ -171,6 +175,7 @@ namespace LumaMeasure
                     Enter(MeasureState.Idle);
                 }
             }
+            if (terrain != null) AfterTerrainStep();
             VelX = (X - startX) / Dt;
             StateSteps++;
         }
@@ -202,6 +207,7 @@ namespace LumaMeasure
             if ((Has(pressed, MeasureButtons.Jump) || buffered) && (Grounded || coyote) && standFits)
             {
                 jumpPressed = -1;
+                if (down && DropThrough()) return;
                 if (Anticipation && Grounded) Enter(MeasureState.Launch);
                 else LiftOff();
                 return;
@@ -277,6 +283,7 @@ namespace LumaMeasure
             double delta = VelY * accelerating - 0.5 * gravity * accelerating * accelerating
                 - 400 * (Dt - accelerating);
             VelY = Math.Max(-400, VelY - gravity * accelerating);
+            if (terrain != null) return TerrainMoveAir(delta);
             int count = Math.Max(1, (int)Math.Ceiling(Math.Abs(delta)));
             double step = delta / count;
             for (int i = 0; i < count; i++)
@@ -331,6 +338,7 @@ namespace LumaMeasure
 
         void MoveX(double delta, bool stopAtLedge)
         {
+            if (terrain != null) { TerrainMoveX(delta, stopAtLedge); return; }
             int count = Math.Max(1, (int)Math.Ceiling(Math.Abs(delta)));
             double start = X;
             for (int i = 0; i < count; i++)
@@ -353,6 +361,7 @@ namespace LumaMeasure
 
         bool Supported()
         {
+            if (terrain != null) return TerrainSupported();
             for (int i = 0; i < Solids.Length; i++)
                 if ((!DoorOpen || i != Solids.Length - 1) && OnTop(Solids[i])) return true;
             return OnTop(Platform);
@@ -369,6 +378,7 @@ namespace LumaMeasure
 
         bool Blocked(double x, double y, int height)
         {
+            if (terrain != null) return !terrain.Fits(x, y, ColliderHalfWidth, height);
             for (int i = 0; i < Solids.Length; i++)
                 if ((!DoorOpen || i != Solids.Length - 1) && OverlapX(Solids[i], x) && OverlapY(Solids[i], y, height))
                     return true;
@@ -377,6 +387,7 @@ namespace LumaMeasure
 
         void Interact()
         {
+            if (terrain != null) return;
             if (Math.Abs(X - ChestX) <= 24) ChestOpen = !ChestOpen;
             double edge = Math.Min(Math.Abs(X - DoorLeaf.x), Math.Abs(X - DoorLeaf.x - DoorLeaf.w));
             if (edge <= 24 && (!DoorOpen || !OverlapX(DoorLeaf, X) || !OverlapY(DoorLeaf, Y, ColliderHeight)))

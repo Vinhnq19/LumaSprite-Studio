@@ -1,7 +1,7 @@
 import type { Session } from './session.ts';
 import { MapViewport } from './map-viewport.ts';
 import type { CellRect, MapTool } from './map-viewport.ts';
-import { createMap, getMap, getMapLayer, addMapLayer, updateMapLayer, removeMapLayer, reorderMapLayer, removeMap, renameMap, mapResizeLoss, resizeMap, MapStroke, copyMapRect, pasteMapRect, setTileCollision, setTileAttributes, saveMapStamp, removeMapStamp, placeMapStamp, unlinkTileset } from '../../src/studio/map-commands.ts';
+import { createMap, getMap, getMapLayer, addMapLayer, updateMapLayer, removeMapLayer, reorderMapLayer, removeMap, renameMap, mapResizeLoss, resizeMap, MapStroke, copyMapRect, pasteMapRect, setTileCollision, setTileFloor, setTileAttributes, saveMapStamp, removeMapStamp, placeMapStamp, unlinkTileset } from '../../src/studio/map-commands.ts';
 import type { MapClipboard } from '../../src/studio/map-commands.ts';
 import { atlasImage, mapReadBounds } from '../../src/studio/tilemap-render.ts';
 import type { PixelDocument } from '../../src/studio/pixel/model.ts';
@@ -52,7 +52,7 @@ export class MapEditorController {
 <label>Chế độ<select id="map-layer-mode"><option value="autotile">Autotile</option><option value="regular">Regular (đặt tay)</option></select></label>
 <label><input id="map-layer-collision" type="checkbox">Va chạm layer</label>
 <label>Lớp vẽ<select id="map-layer-draw-class"><option value="floor">Nền (floor)</option><option value="sorted">Y-sort (sorted)</option><option value="overhead">Trên đầu (overhead)</option></select></label>
-<h3>Ô tileset</h3><canvas id="map-tile-palette" aria-label="Chọn ô tileset" width="256" height="192"></canvas><p id="map-tile-info" class="hint"></p><label>Va chạm ô<select id="map-tile-collision"><option value="empty">Trống</option><option value="solid">Đặc</option><option value="one-way">Một chiều</option></select></label>
+<h3>Ô tileset</h3><canvas id="map-tile-palette" aria-label="Chọn ô tileset" width="256" height="192"></canvas><p id="map-tile-info" class="hint"></p><label>Va chạm ô<select id="map-tile-collision"><option value="empty">Trống</option><option value="solid">Đặc</option><option value="one-way">Một chiều</option></select></label><div class="row"><label>Mặt sàn trái (px)<input id="map-tile-floor-left" type="number" min="0" max="32"></label><label>Mặt sàn phải (px)<input id="map-tile-floor-right" type="number" min="0" max="32"></label></div>
 <label>Thuộc tính (k=v, cách bằng ;)<input id="map-tile-attrs" placeholder="walkSpeed=0.8; slip=true"></label><button id="map-tile-attrs-save" type="button">Lưu thuộc tính</button>
 <button id="map-unlink-tileset">Gỡ / thay tileset…</button><small>Gỡ atlas đang dùng cần chọn vật liệu thay thế; các ô cũ sẽ được xóa sau khi xác nhận. Undo khôi phục cả liên kết và ô.</small>
 <details id="map-stamps-details"><summary>Stamps</summary><button id="map-stamp-save" type="button">Lưu vùng chọn làm Stamp</button><label>Stamp<select id="map-stamp-list"></select></label><button id="map-stamp-place" type="button">Đặt Stamp</button><button id="map-stamp-delete" type="button">Xóa</button></details></section></aside>
@@ -99,6 +99,10 @@ export class MapEditorController {
     for (const [id, field] of [['map-layer-mode', 'mode'], ['map-layer-draw-class', 'drawClass']] as const) this.select(id).onchange = () => { void this.action(() => this.change('Thuộc tính layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { [field]: this.select(id).value }))); };
     this.input('map-layer-opacity').onchange = () => { void this.action(() => this.change('Độ đục layer bản đồ', () => updateMapLayer(this.doc!, this.mapId, this.layerId, { opacity: Number(this.input('map-layer-opacity').value) }))); };
     this.select('map-tile-collision').onchange = () => { void this.action(() => this.change('Va chạm ô tileset', () => setTileCollision(this.doc!, this.tilesetId(), this.tileId, this.select('map-tile-collision').value as TileCollision))); };
+    for (const id of ['map-tile-floor-left', 'map-tile-floor-right']) this.input(id).onchange = () => { void this.action(() => {
+      const value = ['map-tile-floor-left', 'map-tile-floor-right'].map(i => Number(this.input(i).value)) as [number, number];
+      this.change('Mặt sàn ô tileset', () => setTileFloor(this.doc!, this.tilesetId(), this.tileId, value));
+    }); };
     bind('map-tile-attrs-save', () => this.change('Thuộc tính ô tileset', () =>
       setTileAttributes(this.doc!, this.tilesetId(), this.tileId, parseAttributes(this.input('map-tile-attrs').value))));
     bind('map-stamp-save', async () => {
@@ -207,6 +211,10 @@ export class MapEditorController {
     if (stamps.some(s => s.id === previous)) list.value = previous;
     if (!set.tiles.some(t => t.id === this.tileId)) this.tileId = set.tiles[0].id;
     const tile = set.tiles.find(t => t.id === this.tileId)!; this.select('map-tile-collision').value = tile.collision;
+    for (const [i, id] of ['map-tile-floor-left', 'map-tile-floor-right'].entries()) {
+      const input = this.input(id);
+      input.max = String(set.tileSize); input.value = tile.collision === 'empty' ? '' : String(tile.floor?.[i] ?? set.tileSize);
+    }
     if (!this.draft) this.input('map-tile-attrs').value = formatAttributes(tile.attributes ?? {});
     this.el('map-tile-info').textContent = `ID ${tile.id} · ${tile.mask === null ? 'Ô dự phòng / trang trí' : `Mask ${tile.mask}`} · ${set.name}`;
     this.gate(); this.viewport.draw(); void this.palette();
@@ -242,6 +250,7 @@ export class MapEditorController {
     this.el('map-stage').style.pointerEvents = disabled ? 'none' : '';
     for (const field of this.dialog.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select')) field.disabled = this.busy;
     this.input('map-autotile').disabled ||= this.select('map-layer-mode').value === 'regular';
+    for (const id of ['map-tile-floor-left', 'map-tile-floor-right']) this.input(id).disabled ||= this.select('map-tile-collision').value === 'empty';
     this.el('map-tile-palette').style.pointerEvents = disabled ? 'none' : '';
     if (conflict) this.el('map-message').textContent = 'Dự án có xung đột do thay đổi ở tab khác. Bản nháp được giữ; tải lại hoặc lưu bản sao trước khi sửa.';
   }

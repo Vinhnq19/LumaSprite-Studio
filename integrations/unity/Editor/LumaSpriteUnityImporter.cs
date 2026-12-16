@@ -130,11 +130,15 @@ public static class LumaSpriteUnityImporter
             ConfigureSpriteSheet(assetPath, receipt.Manifest.ppu, new Vector2(0.5f, 0f), new List<LumaFrameData> { singleRect }, structNormal, SpriteImportMode.Single);
         }
 
-        // 5. Configure tileset textures (point, uncompressed, readable; parallax uses Repeat wrap).
+        // 5. Studio collections get Tile assets and a Tilemap prefab. The built-in slices draw their tilesets themselves.
+        if (stableNames) LumaTilemapBuilder.Build(receipt.Manifest, normalizedRoot, physicalDest);
+
+        // 6. Configure tileset textures (point, uncompressed, readable; parallax uses Repeat wrap).
         foreach (string relPath in receipt.Manifest.fileHashes.Keys)
         {
             if (!relPath.StartsWith("tilesets/", StringComparison.Ordinal) || !relPath.EndsWith(".png", StringComparison.Ordinal))
                 continue;
+            if (stableNames && relPath.EndsWith("/image.png", StringComparison.Ordinal)) continue;
             var wrap = relPath.IndexOf("parallax", StringComparison.OrdinalIgnoreCase) >= 0
                 ? TextureWrapMode.Repeat
                 : TextureWrapMode.Clamp;

@@ -61,7 +61,7 @@ export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'im
     tiles: set.tiles.map(t => ({ id: t.id, mask: t.mask, collision: t.collision, rect: { x: t.x, y: t.y, w: set.tileSize, h: set.tileSize },
       ...(t.attributes !== undefined && { attributes: t.attributes }), ...(t.drawClass !== undefined && { drawClass: t.drawClass }),
       ...(t.drawOffset !== undefined && { drawOffset: t.drawOffset }), ...(t.variants !== undefined && { variants: t.variants }),
-      ...(t.frameIds !== undefined && { frameIds: t.frameIds }) })),
+      ...(t.frameIds !== undefined && { frameIds: t.frameIds }), ...(t.floor !== undefined && { floor: t.floor }) })),
     metadata: doc.assets.find(a => a.id === set.assetId)!.metadata };
 }
 export function mapTilesetIds(map: TileMap): Set<string> {

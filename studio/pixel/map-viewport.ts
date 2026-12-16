@@ -201,7 +201,12 @@ export class MapViewport {
       for (let dy = 0; dy < rect.h; dy++) for (let dx = 0; dx < rect.w; dx++) {
         const id = reader.get(rect.x + dx, rect.y + dy);
         const tile = id && set.tiles.find(t => t.id === id);
-        if (tile && tile.collision !== 'empty') { ctx.fillStyle = tile.collision === 'solid' ? '#ff668844' : '#ffd166aa'; ctx.fillRect(ox + dx * size, oy + dy * size, size, tile.collision === 'solid' ? size : 3); }
+        if (tile && tile.collision !== 'empty') {
+          const solid = tile.collision === 'solid', x = ox + dx * size, y = oy + dy * size;
+          const [left, right] = (tile.floor ?? [set.tileSize, set.tileSize]).map(h => y + size - h * size / set.tileSize);
+          ctx.fillStyle = solid ? '#ff668844' : '#ffd166aa'; ctx.beginPath();
+          ctx.moveTo(x, left); ctx.lineTo(x + size, right); ctx.lineTo(x + size, solid ? y + size : right + 3); ctx.lineTo(x, solid ? y + size : left + 3); ctx.fill();
+        }
       } reader.cancel();
     }
     if (this.selection) { const r = this.selection; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(this.camera.x + r.x * size, this.camera.y + r.y * size, r.w * size, r.h * size); ctx.setLineDash([]); }

@@ -184,3 +184,18 @@ test('Terrain: unused registration unlinks/undoes; named map dependencies block 
   await map(page, 'Bản đồ đang dùng cỏ'); await save(page, doc.id); await page.locator('#map-close').click(); await page.locator('#terrain-editor-open').click();
   await expect(page.locator('#terrain-dependents')).toContainText('Bản đồ đang dùng cỏ'); await expect(page.locator('#terrain-unlink')).toBeDisabled();
 });
+
+test('Map: slope height is set per tile, shown in the overlay, saved and undoable', async ({ page }) => {
+  const doc = await seed(page); await atlas(page, doc); await map(page); await tile48(page);
+  const left = page.locator('#map-tile-floor-left'), right = page.locator('#map-tile-floor-right');
+  await page.locator('#map-tile-collision').selectOption('empty'); await expect(left).toBeDisabled();
+  await page.locator('#map-tile-collision').selectOption('solid'); await expect(left).toHaveValue('16');
+  await draw(page, 2, 1); await page.locator('#map-grid').uncheck(); const plain = await pixel(page, 2, 1);
+  await left.fill('0'); await left.blur(); await expect(left).toHaveValue('0'); await right.fill('8'); await right.blur(); await expect(right).toHaveValue('8');
+  // The tile centre is 8 px up, above the 4 px the slope reaches there, so the overlay must leave it alone.
+  await page.locator('#map-collision').check(); await expect.poll(() => pixel(page, 2, 1)).toEqual(plain);
+  await left.fill('16'); await left.blur(); await expect.poll(() => pixel(page, 2, 1)).not.toEqual(plain);
+  await page.locator('#map-undo').click(); await expect(left).toHaveValue('0');
+  const saved = await save(page, doc.id), set = (Object.values(saved.studio.tilesets) as any[])[0];
+  expect(set.tiles[47].floor).toEqual([0, 8]); expect(set.tiles[0].floor).toBeUndefined();
+});

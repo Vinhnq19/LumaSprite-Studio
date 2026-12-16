@@ -3,3 +3,4 @@
 - Font `.woff2` ngoại tuyến trong `studio/pixel/fonts/` phân phối theo **SIL Open Font License 1.1 (OFL-1.1)**: **Be Vietnam Pro** (400/500/600/700), **Handjet** (`500`, alias cho `700` trong `studio/pixel/fonts.css`), **VT323** (400), **JetBrains Mono** (`400`, alias cho `600` trong `studio/pixel/fonts.css`).
 - Base Kit & Sculta 3D Rigs (`src/studio/pixel/starter-kits.ts`, `assets/base-kit/`, `tools/sculta-rig/`): sinh nội bộ theo quy chuẩn CC0 / Public Domain.
 - **Không thuộc CC0:** nhân vật mẫu Forest Ranger (`src/studio/pixel/ranger-sample.ts`) là hình của dự án. Chủ dự án chưa công bố giấy phép dùng lại.
+- **Chưa có giấy phép:** bộ tile Mistfen (`assets/tilesets/mistfen/`, `scripts/mistfen-art.ts`) vẽ trong dự án theo ảnh mẫu do Antigravity tạo. Chủ dự án chưa công bố giấy phép dùng lại.
