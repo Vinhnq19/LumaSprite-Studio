@@ -48,7 +48,7 @@ Baseline trước khi sửa: Node 363/365 và 2 todo, e2e 89/89.
 - Bản đồ dùng một tileset chỉ qua stamp: sửa thuộc tính tileset đó làm bản xuất "Đã cũ", nhưng không bắt xác nhận lại cảnh, vì đổi cách tính SHA bản đồ sẽ làm hỏng cảnh cũ.
 - Hai gói xuất lần đầu cùng lúc qua API thì gói sau nhận 409 và phải xuất lại.
 - Phía máy chủ, hai asset có ảnh giống hệt dùng chung một mảng pixel khi nạp. Mã nào sửa trực tiếp mảng đó phải sao ra trước. Giao diện không bị ảnh hưởng.
-- Ranger vẫn ở giấy phép "Chưa rõ", chờ Owner quyết.
+- Owner chốt ngày 16/12/2026: Ranger giữ giấy phép "Chưa rõ". Gói có Ranger vẫn xuất được để thử nhưng `publishable` là sai.
 
 ## Chạy lại
 

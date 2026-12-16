@@ -454,3 +454,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck và build exit 0, Node 397/399 và 2 todo cũ, e2e 90/90, scripts/t16a-acceptance.ts 13/13. Unity 6000.3.21f1: giữ liên kết 4/4, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Kiểm kê S2 hết, ma trận giữ 28 PASS, 2 FAIL, 18 NOT_RUN. Đã mở bản build và bấm xuất thật.
 - State: waiting-owner — bảy mục kiểm chứng PASS. Thay tileset bằng phiên bản mới trong Unity NOT_RUN. projects/, nguồn duyệt, Production Defaults giữ nguyên. Chưa push.
 - Next: Owner xem và quyết giấy phép Ranger. Sau đó lập plan T16A2 hoặc T16B, không tự bắt đầu.
+
+## 2026-12-16 15:01 · Claude · T16A · giấy phép Ranger
+- Done: Ghi quyết định của Owner: Ranger giữ giấy phép "Chưa rõ". Cập nhật task file và BOARD.
+- Checks: Chỉ sửa tài liệu, không chạy lại test.
+- State: waiting-owner — chờ Owner xem kết quả T16A.
+- Next: Owner chọn lập plan T16A2 hay T16B. T18 phải chặn phát hành gói có Ranger khi giấy phép còn "Chưa rõ".
