@@ -1,6 +1,6 @@
 # T16A · Dữ liệu chung và đường xuất Unity
 
-Trạng thái: xong phần làm, chờ Owner xem. Owner duyệt [plan](../plans/T16A-asset-data-plan.md) ngày 16/12/2026.
+Trạng thái: xong. Owner đóng task qua chat ngày 16/12/2026. Owner duyệt [plan](../plans/T16A-asset-data-plan.md) ngày 16/12/2026.
 
 Phần agent đề xuất sửa đạo cụ và tile đã tách thành T16A2, cần plan riêng. Không dùng Gemini hay Antigravity.
 

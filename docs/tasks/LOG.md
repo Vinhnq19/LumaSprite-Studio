@@ -466,3 +466,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck và build exit 0, Node 406/408 và 2 todo cũ, e2e 90/90, scripts/t16a-acceptance.ts 15/15. Unity 6000.3.21f1: giữ liên kết 6/6, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Ma trận kiểm kê giữ nguyên.
 - State: waiting-owner — chờ Owner xem. Giới hạn còn lại ghi trong task file. Chưa push.
 - Next: Owner xem rồi chọn lập plan T16A2 hay T16B. Thay tileset bằng phiên bản mới cần thử ở T16B.
+
+## 2026-12-16 15:50 · Claude · T16A · đóng task
+- Done: Đóng T16A theo lời Owner. Cập nhật task file và BOARD.
+- Checks: Chỉ sửa tài liệu, không chạy lại test.
+- State: done — Owner đóng task qua chat ngày 16/12/2026. Chưa push.
+- Next: Owner chọn lập plan T16A2 (agent sửa đạo cụ và tile) hay T16B (địa hình, bậc 8 px, dốc). T16B thử thêm việc thay tileset bằng phiên bản mới trong Unity.
