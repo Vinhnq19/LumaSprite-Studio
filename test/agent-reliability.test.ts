@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises'; // rmSync ignores maxRetries on Windows with Node 22 and 24
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -39,7 +40,7 @@ function fixture(t: TestContext, links: Partial<Record<AgentName, AgentLink>> = 
     try {
       for (const close of closers.reverse()) await close();
     } finally {
-      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
   });
   return {

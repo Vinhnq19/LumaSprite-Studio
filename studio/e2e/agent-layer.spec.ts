@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises'; // rmSync ignores maxRetries on Windows with Node 22 and 24
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { draftOf, handOver, propose, studioWithBridge, snapshotOf, type LayerRun, type StudioRun } from '../../scripts/agent-layer-run.ts';
@@ -10,7 +11,7 @@ import { buildRpgPropAsset } from '../../src/studio/rpg-props.ts';
 
 let root: string, s: StudioRun;
 test.beforeEach(async () => { root = mkdtempSync(join(tmpdir(), 'agent-layer-')); s = await studioWithBridge(root); });
-test.afterEach(async () => { await s.app.close(); rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); });
+test.afterEach(async () => { await s.app.close(); await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); });
 
 function chest() {
   const doc = newDocument('Rương', 32, 32); doc.assets = [buildRpgPropAsset('treasure-chest', { name: 'Rương báu' })];

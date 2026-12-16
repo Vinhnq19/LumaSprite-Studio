@@ -1,7 +1,8 @@
 // Codex really did send one protocol line per message (2026-12-15), so the lines arrived glued together as `}{`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises'; // rmSync ignores maxRetries on Windows with Node 22 and 24
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {antigravity, childEnv, codex} from '../src/node/bridge/agents.ts';
@@ -15,7 +16,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',l=>{co
   process.env[env] = process.execPath;
   try { await body(dir); } finally {
     if (before === undefined) delete process.env[env]; else process.env[env] = before;
-    rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
+    await rm(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
   }
 }
 const parsed = (text: string) => text.split('\n').filter(Boolean).map(line => JSON.parse(line).seq);

@@ -3,7 +3,8 @@ import test from 'node:test';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises'; // rmSync ignores maxRetries on Windows with Node 22 and 24
 import {tmpdir} from 'node:os';
 import {join, relative} from 'node:path';
 import type {AgentLink, AgentName, RunOptions} from '../src/node/bridge/agents.ts';
@@ -41,7 +42,7 @@ async function withBridge(replies: Partial<Record<AgentName, Reply>>, body: (bri
       for (let i = 0; i < 300 && ['waiting', 'running'].includes(find(bridge, job.id).state); i++) await new Promise(r => setTimeout(r, 10));
       return job.id;
     });
-  } finally { await bridge.close(); rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+  } finally { await bridge.close(); await rm(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
 }
 const find = (b: Bridge, jobId: string) => b.getProjectState('p').jobs.find(j => j.id === jobId)!;
 const candidate = (b: Bridge, jobId: string) => b.getProjectState('p').candidates.find(c => c.jobId === jobId)!;
@@ -106,7 +107,7 @@ test('a restarted bridge takes its last port again, so the page finds its stored
     assert.notEqual(away.port, ports[0]); await away.close(); taken.close(); await once(taken, 'close');
     const back = await serveBridge({dataDir: join(root, 'data'), workRoot: join(root, 'work'), links, sources: () => ({})});
     assert.equal(back.port, ports[0]); await back.close();
-  } finally { rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+  } finally { await rm(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
 });
 
 test('an agent that finished its answer and then fails is not run again', () => withBridge({codex: () => [{type: 'batch', edits: [paint(1, 0)]}, {type: 'done'}, {fail: true}], antigravity: () => [{type: 'done'}]}, async (bridge, prompts, hand) => {
@@ -147,7 +148,7 @@ test('one CLI that breaks or hangs while being checked does not hide the others'
     assert.deepEqual(found.claude, ok);
     assert.equal(found.codex.usable, false); assert.match(found.codex.reason!, /app-server hỏng/);
     assert.equal(found.antigravity.usable, false); assert.match(found.antigravity.reason!, /Quá thời gian/);
-  } finally { await bridge.close(); rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+  } finally { await bridge.close(); await rm(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
 });
 
 test('agents work outside the folder that holds the token, and no other site can frame the page', async () => {
@@ -165,5 +166,5 @@ test('agents work outside the folder that holds the token, and no other site can
       const {headers} = await fetch(s.url + path);
       assert.equal(headers.get('x-frame-options'), 'DENY'); assert.match(headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
     }
-  } finally { await s.close(); rmSync(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
+  } finally { await s.close(); await rm(root, {recursive: true, force: true, maxRetries: 5, retryDelay: 50}); }
 });

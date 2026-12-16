@@ -532,3 +532,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck, kể cả kiểm biến thừa, 0 lỗi. npm test và build chạy lại trước khi commit. Không chạy lại e2e vì chỉ bỏ một import kiểu trong script thử.
 - State: T16C ready — plan đã duyệt. Push lên origin/main theo yêu cầu của Owner.
 - Next: phiên mới đọc docs/HANDOFF.md mục 6 và docs/plans/T16C-building-props-plan.md, làm bước 1 (ảnh mẫu Antigravity), rồi dừng cho Owner chọn.
+
+## 2026-12-16 21:09 · Claude · sửa CI Windows
+- Done: CI đỏ từ 2026-12-15 vì 15 test trong test/agent-links.test.ts xóa thư mục tạm khi tiến trình CLI giả chưa thoát hẳn. `rmSync` trên Windows với Node 22 và 24 bỏ qua maxRetries nên lỗi ngay, Node 26 thì chờ. Đổi sang `await rm` ở bốn tệp test. Không đổi mã sản phẩm.
+- Checks: trước khi sửa, Node 22.13.1 hỏng 15 test, 2/2 lần. Sau khi sửa, npm test 422/424 và 2 todo cũ trên Node 22.13.1 (2 lần), 24.11.1 và 26.13.1. e2e layer 10/10. Chưa có Node 22.18 trên máy, CI xác nhận.
+- State: done khi CI xanh sau lần push này.
+- Next: T16C bước 1.
