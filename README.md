@@ -62,7 +62,7 @@ Công cụ MCP ghi thẳng vào dự án, không qua bước duyệt. Nên **Sao
 
 Muốn duyệt trước khi ghi thì giao việc ngay trong Xưởng Vẽ:
 
-1. Chọn layer, khoanh vùng nếu chỉ muốn sửa một phần, rồi bấm **Nhờ agent sửa**.
+1. Chọn layer, khoanh vùng nếu chỉ muốn sửa một phần, rồi bấm **Nhờ agent sửa**. Agent không sửa được pixel ngoài vùng đó. Với tileset, vùng chọn tính theo trọn ô.
 2. Trên trang giao việc, ghi yêu cầu và chọn Claude, Codex hoặc Antigravity. Xem đề xuất, giữ phần bạn muốn.
 3. Bấm **Đưa về Xưởng Vẽ** rồi **Nhận vào layer**. Pixel bạn vẽ sau khi giao được giữ nguyên, và một lần Hoàn tác là trở lại như cũ.
 
@@ -85,7 +85,7 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. Bộ mẫu cho nhà cửa, vật phẩm và giao diện còn đang làm.
+- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. Nhà sàn và đạo cụ Mistfen là [phần làm tiếp theo](docs/plans/T16C-building-props-plan.md). Nền động, sinh vật, vật phẩm và giao diện game chưa có.
 - Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
 - Tilemap trong Unity chưa hỗ trợ ô động, và mới thử với bộ render mặc định.
 

@@ -1,15 +1,19 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-13. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-16. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Status:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. **Next is T16C**, whose [plan](plans/T16C-building-props-plan.md) the owner approved on 2026-12-16. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+>
+> **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
 > - Painted frames beat the rig render on idle, run and attack (r5–r8). In the historical hand-painted rounds, no project sprite took a verdict from Warrior-V1.3 after r7's single tie (r8: 0/56, r9: 0/20).
 > - The `game-pixel-painter` skill is installed (`.claude/skills/`) after it beat the same brief without it 14-2-0 (r9).
 > - `r10-proportions` was prepared and remains optional. Hand-painting experiments stop here. In the idle still round, Knight tied Warrior and Chibi in both swaps, and Warrior beat Chibi 2–0 (§6).
 > - The painted frames are not yet wired into the export pipeline.
 
-## 0. Master plan (the whole project)
+## 0. Earlier master plan (before the T14.6–T18 roadmap)
+
+Kept for its decisions on character quality. The current order of work is in the [roadmap](plans/T14.6-T18-game-asset-roadmap.md).
 
 The product is reached in this order. Each phase ends at an owner gate; nothing later starts until the gate before it passes, except the plumbing in phase B, which may run in parallel.
 
@@ -46,6 +50,11 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 | **Side-view scale and control standard** (2026-12-16, T15) | 16 px tiles, PPU 32, 320×208 camera, 32×64 px door opening. Floor edge is pivot + 1 (Ranger 59, Knight 54). Jump apex stays at the authored 15 px (Ranger) and 13 px (Knight) with the 260 ms launch, so a 16 px step cannot be climbed. Levels change height with 8 px steps and slopes, tested in Unity in T16B. Slopes rise 8 px per tile. Bodies walk up 8 px steps and onto dock ends without a jump (2026-12-16). Shallow water is walkable, deep water returns to the last safe ground. Ranger link frames on. Light from the upper left, 1 px dark outline. Both Hurts kept. Details: [T15](tasks/T15-unity-measure.md). |
 | **Export IDs and Unity packages** (2026-12-16, T16A) | Export game assets from a Production collection, never by asset name. `exportId` belongs to a version group and stays through renames and new versions. Only approved assets are exported; drafts go to a separate `-draft` package and folder. Set origin and license per asset; never guess one. Frames and tags also keep their export names (`exports.json`, carried in backups); never delete that file. Details: [T16A](tasks/T16A-asset-data.md). |
 | One commit per phase, straight to `main` | Commit messages end with the Co-Authored-By line. Do not push unless the owner asks. |
+| **Side-view scale** (T15, 2026-12-16) | 16 px tiles, PPU 32, camera 320×208, 64 px doors, light from the top left, 1 px dark outline. Jump height stays at 15 px (Ranger) and 13 px (Knight) with a 260 ms wind-up |
+| **Height changes** (T15, T16B) | 8 px steps that characters climb by themselves, and slopes rising 8 px per tile |
+| **Mistfen look** (T16B) | Cold fog palette, concept A for colour, grass and soil, concept B for water edges, reeds and wood |
+| **House and props** (T16C) | Stilt house in silver-grey wood with a mossy thatch roof. Doors face the viewer and open on a key press. New Mistfen props, the older props stay as they are |
+| **Agents may propose edits, the owner accepts** (T16A2) | One layer per handover, pixels only. The owner's later pixels are kept unless the owner chooses the draft |
 
 ## 2. What the blind tests taught (do not relearn these)
 
@@ -154,6 +163,16 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 | r10 | Crouched-run rule (Codex painters, 2+2) | **Prepared, not judged.** |
 
 ## 6. Next steps (where to resume)
+
+**T16C · stilt house and Mistfen props.** Read the [plan](plans/T16C-building-props-plan.md), then start at step 1. Set the BOARD row to `in progress`.
+
+- Step 1 only needs Antigravity for 2–3 concept images from a text brief. Never send Ranger or Warrior pictures. Stop and let the owner choose.
+- Claude writes, Codex `gpt-6.3-astra` reviews read-only. Steps 2 and 4 also stop for the owner.
+- Scale, tile and slope rules come from [T15](tasks/T15-unity-measure.md) and [T16B](tasks/T16B-terrain.md). Reuse `scripts/mistfen-art.ts` and `scripts/mistfen-terrain.ts`.
+- Codex found real bugs in four review rounds on T16A2, some of them in fixes. Let the reviewer check the fixes too, and repeat new browser tests several times (`--repeat-each`).
+- Open outside T16C: GitHub CI is red on Windows since 2026-12-15. Its log needs a signed-in account.
+
+### Earlier next steps (before T14)
 
 > Work is split into task files for rotating agents: start at [docs/tasks/BOARD.md](tasks/BOARD.md) and follow [AGENTS.md](../AGENTS.md). Step 1 below is task T01.
 

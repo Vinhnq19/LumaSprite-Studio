@@ -14,7 +14,7 @@ import { applyReturn, planReturn } from '../src/studio/agent-return.ts';
 import { celFor, composite, newDocument, type PixelAsset, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { buildRpgPropAsset } from '../src/studio/rpg-props.ts';
 import { Img } from '../src/studio/raster.ts';
-import type { SourceOrigin, Source } from '../src/workbench/animation-edit.ts';
+import type { SourceOrigin } from '../src/workbench/animation-edit.ts';
 import type { AgentName } from '../src/workbench/agent-edit/contract.ts';
 import type { Rect } from '../src/workbench/layer-shift.ts';
 import { mistfenProject } from './mistfen-terrain.ts';

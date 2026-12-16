@@ -520,3 +520,15 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck 0, build 0, npm test 422/424 và 2 todo cũ, e2e 102/102, rương và tile giả lập 7/7, ma trận 30 PASS 0 FAIL 18 NOT_RUN. Không chạy lại agent thật sau các bản sửa này.
 - State: done — Codex xác nhận đã đóng hết, không còn lỗi mới. Chưa push.
 - Next: Owner chọn T16C. CI Windows trên GitHub vẫn đỏ từ 2026-12-15.
+
+## 2026-12-16 20:25 · Claude · T16C · plan
+- Done: viết docs/plans/T16C-building-props-plan.md sau khi hỏi Owner bốn điểm: kiểu nhà, cửa, đạo cụ cũ, phân công.
+- Checks: chỉ sửa tài liệu. test/repo-invariants.test.ts chạy lại.
+- State: waiting-owner — chờ Owner duyệt plan. Chưa commit.
+- Next: Owner duyệt, rồi tạo ảnh mẫu bằng Antigravity (bước 1).
+
+## 2026-12-16 20:33 · Claude · dọn dự án và bàn giao
+- Done: Owner duyệt plan T16C. Cập nhật docs/HANDOFF.md (trạng thái, quyết định T15 đến T16C, bước tiếp theo), kế hoạch tổng docs/plans/T14.6-T18-game-asset-roadmap.md (bảng tiến độ), README, AGENT_GUIDE, BOARD. Bỏ một import thừa. Xóa kết quả chạy thử cũ trong .cache/t16a2 và .cache/t14.6/b, giữ ảnh và lượt agent thật.
+- Checks: typecheck, kể cả kiểm biến thừa, 0 lỗi. npm test và build chạy lại trước khi commit. Không chạy lại e2e vì chỉ bỏ một import kiểu trong script thử.
+- State: T16C ready — plan đã duyệt. Push lên origin/main theo yêu cầu của Owner.
+- Next: phiên mới đọc docs/HANDOFF.md mục 6 và docs/plans/T16C-building-props-plan.md, làm bước 1 (ảnh mẫu Antigravity), rồi dừng cho Owner chọn.
