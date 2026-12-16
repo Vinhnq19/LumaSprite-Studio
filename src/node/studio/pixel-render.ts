@@ -5,7 +5,11 @@ import { encodeGif } from './gif.ts';
 import { zipFiles } from './zip.ts';
 import type { ExportResult } from './render-result.ts';
 import { StudioError } from './store.ts';
-export interface PixelExport { document: PixelDocument; assetId?: string; frameId?: string; tagId?: string; format: 'png' | 'gif' | 'strip' | 'atlas' | 'zip'; selected?: string[] }
+export interface PixelExport {
+  document: PixelDocument; assetId?: string; frameId?: string; tagId?: string;
+  format: 'png' | 'gif' | 'strip' | 'atlas' | 'zip'; selected?: string[];
+  atlasExportIds?: ReadonlyMap<string, string>;
+}
 export function exportPixel(r: PixelExport): ExportResult {
   if (r.assetId && !r.document.assets.some(a => a.id === r.assetId)) throw new StudioError('Asset không tồn tại.',400,'ASSET_NOT_FOUND');
   if (r.selected?.some(id => !r.document.assets.some(a => a.id === id))) throw new StudioError('Danh sách xuất chứa asset không tồn tại.',400,'ASSET_NOT_FOUND');
@@ -28,7 +32,12 @@ export function exportPixel(r: PixelExport): ExportResult {
     return { data: zipFiles(files), mime: 'application/zip', filename: 'assets.zip' };
   }
   const assets = r.format === 'atlas' ? r.document.assets.filter(a => !r.selected?.length || r.selected.includes(a.id)) : [asset];
-  const items = assets.flatMap(a => (r.format === 'strip' ? sequence : a.frames.map((frame, index) => ({ frame, index }))).map((s, index) => ({ name: `${a.name}_${a.id.slice(0, 8)}_${index}`, img: composite(a, s.frame.id), ms: s.frame.duration })));
+  const items = assets.flatMap(a => {
+    const exportId = r.format === 'atlas' ? r.atlasExportIds?.get(a.id) : undefined;
+    const prefix = exportId ?? `${a.name}_${a.id.slice(0, 8)}`;
+    const frames = r.format === 'strip' ? sequence.map(s => s.frame) : a.frames;
+    return frames.map((frame, index) => ({ name: `${prefix}_${index}`, img: composite(a, frame.id), ms: frame.duration }));
+  });
   const packed = spriteSheet(items, r.format === 'strip');
   const json = { frames: packed.frames, meta: { app: 'LumaSprite Studio', image: 'image.png', format: 'RGBA8888', size: { w: packed.sheet.w, h: packed.sheet.h }, scale: '1' } } as { frames: typeof packed.frames; meta: Record<string, any> };
   let offset = 0;

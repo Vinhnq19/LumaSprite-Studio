@@ -1,7 +1,8 @@
 import './production.css';
 import { applyLibraryVersion, getAssetLibraryInfo } from '../../src/studio/asset-library.ts';
-import { type PixelAsset, uid } from '../../src/studio/pixel/model.ts';
-import { emptyProduction, productionKind, productionKinds, productionLimits, productionProfile, sameStamp, sceneSourceIssues,
+import { type PixelAsset, type PixelDocument, uid } from '../../src/studio/pixel/model.ts';
+import { assetDependencies, defaultPpu, emptyProduction, productionKind, productionKinds, productionLimits, productionProfile,
+  readExportId, sameStamp, sceneSourceIssues, withExportIds, type AssetDependency, type ExportRecord, type ProductionLicense,
   type Production, type ProductionAsset, type ProductionKind, type ProductionCatalog, type ScenePlacement } from '../../src/studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../src/studio/scene-preview.ts';
 import { NativeScenePanel } from './native-scene-panel.ts';
@@ -10,9 +11,18 @@ import { api, type Session } from './session.ts';
 type Tab = 'library' | 'style' | 'scene' | 'native-scene';
 const labels: Record<ProductionKind, string> = { character: 'Nhân vật', prop: 'Đạo cụ', item: 'Vật phẩm', tileset: 'Tileset', animation: 'Animation', ui: 'Giao diện', vfx: 'Hiệu ứng' };
 const statuses = { draft: 'Bản chỉnh sửa', approved: 'Đã duyệt', stale: 'Nội dung đã đổi' };
+const dependencyLabels: Record<AssetDependency['kind'], string> = {
+  asset: 'Asset', profile: 'Style Profile', tileset: 'Tileset', map: 'Bản đồ',
+  scene: 'Cảnh game', collection: 'Collection', nativeScene: 'Scene Engine',
+};
 const perPage = 12;
 const options = (entries: [string, string][], label: string) => [new Option(label, ''), ...entries.map(([id, name]) => new Option(name, id))];
 interface WorkspaceOptions { session: Session; prepare(): Promise<void>; openAsset(id: string): Promise<void>; openMap(id?: string): Promise<void> }
+type ExportHistory = {
+  records: (ExportRecord & { stale: boolean; reasons: string[] })[];
+  assetIds: Record<string, string[]>;
+  collectionIds: Record<string, string[]>;
+};
 
 export class ProductionWorkspace {
   readonly dialog = document.createElement('dialog');
@@ -22,6 +32,7 @@ export class ProductionWorkspace {
   private assetId = '';
   private page = 0;
   private busy = false;
+  private readonly busySelections: HTMLElement[] = [];
   private preview?: ScenePreview;
   private animation = 0;
   private alive = 0;
@@ -53,11 +64,18 @@ export class ProductionWorkspace {
       <div class="prod-context">
         <label>Collection<select id="prod-collection"></select></label>
         <button id="prod-export" type="button">Xuất gói collection</button>
+        <button id="prod-export-unity" type="button">Xuất gói Unity</button>
         <label><input id="prod-include-scene" type="checkbox"> Kèm cảnh đã chọn</label>
+        <label><input id="prod-draft" type="checkbox"> Xuất bản nháp</label>
         <p id="prod-status" role="status"></p>
         <p id="prod-error" role="alert" hidden></p>
         <small>ZIP tối đa ${productionLimits.packageAssets} asset và 8 triệu pixel frame</small>
       </div>
+      <details id="prod-history" class="prod-history">
+        <summary>Lần xuất gần đây</summary>
+        <p id="prod-history-status" class="hint" role="status"></p>
+        <ol id="prod-export-records" aria-label="Lần xuất gần đây" tabindex="0"></ol>
+      </details>
       <div id="prod-panel-library" class="prod-panel">
         <div class="prod-side">
           <label>Tìm asset<input id="prod-search" type="search" autocomplete="off"></label>
@@ -72,13 +90,32 @@ export class ProductionWorkspace {
             <div class="prod-fields"><label>Phân loại<select id="prod-kind"></select></label><label>Profile của asset<select id="prod-asset-profile"></select></label></div>
             <div class="row wrap"><button id="prod-save-asset" type="button">Lưu phân loại và profile</button><button id="prod-approve" type="button">Duyệt nội dung hiện tại</button><button id="prod-inspect" type="button">Kiểm style kỹ thuật</button></div>
             <div class="row wrap"><button id="prod-open-asset" type="button">Mở trong Pixel Editor</button><button id="prod-version" type="button">Tạo phiên bản từ asset</button><button id="prod-membership" type="button">Thêm vào collection</button></div>
+            <fieldset id="prod-export-fields">
+              <legend>Thông tin xuất</legend>
+              <div class="prod-fields">
+                <label>Mã xuất<input id="prod-asset-export-id" maxlength="40" spellcheck="false"></label>
+                <label>PPU<input id="prod-ppu" type="number" min="1" max="512" step="1" placeholder="${defaultPpu}"></label>
+                <label>Nguồn<input id="prod-source" maxlength="200"></label>
+                <label>Tác giả<input id="prod-author" maxlength="200"></label>
+                <label>Giấy phép<select id="prod-license"><option value="unknown">Chưa rõ</option><option value="private">Riêng tư</option><option value="cc0">CC0</option><option value="other">Khác</option></select></label>
+                <label>Ghi chú<textarea id="prod-note" maxlength="1000" rows="2"></textarea></label>
+              </div>
+              <button id="prod-save-export" type="button">Lưu thông tin xuất</button>
+            </fieldset>
+            <div id="prod-asset-dependencies" class="prod-fields">
+              <div><h4>Sử dụng</h4><ul id="prod-dep-uses"></ul></div>
+              <div><h4>Được dùng trong</h4><ul id="prod-dep-used-by"></ul></div>
+            </div>
           </section>
           <section>
             <h3>Quản lý collection</h3>
             <label>Tên collection mới<input id="prod-collection-name" maxlength="100"></label>
             <div class="row wrap"><button id="prod-add-collection" type="button">Tạo collection</button><button id="prod-remove-collection" type="button">Xóa collection</button></div>
-            <label>Profile mặc định của collection<select id="prod-collection-profile"></select></label>
-            <button id="prod-save-collection" type="button">Lưu profile collection</button>
+            <div class="prod-fields">
+              <label>Profile mặc định của collection<select id="prod-collection-profile"></select></label>
+              <label>Mã xuất collection<input id="prod-collection-export-id" maxlength="40" spellcheck="false"></label>
+            </div>
+            <button id="prod-save-collection" type="button">Lưu thông tin collection</button>
           </section>
         </div>
       </div>
@@ -152,24 +189,61 @@ export class ProductionWorkspace {
     return `${this.session.path}/production?${new URLSearchParams({ operation, ...(operation !== 'thumbnail' && { revision: String(this.doc.revision) }), ...fields })}`;
   }
   private message(value: string): void { this.el('status').textContent = value; }
+  private isCurrent(doc: PixelDocument, revision = doc.revision): boolean {
+    return this.dialog.open && this.session.doc === doc && doc.revision === revision;
+  }
   private async refresh(): Promise<void> {
-    const project = this.doc.id, revision = this.doc.revision;
+    const doc = this.doc, revision = doc.revision;
     const catalog: ProductionCatalog = await api(this.path('catalog'));
-    if (this.doc.id !== project || this.doc.revision !== revision || catalog.revision !== revision) throw Error('Dự án vừa đổi. Mở lại workspace.');
+    if (!this.isCurrent(doc, revision) || catalog.revision !== revision) throw Error('Dự án vừa đổi. Mở lại workspace.');
     this.catalog = catalog;
   }
 
+  private async refreshExports(): Promise<void> {
+    const doc = this.doc, revision = doc.revision;
+    try {
+      const { records }: ExportHistory = await api(this.path('exports'));
+      if (!this.isCurrent(doc, revision)) return;
+      this.el('history-status').textContent = records.length ? '' : 'Chưa có lần xuất nào.';
+      this.el('export-records').replaceChildren(...records.map(record => {
+        const item = document.createElement('li'), time = document.createElement('time'), state = document.createElement('span');
+        time.dateTime = record.time;
+        time.textContent = new Date(record.time).toLocaleString('vi-VN');
+        state.className = record.stale ? 'prod-export-stale' : 'hint';
+        state.textContent = record.stale ? 'Đã cũ' : 'Còn khớp';
+        item.append(time, ` · ${record.kind === 'unity' ? 'Unity' : 'Production'} · ${record.filename}${record.draft ? ' · Bản nháp' : ''} · `, state);
+        if (record.reasons.length) {
+          const reasons = document.createElement('ul');
+          for (const reason of record.reasons) {
+            const line = document.createElement('li');
+            line.textContent = reason;
+            reasons.append(line);
+          }
+          item.append(reasons);
+        }
+        return item;
+      }));
+    } catch (error) {
+      if (!this.isCurrent(doc, revision)) return;
+      this.el('history-status').textContent = (error as Error).message;
+      this.el('export-records').replaceChildren();
+    }
+  }
+
   open(): void {
-    if (!this.session.doc || this.dialog.open) return;
+    if (!this.session.doc || this.dialog.open || this.busy) return;
     this.assetId = this.session.assetId;
     this.catalog = undefined; this.page = 0;
     this.el('asset-list').textContent = 'Đang tải asset…';
+    this.el<HTMLInputElement>('draft').checked = false;
+    this.el('export-records').replaceChildren();
+    this.el('history-status').textContent = 'Đang tải lịch sử xuất…';
     for (const name of ['collection', 'profile', 'scene-id', 'placement', 'search', 'kind-filter', 'group-filter']) this.field(name, '');
     this.dialog.showModal();
     this.showTab('library');
     this.message('Đang tải thư viện…');
     void this.run(async () => {
-      try { await this.config.prepare(); await this.refresh(); this.render(); this.message('Sẵn sàng'); }
+      try { await this.config.prepare(); await this.refresh(); this.render(); await this.refreshExports(); this.message('Sẵn sàng'); }
       catch (error) { this.message('Tải thư viện thất bại'); this.el('asset-list').textContent = 'Đóng và mở lại workspace để thử tải lại.'; throw error; }
     });
   }
@@ -177,15 +251,26 @@ export class ProductionWorkspace {
   private async run(action: () => unknown | Promise<unknown>): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    for (const control of this.busySelections) control.inert = true;
     this.dialog.setAttribute('aria-busy', 'true');
     this.el('error').hidden = true;
-    try { await action(); } catch (error) { this.el('error').textContent = (error as Error).message; this.el('error').hidden = false; }
-    finally { this.busy = false; this.dialog.setAttribute('aria-busy', 'false'); }
+    try { await action(); } catch (error) {
+      if (this.dialog.open) { this.el('error').textContent = (error as Error).message; this.el('error').hidden = false; }
+    }
+    finally {
+      for (const control of this.busySelections) control.inert = false;
+      this.busy = false;
+      this.dialog.setAttribute('aria-busy', 'false');
+    }
   }
 
   private bind(): void {
     const click = (name: string, action: () => unknown | Promise<unknown>) => { this.el(name).onclick = () => void this.run(action); };
-    const change = (name: string, action: () => void) => { this.el(name).onchange = () => { if (!this.busy) action(); }; };
+    const change = (name: string, action: () => void) => {
+      const control = this.el(name);
+      this.busySelections.push(control);
+      control.onchange = () => { if (!this.busy) action(); };
+    };
     this.dialog.addEventListener('cancel', event => { if (this.busy) event.preventDefault(); });
     this.dialog.onclose = () => this.resetPreview();
     click('close', () => this.dialog.close());
@@ -195,10 +280,7 @@ export class ProductionWorkspace {
     this.el('search').oninput = () => { this.page = 0; this.renderList(); };
     for (const name of ['kind-filter', 'group-filter', 'members-only']) change(name, () => { this.page = 0; this.renderList(); });
     change('collection', () => { this.page = 0; this.renderLibrary(); });
-    click('save-asset', () => this.edit('Lưu thông tin asset', data => {
-      const row = this.row(data);
-      row.kind = this.value('kind') as ProductionKind; row.profileId = this.value('asset-profile') || null;
-    }));
+    click('save-asset', () => this.saveAsset()); click('save-export', () => this.saveAsset());
     click('approve', async () => {
       await this.config.prepare(); await this.refresh();
       const stamp = this.catalog?.assets[this.assetId]?.stamp;
@@ -214,10 +296,7 @@ export class ProductionWorkspace {
       this.field('collection', id); this.field('collection-name', ''); this.renderLibrary();
     });
     click('remove-collection', () => this.edit('Xóa collection', data => { data.collections = data.collections.filter(c => c.id !== this.collection?.id); }));
-    click('save-collection', () => this.edit('Gán profile collection', data => {
-      const row = data.collections.find(c => c.id === this.collection?.id);
-      if (row) row.profileId = this.value('collection-profile') || null;
-    }));
+    click('save-collection', () => this.saveCollection());
     click('membership', () => this.edit('Sửa thành viên collection', data => {
       const row = data.collections.find(c => c.id === this.collection?.id);
       if (!row || !this.asset) return;
@@ -256,7 +335,8 @@ export class ProductionWorkspace {
       this.field('x', Math.floor((event.clientX - r.left) / Number(this.value('zoom'))));
       this.field('y', Math.floor((event.clientY - r.top) / Number(this.value('zoom'))));
     };
-    click('export', () => this.export());
+    click('export', () => this.export('package').catch(error => { this.message('Chưa xuất được gói'); throw error; }));
+    click('export-unity', () => this.export('unity-package').catch(error => { this.message('Chưa xuất được gói'); throw error; }));
   }
 
   private showTab(tab: Tab): void {
@@ -279,7 +359,7 @@ export class ProductionWorkspace {
   }
 
   private renderLibrary(): void {
-    this.el<HTMLButtonElement>('export').disabled = !this.collection;
+    for (const name of ['export', 'export-unity']) this.el<HTMLButtonElement>(name).disabled = !this.collection;
     this.el<HTMLInputElement>('members-only').disabled = !this.collection;
     this.el<HTMLInputElement>('include-scene').disabled = !this.data.scenes.length;
     const entries = this.data.profiles.map(p => [p.id, p.name] as [string, string]);
@@ -291,23 +371,41 @@ export class ProductionWorkspace {
     }
     this.select('group-filter', [...groups.entries()], 'Tất cả nhóm');
     this.select('collection-profile', entries, 'Không chọn', this.collection?.profileId ?? '');
+    this.field('collection-export-id', this.collection?.exportId ?? '');
+    this.el<HTMLInputElement>('collection-export-id').disabled = !this.collection;
     for (const name of ['save-collection', 'remove-collection', 'membership']) this.el<HTMLButtonElement>(name).disabled = !this.collection;
     this.renderList();
     const a = this.asset, row = this.data.assets.find(entry => entry.assetId === a?.id);
     this.el('asset-name').textContent = a?.name ?? 'Chọn asset';
     for (const name of ['save-asset', 'approve', 'inspect', 'open-asset', 'version']) this.el<HTMLButtonElement>(name).disabled = !a;
+    this.el<HTMLFieldSetElement>('export-fields').disabled = !a;
+    this.field('asset-export-id', a ? this.groupRows(this.groupOf(a.id)).find(entry => entry.exportId !== undefined)?.exportId ?? '' : '');
+    this.field('ppu', row?.ppu ?? '');
+    this.field('source', row?.origin?.source ?? '');
+    this.field('author', row?.origin?.author ?? '');
+    this.field('license', row?.origin?.license ?? 'unknown');
+    this.field('note', row?.origin?.note ?? '');
+    const { uses, usedBy } = a ? assetDependencies(this.doc, a.id, this.collection?.id) : { uses: [], usedBy: [] };
+    this.renderDependencies('dep-uses', uses);
+    this.renderDependencies('dep-used-by', usedBy);
     if (!a) { this.el('asset-info').textContent = ''; this.el('asset-refs').textContent = ''; return; }
     const lib = getAssetLibraryInfo(this.doc, a.id), state = this.catalog?.assets[a.id]?.status ?? 'draft';
     const prof = productionProfile(this.doc, a.id, this.collection?.id);
     this.el('asset-info').textContent = `v${lib.version} · ${a.w}×${a.h} · ${a.frames.length} frame · ${statuses[state]}${prof ? ` · ${prof.name}` : ''}`;
-    const scenes = this.data.scenes.filter(s => s.placements.some(p => p.assetId === a.id)).map(s => s.name);
-    const sets = Object.values(this.doc.studio?.tilesets ?? {}).filter(t => t.assetId === a.id);
-    const usedBy = [...scenes, ...Object.values(this.doc.studio?.mapIndex ?? {}).filter(m => m.layers.some(l => sets.some(t => t.id === l.tilesetId))).map(m => m.name)];
-    this.el('asset-refs').textContent = [usedBy.length ? `Đang dùng trong ${usedBy.join(', ')}` : '', a.tags.length ? `Tags: ${a.tags.map(t => t.name).join(', ')}` : '',
+    this.el('asset-refs').textContent = [a.tags.length ? `Tags: ${a.tags.map(t => t.name).join(', ')}` : '',
       a.metadata.pivot && `Pivot ${a.metadata.pivot.x},${a.metadata.pivot.y}`, a.metadata.hitbox && 'Có hitbox'].filter(Boolean).join(' · ');
     this.select('kind', productionKinds.map(k => [k, labels[k]]), 'Chọn loại', productionKind(this.doc, a.id));
     this.select('asset-profile', entries, 'Kế thừa collection', row?.profileId ?? '');
     this.el('membership').textContent = this.collection?.assets.includes(a.id) ? 'Gỡ khỏi collection' : 'Thêm vào collection';
+  }
+
+  private renderDependencies(name: string, deps: AssetDependency[]): void {
+    const lines = deps.map(dep => `${dependencyLabels[dep.kind]} · ${dep.name}`);
+    this.el(name).replaceChildren(...(lines.length ? lines : ['Không có']).map(line => {
+      const item = document.createElement('li');
+      item.textContent = line;
+      return item;
+    }));
   }
 
   private renderList(): void {
@@ -479,7 +577,62 @@ export class ProductionWorkspace {
     return entry;
   }
 
+  private groupOf(assetId: string): string { return getAssetLibraryInfo(this.doc, assetId).groupId; }
+  private groupRows(groupId: string): ProductionAsset[] {
+    return this.data.assets.filter(row => this.groupOf(row.assetId) === groupId);
+  }
+
+  private async confirmExportId(scope: 'assetIds' | 'collectionIds', id: string, oldId?: string, newId?: string): Promise<boolean> {
+    if (oldId === newId) return true;
+    const doc = this.doc, revision = doc.revision;
+    const history: ExportHistory = await api(this.path('exports'));
+    if (!this.isCurrent(doc, revision)) return false;
+    const claims = Object.hasOwn(history[scope], id) ? history[scope][id] : [];
+    const current = oldId ?? claims[0], next = newId ?? claims[0];
+    return !current || current === next || !claims.includes(current) ||
+      window.confirm(`Liên kết Unity tới mã cũ “${current}” sẽ bị đứt. Đổi mã xuất?`);
+  }
+
+  private async saveAsset(): Promise<void> {
+    if (!this.asset) return;
+    const id = this.asset.id, groupId = this.groupOf(id);
+    const oldId = this.groupRows(groupId).find(row => row.exportId !== undefined)?.exportId;
+    const typed = this.value('asset-export-id').trim(), exportId = typed ? readExportId(typed) : undefined;
+    const input = this.el<HTMLInputElement>('ppu'), ppu = input.value ? input.valueAsNumber : undefined;
+    if (!input.validity.valid) throw Error('PPU phải là số nguyên từ 1 đến 512.');
+    const source = this.value('source').trim(), author = this.value('author').trim();
+    const rawNote = this.value('note'), note = rawNote.trim() ? rawNote : '';
+    const license = this.value('license') as ProductionLicense;
+    const doc = this.doc, revision = doc.revision;
+    if (!await this.confirmExportId('assetIds', groupId, oldId, exportId) || !this.isCurrent(doc, revision)) return;
+    await this.edit('Lưu thông tin asset', data => {
+      const row = this.row(data);
+      row.kind = this.value('kind') as ProductionKind; row.profileId = this.value('asset-profile') || null;
+      if (ppu === undefined) delete row.ppu;
+      else row.ppu = ppu;
+      if (source || author || note || license !== 'unknown') row.origin = { source, author, license, note };
+      else delete row.origin;
+      if (exportId === oldId) return;
+      if (exportId) doc.studio!.production = withExportIds(doc, new Map([[id, exportId]]));
+      else for (const member of this.groupRows(groupId)) delete member.exportId;
+    });
+  }
+
+  private async saveCollection(): Promise<void> {
+    const row = this.collection;
+    if (!row) return;
+    const typed = this.value('collection-export-id').trim(), exportId = typed ? readExportId(typed) : undefined;
+    const doc = this.doc, revision = doc.revision;
+    if (!await this.confirmExportId('collectionIds', row.id, row.exportId, exportId) || !this.isCurrent(doc, revision)) return;
+    await this.edit('Lưu thông tin collection', () => {
+      row.profileId = this.value('collection-profile') || null;
+      if (exportId) row.exportId = exportId;
+      else delete row.exportId;
+    });
+  }
+
   private async edit(label: string, update: (data: Production) => unknown): Promise<void> {
+    const doc = this.doc;
     this.session.change(label, () => {
       this.doc.studio ??= { version: 1 };
       this.doc.studio.production ??= emptyProduction();
@@ -487,27 +640,35 @@ export class ProductionWorkspace {
     });
     this.resetPreview();
     await this.session.flush();
+    if (!this.isCurrent(doc)) return;
     await this.refresh();
+    if (!this.isCurrent(doc)) return;
     this.render();
+    await this.refreshExports();
+    if (!this.isCurrent(doc)) return;
     this.message(label);
   }
 
   private async undo(redo: boolean): Promise<void> {
+    const doc = this.doc;
     await this.session.undo(redo);
-    this.resetPreview(); await this.session.flush(); await this.refresh(); this.render();
+    this.resetPreview();
+    await this.session.flush();
+    if (!this.isCurrent(doc)) return;
+    await this.refresh();
+    this.render();
+    await this.refreshExports();
   }
 
   private async newVersion(): Promise<void> {
     const asset = this.asset;
     if (!asset) throw Error('Chọn asset nguồn.');
-    const previous = this.data.assets.find(entry => entry.assetId === asset.id);
     const copy: PixelAsset = { ...structuredClone(asset), id: uid() };
-    await this.edit('Tạo phiên bản asset', data => {
+    await this.edit('Tạo phiên bản asset', () => {
       const library = getAssetLibraryInfo(this.doc, asset.id);
       const next = applyLibraryVersion(this.doc, copy, { versionOf: asset.id, kind: library.kind });
       this.doc.assets = next.assets;
       this.doc.studio = next.studio;
-      if (previous) data.assets.push({ ...previous, assetId: copy.id, approved: null });
     });
     this.assetId = copy.id;
     this.field('collection', ''); this.field('search', ''); this.page = 0; this.renderLibrary();
@@ -532,6 +693,7 @@ export class ProductionWorkspace {
     this.catalog = undefined;
     this.nativePanel.reset();
     this.resetPreview();
+    this.el<HTMLDetailsElement>('history').open = false;
     if (this.dialog.open) this.dialog.close();
   }
 
@@ -589,15 +751,40 @@ export class ProductionWorkspace {
 
   private stop(): void { cancelAnimationFrame(this.animation); this.animation = 0; this.play.textContent = 'Phát animation'; }
 
-  private async export(): Promise<void> {
-    if (!this.collection) throw Error('Chọn một collection.');
+  private async export(operation: 'package' | 'unity-package'): Promise<void> {
+    const collection = this.collection;
+    if (!collection) throw Error('Chọn một collection.');
+    const doc = this.doc, includeScene = !this.el<HTMLInputElement>('include-scene').disabled && this.checked('include-scene');
+    const sceneId = includeScene ? this.scene?.id : undefined, draft = this.checked('draft');
+    if (includeScene && !sceneId) throw Error('Chọn cảnh ở tab Cảnh game.');
+    const fields = { collectionId: collection.id, ...(sceneId && { sceneId }) };
+    this.message('Đang chuẩn bị gói xuất…');
     await this.config.prepare();
-    const sceneId = this.checked('include-scene') ? this.scene?.id : undefined;
-    if (this.checked('include-scene') && !sceneId) throw Error('Chọn cảnh ở tab Cảnh game.');
-    const response = await fetch('/api/pixel/' + this.path('package', { collectionId: this.collection.id, ...(sceneId && { sceneId }) }));
+    if (!this.isCurrent(doc)) return;
+    const revision = doc.revision;
+    const ids: { assetIds: Record<string, string>; collectionExportId: string } = await api(this.path('export-ids', {
+      ...fields, kind: operation === 'unity-package' ? 'unity' : 'production',
+    }));
+    if (!this.isCurrent(doc, revision)) return;
+    const assetIds = new Map(Object.entries(ids.assetIds)), groups = new Set([...assetIds.keys()].map(id => this.groupOf(id)));
+    const saved = new Set(this.data.assets.filter(row => row.exportId !== undefined).map(row => row.assetId));
+    if (!collection.exportId || doc.assets.some(asset => groups.has(this.groupOf(asset.id)) && !saved.has(asset.id))) {
+      await this.edit('Gán mã xuất', () => { doc.studio!.production = withExportIds(doc, assetIds, collection.id, ids.collectionExportId); });
+      if (!this.isCurrent(doc)) return;
+    }
+    this.message('Đang xuất gói…');
+    const exportRevision = doc.revision;
+    const response = await fetch('/api/pixel/' + this.path(operation, { ...fields, ...(draft && { draft: '1' }) }));
+    if (!this.isCurrent(doc, exportRevision)) { await response.body?.cancel(); return; }
     if (!response.ok) throw Error((await response.json()).error ?? 'Không xuất được gói.');
-    const blob = await response.blob(), url = URL.createObjectURL(blob), link = document.createElement('a');
-    link.download = 'production.zip'; link.href = url; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.message(`Đã xuất gói · r${this.doc.revision}`);
+    const blob = await response.blob();
+    if (!this.isCurrent(doc, exportRevision)) return;
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    const fallback = operation === 'unity-package' ? `unity-${ids.collectionExportId}` : 'production';
+    link.download = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
+      `${fallback}${draft ? '-draft' : ''}.zip`;
+    link.href = url; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.message(`Đã xuất ${link.download}`);
+    await this.refreshExports();
   }
 }

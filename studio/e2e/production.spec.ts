@@ -74,7 +74,7 @@ test('S4 Mini Pixel RPG: collection, style, production scene, source edit, reope
     await item(page, id).click();
     await page.locator('#prod-kind').selectOption(kind);
     await click(page, 'save-asset'); await click(page, 'membership');
-    if (kind !== 'tileset') await click(page, 'approve');
+    await click(page, 'approve');
   }
   await item(page, rpgIds.sword).click();
   started = performance.now(); await click(page, 'version');

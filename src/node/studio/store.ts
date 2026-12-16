@@ -1,4 +1,5 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import type { StudioDiagnostic, StudioErrorCode } from '../../studio/diagnostic.ts';
 
@@ -9,6 +10,18 @@ export class StudioError extends Error {
     super(message);
     this.status = status;
     if (diagnostic) this.diagnostic = typeof diagnostic === 'string' ? { code: diagnostic, message } : diagnostic;
+  }
+}
+
+export function atomicWrite(path: string, data: string | Uint8Array): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(tmp, data);
+    renameSync(tmp, path);
+  } catch (error) {
+    try { rmSync(tmp, { force: true }); } catch { /* Keep the original write error. */ }
+    throw error;
   }
 }
 export function safePath(root: string, path: string): string {

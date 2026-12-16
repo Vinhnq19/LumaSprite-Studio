@@ -9,6 +9,7 @@ import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from
 import { ExternalEngineTransport } from './external-engine-transport.ts';
 import { PixelStore } from './pixel-store.ts';
 import { productionCatalog, productionPackagePlan } from './production-worker.ts';
+import { readExportLedger, recordExport } from './export-ledger.ts';
 import type { ExportResult } from './render-result.ts';
 import type { RenderPool, RenderTask } from './runner.ts';
 import { StudioError } from './store.ts';
@@ -207,9 +208,9 @@ export class StudioAgentApi {
       case 'package.plan':
       case 'package.start': {
         const collectionId = collectionOf().id, sceneId = optional('sceneId') ?? undefined;
-        const plan = validate(() => productionPackagePlan(d, collectionId, sceneId));
-        const scene = plan.scene && sceneInfo(d, plan.scene, productionCatalog(d));
-        if (operation === 'package.plan') return { collectionId, assetIds: plan.assets.map(a => a.id), pixelFrames: plan.pixelFrames,
+        const plan = validate(() => productionPackagePlan(d, collectionId, sceneId, { ledger: readExportLedger(this.store.dir(d.id)) }));
+        const scene = plan.scene && sceneInfo(d, plan.scene, plan.catalog);
+        if (operation === 'package.plan') return { collectionId, assetIds: plan.allAssets.map(a => a.id), pixelFrames: plan.pixelFrames,
           scene: scene ?? null, eligible: !scene || (scene.withinLimits && !scene.stale), format: 'zip', validation: 'preflight' };
         if (scene?.stale) throw source('Cảnh có nguồn đã đổi. Đọc scenes.list để xác định nguồn cần xác nhận lại.');
         if (scene && !scene.withinLimits) throw limit('Cảnh vượt giới hạn preview.');
@@ -323,8 +324,17 @@ export class StudioAgentApi {
         throw limit('Kết quả ZIP vượt ngân sách bộ nhớ job Agent.');
       }
       if (this.store.load(doc.id).revision !== doc.revision) throw new AgentError(409, 'STALE_REVISION', 'Dự án đã đổi trong lúc xuất.');
+      const sha256 = hash(r.data).toString('hex');
+      try {
+        recordExport(this.store.dir(doc.id), r, sha256, new Date());
+      } catch (error) {
+        if (error instanceof StudioError && error.diagnostic?.code === 'EXPORT_FAILED') {
+          throw new AgentError(500, 'OPERATION_FAILED', error.message);
+        }
+        throw error;
+      }
       job.data = Buffer.from(r.data);
-      job.result = { id: job.id, filename: r.filename, mediaType: r.mime, byteLength: job.data.length, sha256: hash(job.data).toString('hex') };
+      job.result = { id: job.id, filename: r.filename, mediaType: r.mime, byteLength: job.data.length, sha256 };
       job.state = 'ready';
     }).catch(error => {
       if (job.state !== 'running') return;

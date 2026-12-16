@@ -636,6 +636,7 @@ async function auditScene(runDir: string, record: Recorder): Promise<void> {
   setupDoc.studio.production.assets.push(
     { assetId: chestProp.id, kind: 'prop', profileId: null, approved: catalog0.assets[chestProp.id].stamp },
     { assetId: draftProp.id, kind: 'prop', profileId: null, approved: null },
+    { assetId: grassAsset.id, kind: 'tileset', profileId: null, approved: catalog0.assets[grassAsset.id].stamp },
   );
   setupDoc.studio.production.collections.push({ id: 'scene-pack', name: 'Scene Pack', profileId: null, assets: [chestProp.id] });
   setupDoc.studio.production.scenes.push({
@@ -992,15 +993,15 @@ function auditMissingKind(row: 'icon' | 'effect', label: string, builderRe: RegE
 }
 
 function auditStaticSuspicions(record: Recorder): void {
-  const unityRe = /\b(exportUnityPackage|buildKnightCourtyardSlicePackage|buildPlatformerVerticalSlicePackage|unity-export)\b/;
+  const unityRe = /\b(exportUnityPackage|buildKnightCourtyardSlicePackage|buildPlatformerVerticalSlicePackage|unity-export|unity-package)\b/;
   const uiUnity = searchMatches(['studio'], unityRe);
   const serverUnity = searchMatches(['src/node/studio'], unityRe).filter(h => !h.loc.startsWith('src/node/studio/unity-export.ts:'));
   const scriptUnity = searchMatches(['scripts'], unityRe);
   const scriptUnityCalls = scriptUnity.filter(h => !/^import\b/.test(h.line)).map(h => h.loc);
   const scriptUnityImports = scriptUnity.filter(h => /^import\b/.test(h.line)).map(h => h.loc);
   record(
-    'suspicion', 'S2', uiUnity.length === 0 && serverUnity.length === 0 && scriptUnityCalls.length > 0 ? 'CONFIRMED' : 'NOT_CONFIRMED',
-    `exportUnityPackage/unity-export: studio/=${uiUnity.length}, route server=${serverUnity.length}; scripts/ gọi tại [${scriptUnityCalls.join(', ')}] (import tại [${scriptUnityImports.join(', ')}]).`,
+    'suspicion', 'S2', uiUnity.length === 0 || serverUnity.length === 0 ? 'CONFIRMED' : 'NOT_CONFIRMED',
+    `Xuất Unity từ giao diện: studio/=${uiUnity.length}, route server=${serverUnity.length}; scripts/ gọi tại [${scriptUnityCalls.join(', ')}] (import tại [${scriptUnityImports.join(', ')}]).`,
   );
 
   const propRe = /\b(buildRpgPropAsset|RPG_PROP_SPECS|rpg-props)\b/;

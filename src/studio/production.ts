@@ -7,9 +7,19 @@ import type { PixelDocument } from './pixel/model.ts';
 export const productionKinds = ['character', 'prop', 'item', 'tileset', 'animation', 'ui', 'vfx'] as const;
 export type ProductionKind = typeof productionKinds[number];
 export interface ProductionStamp { version: number; sha256: string }
-export interface ProductionAsset { assetId: string; kind: ProductionKind; profileId: string | null; approved: ProductionStamp | null }
+export const productionLicenses = ['unknown', 'private', 'cc0', 'other'] as const;
+export type ProductionLicense = typeof productionLicenses[number];
+export interface ProductionOrigin { source: string; author: string; license: ProductionLicense; note: string }
+export const defaultPpu = 32;
+export interface ProductionAsset {
+  assetId: string; kind: ProductionKind; profileId: string | null; approved: ProductionStamp | null;
+  /** Name used inside exported packages. Shared by every version of the asset and kept when the asset is renamed. */
+  exportId?: string;
+  ppu?: number;
+  origin?: ProductionOrigin;
+}
 export interface StyleProfile { id: string; name: string; direction: ArtDirection; view: string; pixelScale: number; lockPalette: boolean }
-export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[] }
+export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[]; exportId?: string }
 export interface ScenePlacement { id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp }
 export interface ProductionScene { id: string; name: string; mapId: string; mapSha256: string; placements: ScenePlacement[] }
 export interface Production {
@@ -27,6 +37,26 @@ export interface ProductionCatalog {
   assets: Record<string, { stamp: ProductionStamp; status: 'draft' | 'approved' | 'stale'; used: boolean }>;
   maps: Record<string, string>;
 }
+/** One thing a package was built from. Comparing these lists tells whether the package is out of date. */
+export interface ExportInput { key: string; label: string; sha256: string }
+export interface ExportRecord {
+  id: string;
+  time: string;
+  kind: 'production' | 'unity';
+  draft: boolean;
+  collectionId: string;
+  collectionName: string;
+  collectionExportId: string;
+  sceneId: string | null;
+  filename: string;
+  sha256: string;
+  assets: (ProductionStamp & { assetId: string; name: string; exportId: string })[];
+  inputs: ExportInput[];
+}
+/** An ID once used in a package. `owners` holds the group ID and asset IDs of the asset, or the collection ID. */
+export interface ExportIdClaim { exportId: string; owners: string[] }
+/** Stored as exports.json beside the project, outside undo and revisions. Claims are newest first and never dropped. */
+export interface ExportLedger { version: 1; assetIds: ExportIdClaim[]; collectionIds: ExportIdClaim[]; records: ExportRecord[] }
 export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; current: string | null }
   | { kind: 'asset'; placementId: string; assetId: string; expected: ProductionStamp; current: ProductionStamp | null; status: 'draft' | 'approved' | 'stale' | 'missing' };
 export function sceneSourceIssues(scene: ProductionScene, catalog: ProductionCatalog): SceneSourceIssue[] {
@@ -69,6 +99,63 @@ function stamp(value: unknown): ProductionStamp {
   return { version: dataNumber(v.version, 1, 1_000_000, 'Phiên bản', true), sha256: digest(v.sha256) };
 }
 
+function optionalObject(value: unknown, required: string[], optional: string[], label: string) {
+  const present = value && typeof value === 'object' ? optional.filter(key => Object.hasOwn(value, key)) : [];
+  return dataObject(value, [...required, ...present], label);
+}
+
+function isExportId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(value) &&
+    !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(value) && !value.endsWith('-draft');
+}
+
+export function readExportId(value: unknown): string {
+  if (!isExportId(value)) throw Error(`Mã xuất “${typeof value === 'string' ? value : ''}” không hợp lệ.`);
+  return value;
+}
+
+function readOrigin(value: unknown): ProductionOrigin {
+  const v = dataObject(value, ['source', 'author', 'license', 'note'], 'Nguồn gốc');
+  const license = v.license as ProductionLicense;
+  if (!productionLicenses.includes(license)) throw Error('Giấy phép không hợp lệ.');
+  function field(raw: unknown, limit: number, label: string, multiline = false): string {
+    if (typeof raw !== 'string' || raw.length > limit || /\p{Cc}/u.test(multiline ? raw.replaceAll('\n', '') : raw)) {
+      throw Error(`${label} tối đa ${limit} ký tự và không được chứa ký tự điều khiển.`);
+    }
+    return raw;
+  }
+  return { source: field(v.source, 200, 'Nguồn'), author: field(v.author, 200, 'Tác giả'), license, note: field(v.note, 1000, 'Ghi chú', true) };
+}
+
+interface ExportOwner { id: string; name: string; groupId: string }
+
+function exportIdConflict(id: string, a: ExportOwner, b: ExportOwner): never {
+  throw Error(`Mã xuất “${id}” bị trùng giữa “${a.name}” (${a.id}) và “${b.name}” (${b.id}).`);
+}
+
+function indexExportIds<T>(rows: readonly T[], ownerOf: (row: T) => ExportOwner, idOf: (row: T) => string | undefined) {
+  const byGroup = new Map<string, string>(), byExportId = new Map<string, ExportOwner>();
+  for (const row of rows) {
+    const raw = idOf(row);
+    if (raw === undefined) continue;
+    const id = readExportId(raw), owner = ownerOf(row), groupId = owner.groupId;
+    const previous = byGroup.get(groupId), other = byExportId.get(id);
+    if (previous !== undefined && previous !== id) throw Error(`Nhóm “${groupId}” có hai mã xuất “${previous}” và “${id}”.`);
+    if (other && other.groupId !== groupId) exportIdConflict(id, owner, other);
+    byGroup.set(groupId, id);
+    byExportId.set(id, owner);
+  }
+  return { byGroup, byExportId };
+}
+
+function assetExportOwners(doc: PixelDocument): ExportOwner[] {
+  return doc.assets.map(({ id, name }) => ({ id, name, groupId: getAssetLibraryInfo(doc, id).groupId }));
+}
+
+function collectionExportOwner({ id, name }: AssetCollection): ExportOwner {
+  return { id, name, groupId: id };
+}
+
 export function validateProduction(value: unknown, doc?: PixelDocument, maps = doc?.studio?.mapIndex): Production {
   if (!value || typeof value !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
     throw Error('Production: phải là object thuần.');
@@ -105,15 +192,19 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     if (!profileIds.has(id)) throw Error('Profile đang được tham chiếu hoặc không tồn tại.');
     return id;
   };
-  const assets = dataArray(input.assets, 0, 1000, 'Danh mục asset').map(raw => {
-    const v = dataObject(raw, ['assetId', 'kind', 'profileId', 'approved'], 'Asset sản xuất');
+  const assets = dataArray(input.assets, 0, 1000, 'Danh mục asset').map((raw): ProductionAsset => {
+    const v = optionalObject(raw, ['assetId', 'kind', 'profileId', 'approved'], ['exportId', 'ppu', 'origin'], 'Asset sản xuất');
     if (!productionKinds.includes(v.kind as ProductionKind)) throw Error('Loại asset sản xuất không hợp lệ.');
-    return { assetId: assetId(v.assetId), kind: v.kind as ProductionKind, profileId: profileId(v.profileId), approved: v.approved === null ? null : stamp(v.approved) };
+    return { assetId: assetId(v.assetId), kind: v.kind as ProductionKind, profileId: profileId(v.profileId), approved: v.approved === null ? null : stamp(v.approved),
+      ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }),
+      ...(Object.hasOwn(v, 'ppu') && { ppu: dataNumber(v.ppu, 1, 512, 'PPU', true) }),
+      ...(Object.hasOwn(v, 'origin') && { origin: readOrigin(v.origin) }) };
   });
-  const collections = dataArray(input.collections, 0, 64, 'Collections').map(raw => {
-    const v = dataObject(raw, ['id', 'name', 'profileId', 'assets'], 'Collection');
+  const collections = dataArray(input.collections, 0, 64, 'Collections').map((raw): AssetCollection => {
+    const v = optionalObject(raw, ['id', 'name', 'profileId', 'assets'], ['exportId'], 'Collection');
     return { id: dataId(v.id, 'ID collection'), name: dataName(v.name, 'Tên collection'), profileId: profileId(v.profileId),
-      assets: dataUnique(dataArray(v.assets, 0, 256, 'Thành viên collection').map(assetId), 'Thành viên collection') };
+      assets: dataUnique(dataArray(v.assets, 0, 256, 'Thành viên collection').map(assetId), 'Thành viên collection'),
+      ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }) };
   });
   const scenes = dataArray(input.scenes, 0, 32, 'Scenes').map(raw => {
     const v = dataObject(raw, ['id', 'name', 'mapId', 'mapSha256', 'placements'], 'Cảnh game');
@@ -129,6 +220,11 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
   });
   dataUnique(assets.map(a => a.assetId), 'Danh mục asset');
   dataUnique(collections.map(c => c.id), 'Collections');
+  if (doc) {
+    const owners = new Map(assetExportOwners(doc).map(owner => [owner.id, owner]));
+    indexExportIds(assets, row => owners.get(row.assetId)!, row => row.exportId);
+  }
+  indexExportIds(collections, collectionExportOwner, row => row.exportId);
   dataUnique(scenes.map(s => s.id), 'Scenes');
   const nativeScenes = rawObj.nativeScenes !== undefined
     ? dataArray(rawObj.nativeScenes, 0, MAX_NATIVE_SCENES, 'Native Scenes').map(entry =>
@@ -136,4 +232,156 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     : undefined;
   if (nativeScenes) dataUnique(nativeScenes.map(ns => ns.id), 'Native Scenes');
   return { version: 1, assets, profiles, collections, scenes, ...(nativeScenes !== undefined && { nativeScenes }) };
+}
+
+function generateExportId(name: string, taken: Set<string>): string {
+  const slug = name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'asset';
+  for (let count = 1; ; count++) {
+    const suffix = count === 1 ? '' : `-${count}`;
+    const id = slug.slice(0, 40 - suffix.length).replace(/-$/, '') + suffix;
+    if (isExportId(id) && !taken.has(id)) return id;
+  }
+}
+
+function resolveIds(
+  selectedIds: readonly string[], owners: readonly ExportOwner[],
+  { byGroup, byExportId }: ReturnType<typeof indexExportIds>, claims: readonly ExportIdClaim[],
+  label: string,
+): Map<string, string> {
+  const byId = new Map(owners.map(owner => [owner.id, owner]));
+  const groupOwners = new Map(owners.map(owner => [owner.groupId, owner]));
+  const newest = new Map<string, string>(), claimed = new Map<string, ExportOwner[]>();
+  for (const claim of claims) {
+    const matches = claimed.get(claim.exportId) ?? [];
+    for (const key of claim.owners) {
+      for (const owner of [byId.get(key), groupOwners.get(key)]) {
+        if (!owner) continue;
+        if (!newest.has(owner.groupId)) newest.set(owner.groupId, claim.exportId);
+        matches.push(owner);
+      }
+    }
+    claimed.set(claim.exportId, matches);
+  }
+  const selected = new Map<string, ExportOwner>();
+  for (const id of selectedIds) {
+    const owner = byId.get(id);
+    if (!owner) throw Error(`${label} “${id}” không tồn tại.`);
+    const previous = selected.get(owner.groupId);
+    if (previous) throw Error(`“${previous.name}” (${previous.id}) và “${owner.name}” (${owner.id}) thuộc cùng nhóm phiên bản.`);
+    selected.set(owner.groupId, owner);
+  }
+  const taken = new Set([...byExportId.keys(), ...claimed.keys()]);
+  const resolved = new Map<string, string>();
+  for (const owner of selected.values()) {
+    const known = byGroup.get(owner.groupId) ?? newest.get(owner.groupId);
+    const exportId = known === undefined ? generateExportId(owner.name, taken) : readExportId(known);
+    const conflict = [byExportId.get(exportId), ...(claimed.get(exportId) ?? [])]
+      .find(other => other && other.groupId !== owner.groupId);
+    if (conflict) exportIdConflict(exportId, owner, conflict);
+    taken.add(exportId);
+    resolved.set(owner.id, exportId);
+  }
+  return resolved;
+}
+
+export function resolveExportIds(doc: PixelDocument, assetIds: readonly string[], claims: readonly ExportIdClaim[] = []): Map<string, string> {
+  const owners = assetExportOwners(doc), byId = new Map(owners.map(owner => [owner.id, owner]));
+  const rows = (doc.studio?.production?.assets ?? []).filter(row => byId.has(row.assetId));
+  const index = indexExportIds(rows, row => byId.get(row.assetId)!, row => row.exportId);
+  return resolveIds(assetIds, owners, index, claims, 'Asset');
+}
+
+export function resolveCollectionExportId(doc: PixelDocument, collectionId: string, claims: readonly ExportIdClaim[] = []): string {
+  const rows = doc.studio?.production?.collections ?? [];
+  const index = indexExportIds(rows, collectionExportOwner, row => row.exportId);
+  return resolveIds([collectionId], rows.map(collectionExportOwner), index, claims, 'Collection').get(collectionId)!;
+}
+
+export function withExportIds(
+  doc: PixelDocument, resolved: ReadonlyMap<string, string>, collectionId?: string, collectionExportId?: string,
+): Production {
+  const data = doc.studio?.production ?? emptyProduction();
+  const groupIds = new Map([...resolved].map(([id, exportId]) => [getAssetLibraryInfo(doc, id).groupId, exportId]));
+  const assets = new Map(data.assets.map(row => [row.assetId, row]));
+  for (const { id, groupId } of assetExportOwners(doc)) {
+    const exportId = groupIds.get(groupId);
+    if (exportId === undefined) continue;
+    const row = assets.get(id) ?? { assetId: id, kind: productionKind(doc, id), profileId: null, approved: null };
+    assets.set(id, { ...row, exportId });
+  }
+  const collections = data.collections.map(row => row.id === collectionId && collectionExportId !== undefined
+    ? { ...row, exportId: collectionExportId } : row);
+  return { ...data, assets: [...assets.values()], collections };
+}
+
+export interface AssetDependency {
+  kind: 'asset' | 'profile' | 'tileset' | 'map' | 'scene' | 'collection' | 'nativeScene';
+  id: string;
+  name: string;
+}
+
+export function assetDependencies(doc: PixelDocument, id: string, collectionId?: string): { uses: AssetDependency[]; usedBy: AssetDependency[] } {
+  const uses: AssetDependency[] = [], usedBy: AssetDependency[] = [];
+  const studio = doc.studio, data = studio?.production, profile = productionProfile(doc, id, collectionId);
+  if (profile) {
+    uses.push({ kind: 'profile', id: profile.id, name: profile.name });
+    const refs = new Set(profile.direction.references?.map(ref => ref.assetId));
+    for (const asset of doc.assets) {
+      if (refs.has(asset.id)) uses.push({ kind: 'asset', id: asset.id, name: asset.name });
+    }
+  }
+  const tilesets = new Set<string>(), maps = new Set<string>();
+  for (const row of Object.values(studio?.tilesets ?? {})) {
+    if (row.assetId !== id) continue;
+    tilesets.add(row.id);
+    usedBy.push({ kind: 'tileset', id: row.id, name: row.name });
+  }
+  for (const row of Object.values(studio?.mapIndex ?? {})) {
+    if (![...row.layers, ...(row.stamps ?? [])].some(part => tilesets.has(part.tilesetId))) continue;
+    maps.add(row.id);
+    usedBy.push({ kind: 'map', id: row.id, name: row.name });
+  }
+  for (const row of data?.scenes ?? []) {
+    if (maps.has(row.mapId) || row.placements.some(p => p.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
+  }
+  for (const row of data?.collections ?? []) {
+    if (row.assets.includes(id)) usedBy.push({ kind: 'collection', id: row.id, name: row.name });
+  }
+  for (const row of data?.profiles ?? []) {
+    if (row.direction.references?.some(ref => ref.assetId === id)) usedBy.push({ kind: 'profile', id: row.id, name: row.name });
+  }
+  for (const row of data?.nativeScenes ?? []) {
+    const { actorOverrides, propOverrides } = row.studioState;
+    if ([...Object.values(actorOverrides), ...Object.values(propOverrides)].some(override => override.assetId === id)) {
+      usedBy.push({ kind: 'nativeScene', id: row.id, name: row.name });
+    }
+  }
+  const sort = (a: AssetDependency, b: AssetDependency) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id);
+  return { uses: uses.sort(sort), usedBy: usedBy.sort(sort) };
+}
+
+export function publishable(
+  doc: PixelDocument, assetId: string, statuses: Readonly<Partial<Record<string, ProductionCatalog['assets'][string]['status']>>>, collectionId?: string,
+): { publishable: boolean; reasons: string[] } {
+  const assets = new Map(doc.assets.map(asset => [asset.id, asset]));
+  const licenses = new Map(doc.studio?.production?.assets.map(row => [row.assetId, row.origin?.license]));
+  const reasons: string[] = [];
+  // The set visits newly added references once, including in cycles.
+  const pending = new Set([assetId]);
+  for (const id of pending) {
+    const asset = assets.get(id);
+    if (!asset) {
+      reasons.push(`Asset “${id}” không tồn tại.`);
+      continue;
+    }
+    const label = `“${asset.name}”`;
+    const status = statuses[id], license = licenses.get(id) ?? 'unknown';
+    if (status !== 'approved') reasons.push(`${label} ${status === 'stale' ? 'đã đổi sau khi duyệt' : 'chưa được duyệt'}.`);
+    if (license === 'unknown') reasons.push(`${label} có giấy phép chưa rõ.`);
+    if (license === 'private') reasons.push(`${label} có giấy phép riêng tư.`);
+    if (license === 'other') reasons.push(`Chủ dự án cần xác nhận giấy phép của ${label}.`);
+    for (const ref of productionProfile(doc, id, collectionId)?.direction.references ?? []) pending.add(ref.assetId);
+  }
+  return { publishable: reasons.length === 0, reasons };
 }

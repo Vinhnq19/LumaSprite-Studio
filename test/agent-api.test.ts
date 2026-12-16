@@ -127,7 +127,7 @@ test('S5 Mini RPG: Windows CLI/HTTP discover, export ZIP, revision conflict and 
   const atlasJson = JSON.parse(atlas['image.json'].toString());
   assert.deepEqual(atlasJson.meta.pxl.assets[hero.id].pivot, hero.metadata.pivot);
   assert.deepEqual(atlasJson.meta.pxl.assets[hero.id].hitbox, hero.metadata.hitbox);
-  const packed = Object.entries(atlasJson.frames).find(([key]) => key.endsWith(`_${hero.id.slice(0, 8)}_0`))?.[1] as { frame: { x: number; y: number; w: number; h: number } };
+  const packed = atlasJson.frames[`${manifestHero.exportId}_0`] as { frame: { x: number; y: number; w: number; h: number } };
   assert.deepEqual([packed.frame.w, packed.frame.h], [hero.w, hero.h]);
   for (let y = 0; y < hero.h; y++) {
     const start = (packed.frame.y + y) * atlasImg.w + packed.frame.x;

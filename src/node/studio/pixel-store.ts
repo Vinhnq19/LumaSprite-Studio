@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, rmSync, statSync, lstatSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, lstatSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
-import { safePath, StudioError, validateFiles } from './store.ts';
+import { atomicWrite as atomic, safePath, StudioError, validateFiles } from './store.ts';
 import { validateMetadata } from '../../studio/validation.ts';
 import { newDocument, validateDocument, bytes, pixels, type PixelDocument, type PixelAsset } from '../../studio/pixel/model.ts';
 import {
@@ -18,7 +18,6 @@ import { validateMapChunk } from '../../studio/tilemaps.ts';
 import { canonicalJson } from '../../studio/native-scene.ts';
 import { isDeepStrictEqual } from 'node:util';
 
-function atomic(path: string, data: string | Uint8Array): void { mkdirSync(dirname(path), { recursive: true }); const tmp = `${path}.${randomUUID()}.tmp`; writeFileSync(tmp, data); renameSync(tmp, path); }
 const hash = (s: string | Uint8Array) => createHash('sha256').update(s).digest('hex');
 
 export class PixelStore {

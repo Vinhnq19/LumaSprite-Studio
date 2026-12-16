@@ -1,5 +1,6 @@
 import type { PixelDocument, PixelAsset } from './pixel/model.ts';
 import { uid } from './pixel/model.ts';
+import { withExportIds } from './production.ts';
 
 export type LibraryKind = 'character' | 'object' | 'tileset';
 
@@ -245,7 +246,7 @@ export function applyLibraryVersion(
         version: nextVersion,
       };
     } else {
-      const groupId = uid();
+      const groupId = sourceAsset.id;
       const kind = validated.kind ?? 'object';
       library[sourceAsset.id] = {
         kind,
@@ -257,6 +258,13 @@ export function applyLibraryVersion(
         groupId,
         version: 2,
       };
+    }
+    const production = studio.production;
+    const source = production?.assets.find(entry => entry.assetId === sourceAsset.id);
+    if (production && source) {
+      studio.production = { ...production, assets: [...production.assets, {
+        ...structuredClone(source), assetId: appliedAsset.id, approved: null,
+      }] };
     }
   } else {
     const groupId = uid();
@@ -293,10 +301,15 @@ export function removeAssetLibraryAndReferences(
         studio.production.profiles.some(profile => profile.direction.references?.some(ref => idSet.has(ref.assetId)))) {
       throw Error('Asset đang được cảnh hoặc Style Profile sử dụng. Gỡ tham chiếu trước khi xóa.');
     }
+    const retiringIds = new Map<string, string>();
+    for (const entry of studio.production.assets) {
+      if (idSet.has(entry.assetId) && entry.exportId !== undefined) retiringIds.set(entry.assetId, entry.exportId);
+    }
+    const production = retiringIds.size ? withExportIds(doc, retiringIds) : studio.production;
     studio.production = {
-      ...studio.production,
-      assets: studio.production.assets.filter(entry => !idSet.has(entry.assetId)),
-      collections: studio.production.collections.map(collection => ({ ...collection, assets: collection.assets.filter(id => !idSet.has(id)) })),
+      ...production,
+      assets: production.assets.filter(entry => !idSet.has(entry.assetId)),
+      collections: production.collections.map(collection => ({ ...collection, assets: collection.assets.filter(id => !idSet.has(id)) })),
     };
     modified = true;
   }

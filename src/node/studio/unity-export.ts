@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Img } from '../../studio/raster.ts';
 import { celFor, composite, newAsset, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
+import type { ProductionCatalog, ProductionKind, ProductionOrigin, ProductionStamp } from '../../studio/production.ts';
 import type { AssetMetadata } from '../../studio/types.ts';
 import {
   buildPlatformerParallaxLayers,
@@ -40,7 +41,7 @@ import { bakeScultaActionSync } from '../../workbench/sculta-bridge.ts';
 import { atlasImage, mapPixelSize } from '../../studio/tilemap-render.ts';
 import { spriteSheet } from './atlas.ts';
 import { encodePng } from './png.ts';
-import { portableMap, tilesetJson } from './terrain-worker.ts';
+import { mapTilesetIds, portableMap, tilesetExtraFrames, tilesetJson } from './terrain-worker.ts';
 import { zipFiles } from './zip.ts';
 
 export interface UnityFrameExport {
@@ -84,7 +85,7 @@ export interface UnityPropYSortSplit {
 }
 
 export interface UnityPropManifest {
-  id: RpgPropId;
+  id: string;
   name: string;
   w: number;
   h: number;
@@ -123,6 +124,23 @@ export interface UnitySceneInstance {
   lightIntensity?: number;
 }
 
+export interface PackageSourceAsset extends ProductionStamp {
+  exportId: string;
+  assetId: string;
+  name: string;
+  groupId: string;
+  kind: ProductionKind;
+  status: ProductionCatalog['assets'][string]['status'];
+  ppu: number;
+  origin: ProductionOrigin;
+  dependencies: (ProductionStamp & { assetId: string })[];
+  publishable: boolean;
+  reasons: string[];
+}
+
+export interface PackageSource { collectionId: string; collectionName: string; assets: PackageSourceAsset[] }
+export interface SkippedUnityPlacement { placementId: string; assetId: string; reason: string }
+
 export interface UnityPackageManifest {
   version: 1;
   packageFormat: 'lumasprite-unity-v1';
@@ -135,6 +153,10 @@ export interface UnityPackageManifest {
   props: UnityPropManifest[];
   structures: UnityStructureManifest[];
   instances: UnitySceneInstance[];
+  packageId?: string;
+  draft?: boolean;
+  skippedPlacements?: SkippedUnityPlacement[];
+  source?: PackageSource;
 }
 
 export interface UnityCharacterInput {
@@ -145,14 +167,17 @@ export interface UnityCharacterInput {
 }
 
 export interface UnityPropInput {
-  id: RpgPropId;
+  id: string;
   asset: PixelAsset;
-  spec?: RpgPropSpec;
+  spec?: UnityPropSpec;
 }
+
+type UnityPropSpec = Pick<RpgPropSpec, 'pivotPx' | 'collisionRect' | 'drawClass' | 'hasGlow' | 'destructible' | 'attributes' | 'ySortSplit'>;
 
 export interface ExportUnityPackageOptions {
   document?: PixelDocument;
   mapId?: string;
+  tilesetIds?: readonly string[];
   ppu?: number;
   tileSize?: TileSize;
   spawnPx?: { x: number; y: number };
@@ -161,6 +186,10 @@ export interface ExportUnityPackageOptions {
   structures?: readonly BuiltInStampTemplate['id'][];
   instances?: readonly UnitySceneInstance[];
   extraFiles?: readonly { path: string; data: Buffer }[];
+  packageId?: string;
+  draft?: boolean;
+  skippedPlacements?: SkippedUnityPlacement[];
+  source?: PackageSource;
 }
 
 export interface ExportUnityPackageResult {
@@ -289,7 +318,39 @@ function assertUnityId(id: string, label: string, seen: Set<string>): void {
   seen.add(normalized);
 }
 
+function builtInPropSpec(id: string): RpgPropSpec | undefined {
+  return Object.hasOwn(RPG_PROP_SPECS, id) ? RPG_PROP_SPECS[id as RpgPropId] : undefined;
+}
+
+function defaultPropSpec(asset: PixelAsset): UnityPropSpec {
+  return { pivotPx: { x: Math.round(asset.w / 2), y: asset.h }, collisionRect: { x: 0, y: 0, w: 0, h: 0 },
+    drawClass: 'sorted', hasGlow: false, destructible: false, attributes: {} };
+}
+
+export function collectionPropSpec(id: string, asset: PixelAsset): UnityPropSpec {
+  const spec = builtInPropSpec(id);
+  if (spec?.w !== asset.w || spec.h !== asset.h) return defaultPropSpec(asset);
+  if (spec.ySortSplit && !spec.layers.every(name => asset.layers.some(layer => layer.name === name))) {
+    return { ...spec, ySortSplit: undefined };
+  }
+  return spec;
+}
+
+export function unityPropPivot(asset: PixelAsset, spec: UnityPropSpec): { x: number; y: number } {
+  const pivot = asset.metadata.pivot;
+  return pivot ? { x: Math.round(pivot.x * asset.w), y: Math.round(pivot.y * asset.h) } : { ...spec.pivotPx };
+}
+
+function validateClipNames(asset: PixelAsset, clips: UnityClipExport[], character?: { id: string; keys: Set<string> }): void {
+  const names = new Set<string>();
+  for (const clip of clips) {
+    assertUnityId(clip.name, `Clip của “${asset.name}”`, names);
+    if (character) assertUnityId(`${character.id}_${clip.name}`, `Clip của “${asset.name}”`, character.keys);
+  }
+}
+
 export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUnityPackageResult {
+  const includeRevision = options.packageId === undefined;
   const ppu = options.ppu ?? 32;
   const payloadFiles: { path: string; data: Buffer }[] = [];
   const seenPaths = new Set<string>(['unity-package.json']);
@@ -338,11 +399,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     }
 
     const clips = buildClipsFromTags(ch.asset, rects, ch.clipFrameMeta);
-    const seenCharClipNames = new Set<string>();
-    for (const clip of clips) {
-      assertUnityId(clip.name, 'clip', seenCharClipNames);
-      assertUnityId(`${ch.id}_${clip.name}`, 'character clip', seenClipKeys);
-    }
+    validateClipNames(ch.asset, clips, { id: ch.id, keys: seenClipKeys });
 
     const pivotNorm = ch.asset.metadata.pivot ?? { x: 0.5, y: 0.5 };
     characters.push({
@@ -363,9 +420,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
 
   for (const propInput of options.props ?? []) {
     assertUnityId(propInput.id, 'prop', seenPropIds);
-    const spec = propInput.spec ?? RPG_PROP_SPECS[propInput.id];
+    const spec = propInput.spec ?? (includeRevision
+      ? builtInPropSpec(propInput.id) ?? defaultPropSpec(propInput.asset)
+      : collectionPropSpec(propInput.id, propInput.asset));
     // The asset may have been edited since it was built, so it decides everything it stores. The spec only fills gaps.
-    const { name, w, h, metadata: { pivot, hitbox } } = propInput.asset;
+    const { name, w, h, metadata: { hitbox } } = propInput.asset;
     if (spec.ySortSplit && (spec.ySortSplit.splitY <= 0 || spec.ySortSplit.splitY >= h)) {
       throw new Error(`Prop "${propInput.id}" has ySortSplit.splitY ${spec.ySortSplit.splitY}, outside the interior of its ${h}px canvas.`);
     }
@@ -400,12 +459,14 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       addPayload(ySortSplit.shadowSheet, encodePng(blitSheetFromRects(sheetImg.w, sheetImg.h, rects, shadowImgs, 1)));
     }
 
+    const states = buildClipsFromTags(propInput.asset, rects);
+    validateClipNames(propInput.asset, states);
     props.push({
       id: propInput.id,
       name,
       w,
       h,
-      pivotPx: pivot ? { x: Math.round(pivot.x * w), y: Math.round(pivot.y * h) } : { ...spec.pivotPx },
+      pivotPx: unityPropPivot(propInput.asset, spec),
       collisionRect: wholeRect(hitbox ?? spec.collisionRect),
       drawClass: spec.drawClass,
       hasGlow: spec.hasGlow,
@@ -413,7 +474,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       sheet: sheetPath,
       normalMap: normalPath,
       ...(ySortSplit && { ySortSplit }),
-      states: buildClipsFromTags(propInput.asset, rects),
+      states,
       attributes: { ...spec.attributes },
     });
   }
@@ -445,23 +506,27 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
   }
 
   let mapPath: string | undefined;
-  if (options.document && targetMap) {
-    const doc = options.document;
+  const doc = options.document;
+  if (doc && targetMap) {
     mapPath = 'map.json';
-    addPayload(mapPath, Buffer.from(JSON.stringify(portableMap(doc, targetMap.id), null, 2)));
-
-    const tsIds = new Set([...targetMap.layers.map(l => l.tilesetId), ...(targetMap.stamps ?? []).map(s => s.tilesetId)]);
+    addPayload(mapPath, Buffer.from(JSON.stringify(portableMap(doc, targetMap.id, includeRevision), null, 2)));
+  }
+  const tsIds = targetMap ? mapTilesetIds(targetMap) : new Set<string>();
+  for (const id of options.tilesetIds ?? []) tsIds.add(id);
+  if (tsIds.size && !doc) throw Error('Cần tài liệu để xuất tileset Unity.');
+  if (doc) {
     for (const tsId of tsIds) {
-      const set = doc.studio!.tilesets![tsId];
+      const set = doc.studio?.tilesets?.[tsId];
+      if (!set) throw Error(`Tileset “${tsId}” không tồn tại.`);
       addPayload(`tilesets/${tsId}/image.png`, encodePng(atlasImage(doc, set)));
-      addPayload(`tilesets/${tsId}/tileset.json`, Buffer.from(JSON.stringify(tilesetJson(doc, set, 'image.png', 'frames'), null, 2)));
-      if (set.frameDurationMs !== undefined) {
-        const asset = doc.assets.find(a => a.id === set.assetId);
-        for (const frame of asset?.frames ?? []) {
-          if (frame.id !== set.frameId) {
-            addPayload(`tilesets/${tsId}/frames/${frame.id}.png`, encodePng(atlasImage(doc, set, frame.id)));
-          }
-        }
+      addPayload(`tilesets/${tsId}/tileset.json`, Buffer.from(JSON.stringify(tilesetJson(doc, set, 'image.png', 'frames', includeRevision), null, 2)));
+      let frames: string[] = [];
+      if (!includeRevision || options.tilesetIds?.includes(tsId)) frames = tilesetExtraFrames(doc, set);
+      else if (set.frameDurationMs !== undefined) {
+        frames = doc.assets.find(a => a.id === set.assetId)?.frames.map(f => f.id).filter(id => id !== set.frameId) ?? [];
+      }
+      for (const id of frames) {
+        addPayload(`tilesets/${tsId}/frames/${id}.png`, encodePng(atlasImage(doc, set, id)));
       }
     }
   }
@@ -487,6 +552,10 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     props,
     structures,
     instances: [...(options.instances ?? [])],
+    ...(options.packageId !== undefined && { packageId: options.packageId }),
+    ...(options.draft !== undefined && { draft: options.draft }),
+    ...(options.skippedPlacements !== undefined && { skippedPlacements: options.skippedPlacements }),
+    ...(options.source !== undefined && { source: options.source }),
   };
 
   const allFiles = [...payloadFiles, { path: 'unity-package.json', data: Buffer.from(JSON.stringify(manifest, null, 2)) }];

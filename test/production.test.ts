@@ -120,7 +120,7 @@ test('S4: native scene composition, pinned sources, and export package via Studi
   assert.deepEqual(atlasJson.meta.pxl.assets[hero.id].pivot, hero.metadata.pivot);
   assert.deepEqual(atlasJson.meta.pxl.assets[hero.id].hitbox, hero.metadata.hitbox);
   assert.equal(Object.keys(atlasJson.frames).length, 4);
-  const packedHero = Object.entries(atlasJson.frames).find(([name]) => name.endsWith(`_${hero.id.slice(0, 8)}_0`))?.[1] as { frame: { x: number; y: number; w: number; h: number } };
+  const packedHero = atlasJson.frames['lu-khach_0'] as { frame: { x: number; y: number; w: number; h: number } };
   const atlasPng = decodeTestPng(atlas['image.png']), rect = packedHero.frame;
   assert.deepEqual([rect.w, rect.h], [hero.w, hero.h]);
   for (let y = 0; y < hero.h; y++) assert.deepEqual(atlasPng.data.slice((rect.y + y) * atlasPng.w + rect.x, (rect.y + y) * atlasPng.w + rect.x + hero.w),

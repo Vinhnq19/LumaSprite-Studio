@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createHash } from 'node:crypto';
 import { existsSync, statSync, watchFile, unwatchFile } from 'node:fs';
 import { join } from 'node:path';
 import { composite, playback, wireParse, wireStringify, type PixelDocument } from '../../studio/pixel/model.ts';
@@ -7,7 +8,8 @@ import { validateResourceId, validateResourceRef } from '../../studio/resources.
 import { ExternalEngineApi } from './external-engine-api.ts';
 import { NativeSceneApi } from './native-scene-api.ts';
 import { PixelStore } from './pixel-store.ts';
-import { productionCatalog, type ProductionRequest } from './production-worker.ts';
+import { productionCatalog, productionExportHistory, productionExportIds, type ProductionRequest } from './production-worker.ts';
+import { readExportLedger, recordExport } from './export-ledger.ts';
 import type { ExportResult } from './render-result.ts';
 import type { RenderPool, RenderTask, WorkerRequest } from './runner.ts';
 import { StudioError } from './store.ts';
@@ -132,7 +134,9 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
     const id = parts[3], action = parts[4];
     // A lazy cel read verifies its requested blob in store.cel; rescanning every asset here stalls playback.
     const celRead = action === 'cel' && req.method === 'GET';
-    const d = store.load(id, false, action !== 'history' && !celRead); observe(d);
+    const operation = url.searchParams.get('operation');
+    const exportMetadata = action === 'production' && req.method === 'GET' && (operation === 'exports' || operation === 'export-ids');
+    const d = store.load(id, false, action !== 'history' && !celRead && !exportMetadata); observe(d);
     if (action === 'external-engine') {
       const result = await externalEngine.route(d, req.method ?? '', parts.slice(5), b);
       if (result.saved) {
@@ -144,10 +148,20 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
     }
     if (action === 'production') {
       if (req.method !== 'GET' || parts.length > 5) throw new StudioError('Route Production không hợp lệ.', 405);
-      const operation = url.searchParams.get('operation');
-      if (operation !== 'thumbnail') revision(d, Number(url.searchParams.get('revision')));
+      if (operation !== 'thumbnail' && (!exportMetadata || url.searchParams.has('revision'))) revision(d, Number(url.searchParams.get('revision')));
       if (operation === 'catalog') { json(res, productionCatalog(d)); return true; }
       const param = (name: string) => dataId(url.searchParams.get(name), name);
+      if (operation === 'exports') {
+        json(res, productionExportHistory(d, readExportLedger(store.dir(id))));
+        return true;
+      }
+      if (operation === 'export-ids') {
+        const kind = url.searchParams.get('kind') ?? 'production';
+        if (kind !== 'production' && kind !== 'unity') throw new StudioError('Loại gói xuất không hợp lệ.');
+        const sceneId = url.searchParams.has('sceneId') ? param('sceneId') : undefined;
+        json(res, productionExportIds(d, param('collectionId'), sceneId, kind, readExportLedger(store.dir(id))));
+        return true;
+      }
       const base = { mode: 'production' as const, root, projectId: id, revision: d.revision };
       let request: ProductionRequest;
       if (operation === 'thumbnail') {
@@ -157,12 +171,16 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
       }
       else if (operation === 'inspect') request = { ...base, operation, assetId: param('assetId'), ...(url.searchParams.has('collectionId') && { collectionId: param('collectionId') }) };
       else if (operation === 'scene') request = { ...base, operation, sceneId: param('sceneId') };
-      else if (operation === 'package') request = { ...base, operation, collectionId: param('collectionId'), ...(url.searchParams.has('sceneId') && { sceneId: param('sceneId') }) };
+      else if (operation === 'package' || operation === 'unity-package') request = { ...base, operation, collectionId: param('collectionId'),
+        ...(url.searchParams.has('sceneId') && { sceneId: param('sceneId') }), draft: url.searchParams.get('draft') === '1' };
       else throw new StudioError('Thao tác Production không hợp lệ.', 400);
       const out = await run(id, request) as ExportResult;
       if (operation !== 'thumbnail') revision(store.load(id), d.revision);
+      if (operation === 'package' || operation === 'unity-package') {
+        recordExport(store.dir(id), out, createHash('sha256').update(out.data).digest('hex'), new Date());
+      }
       res.writeHead(200, { 'content-type': out.mime, 'cache-control': operation === 'thumbnail' ? 'private, max-age=600' : 'no-store',
-        ...(operation === 'package' && { 'content-disposition': 'attachment; filename="production.zip"' }) });
+        ...((operation === 'package' || operation === 'unity-package') && { 'content-disposition': `attachment; filename="${out.filename}"` }) });
       res.end(Buffer.from(out.data));
       return true;
     }

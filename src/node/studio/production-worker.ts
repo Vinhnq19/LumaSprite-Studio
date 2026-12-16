@@ -3,13 +3,19 @@ import { Img } from '../../studio/raster.ts';
 import { encodePng } from './png.ts';
 import { getAssetLibraryInfo } from '../../studio/asset-library.ts';
 import { getMap } from '../../studio/map-commands.ts';
+import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
-import { productionKind, productionLimits, productionProfile, sameStamp, type ProductionCatalog, type ProductionScene, type ProductionStamp } from '../../studio/production.ts';
+import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds,
+  sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
+  type ProductionScene, type ProductionStamp, type StyleProfile } from '../../studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
 import { mapPixelSize, renderMapCells } from '../../studio/tilemap-render.ts';
 import { PixelStore } from './pixel-store.ts';
 import { exportPixel } from './pixel-render.ts';
-import { terrainRequest } from './terrain-worker.ts';
+import { mapTilesetIds, terrainRequest } from './terrain-worker.ts';
+import { collectionPropSpec, exportUnityPackage, unityPropPivot, type PackageSource,
+  type SkippedUnityPlacement, type UnityCharacterInput, type UnityPropInput, type UnitySceneInstance } from './unity-export.ts';
+import { emptyExportLedger, readExportLedger } from './export-ledger.ts';
 import { zipFiles } from './zip.ts';
 import { StudioError } from './store.ts';
 import type { ExportResult } from './render-result.ts';
@@ -17,11 +23,14 @@ import type { ExportResult } from './render-result.ts';
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const bytes = (value: unknown) => Buffer.from(JSON.stringify(value, null, 2));
 
+type ProjectPackageRequest = ({ operation: 'package' } | { operation: 'unity-package' }) &
+  { collectionId: string; sceneId?: string; draft?: boolean };
+
 export type ProductionRequest = { mode: 'production'; root: string; projectId: string; revision: number; rejectExternalEdits?: boolean } & (
   { operation: 'thumbnail'; assetId: string; sha256: string }
   | { operation: 'inspect'; assetId: string; collectionId?: string }
   | { operation: 'scene'; sceneId: string }
-  | { operation: 'package'; collectionId: string; sceneId?: string }
+  | ProjectPackageRequest
 );
 
 function findAsset(doc: PixelDocument, id: string): PixelAsset {
@@ -78,8 +87,14 @@ function findScene(doc: PixelDocument, id: string): ProductionScene {
   return scene;
 }
 
-function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionScene): ScenePreview {
-  if (mapSha(doc, scene.mapId) !== scene.mapSha256) throw new StudioError('Bản đồ hoặc atlas đã đổi. Xác nhận cập nhật bản đồ của cảnh.', 409);
+function hydrateMap(store: PixelStore, doc: PixelDocument, mapId: string): void {
+  for (const layer of getMap(doc, mapId).layers) {
+    for (const ref of Object.values(layer.chunks)) doc.studio!.resources![ref] = store.resource(doc.id, ref);
+  }
+}
+
+function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionScene, draft = false): ScenePreview {
+  if (!draft && mapSha(doc, scene.mapId) !== scene.mapSha256) throw new StudioError('Bản đồ hoặc atlas đã đổi. Xác nhận cập nhật bản đồ của cảnh.', 409);
   const { w, h, tileSize } = mapPixelSize(doc, scene.mapId);
   if (w > productionLimits.sceneSide || h > productionLimits.sceneSide) throw Error('Scene Preview hỗ trợ bản đồ đến 1024×1024 pixel.');
   const map = getMap(doc, scene.mapId), wanted = new Map<string, Set<string>>();
@@ -90,14 +105,14 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
   for (const layer of map.layers) {
     const set = doc.studio!.tilesets![layer.tilesetId];
     include(set.assetId, set.frameId);
-    for (const resource of Object.values(layer.chunks)) doc.studio!.resources![resource] = store.resource(doc.id, resource);
   }
+  hydrateMap(store, doc, map.id);
   const keys = new Map<string, number>(), sequences: { asset: PixelAsset; frames: PixelAsset['frames']; loop: boolean }[] = [];
   const sprites = scene.placements.map(placement => {
     const asset = findAsset(doc, placement.assetId);
-    requireApproved(doc, asset, placement.stamp);
+    if (!draft) requireApproved(doc, asset, placement.stamp);
     const tag = asset.tags.find(t => t.id === placement.tagId);
-    if (placement.tagId && !tag) throw new StudioError('Tag animation đã thay đổi. Chọn lại tag trên sprite.', 409);
+    if (!draft && placement.tagId && !tag) throw new StudioError('Tag animation đã thay đổi. Chọn lại tag trên sprite.', 409);
     const key = `${asset.id}:${placement.tagId ?? ''}`;
     if (!keys.has(key)) {
       const frames = tag ? playback(asset, tag.id).map(entry => entry.frame) : [asset.frames[0]];
@@ -122,54 +137,302 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
   return { width: w, height: h, tileSize, terrain: renderMapCells(doc, map.id).data, sprites, tracks };
 }
 
-export function productionPackagePlan(doc: PixelDocument, collectionId: string, sceneId?: string) {
+type PackageKind = ExportRecord['kind'];
+type PackageClaims = Pick<ExportLedger, 'assetIds' | 'collectionIds'>;
+
+function packageSelection(doc: PixelDocument, collectionId: string, sceneId: string | undefined, kind: PackageKind, existingCatalog?: ProductionCatalog) {
   const collection = doc.studio?.production?.collections.find(c => c.id === collectionId);
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
   const selected = new Set([...collection.assets, ...(scene?.placements.map(p => p.assetId) ?? [])]);
-  const profiles = new Map<string, NonNullable<ReturnType<typeof productionProfile>>>();
-  for (const id of selected) {
+  const tilesets = doc.studio?.tilesets ?? {};
+  const tilesetIds = scene ? mapTilesetIds(getMap(doc, scene.mapId)) : new Set<string>();
+  const allIds = new Set([...selected, ...[...tilesetIds].map(id => tilesets[id].assetId)]);
+  if (kind === 'production' && !selected.size) for (const id of allIds) selected.add(id);
+  const profiles = new Map<string, StyleProfile>(), effectiveProfiles = new Map<string, StyleProfile>();
+  const references = new Map<string, string[]>();
+  const toVisit = new Set(allIds);
+  for (const id of toVisit) {
     const profile = productionProfile(doc, id, collectionId);
-    if (!profile || profiles.has(profile.id)) continue;
+    if (!profile) continue;
     profiles.set(profile.id, profile);
-    for (const ref of profile.direction.references ?? []) {
-      const reference = findAsset(doc, ref.assetId);
-      requireApproved(doc, reference);
-      selected.add(reference.id);
+    effectiveProfiles.set(id, profile);
+    const refs = [...new Set(profile.direction.references?.map(ref => ref.assetId))];
+    references.set(id, refs);
+    for (const ref of refs) {
+      toVisit.add(ref);
+      if (kind === 'production') {
+        selected.add(ref);
+        allIds.add(ref);
+      }
     }
   }
-  if (!selected.size) throw Error('Gói sản xuất cần ít nhất một asset.');
-  if (selected.size > productionLimits.packageAssets) throw new StudioError('Gói sản xuất tối đa 64 asset.', 413);
+  const allAssets = [...allIds].map(id => findAsset(doc, id));
   const assets = [...selected].map(id => findAsset(doc, id));
-  if (new Set(assets.map(asset => asset.id.slice(0, 8))).size !== assets.length) throw Error('ID rút gọn của hai asset bị trùng trong atlas.');
-  const size = assets.reduce((sum, asset) => sum + asset.w * asset.h * asset.frames.length, 0);
-  if (size > productionLimits.packagePixels) throw new StudioError('Gói vượt ngân sách 8 triệu pixel frame.', 413);
-  return { collection, scene, selected, profiles, assets, pixelFrames: size };
+  const catalog = existingCatalog ?? productionCatalog(doc), kinds = new Map(allAssets.map(a => [a.id, productionKind(doc, a.id)]));
+  if (kind === 'unity') {
+    for (const set of Object.values(tilesets)) {
+      if (selected.has(set.assetId) && kinds.get(set.assetId) === 'tileset') tilesetIds.add(set.id);
+    }
+  }
+  return { collection, scene, selected, profiles, effectiveProfiles, references, assets, allAssets, catalog, tilesetIds, kinds,
+    pixelFrames: allAssets.reduce((sum, asset) => sum + asset.w * asset.h * asset.frames.length, 0) };
 }
 
-function packageProduction(store: PixelStore, doc: PixelDocument, collectionId: string, sceneId?: string, rejectExternalEdits?: boolean): ExportResult {
-  const { collection, scene, selected, profiles, assets } = productionPackagePlan(doc, collectionId, sceneId);
-  const preview = scene && scenePreview(store, doc, scene);
+type PackageSelection = ReturnType<typeof packageSelection>;
+
+function packageIds(doc: PixelDocument, selection: PackageSelection, claims: PackageClaims) {
+  return { assetIds: resolveExportIds(doc, selection.allAssets.map(a => a.id), claims.assetIds),
+    collectionExportId: resolveCollectionExportId(doc, selection.collection.id, claims.collectionIds) };
+}
+
+function sourceBlock(doc: PixelDocument, plan: PackageSelection, ids: ReturnType<typeof packageIds>): PackageSource {
+  const { collection, allAssets, catalog, references, kinds } = plan;
+  const statuses = Object.fromEntries(Object.entries(catalog.assets).map(([id, row]) => [id, row.status]));
+  const metadata = new Map(doc.studio?.production?.assets.map(row => [row.assetId, row]));
+  return { collectionId: collection.id, collectionName: collection.name, assets: allAssets.map(asset => {
+    const { id, name } = asset, { groupId } = getAssetLibraryInfo(doc, id), row = metadata.get(id);
+    const visited = new Set([id]);
+    for (const next of visited) for (const ref of references.get(next) ?? []) visited.add(ref);
+    visited.delete(id);
+    const dependencies = [...visited].sort().map(assetId => ({ assetId, ...catalog.assets[assetId].stamp }));
+    return { exportId: ids.assetIds.get(id)!, assetId: id, name, groupId, ...catalog.assets[id].stamp, kind: kinds.get(id)!,
+      status: statuses[id], ppu: row?.ppu ?? defaultPpu,
+      origin: row?.origin ?? { source: '', author: '', license: 'unknown', note: '' },
+      dependencies, ...publishable(doc, id, statuses, collection.id) };
+  }) };
+}
+
+export function productionPackagePlan(
+  doc: PixelDocument, collectionId: string, sceneId?: string,
+  { kind = 'production', draft = false, ledger = emptyExportLedger() }: { kind?: PackageKind; draft?: boolean; ledger?: PackageClaims } = {},
+) {
+  const selection = packageSelection(doc, collectionId, sceneId, kind);
+  const { catalog, scene, allAssets, tilesetIds, kinds, assets, pixelFrames } = selection;
+  if (!draft) {
+    const blocked = new Set(allAssets.filter(a => catalog.assets[a.id].status !== 'approved').map(a => `“${a.name}”`));
+    const issues = scene ? sceneSourceIssues(scene, catalog) : [];
+    const mapChanged = issues.some(issue => issue.kind === 'map');
+    for (const issue of issues) if (issue.kind === 'asset') blocked.add(`“${findAsset(doc, issue.assetId).name}”`);
+    if (blocked.size || mapChanged) {
+      const details = [
+        ...(blocked.size ? [`Asset chưa duyệt hoặc đã đổi: ${[...blocked].join(', ')}.`] : []),
+        ...(mapChanged ? [`Bản đồ “${getMap(doc, scene!.mapId).name}” đã đổi.`] : []),
+      ];
+      throw new StudioError(details.join(' '), 409);
+    }
+    for (const placement of scene?.placements ?? []) {
+      const asset = findAsset(doc, placement.assetId);
+      if (placement.tagId && !asset.tags.some(tag => tag.id === placement.tagId)) {
+        throw new StudioError(`Thẻ animation của “${asset.name}” đã đổi. Chọn lại thẻ trên sprite.`, 409);
+      }
+    }
+  }
+  if (!allAssets.length) throw new StudioError('Gói cần ít nhất một asset.');
+  if (allAssets.length > productionLimits.packageAssets) throw new StudioError('Gói tối đa 64 asset.', 413);
+  if (pixelFrames > productionLimits.packagePixels) throw new StudioError('Gói vượt ngân sách 8 triệu pixel frame.', 413);
+  if (kind === 'unity') {
+    const atlasAssets = new Set([...tilesetIds].map(id => doc.studio!.tilesets![id].assetId));
+    for (const a of assets) {
+      if (kinds.get(a.id) === 'tileset' && !atlasAssets.has(a.id)) throw new StudioError(`Asset “${a.name}” chưa có tileset.`);
+    }
+  }
+  const ids = packageIds(doc, selection, ledger);
+  return { ...selection, ...ids, source: sourceBlock(doc, selection, ids) };
+}
+
+type PackagePlan = ReturnType<typeof productionPackagePlan>;
+
+function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<typeof packageIds>, kind: PackageKind): ExportInput[] {
+  const inputs: ExportInput[] = [];
+  const add = (key: string, label: string, value: unknown) => {
+    inputs.push({ key, label, sha256: createHash('sha256').update(canonicalJson(value)).digest('hex') });
+  };
+  const rows = new Map(doc.studio?.production?.assets.map(row => [row.assetId, row]));
+  for (const asset of plan.allAssets) {
+    const id = asset.id, exportId = plan.assetIds.get(id)!;
+    add(`asset:${id}`, `Asset ${exportId}`, [plan.catalog.assets[id].stamp, exportId, plan.kinds.get(id),
+      rows.get(id)?.ppu ?? defaultPpu, asset.layers.map(({ name, visible }) => [name, visible]), [...plan.references.get(id) ?? []].sort()]);
+  }
+  for (const id of new Set([...plan.references.values()].flat())) {
+    add(`dependency:${id}`, `Ảnh tham chiếu ${id}`, plan.catalog.assets[id].stamp);
+  }
+  for (const id of plan.tilesetIds) {
+    const set = doc.studio!.tilesets![id];
+    add(`tileset:${id}`, `Tileset ${set.name}`, set);
+  }
+  if (plan.scene) {
+    const { id, mapId, name, placements } = plan.scene;
+    add(`map:${mapId}`, `Bản đồ ${getMap(doc, mapId).name}`, plan.catalog.maps[mapId]);
+    add(`scene:${id}`, `Cảnh ${name}`, [mapId, placements]);
+  }
+  const { id, assets } = plan.collection;
+  add(`collection:${id}`, `Collection ${plan.collectionExportId}`, [assets, plan.collectionExportId]);
+  if (kind === 'production') {
+    for (const profile of plan.profiles.values()) {
+      const users = [...plan.effectiveProfiles].filter(([, p]) => p.id === profile.id).map(([id]) => id).sort();
+      add(`profile:${profile.id}`, `Style Profile ${profile.name}`, [profile, users]);
+    }
+  }
+  return inputs.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+export function buildExportInputs(
+  doc: PixelDocument, collectionId: string, sceneId: string | undefined, kind: PackageKind, ledger: PackageClaims = emptyExportLedger(),
+  catalog?: ProductionCatalog,
+): ExportInput[] {
+  const selection = packageSelection(doc, collectionId, sceneId, kind, catalog);
+  return packageInputs(doc, { ...selection, ...packageIds(doc, selection, ledger) }, kind);
+}
+
+export function productionExportIds(doc: PixelDocument, collectionId: string, sceneId: string | undefined, kind: PackageKind, ledger: PackageClaims) {
+  const plan = packageSelection(doc, collectionId, sceneId, kind);
+  const { assetIds, collectionExportId } = packageIds(doc, plan, ledger);
+  return { assetIds: Object.fromEntries(assetIds), collectionExportId };
+}
+
+export function productionExportHistory(doc: PixelDocument, ledger: ExportLedger) {
+  const cache = new Map<string, Map<string, ExportInput> | Error>();
+  const catalog = ledger.records.length ? productionCatalog(doc) : undefined;
+  const records = ledger.records.map(record => {
+    const key = JSON.stringify([record.kind, record.collectionId, record.sceneId]);
+    let current = cache.get(key);
+    if (!current) {
+      try {
+        const inputs = buildExportInputs(doc, record.collectionId, record.sceneId ?? undefined, record.kind, ledger, catalog);
+        current = new Map(inputs.map(input => [input.key, input]));
+      } catch (error) {
+        current = error instanceof Error ? error : Error('Không đọc được đầu vào gói xuất.');
+      }
+      cache.set(key, current);
+    }
+    const reasons: string[] = [];
+    if (current instanceof Error) reasons.push(current.message);
+    else {
+      const previous = new Set<string>();
+      for (const input of record.inputs) {
+        previous.add(input.key);
+        const next = current.get(input.key);
+        if (!next) reasons.push(`Đã bỏ ${input.label}.`);
+        else if (next.sha256 !== input.sha256) reasons.push(`${next.label} đã đổi.`);
+      }
+      for (const input of current.values()) {
+        if (!previous.has(input.key)) reasons.push(`Đã thêm ${input.label}.`);
+      }
+    }
+    return { ...record, stale: reasons.length > 0, reasons };
+  });
+  // Include historical IDs of live groups so the warning survives record eviction.
+  const groupsByOwner = new Map<string, Set<string>>();
+  for (const asset of doc.assets) {
+    const { groupId } = getAssetLibraryInfo(doc, asset.id);
+    for (const owner of [asset.id, groupId]) {
+      const groups = groupsByOwner.get(owner) ?? new Set<string>();
+      groups.add(groupId);
+      groupsByOwner.set(owner, groups);
+    }
+  }
+  const liveCollections = new Set(doc.studio?.production?.collections.map(c => c.id));
+  const claimedIds = (claims: ExportLedger['assetIds'], findOwners: (owner: string) => Iterable<string>) => {
+    const ids = new Map<string, Set<string>>();
+    for (const claim of claims) {
+      for (const owner of claim.owners) {
+        for (const id of findOwners(owner)) {
+          const list = ids.get(id) ?? new Set<string>();
+          list.add(claim.exportId);
+          ids.set(id, list);
+        }
+      }
+    }
+    return Object.fromEntries([...ids].map(([id, list]) => [id, [...list]]));
+  };
+  return { records,
+    assetIds: claimedIds(ledger.assetIds, owner => groupsByOwner.get(owner) ?? []),
+    collectionIds: claimedIds(ledger.collectionIds, owner => liveCollections.has(owner) ? [owner] : []),
+  };
+}
+
+function packageProduction(store: PixelStore, doc: PixelDocument, plan: PackagePlan, draft: boolean, rejectExternalEdits?: boolean): ExportResult {
+  const { collection, scene, selected, profiles, assets, source } = plan;
+  const preview = scene && scenePreview(store, doc, scene, draft);
   store.hydrate(doc, asset => selected.has(asset.id));
   const request = { document: doc, selected: [...selected] };
-  const files: { path: string; data: Buffer }[] = [{ path: 'assets/atlas.zip', data: Buffer.from(exportPixel({ ...request, format: 'atlas' }).data) }];
+  const atlas = exportPixel({ ...request, format: 'atlas', atlasExportIds: plan.assetIds });
+  const files: { path: string; data: Buffer }[] = [{ path: 'assets/atlas.zip', data: Buffer.from(atlas.data) }];
+  const facts = new Map(source.assets.map(a => [a.assetId, a]));
   const manifest = assets.map(asset => {
     const folder = `assets/${asset.id}`, png = `${folder}/sprite.png`, strip = `${folder}/strip.zip`;
     files.push({ path: png, data: Buffer.from(exportPixel({ ...request, assetId: asset.id, format: 'png' }).data) },
       { path: strip, data: Buffer.from(exportPixel({ ...request, assetId: asset.id, format: 'strip' }).data) });
-    const info = getAssetLibraryInfo(doc, asset.id), stamp = versionOf(doc, asset);
-    const entry = doc.studio?.production?.assets.find(value => value.assetId === asset.id);
-    return { id: asset.id, name: asset.name, groupId: info.groupId, ...stamp, approved: sameStamp(stamp, entry?.approved),
-      kind: productionKind(doc, asset.id), profileId: productionProfile(doc, asset.id, collectionId)?.id ?? null, png, strip };
+    const row = facts.get(asset.id)!;
+    return { id: asset.id, ...row, approved: row.status === 'approved', profileId: plan.effectiveProfiles.get(asset.id)?.id ?? null, png, strip };
   });
   if (scene && preview) {
     const map = terrainRequest({ mode: 'terrain', operation: 'map-export', root: store.root, projectId: doc.id, revision: doc.revision, mapId: scene.mapId, format: 'zip', rejectExternalEdits });
     files.push({ path: 'map/map.zip', data: Buffer.from(map.data) },
       { path: 'scene/preview.png', data: encodePng(renderSceneFrame(preview, sceneFrameIndices(preview, 0))) });
   }
-  files.push({ path: 'production.json', data: bytes({ version: 1, revision: doc.revision, collection, profiles: [...profiles.values()], assets: manifest,
+  files.push({ path: 'production.json', data: bytes({ version: 1, revision: doc.revision, draft,
+    collection: { ...collection, exportId: plan.collectionExportId }, profiles: [...profiles.values()], assets: manifest, source,
     atlas: 'assets/atlas.zip', scene: scene ? { ...scene, terrain: 'map/map.zip', image: 'scene/preview.png' } : null }) });
-  return { data: zipFiles(files), mime: 'application/zip', filename: 'production.zip' };
+  return { data: zipFiles(files), mime: 'application/zip', filename: draft ? 'production-draft.zip' : 'production.zip' };
+}
+
+function packageUnity(store: PixelStore, doc: PixelDocument, plan: PackagePlan, draft: boolean): ExportResult {
+  const { scene, source, allAssets, tilesetIds, assets, kinds, assetIds } = plan;
+  const ppu = source.assets[0].ppu;
+  if (source.assets.some(a => a.ppu !== ppu)) {
+    throw new StudioError(`Gói Unity cần cùng PPU: ${source.assets.map(a => `“${a.name}” (${a.ppu} PPU)`).join(', ')}.`);
+  }
+  const packageId = plan.collectionExportId + (draft ? '-draft' : '');
+  const wanted = new Set(allAssets.map(a => a.id));
+  store.hydrate(doc, asset => wanted.has(asset.id));
+  if (scene) hydrateMap(store, doc, scene.mapId);
+
+  const characters: UnityCharacterInput[] = [], props: UnityPropInput[] = [];
+  const propsByAsset = new Map<string, ReturnType<typeof unityPropPivot>>();
+  for (const asset of assets) {
+    const id = assetIds.get(asset.id)!, kind = kinds.get(asset.id)!;
+    if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false });
+    else if (kind !== 'tileset') {
+      const spec = collectionPropSpec(id, asset);
+      props.push({ id, asset, spec });
+      propsByAsset.set(asset.id, unityPropPivot(asset, spec));
+    }
+  }
+  const instances: UnitySceneInstance[] = [], skippedPlacements: SkippedUnityPlacement[] = [];
+  let spawnPx: { x: number; y: number } | undefined;
+  for (const placement of scene?.placements ?? []) {
+    const { id, assetId, x, y } = placement, kind = kinds.get(assetId), pivot = propsByAsset.get(assetId);
+    if (pivot) {
+      const asset = findAsset(doc, assetId), previewPivot = asset.metadata.pivot ?? { x: 0, y: 0 };
+      instances.push({ id, kind: 'prop', refId: assetIds.get(assetId)!,
+        x: Math.round(x - previewPivot.x * asset.w) + pivot.x, y: Math.round(y - previewPivot.y * asset.h) + pivot.y });
+    } else if (kind === 'character' && !spawnPx) spawnPx = { x, y };
+    else skippedPlacements.push({ placementId: id, assetId,
+      reason: kind === 'character' ? 'Gói Unity chỉ có một điểm xuất hiện.' : 'Loại asset này không có bố trí tương ứng trong Unity.' });
+  }
+  const tileSize = scene ? undefined : doc.studio?.tilesets?.[[...tilesetIds][0]]?.tileSize;
+  const { zip } = exportUnityPackage({ document: doc, mapId: scene?.mapId, tilesetIds: [...tilesetIds], tileSize, ppu, spawnPx,
+    characters, props, instances, packageId, draft, skippedPlacements, source });
+  return { data: zip, mime: 'application/zip', filename: `unity-${packageId}.zip` };
+}
+
+function exportPackage(
+  store: PixelStore, doc: PixelDocument, request: Extract<ProductionRequest, { operation: 'package' | 'unity-package' }>,
+): ExportResult {
+  const { sceneId, collectionId, draft = false, rejectExternalEdits } = request;
+  const kind = request.operation === 'unity-package' ? 'unity' : 'production';
+  const ledger = readExportLedger(store.dir(doc.id));
+  const plan = productionPackagePlan(doc, collectionId, sceneId, { kind, draft, ledger });
+  const result = kind === 'unity' ? packageUnity(store, doc, plan, draft) : packageProduction(store, doc, plan, draft, rejectExternalEdits);
+  const { source, collectionExportId } = plan;
+  return { ...result, record: { kind, draft, collectionId, collectionName: source.collectionName, collectionExportId, sceneId: sceneId ?? null,
+    assets: source.assets.map(({ assetId, name, exportId, version, sha256 }) => ({ assetId, name, exportId, version, sha256 })),
+    inputs: packageInputs(doc, plan, kind) },
+    claims: { assetIds: source.assets.map(a => ({ exportId: a.exportId, owners: [...new Set([a.groupId, a.assetId])] })),
+      collectionIds: [{ exportId: collectionExportId, owners: [collectionId] }] },
+    observedClaims: { assetIds: ledger.assetIds, collectionIds: ledger.collectionIds } };
 }
 
 export function productionRequest(request: ProductionRequest): ExportResult {
@@ -185,7 +448,7 @@ export function productionRequest(request: ProductionRequest): ExportResult {
   }
   if (doc.revision !== request.revision) throw new StudioError('Revision đã thay đổi.', 409, 'STALE_REVISION');
   let result: ExportResult;
-  if (request.operation === 'package') result = packageProduction(store, doc, request.collectionId, request.sceneId, request.rejectExternalEdits);
+  if (request.operation === 'package' || request.operation === 'unity-package') result = exportPackage(store, doc, request);
   else if (request.operation === 'scene') result = { data: Buffer.from(wireStringify(scenePreview(store, doc, findScene(doc, request.sceneId)))),
     mime: 'application/json', filename: 'scene.json' };
   else {

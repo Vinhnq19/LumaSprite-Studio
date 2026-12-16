@@ -31,7 +31,7 @@ function tilesetAnimationFrames(doc: PixelDocument, set: TerrainTileset): string
   const frames = doc.assets.find(a => a.id === set.assetId)?.frames.map(f => f.id) ?? [];
   return frames.length > 1 ? frames : undefined;
 }
-function tilesetExtraFrames(doc: PixelDocument, set: TerrainTileset): string[] {
+export function tilesetExtraFrames(doc: PixelDocument, set: TerrainTileset): string[] {
   const seen = new Set<string>([set.frameId]);
   const extra: string[] = [];
   const add = (id: string) => { if (!seen.has(id)) { seen.add(id); extra.push(id); } };
@@ -43,13 +43,13 @@ function hydratedAtlas(store: PixelStore, doc: PixelDocument, set: TerrainTilese
   const frames = includeAnimation ? new Set([set.frameId, ...tilesetExtraFrames(doc, set)]) : new Set([set.frameId]);
   store.hydrate(doc, (a, f) => a.id === set.assetId && frames.has(f));
 }
-export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'image.png', frameDir = 'frames'): object {
+export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'image.png', frameDir = 'frames', includeRevision = true): object {
   const animationFrameIds = tilesetAnimationFrames(doc, set);
   const extra = tilesetExtraFrames(doc, set);
   const frameImages = extra.length
     ? Object.fromEntries([[set.frameId, image], ...extra.map(fid => [fid, `${frameDir}/${fid}.png`])])
     : undefined;
-  return { version: 1, kind: 'pxl-tileset', revision: doc.revision, id: set.id, name: set.name, image,
+  return { version: 1, kind: 'pxl-tileset', ...(includeRevision && { revision: doc.revision }), id: set.id, name: set.name, image,
     ...(animationFrameIds !== undefined && { animationFrameIds }),
     ...(frameImages !== undefined && { frameImages }),
     assetId: set.assetId, frameId: set.frameId, tileSize: set.tileSize, columns: 8, rows: 6,
@@ -64,7 +64,7 @@ export function tilesetJson(doc: PixelDocument, set: TerrainTileset, image = 'im
       ...(t.frameIds !== undefined && { frameIds: t.frameIds }) })),
     metadata: doc.assets.find(a => a.id === set.assetId)!.metadata };
 }
-function mapTilesetIds(map: TileMap): Set<string> {
+export function mapTilesetIds(map: TileMap): Set<string> {
   return new Set([...map.layers.map(l => l.tilesetId), ...(map.stamps ?? []).map(s => s.tilesetId)]);
 }
 function mapStructureTemplates(map: TileMap): BuiltInStampTemplate[] {
@@ -81,11 +81,11 @@ function mapStructureTemplates(map: TileMap): BuiltInStampTemplate[] {
   }
   return templates;
 }
-export function portableMap(doc: PixelDocument, id: string): object {
+export function portableMap(doc: PixelDocument, id: string, includeRevision = true): object {
   const map = getMap(doc, id);
   const tileSize = mapPixelSize(doc, id).tileSize;
   const structures = mapStructureTemplates(map);
-  return { version: 1, kind: 'pxl-map', revision: doc.revision, id, name: map.name, width: map.w, height: map.h,
+  return { version: 1, kind: 'pxl-map', ...(includeRevision && { revision: doc.revision }), id, name: map.name, width: map.w, height: map.h,
     tileSize, chunkSize: 32, emptyTileId: 0,
     ...(map.stamps !== undefined && { stamps: map.stamps }),
     ...(structures.length > 0 && {
@@ -94,7 +94,7 @@ export function portableMap(doc: PixelDocument, id: string): object {
         image: `structures/${tpl.id}.png`, normalMap: `structures/${tpl.id}_n.png`, attributes: tpl.attributes,
       })),
     }),
-    tilesets: [...mapTilesetIds(map)].map(id => tilesetJson(doc, doc.studio!.tilesets![id], `tilesets/${id}/image.png`, `tilesets/${id}/frames`)),
+    tilesets: [...mapTilesetIds(map)].map(id => tilesetJson(doc, doc.studio!.tilesets![id], `tilesets/${id}/image.png`, `tilesets/${id}/frames`, includeRevision)),
     layers: map.layers.map(layer => ({ id: layer.id, name: layer.name, visible: layer.visible, locked: layer.locked, opacity: layer.opacity, tilesetId: layer.tilesetId,
       ...(layer.mode !== undefined && { mode: layer.mode }), ...(layer.collision !== undefined && { collision: layer.collision }),
       ...(layer.drawClass !== undefined && { drawClass: layer.drawClass }), ...(layer.seed !== undefined && { seed: layer.seed }),

@@ -442,3 +442,15 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Chỉ sửa tài liệu. Chưa thử dốc hay bậc 8 px trong Unity.
 - State: done — T15 không còn câu hỏi mở.
 - Next: Lập plan T16A và xin Owner duyệt. T16B phải có nửa bậc, dốc và phép thử đi trên dốc.
+
+## 2026-12-16 11:12 · Claude · T16A · tạm dừng
+- Done: Gói 0 (task file, BOARD, kiểu dữ liệu chung trong src/studio/production.ts, brief) và phần Unity của gói 4 (LumaSpriteUnityImporter.cs, LumaSpritePackage.cs, LumaCollectionLinkTests.cs, run-collection-links.ps1). Chưa commit.
+- Checks: Baseline trước khi sửa: typecheck exit 0, Node 363/365 và 2 todo cũ, e2e 89/89, build exit 0. Sau khi sửa: typecheck exit 0, Courtyard 6/6 và 6/6. Test giữ liên kết NOT_RUN.
+- State: in progress — Owner yêu cầu dừng, chờ Owner báo tiếp tục.
+- Next: Xem hạn mức, nhờ Astra xem lại brief đã sửa, rồi giao gói 1 cho Codex Sol theo .cache/t16a/brief.md.
+
+## 2026-12-16 14:59 · Claude · T16A
+- Done: Mã xuất cố định, nguồn, giấy phép, PPU, phụ thuộc, gói Unity từ Studio, tách nháp, lịch sử xuất `exports.json` với nhãn cũ/mới. Unity có menu nhập gói và chặn lẫn nháp với bản chính. Codex Sol viết gói 1–3, Claude viết gói 0 và 4, Codex Astra review. Không dùng Gemini. Chi tiết ở docs/tasks/T16A-asset-data.md.
+- Checks: typecheck và build exit 0, Node 397/399 và 2 todo cũ, e2e 90/90, scripts/t16a-acceptance.ts 13/13. Unity 6000.3.21f1: giữ liên kết 4/4, Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Kiểm kê S2 hết, ma trận giữ 28 PASS, 2 FAIL, 18 NOT_RUN. Đã mở bản build và bấm xuất thật.
+- State: waiting-owner — bảy mục kiểm chứng PASS. Thay tileset bằng phiên bản mới trong Unity NOT_RUN. projects/, nguồn duyệt, Production Defaults giữ nguyên. Chưa push.
+- Next: Owner xem và quyết giấy phép Ranger. Sau đó lập plan T16A2 hoặc T16B, không tự bắt đầu.

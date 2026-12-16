@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 public static class LumaSpriteUnityImporter
 {
     public const string DefaultAssetRoot = "Assets/Resources/LumaCourtyard";
+    public const string CollectionAssetRoot = "Assets/Resources/LumaSprite";
 
     static string NormalizeAssetRoot(string assetRoot)
     {
@@ -45,9 +46,12 @@ public static class LumaSpriteUnityImporter
         return normalized.Substring(prefixBase.Length);
     }
 
-    public static LumaImportReceipt ImportPackage(string zipPath, string assetRoot = DefaultAssetRoot)
+    /// <summary>Without <paramref name="assetRoot"/>, each Studio collection gets its own folder and a draft never shares the approved one.</summary>
+    public static LumaImportReceipt ImportPackage(string zipPath, string assetRoot = null)
     {
-        string normalizedRoot = NormalizeAssetRoot(assetRoot);
+        var package = LumaSpritePackage.ReadManifest(zipPath);
+        string normalizedRoot = NormalizeAssetRoot(!string.IsNullOrEmpty(assetRoot) ? assetRoot
+            : string.IsNullOrEmpty(package.packageId) ? DefaultAssetRoot : CollectionAssetRoot + "/" + package.packageId);
         string physicalDest = ResolvePhysicalAssetDir(normalizedRoot);
 
         var receipt = LumaSpritePackage.ImportUnityPackageZip(zipPath, physicalDest);
@@ -542,6 +546,15 @@ public static class LumaSpriteUnityImporter
         EnsureUrp2DPipelineAsset();
         string path = CreatePlatformerScene();
         EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+    }
+
+    [MenuItem("LumaSprite/Import Studio Package...")]
+    public static void ImportStudioPackage()
+    {
+        string zipPath = EditorUtility.OpenFilePanel("LumaSprite Studio package", "", "zip");
+        if (string.IsNullOrEmpty(zipPath)) return;
+        var receipt = ImportPackage(zipPath);
+        Debug.Log($"LUMA_PACKAGE_IMPORT_PASS {receipt.PackageRoot} written={receipt.WrittenFiles} skipped={receipt.SkippedFiles}");
     }
 
     public static void BatchImportCourtyard()

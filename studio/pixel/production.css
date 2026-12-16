@@ -62,8 +62,73 @@
 
 .prod-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+#prod-export-fields {
+  min-width: 0;
+  margin: 10px 0;
+  border: 1px solid var(--border-subtle);
+}
+
+#prod-export-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+#prod-asset-dependencies {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+#prod-asset-dependencies h4 {
+  margin: 0;
+}
+
+#prod-asset-dependencies ul,
+#prod-export-records ul {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+
+.prod-history {
+  flex: none;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prod-history summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.prod-history summary:focus-visible,
+#prod-export-records:focus-visible {
+  outline: 2px solid var(--active-border);
+  outline-offset: 2px;
+}
+
+#prod-history-status:empty,
+#prod-export-records:empty {
+  display: none;
+}
+
+#prod-export-records {
+  max-height: min(24vh, 190px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  padding-inline-start: 24px;
+}
+
+#prod-export-records > li {
+  padding: 5px 2px;
+}
+
+.prod-export-stale {
+  color: var(--warm-ink);
 }
 
 .prod-asset-list {

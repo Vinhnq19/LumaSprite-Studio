@@ -72,6 +72,9 @@ public sealed class LumaPackageManifestData
 {
     public int version, ppu, tileSize;
     public string packageFormat, map;
+    /// <summary>Folder name of a package exported from a Studio collection. Empty for the sample packages.</summary>
+    public string packageId;
+    public bool draft;
     public Vector2Int spawnPx;
     public Dictionary<string, string> fileHashes = new Dictionary<string, string>(StringComparer.Ordinal);
     public List<LumaCharacterData> characters = new List<LumaCharacterData>();
@@ -274,6 +277,17 @@ public static class LumaSpritePackage
         }
     }
 
+    /// <summary>Reads only the manifest, so the destination can be chosen before any file is written.</summary>
+    public static LumaPackageManifestData ReadManifest(string zipPath)
+    {
+        E8Assets.Check(File.Exists(zipPath), "UNITY_PACKAGE_ZIP_MISSING " + zipPath);
+        var entries = E8StudioZipImporter.ReadZip(File.ReadAllBytes(zipPath));
+        E8Assets.Check(entries.TryGetValue("unity-package.json", out byte[] json), "MISSING_UNITY_PACKAGE_JSON");
+        var manifest = ParsePackageManifest(Encoding.UTF8.GetString(json));
+        if (!string.IsNullOrEmpty(manifest.packageId)) ValidateSafeIdentifier(manifest.packageId, "package");
+        return manifest;
+    }
+
     public static LumaImportReceipt ImportUnityPackageZip(string zipPath, string destDir)
     {
         E8Assets.Check(File.Exists(zipPath), "UNITY_PACKAGE_ZIP_MISSING " + zipPath);
@@ -289,6 +303,10 @@ public static class LumaSpritePackage
 
         var manifest = ParsePackageManifest(Encoding.UTF8.GetString(manifestBytes));
         E8Assets.Check(manifest.fileHashes.Count > 0, "EMPTY_FILE_HASHES");
+        // Windows treats X-DRAFT and X-draft as one folder.
+        bool draftFolder = destDir.TrimEnd('/', '\\').EndsWith("-draft", StringComparison.OrdinalIgnoreCase);
+        E8Assets.Check(!manifest.draft || draftFolder, "DRAFT_NEEDS_DRAFT_FOLDER " + destDir);
+        E8Assets.Check(manifest.draft || !draftFolder || string.IsNullOrEmpty(manifest.packageId), "APPROVED_IN_DRAFT_FOLDER " + destDir);
 
         var seenHashCases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in manifest.fileHashes)
@@ -467,6 +485,8 @@ public static class LumaSpritePackage
             ppu = Math.Max(1, OptInt(root, "ppu", 32)),
             tileSize = OptInt(root, "tileSize", 16),
             map = OptStr(root, "map"),
+            packageId = OptStr(root, "packageId"),
+            draft = OptBool(root, "draft"),
             spawnPx = ReadPt(Json.Obj(root, "spawnPx")),
         };
 
