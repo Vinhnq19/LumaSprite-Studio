@@ -429,3 +429,21 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
     if (evidence) await writeFile(join(evidence, `${width}x${height}-layout.json`), JSON.stringify({ width, height, sizes }, null, 2));
   });
 }
+
+test('T16C adds layered Mistfen props and saves state areas', async ({page})=>{
+  const {saved}=await seed(page);
+  await open(page);
+  await expect(page.locator('#prod-prop option')).toHaveCount(16);
+  await page.locator('#prod-prop').selectOption('chest');
+  await click(page,'add-prop');
+  await expect(page.locator('#prod-asset-name')).toContainText('Rương');
+  await page.locator('#prod-states summary').click();
+  await page.locator('#prod-area').fill('-2 0 36 33');
+  await click(page,'save-state');
+  await click(page,'test-state');
+  await expect(page.locator('#prod-result')).toHaveText('opening');
+  await expect(page.locator('#prod-state-picture')).toBeVisible();
+  const chest=(await saved()).assets.find(a=>a.name==='Rương')!;
+  expect(chest.metadata.states?.find(s=>s.tagId===chest.tags[0].id)?.interaction?.w).toBe(36);
+  expect(chest.layers.map(l=>l.name)).toContain('Nắp');
+});

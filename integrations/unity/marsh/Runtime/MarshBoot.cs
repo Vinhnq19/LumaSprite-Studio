@@ -8,23 +8,40 @@ public sealed class MarshBoot : MonoBehaviour
 {
     public const string MapPath = "LumaSprite/mistfen-marsh/Maps/mistfen-marsh";
     public const int StartX = 40;
-    public bool ManualStep;
+    public bool ManualStep, House;
+    LumaStateProp[] props;
+    void Update()
+    {
+        if (!House || ManualStep) return;
+        var point = new Vector2((float)View.Sim.X,(float)View.Sim.Y+1)/32;
+        var target = LumaStateProp.Nearest(props,point);
+        if (target && Input.GetKeyDown(KeyCode.E)) target.Press();
+        View.InteractionHint = target == null ? "Đến gần cửa, rương hoặc đèn để tương tác" :
+            target.name switch {
+                "door" => target.Current == "open" ? "E · Đóng cửa" : "E · Mở cửa",
+                "chest" => target.Current == "empty" ? "Rương trống" : target.Current == "full" ? "E · Lấy đồ" : "E · Mở rương",
+                "lamp" => target.Current == "on" ? "E · Tắt đèn" : "E · Bật đèn",
+                _ => "Biển chỉ đường"
+            };
+    }
     public MeasureView View { get; private set; }
     public MeasureTerrain Terrain { get; private set; }
     public GameObject Map { get; private set; }
 
     void Awake()
     {
-        var prefab = Resources.Load<GameObject>(MapPath);
+        var prefab = Resources.Load<GameObject>(House ? "LumaSprite/village-draft/Maps/house-5" : MapPath);
         if (prefab == null) throw new InvalidOperationException("Missing map prefab " + MapPath);
         Map = Instantiate(prefab, transform, false);
+        props = Map.GetComponentsInChildren<LumaStateProp>();
         Terrain = ReadTerrain(Map, StartX);
         var go = new GameObject("View");
         go.SetActive(false);
         go.transform.SetParent(transform, false);
         View = go.AddComponent<MeasureView>();
         View.Terrain = Terrain;
-        View.Night = true;
+        View.House = House;
+        View.Night = !House;
         View.ManualStep = ManualStep;
         go.SetActive(true);
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;
@@ -51,6 +68,13 @@ public sealed class MarshBoot : MonoBehaviour
                 if (tile == null) continue;
                 terrain.Add(cell.x, cell.y, blocks ? tile.collision : "empty", tile.floorLeft, tile.floorRight, tile.Get("depth") == "deep");
             }
+        }
+        foreach (var prop in map.GetComponentsInChildren<LumaStateProp>())
+        {
+            var box = prop.GetComponent<BoxCollider2D>();
+            if (!box.enabled) continue;
+            Vector2 centre = (Vector2)prop.transform.localPosition + box.offset;
+            terrain.Platform((centre.x-box.size.x/2)*32,(centre.x+box.size.x/2)*32,(centre.y+box.size.y/2)*32);
         }
         return terrain;
     }

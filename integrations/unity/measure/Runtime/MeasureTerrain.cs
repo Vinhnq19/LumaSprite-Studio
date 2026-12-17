@@ -10,6 +10,9 @@ namespace LumaMeasure
         readonly int[] solidLeft, solidRight, deckLeft, deckRight;
         readonly bool[] deep;
 
+        readonly System.Collections.Generic.List<(double left,double right,double y)> platforms = new System.Collections.Generic.List<(double,double,double)>();
+        public void Platform(double left, double right, double y) => platforms.Add((left,right,y));
+
         public int Width => Cols * Size;
         public int Height => Rows * Size;
 
@@ -92,6 +95,9 @@ namespace LumaMeasure
                 if (centre > double.NegativeInfinity || side > double.NegativeInfinity && cy < from) break;
             }
             double top = side - centre > Lean || double.IsNegativeInfinity(centre) ? side : centre;
+            foreach (var p in platforms)
+                if (x+half > p.left && x-half < p.right && p.y <= y+Eps && p.y < skipDeck-Eps && p.y > top)
+                    top = deck = p.y;
             deckOnly = deck >= top - Eps && !(solid >= top - Eps);
             return top;
         }
@@ -128,7 +134,15 @@ namespace LumaMeasure
             for (int cy = Cell(y + Eps); cy <= Cell(y + 8); cy++)
             {
                 double d = Deck(cx, cy, cx * Size);
-                if (d > y + Eps && d <= y + 8 + Eps && double.IsNaN(Deck(cx - direction, cy, cx * Size)) && Cell(x - direction * half) != cx) return d;
+                double previous = Deck(cx - direction, cy, cx * Size);
+                if (d > y + Eps && d <= y + 8 + Eps && (double.IsNaN(previous) || previous <= y + Eps) && Cell(x - direction * half) != cx) return d;
+            }
+            foreach (var p in platforms)
+            {
+                double edge = direction > 0 ? p.left : p.right;
+                if (p.y > y + Eps && p.y <= y + 8 + Eps &&
+                    (x + direction * half - edge) * direction <= Eps &&
+                    (next + direction * half - edge) * direction > Eps) return p.y;
             }
             return double.NaN;
         }

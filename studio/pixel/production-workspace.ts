@@ -1,4 +1,8 @@
 import './production.css';
+import { buildRpgPropAsset, RPG_PROP_IDS, RPG_PROP_SPECS, type RpgPropId } from '../../src/studio/rpg-props.ts';
+import { buildMistfenProp, mistfenProps } from '../../src/studio/mistfen-props.ts';
+import { validateMetadata } from '../../src/studio/validation.ts';
+import type { PropRect, PropState } from '../../src/studio/types.ts';
 import { applyLibraryVersion, getAssetLibraryInfo } from '../../src/studio/asset-library.ts';
 import { type PixelAsset, type PixelDocument, uid } from '../../src/studio/pixel/model.ts';
 import { assetDependencies, defaultPpu, emptyProduction, productionKind, productionKinds, productionLimits, productionProfile,
@@ -78,6 +82,8 @@ export class ProductionWorkspace {
       </details>
       <div id="prod-panel-library" class="prod-panel">
         <div class="prod-side">
+          <label>Kệ đạo cụ<select id="prod-prop"></select></label>
+          <button type="button" id="prod-add-prop">Thêm đạo cụ vào dự án</button>
           <label>Tìm asset<input id="prod-search" type="search" autocomplete="off"></label>
           <label><input id="prod-members-only" type="checkbox"> Chỉ hiện thành viên collection</label>
           <div class="prod-fields"><label>Loại<select id="prod-kind-filter"></select></label><label>Nhóm phiên bản<select id="prod-group-filter"></select></label></div>
@@ -90,6 +96,19 @@ export class ProductionWorkspace {
             <div class="prod-fields"><label>Phân loại<select id="prod-kind"></select></label><label>Profile của asset<select id="prod-asset-profile"></select></label></div>
             <div class="row wrap"><button id="prod-save-asset" type="button">Lưu phân loại và profile</button><button id="prod-approve" type="button">Duyệt nội dung hiện tại</button><button id="prod-inspect" type="button">Kiểm style kỹ thuật</button></div>
             <div class="row wrap"><button id="prod-open-asset" type="button">Mở trong Pixel Editor</button><button id="prod-version" type="button">Tạo phiên bản từ asset</button><button id="prod-membership" type="button">Thêm vào collection</button></div>
+            <details id="prod-states"><summary>Trạng thái đạo cụ</summary>
+              <div class="prod-fields">
+                <label>Trạng thái<select id="prod-state"></select></label>
+                <label>Chuyển khi<select id="prod-trigger"><option value="">Không chuyển</option><option value="press">Bấm phím</option><option value="end">Hết khung</option></select></label>
+                <label>Đích<select id="prod-target"></select></label>
+                <label>Vùng bấm (x y rộng cao)<input id="prod-area" placeholder="0 0 32 32"></label>
+                <label>Va chạm (trống để kế thừa)<input id="prod-box" placeholder="0 24 32 8 hoặc - để tắt"></label>
+              </div>
+              <button type="button" id="prod-save-state">Lưu trạng thái</button>
+              <button type="button" id="prod-test-state">Thử chuyển</button>
+              <output id="prod-result"></output>
+              <canvas id="prod-state-picture" hidden style="image-rendering:pixelated;max-width:100%"></canvas>
+            </details>
             <fieldset id="prod-export-fields">
               <legend>Thông tin xuất</legend>
               <div class="prod-fields">
@@ -146,6 +165,7 @@ export class ProductionWorkspace {
           <div class="row wrap"><button id="prod-open-map" type="button">Mở Tilemap</button><button id="prod-refresh-map" type="button">Xác nhận bản đồ hiện tại</button></div>
           <label>Bố trí từ dưới lên<select id="prod-placement"></select></label>
           <label>Asset đã duyệt<select id="prod-sprite"></select></label>
+          <label><input type="checkbox" id="prod-front"> Trước nhân vật và lan can</label>
           <label>Animation<select id="prod-tag"></select></label>
           <div class="prod-fields"><label>X pivot<input type="number" id="prod-x" value="0" min="-4096" max="8192"></label><label>Y pivot<input type="number" id="prod-y" value="0" min="-4096" max="8192"></label></div>
           <div class="row wrap"><button id="prod-save-placement" class="primary" type="button">Lưu bố trí</button><button id="prod-remove-placement" type="button">Gỡ sprite</button></div>
@@ -280,6 +300,38 @@ export class ProductionWorkspace {
     this.el('search').oninput = () => { this.page = 0; this.renderList(); };
     for (const name of ['kind-filter', 'group-filter', 'members-only']) change(name, () => { this.page = 0; this.renderList(); });
     change('collection', () => { this.page = 0; this.renderLibrary(); });
+    this.select('prop', [
+      ...mistfenProps.map((key):[string,string]=>[key,'Mistfen · '+buildMistfenProp(key).name]),
+      ...RPG_PROP_IDS.map((key):[string,string]=>[key,RPG_PROP_SPECS[key].name])
+    ],'Chọn đạo cụ');
+    click('add-prop', async ()=>{
+      const key=this.value('prop');
+      if(!key) throw Error('Chọn đạo cụ.');
+      const asset=RPG_PROP_IDS.includes(key as RpgPropId)?buildRpgPropAsset(key as RpgPropId):buildMistfenProp(key);
+      await this.edit('Thêm đạo cụ',data=>{
+        this.doc.assets.push(asset);
+        this.assetId=asset.id;
+        data.assets.push({assetId:asset.id,kind:'prop',approved:null,profileId:null});
+      });
+    });
+    change('state',()=>this.fillState());
+    click('save-state',()=>this.saveState());
+    click('test-state',async ()=>{
+      const next=this.value('target'), trigger=this.value('trigger');
+      if(trigger && next){ this.field('state',next);this.fillState(); }
+      const a = this.asset, tag = a?.tags.find(t=>t.id===this.value('state'));
+      if (!a || !tag) throw Error('Chọn trạng thái.');
+      const pixels = await this.session.readFrame(tag.direction==='reverse'?tag.to:tag.from, a);
+      if (this.asset!==a || this.value('state')!==tag.id) return;
+      this.el('result').textContent=tag.name;
+      const canvas = this.el<HTMLCanvasElement>('state-picture');
+      canvas.width = a.w; canvas.height = a.h; canvas.style.width = Math.min(240,a.w*3)+'px';
+      const ctx=canvas.getContext('2d')!, img=ctx.createImageData(a.w,a.h);
+      const view = new DataView(img.data.buffer);
+      pixels.forEach((ink,i)=>view.setUint32(i*4,ink));
+      ctx.putImageData(img,0,0);
+      canvas.hidden=false;
+    });
     click('save-asset', () => this.saveAsset()); click('save-export', () => this.saveAsset());
     click('approve', async () => {
       await this.config.prepare(); await this.refresh();
@@ -394,6 +446,9 @@ export class ProductionWorkspace {
     this.el('asset-info').textContent = `v${lib.version} · ${a.w}×${a.h} · ${a.frames.length} frame · ${statuses[state]}${prof ? ` · ${prof.name}` : ''}`;
     this.el('asset-refs').textContent = [a.tags.length ? `Tags: ${a.tags.map(t => t.name).join(', ')}` : '',
       a.metadata.pivot && `Pivot ${a.metadata.pivot.x},${a.metadata.pivot.y}`, a.metadata.hitbox && 'Có hitbox'].filter(Boolean).join(' · ');
+    this.el('states').hidden=!a.tags.length;
+    this.select('state',a.tags.map(t=>[t.id,t.name]),'Chọn tag',a.tags.find(t=>t.id===this.value('state'))?.id ?? a.tags[0]?.id ?? '');
+    this.fillState();
     this.select('kind', productionKinds.map(k => [k, labels[k]]), 'Chọn loại', productionKind(this.doc, a.id));
     this.select('asset-profile', entries, 'Kế thừa collection', row?.profileId ?? '');
     this.el('membership').textContent = this.collection?.assets.includes(a.id) ? 'Gỡ khỏi collection' : 'Thêm vào collection';
@@ -522,11 +577,43 @@ export class ProductionWorkspace {
     this.fillPlacement();
   }
 
+  private fillState(): void {
+    const s=this.asset?.metadata.states?.find(s=>s.tagId===this.value('state'));
+    const rect=(b?:PropRect)=>b?[b.x,b.y,b.w,b.h].join(' '):'';
+    this.field('trigger',s?.trigger ?? '');
+    this.select('target',this.asset?.tags.map(t=>[t.id,t.name])??[],'Chọn tag',s?.next??'');
+    this.field('area',rect(s?.interaction));
+    this.field('box',s?.collision===null?'-':rect(s?.collision));
+    this.el('result').textContent='';
+    this.el('state-picture').hidden=true;
+  }
+
+  private async saveState(): Promise<void> {
+    const asset=this.asset,tagId=this.value('state');
+    if(!asset || !tagId) throw Error('Chọn tag.');
+    const rect=(text:string)=>{
+      const parts=text.trim().split(/[ ,]+/).map(Number);
+      if(parts.length!==4) throw Error('Nhập x y rộng cao.');
+      const [x,y,w,h]=parts;
+      return {x,y,w,h};
+    };
+    const box=this.value('box').trim(),area=this.value('area').trim();
+    const state:PropState={tagId};
+    if(area)state.interaction=rect(area);
+    if(box)state.collision=box==='-'?null:rect(box);
+    const trigger=this.value('trigger');
+    if(trigger==='press'||trigger==='end'){state.trigger=trigger;state.next=this.value('target');}
+    const states=[...(asset.metadata.states??[]).filter(t=>t.tagId!==tagId),state];
+    validateMetadata({asset:{states}});
+    await this.edit('Lưu trạng thái',()=>{asset.metadata.states=states;});
+  }
+
   private fillPlacement(): void {
     const row = this.placement;
     this.select('sprite', this.doc.assets.filter(a => this.catalog?.assets[a.id]?.status === 'approved' || row?.assetId === a.id)
       .map(a => [a.id, `${a.name} · v${getAssetLibraryInfo(this.doc, a.id).version}`]), 'Chọn asset', row?.assetId ?? this.value('sprite'));
     this.field('x', row?.x ?? 0); this.field('y', row?.y ?? 0);
+    this.el<HTMLInputElement>('front').checked=!!row?.front;
     this.fillTags(row?.tagId ?? '');
     for (const name of ['lower', 'raise', 'remove-placement']) this.el<HTMLButtonElement>(name).disabled = !row;
   }
@@ -549,7 +636,7 @@ export class ProductionWorkspace {
     await this.config.prepare(); await this.refresh();
     const assetId = this.value('sprite'), selected = this.catalog?.assets[assetId], old = this.placement;
     if (selected?.status !== 'approved') throw Error('Chỉ bố trí asset có nội dung đã duyệt.');
-    const placement: ScenePlacement = { id: old?.id ?? uid(), assetId, tagId: this.value('tag') || null, stamp: selected.stamp,
+    const placement: ScenePlacement = { ...(this.el<HTMLInputElement>('front').checked?{front:true}:{}), id: old?.id ?? uid(), assetId, tagId: this.value('tag') || null, stamp: selected.stamp,
       x: this.el<HTMLInputElement>('x').valueAsNumber, y: this.el<HTMLInputElement>('y').valueAsNumber };
     await this.edit('Lưu bố trí cảnh', () => {
       const scene = this.scene!;

@@ -1,8 +1,10 @@
 # T16B marsh: export the map through Studio, import it as Tilemaps, check links, run Play Mode tests, build the player.
-# Everything stays in .cache/t16b because the player contains Ranger pixels.
+# -House also exports the Mistfen house and runs the T16C checks in .cache/t16c.
+# Both players contain Ranger pixels. Keep them local.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
   [string]$Filter = '',
+  [switch]$House,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
@@ -11,7 +13,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
-  $root = Join-Path $repo '.cache/t16b'
+  $root = Join-Path $repo $(if ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
   $results = Join-Path $root $(if ($Filter) { 'results-partial' } else { 'results' })
@@ -24,9 +26,14 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'An approved T14 source changed.' }
   & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data
   if ($LASTEXITCODE -ne 0) { throw 'T15 data export failed.' }
-  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity | Out-Null
+  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House) { "house" } else { "marsh" }) | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Marsh export failed.' }
 
+  if ($House) {
+    & node --experimental-strip-types scripts/mistfen-house.ts
+    if ($LASTEXITCODE -ne 0) { throw 'House export failed.' }
+    Copy-Item -LiteralPath (Join-Path $repo 'out/review/t16c/mistfen.png') -Destination $data -Force
+  }
   [IO.File]::WriteAllText((Join-Path $project 'ProjectSettings/ProjectVersion.txt'), "m_EditorVersion: 6000.3.21f1`nm_EditorVersionWithRevision: 6000.3.21f1 (c02631ffc030)`n")
   # Same package list as run-platformer.ps1, so both sandboxes resolve to the same versions.
   [IO.File]::WriteAllText((Join-Path $project 'Packages/manifest.json'), @'

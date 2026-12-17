@@ -23,8 +23,13 @@ public static class LumaTilemapBuilder
             var set = LumaSpritePackage.ParseTilesetJson(File.ReadAllText(Path.Combine(physicalRoot, path)));
             tiles[set.id] = BuildTiles(set, root, root + "/" + path.Substring(0, path.Length - "tileset.json".Length) + "image.png", manifest.ppu);
         }
+        LumaMapData map = null;
         if (!string.IsNullOrEmpty(manifest.map))
-            BuildMap(LumaSpritePackage.ParseMapJson(File.ReadAllText(Path.Combine(physicalRoot, manifest.map))), tiles, root, manifest.ppu);
+        {
+            map = LumaSpritePackage.ParseMapJson(File.ReadAllText(Path.Combine(physicalRoot, manifest.map)));
+            BuildMap(map, tiles, root, manifest.ppu);
+        }
+        LumaPropBuilder.Build(manifest, map, root);
         AssetDatabase.SaveAssets();
     }
 

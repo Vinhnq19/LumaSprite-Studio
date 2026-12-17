@@ -58,6 +58,10 @@ export interface UnityFrameExport {
 }
 
 export interface UnityClipExport {
+  interaction?: AssetMetadata['hitbox'];
+  collision?: AssetMetadata['hitbox'] | null;
+  trigger?: 'press'|'end';
+  next?: string;
   name: string;
   tag?: string;
   loop: boolean;
@@ -118,6 +122,8 @@ export interface UnityStructureManifest {
 }
 
 export interface UnitySceneInstance {
+  state?: string;
+  front?: boolean;
   id: string;
   kind: 'prop' | 'structure';
   refId: string;
@@ -484,6 +490,13 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     }
 
     const states = buildClipsFromTags(propInput.asset, rects, undefined, propInput.exportNames?.clips);
+    for(const rule of propInput.asset.metadata.states ?? []){
+      const index = propInput.asset.tags.findIndex(t=>t.id===rule.tagId);
+      const next = rule.next && states[propInput.asset.tags.findIndex(t=>t.id===rule.next)]?.name;
+      if(index < 0 || (rule.next && !next)) throw Error('Tag trạng thái đạo cụ không còn tồn tại.');
+      const {interaction,collision,trigger}=rule;
+      Object.assign(states[index],{interaction,collision,trigger,next});
+    }
     validateClipNames(propInput.asset, states);
     props.push({
       id: propInput.id,

@@ -1,6 +1,6 @@
 # T16C · Nhà sàn và đạo cụ Mistfen
 
-Trạng thái: Owner duyệt ngày 16/12/2026. Chưa sửa mã, chưa vẽ. Bắt đầu từ bước 1.
+Owner duyệt kế hoạch ngày 16/12/2026, chọn mẫu A và giao Codex làm tiếp ngày 17/12/2026. Owner yêu cầu đồng bộ nét, tăng độ tương phản và làm tiếp các bước còn lại. Đã triển khai Studio và Unity, chờ Owner chơi thử. Xem [bàn giao](../tasks/T16C-handoff.md).
 
 ## Mục tiêu
 
@@ -89,8 +89,8 @@ Cao của thùng và cỡ cây có thể chỉnh sau khi Owner xem ảnh mẫu. 
 
 ## Thứ tự và điểm dừng
 
-1. **Ảnh mẫu.** Antigravity tạo 2–3 ảnh nhà sàn và đạo cụ từ mô tả bằng chữ, không gửi ảnh Ranger hay Warrior. **Dừng: Owner chọn.**
-2. **Hình.** Claude vẽ tileset nhà và đạo cụ. Ghép hai căn khác nhau từ cùng bộ mảnh. Trang xem có ảnh 1×, ảnh phóng, Ranger và Knight đứng cạnh, từng trạng thái, lớp va chạm. **Dừng: Owner duyệt hình.**
+1. **Ảnh mẫu (đã xong).** Owner cho phép Codex tạo ba ảnh từ chữ bằng ImageGen và chọn **A** (`out/review/t16c/A.png`). Nhà mái đơn dốc, cửa giữa, hai cửa sổ sáng, lan can gỗ. Không gửi ảnh Ranger hay Warrior.
+2. **Hình.** Codex vẽ tileset nhà và đạo cụ. Ghép hai căn khác nhau từ cùng bộ mảnh. Trang xem có ảnh 1×, ảnh phóng, Ranger và Knight đứng cạnh, từng trạng thái, lớp va chạm. **Dừng: Owner duyệt hình.**
 3. **Studio.** Dữ liệu trạng thái, giao diện, xem cảnh, kệ mẫu. Viết test hỏng trước. Codex review.
 4. **Unity.** Prefab, trạng thái, bản chơi. Codex review. **Dừng: Owner chơi thử.**
 5. **Đóng.** Sửa theo góp ý, tài liệu, ma trận kiểm kê, một commit, không push.

@@ -9,7 +9,9 @@ namespace LumaMeasure
     {
         public MeasureSim Sim;
         public string Actor = "Ranger";
-        public bool Night, ManualStep;
+        public bool Night, ManualStep, House;
+        public string InteractionHint;
+        SpriteRenderer mistfen;
         public RenderTexture Target;
         /// <summary>Set before the view wakes up to play on a map instead of the T15 measuring course.</summary>
         public MeasureTerrain Terrain;
@@ -69,6 +71,7 @@ namespace LumaMeasure
             for (int i = 0; i < LayerNames.Length; i++)
                 for (int j = 0; j < backgrounds.GetLength(1); j++)
                     backgrounds[i, j] = Place(LayerNames[i], null, 0, 0, -100 + i * 10);
+            if (House) mistfen = Place("Mistfen", Image("mistfen", Vector2.zero), 0, 0, -1);
             SetNight(Night);
             if (Terrain == null) DrawCourse();
             player = Place("Actor", null, 0, 0, 10);
@@ -136,6 +139,7 @@ namespace LumaMeasure
             Night = night;
             if (data == null) return;
             shownNight = night;
+            if (mistfen) mistfen.enabled = !night;
             for (int i = 0; i < LayerNames.Length; i++)
             {
                 var sprite = Image(LayerNames[i] + (Night ? "_night" : "_day"), Vector2.zero);
@@ -328,9 +332,9 @@ namespace LumaMeasure
                     $"{fps:F1} FPS ({FrameCapName(cap)})  |  {Actor}  |  {Sim.State}  |  {HudClip()} / khung {Sim.Frame}\n" +
                     $"Đêm {OnOff(Night)}  ·  Nối {OnOff(Actor == "Ranger" && Sim.Links)}  ·  Nhảy gốc {OnOff(Sim.AuthoredJump)}  ·  Lấy đà {OnOff(Sim.Anticipation)}  ·  Bỏ {droppedMs:F1} ms\n" +
                     "A/D hoặc ←/→ Chạy  ·  Space Nhảy  ·  S/↓ Cúi  ·  Shift Lướt  ·  C Trượt  ·  J Đánh\n" +
-                    (Terrain == null ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm\n" +
+                    (Terrain == null || House ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm\n" +
                     "K Nối  ·  G Nhảy gốc  ·  L Lấy đà  ·  " + (Terrain == null ? "F2 Demo" : $"B Tự bước bậc 8 px: {OnOff(Sim.StepUp)}") + "  ·  F3 FPS  ·  H HUD  ·  Esc Thoát\n" +
-                    (Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM"));
+                    (House ? InteractionHint : Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM"));
             }
             GUI.color = color;
         }

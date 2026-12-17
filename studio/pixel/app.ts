@@ -16,7 +16,7 @@ import { CLEAN_LIMIT, PixelCanvas, type Tool } from './canvas.ts';
 import { Timeline } from './timeline.ts';
 import { readStudioPng } from './read-png.ts';
 import { Commands, bindingErrors, reserved, type Bindings } from '../../src/studio/pixel/commands.ts';
-import { newAsset, newDocument, newLayer, composite, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireStringify, type PixelAsset, type PixelDocument, type PixelLayer } from '../../src/studio/pixel/model.ts';
+import { newAsset, newDocument, newLayer, composite, removeTag, resizeAsset, mergeDown, presets, uid, playback, playbackTag, isLocked, validateDocument, wireStringify, type PixelAsset, type PixelDocument, type PixelLayer } from '../../src/studio/pixel/model.ts';
 import { parseHex, toHex } from '../../src/studio/raster.ts';
 import { renderAssetLibraryPanel } from './asset-library-panel.ts';
 import { removeAssetLibraryAndReferences } from '../../src/studio/asset-library.ts';
@@ -504,7 +504,7 @@ for (const id of ['onion-before', 'onion-after', 'onion-opacity', 'onion-prev-co
 function fillTag(): void { const a = session.asset!; const t = a.tags.find(t => t.id === select('tag-list').value); input('tag-name').value = t?.name ?? ''; select('tag-from').replaceChildren(...a.frames.map((f, i) => option(f.id, String(i + 1)))); select('tag-to').replaceChildren(...a.frames.map((f, i) => option(f.id, String(i + 1)))); select('tag-from').value = t?.from ?? a.frames[0].id; select('tag-to').value = t?.to ?? a.frames.at(-1)!.id; select('tag-direction').value = t?.direction ?? 'forward'; input('tag-loop').checked = t?.loop ?? true; }
 bind('tag-edit', () => { if (!session.asset) return; select('tag-list').replaceChildren(option('', '+ Tag mới'), ...session.asset.tags.map(t => option(t.id, t.name))); fillTag(); show('tag-dialog'); }); select('tag-list').onchange = fillTag;
 $('tag-form').onsubmit = e => { e.preventDefault(); safe(() => { session.change('Lưu tag animation', () => { const a = session.asset!, t = { id: select('tag-list').value || uid(), name: input('tag-name').value.trim(), from: select('tag-from').value, to: select('tag-to').value, direction: select('tag-direction').value as 'forward' | 'reverse' | 'ping-pong', loop: checked('tag-loop') }; const i = a.tags.findIndex(k => k.id === t.id); if (i < 0) a.tags.push(t); else a.tags[i] = t; }); close('tag-dialog'); })(); };
-bind('tag-delete', () => { session.change('Xóa tag', () => session.asset!.tags = session.asset!.tags.filter(t => t.id !== select('tag-list').value)); close('tag-dialog'); });
+bind('tag-delete', () => { session.change('Xóa tag', () => removeTag(session.asset!, select('tag-list').value)); close('tag-dialog'); });
 bind('metadata-save', () => session.change('Metadata game', () => { session.asset!.metadata = JSON.parse($<HTMLTextAreaElement>('metadata').value); }));
 
 function openCommands(): void { renderCommands(); show('commands-dialog'); input('commands-filter').focus(); }

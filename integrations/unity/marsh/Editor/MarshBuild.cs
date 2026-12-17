@@ -98,7 +98,28 @@ public static class MarshBuild
         LumaMeasure.MeasureBuild.Setup();
         PlayerSettings.productName = "LumaMarsh";
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        new GameObject("Luma Marsh").AddComponent<MarshBoot>();
+        var boot = new GameObject("Luma Marsh").AddComponent<MarshBoot>();
+        string house = Path.Combine(Arg("-luma-in"),"house-5.zip");
+        if (File.Exists(house))
+        {
+            const string village = "Assets/Resources/LumaSprite/village-draft";
+            LumaSpriteUnityImporter.ImportPackage(house);
+            string path = village+"/PropPrefabs/door.prefab";
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            Check(!string.IsNullOrEmpty(guid), "Door prefab");
+            string spriteKeys() => string.Join(",", AssetDatabase.LoadAssetAtPath<GameObject>(path)
+                .GetComponent<LumaStateProp>().states.SelectMany(s=>s.frames).Select(sprite=>{
+                    Check(sprite && AssetDatabase.Contains(sprite), "Door frame exists");
+                    AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sprite, out string sheetGuid, out long frameId);
+                    return sheetGuid + ":" + frameId;
+                }));
+            string keys = spriteKeys();
+            LumaSpriteUnityImporter.ImportPackage(house);
+            Check(guid == AssetDatabase.AssetPathToGUID(path) && spriteKeys() == keys, "Door GUID and frame IDs on reimport");
+            var map = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
+            Check(map.GetComponentsInChildren<LumaStateProp>().Length==8, "Eight prop instances");
+            boot.House = true;
+        }
         Check(EditorSceneManager.SaveScene(scene, ScenePath), "Scene saved");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();

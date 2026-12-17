@@ -85,12 +85,12 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. Nhà sàn và đạo cụ Mistfen là [phần làm tiếp theo](docs/plans/T16C-building-props-plan.md). Nền động, sinh vật, vật phẩm và giao diện game chưa có.
+- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. Nền động, sinh vật, vật phẩm và giao diện game chưa có.
 - Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
 - Tilemap trong Unity chưa hỗ trợ ô động, và mới thử với bộ render mặc định.
 
 ## Giấy phép và báo lỗi
 
-Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Bộ tile Mistfen chưa công bố giấy phép. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Bộ tile, nhà sàn và đạo cụ Mistfen chưa công bố giấy phép. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

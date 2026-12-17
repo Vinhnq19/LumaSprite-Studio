@@ -1,0 +1,83 @@
+using System;
+using UnityEngine;
+
+[RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
+public sealed class LumaStateProp : MonoBehaviour
+{
+    [Serializable]
+    public class State
+    {
+        public string name, trigger, next;
+        public Sprite[] frames;
+        public int[] milliseconds;
+        public bool loop;
+        public Rect interaction, collision;
+    }
+
+    public State[] states;
+    public string initial;
+    public string Current => states[index].name;
+    public event Action<string> Changed;
+    public event Action Interacted;
+    int index, frame;
+    float elapsed;
+    SpriteRenderer image;
+    BoxCollider2D body;
+
+    void Awake() { SetState(initial); }
+
+    public void SetState(string key)
+    {
+        int target = string.IsNullOrEmpty(key) ? 0 : Array.FindIndex(states,s => s.name == key);
+        if (target < 0) throw new ArgumentException("Unknown prop state " + key);
+        if (!image) image = GetComponent<SpriteRenderer>();
+        if (!body) body = GetComponent<BoxCollider2D>();
+        index = target;
+        frame = 0;
+        elapsed = 0;
+        var s = states[index];
+        image.sprite = s.frames[0];
+        body.enabled = s.collision.width > 0 && s.collision.height > 0;
+        if (body.enabled) { body.size = s.collision.size; body.offset = s.collision.center; }
+        Changed?.Invoke(s.name);
+    }
+
+    public bool Contains(Vector2 point) => states[index].interaction.Contains(transform.InverseTransformPoint(point));
+
+    public static LumaStateProp Nearest(LumaStateProp[] props, Vector2 point)
+    {
+        float distance = float.PositiveInfinity;
+        LumaStateProp best = null;
+        foreach (var prop in props)
+        {
+            if (!prop || !prop.isActiveAndEnabled || !prop.Contains(point)) continue;
+            float d = ((Vector2)prop.transform.position - point).sqrMagnitude;
+            if (d < distance) { best = prop; distance = d; }
+        }
+        return best;
+    }
+
+    public void Press()
+    {
+        var s = states[index];
+        if (s.trigger == "end") return;
+        if (s.trigger == "press") SetState(s.next);
+        Interacted?.Invoke();
+    }
+
+    void Update() => Advance(Time.deltaTime * 1000);
+    public void Advance(float ms)
+    {
+        var s = states[index];
+        elapsed += ms;
+        while (elapsed >= s.milliseconds[frame])
+        {
+            elapsed -= s.milliseconds[frame];
+            if (frame + 1 < s.frames.Length) frame++;
+            else if (s.trigger == "end") { SetState(s.next); return; }
+            else if (s.loop) frame = 0;
+            else { elapsed = 0; return; }
+            image.sprite = s.frames[frame];
+        }
+    }
+}

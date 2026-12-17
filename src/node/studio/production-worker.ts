@@ -121,7 +121,7 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
       frames.forEach(frame => include(asset.id, frame.id));
     }
     const pivot = asset.metadata.pivot ?? { x: 0, y: 0 };
-    return { id: placement.id, assetId: asset.id, name: asset.name, x: placement.x, y: placement.y,
+    return { ...(placement.front ? {front:true} : {}), id: placement.id, assetId: asset.id, name: asset.name, x: placement.x, y: placement.y,
       pivot: { x: pivot.x * asset.w, y: pivot.y * asset.h }, track: keys.get(key)! };
   });
   const trackPixels = sequences.reduce((sum, item) => sum + item.asset.w * item.asset.h * item.frames.length, w * h);
@@ -134,7 +134,14 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
       return { id: frame.id, durationMs: frame.duration, rgba: raster.get(frame.id)! };
     }) };
   });
-  return { width: w, height: h, tileSize, terrain: renderMapCells(doc, map.id).data, sprites, tracks };
+  const visible = map.layers.map(l => l.visible);
+  const render = (front:boolean) => {
+    map.layers.forEach((l,i)=>{ l.visible = visible[i] && (l.drawClass==='overhead')===front; });
+    try { return renderMapCells(doc,map.id).data; }
+    finally { map.layers.forEach((l,i)=>{l.visible=visible[i]}); }
+  };
+  const overhead = map.layers.some(l=>l.visible && l.drawClass==='overhead') ? render(true) : undefined;
+  return { width:w, height:h, tileSize, terrain:render(false), ...(overhead ? {overhead} : {}), sprites, tracks };
 }
 
 type PackageKind = ExportRecord['kind'];
@@ -410,7 +417,9 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
     const { id, assetId, x, y } = placement, kind = kinds.get(assetId), pivot = propsByAsset.get(assetId);
     if (pivot) {
       const asset = findAsset(doc, assetId), previewPivot = asset.metadata.pivot ?? { x: 0, y: 0 };
-      instances.push({ id, kind: 'prop', refId: assetIds.get(assetId)!,
+      const tag = asset.tags.find(t => t.id === placement.tagId);
+      const state = tag && (plan.exportNames.get(assetId)?.clips.get(tag.id) ?? tag.name);
+      instances.push({ id, kind: 'prop', ...(state ? {state} : {}), ...(placement.front ? {front:true} : {}), refId: assetIds.get(assetId)!,
         x: Math.round(x - previewPivot.x * asset.w) + pivot.x, y: Math.round(y - previewPivot.y * asset.h) + pivot.y });
     } else if (kind === 'character' && !spawnPx) spawnPx = { x, y };
     else skippedPlacements.push({ placementId: id, assetId,

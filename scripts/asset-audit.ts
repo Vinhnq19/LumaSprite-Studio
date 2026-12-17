@@ -12,6 +12,7 @@ import { buildStarterAsset } from '../src/studio/pixel/starter-kits.ts';
 import { emptyProduction } from '../src/studio/production.ts';
 import { fitsWalkable } from '../src/studio/native-scene.ts';
 import { compareRgbaExact, renderNativeScene } from '../src/studio/native-scene-render.ts';
+import { buildMistfenProp } from '../src/studio/mistfen-props.ts';
 import { buildRpgPropAsset, RPG_PROP_SPECS } from '../src/studio/rpg-props.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../src/studio/scene-preview.ts';
 import { buildBlob47Rules, resolveAutoTileRule, TERRAIN_BITS, terrainSlot } from '../src/studio/terrain.ts';
@@ -252,10 +253,13 @@ async function auditPropChest(runDir: string, record: Recorder): Promise<void> {
       if ((closedBody[y * chest.w + x] & 255) > 0) { if (y <= 14) upperBodyPx++; if (y >= 19) lowerBodyPx++; }
     }
   }
+  const modular = buildMistfenProp('chest');
+  const separate = modular.layers.some(l=>l.name==='Nắp') && modular.layers.some(l=>l.name==='Thân') &&
+    modular.tags.some(t=>t.name==='empty') && modular.tags.some(t=>t.name==='full');
   record(
     'suspicion', 'S4',
-    !layerNames.some(n => /lid|nap/i.test(n)) && !tagNames.some(n => /empty|rong/i.test(n)) ? 'CONFIRMED' : 'NOT_CONFIRMED',
-    `Layers=[${layerNames.join(', ')}] (không có layer nắp riêng; trên body có ${upperBodyPx} px vùng nắp y<=14 và ${lowerBodyPx} px vùng thân y>=19, mở nắp đổi ${bodyDiff} px trên cùng body); tags=[${tagNames.join(', ')}] (${chest.frames.length} frame, không có "empty").`,
+    !separate ? 'CONFIRMED' : 'NOT_CONFIRMED',
+    `Mistfen: ${modular.layers.map(l=>l.name)} / ${modular.tags.map(t=>t.name)}. RPG cũ: Layers=[${layerNames.join(', ')}] (không có layer nắp riêng; trên body có ${upperBodyPx} px vùng nắp y<=14 và ${lowerBodyPx} px vùng thân y>=19, mở nắp đổi ${bodyDiff} px trên cùng body); tags=[${tagNames.join(', ')}] (${chest.frames.length} frame, không có "empty").`,
   );
 
   const createdDoc = store.create('Chest Audit', chest.w, chest.h);

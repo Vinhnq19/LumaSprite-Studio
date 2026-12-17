@@ -20,7 +20,7 @@ export interface ProductionAsset {
 }
 export interface StyleProfile { id: string; name: string; direction: ArtDirection; view: string; pixelScale: number; lockPalette: boolean }
 export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[]; exportId?: string }
-export interface ScenePlacement { id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp }
+export interface ScenePlacement { front?: boolean; id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp }
 export interface ProductionScene { id: string; name: string; mapId: string; mapSha256: string; placements: ScenePlacement[] }
 export interface Production {
   version: 1;
@@ -265,8 +265,9 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     const mapId = dataId(v.mapId, 'ID map');
     if (doc && !(maps && Object.hasOwn(maps, mapId))) throw Error('Bản đồ còn được cảnh tham chiếu hoặc không tồn tại.');
     const placements = dataArray(v.placements, 0, productionLimits.scenePlacements, 'Bố trí cảnh').map(rawPlacement => {
-      const p = dataObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp'], 'Sprite trong cảnh');
+      const p = dataObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp', ...(rawPlacement && Object.hasOwn(rawPlacement, 'front') ? ['front'] : [])], 'Sprite trong cảnh');
       return { id: dataId(p.id, 'ID bố trí'), assetId: assetId(p.assetId), stamp: stamp(p.stamp),
+        ...(p.front === undefined ? {} : { front: dataBoolean(p.front, 'Lớp trước') }),
         tagId: p.tagId === null ? null : dataId(p.tagId, 'ID tag'), x: dataNumber(p.x, -4096, 8192, 'X', true), y: dataNumber(p.y, -4096, 8192, 'Y', true) };
     });
     dataUnique(placements.map(p => p.id), 'Bố trí cảnh');

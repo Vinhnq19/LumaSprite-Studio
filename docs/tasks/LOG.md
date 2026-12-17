@@ -550,3 +550,27 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: thêm độ trễ 800 ms thì bản cũ hỏng đúng lỗi của CI, bản mới đạt. test/external-engine.test.ts 7/7.
 - State: xem CI của commit này trên GitHub.
 - Next: T16C bước 1.
+
+## 2026-12-17 11:09 · Codex · T16C
+- Done: Bước 1. Dừng Antigravity, Owner cho phép Codex tạo ảnh trực tiếp bằng image_gen từ chữ. Ba mẫu out/review/t16c/{A,B,C}.png, mô tả ở .cache/t16c/brief.txt. Chưa commit.
+- Checks: npm run typecheck 0 lỗi, node --test test/mistfen-terrain.test.ts test/repo-invariants.test.ts 12/12, SHA-256 ba bản sao khớp nguồn.
+- State: waiting-owner — chờ chọn mẫu.
+- Next: Owner chọn A (mái đơn), B (nhà dài), C (mái lệch) hoặc phối chi tiết trước bước 2.
+
+## 2026-12-17 11:12 · Codex · T16C
+- Done: Owner chọn A qua chat. Cập nhật BOARD, HANDOFF §6 và plan T16C. Chưa commit.
+- Checks: Xác nhận out/review/t16c/A.png còn trên máy (1.723.388 byte). Chỉ sửa tài liệu.
+- State: ready — đã chốt mẫu cho bước 2.
+- Next: Claude vẽ tileset và bảy đạo cụ theo A, ghép hai căn và dừng cho Owner duyệt hình.
+
+## 2026-12-17 11:21 · Codex · T16C
+- Done: Bước 2 theo mẫu A. 44 ô, hai nhà, 7 đạo cụ tách lớp trong .cache/t16c/, trang out/review/t16c/index.html, bàn giao docs/tasks/T16C-handoff.md. Chưa commit.
+- Checks: npm run typecheck và tsc riêng house.ts đạt. node --test test/mistfen-terrain.test.ts test/terrain.test.ts test/phase5-terrain-props.test.ts test/repo-invariants.test.ts 22/22. pixel-harmony analyze đã chạy. PixelStore đọc lại 2 map và 11 tài sản khớp pixel. Chrome kiểm 7 điều khiển trên cả hai căn 2 lượt đạt. Chưa chạy Unity.
+- State: waiting-owner — chờ duyệt hình bước 2.
+- Next: Owner mở out/review/t16c/index.html, duyệt hoặc nêu điểm sửa. Sau duyệt mới làm bước 3.
+
+## 2026-12-17 11:59 · Codex · T16C
+- Done: Owner yêu cầu chỉnh hình và làm tiếp đến bàn giao. 46 ô, 7 đạo cụ, 2 cảnh, kệ và trạng thái trong Production, prefab Unity và bản chơi. Xem docs/tasks/T16C-handoff.md. Commit T16C chứa mục này, không push.
+- Checks: typecheck và build đạt. npm test 427 đạt, 0 lỗi, 2 TODO. Giao diện 102/103, chạy lại hai ca 6/6, cuối 103/103. Audit 30 PASS 0 FAIL 18 NOT_RUN. Khôi phục ZIP khớp 36 PNG. Unity 6000.3.21f1 Windows x64 giữ GUID và ID, PlayMode Mistfen 23/23, T15 35/35, T16A 6/6, Courtyard 6+6, Platformer 1+1. Dựng EXE đạt, mở 10 giây không ngoại lệ.
+- State: waiting-owner — đã bàn giao phần triển khai, chờ Owner chơi thử. Chưa có review độc lập.
+- Next: Owner chạy .cache/t16c/play/LumaMarsh.exe, thử E cạnh cửa, rương, đèn và Tab đổi nhân vật. Sửa theo phản hồi hoặc xác nhận đóng T16C.

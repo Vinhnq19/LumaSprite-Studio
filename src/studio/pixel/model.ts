@@ -150,12 +150,21 @@ export function duplicateFrame(a: PixelAsset, frameId: string, mode: 'blank' | '
   if (events) a.metadata.events = events.flatMap(e => [{ frame: a.frames.findIndex(k => k.id === e.frameId), name: e.name }, ...(mode !== 'blank' && e.frameId === frameId ? [{ frame: index + 1, name: e.name }] : [])]);
   validateAsset(a); return f.id;
 }
+export function removeTag(a: PixelAsset, tagId: string): void {
+  a.tags = a.tags.filter(t => t.id !== tagId);
+  if (!a.metadata.states) return;
+  a.metadata.states = a.metadata.states.filter(s => s.tagId !== tagId);
+  for (const state of a.metadata.states) {
+    if (state.next === tagId) { delete state.next; delete state.trigger; }
+  }
+  if (!a.metadata.states.length) delete a.metadata.states;
+}
 export function deleteFrames(a: PixelAsset, ids: string[]): void {
   const keep = a.frames.filter(f => !ids.includes(f.id)); if (!keep.length) throw new Error('Cần giữ ít nhất một frame.');
   for (const tag of [...a.tags]) {
     const start = a.frames.findIndex(f => f.id === tag.from), end = a.frames.findIndex(f => f.id === tag.to);
     const remaining = a.frames.slice(Math.min(start, end), Math.max(start, end) + 1).filter(f => !ids.includes(f.id));
-    if (!remaining.length) a.tags = a.tags.filter(t => t !== tag);
+    if (!remaining.length) removeTag(a, tag.id);
     else { tag.from = remaining[0].id; tag.to = remaining.at(-1)!.id; }
   }
   const events = a.metadata.events?.flatMap(e => { const f = a.frames[e.frame]; const i = keep.findIndex(k => k.id === f?.id); return i < 0 ? [] : [{ ...e, frame: i }]; });
@@ -186,6 +195,16 @@ export function resizeAsset(a: PixelAsset, w: number, h: number, mode: 'canvas' 
     const b = a.metadata.hitbox;
     if (mode === 'scale') { b.x *= w / oldW; b.y *= h / oldH; b.w *= w / oldW; b.h *= h / oldH; }
     else { b.x += dx; b.y += dy; }
+  }
+  for (const state of a.metadata.states ?? []) {
+    for (const b of [state.interaction, state.collision]) {
+      if (!b) continue;
+      if (mode === 'canvas') { b.x += dx; b.y += dy; }
+      else {
+        b.x = Math.round(b.x * w / oldW); b.y = Math.round(b.y * h / oldH);
+        b.w = Math.max(1, Math.round(b.w * w / oldW)); b.h = Math.max(1, Math.round(b.h * h / oldH));
+      }
+    }
   }
   a.w = w; a.h = h;
 }
@@ -445,6 +464,10 @@ export function validateAsset(a: PixelAsset): void {
   for (const t of a.tags) if (!a.frames.some(f => f.id === t.from) || !a.frames.some(f => f.id === t.to) || !['forward', 'reverse', 'ping-pong'].includes(t.direction) || typeof t.loop !== 'boolean' || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 100) throw new Error('Tag không hợp lệ.');
   if (a.metadata.events?.some(e => e.frame >= a.frames.length)) throw new Error('Event trỏ tới frame không tồn tại.');
   validateMetadata({ [a.id]: a.metadata });
+  for (const state of a.metadata.states ?? []) {
+    if (!a.tags.some(t => t.id === state.tagId) || (state.next && !a.tags.some(t => t.id === state.next)))
+      throw Error('Tag trạng thái không tồn tại.');
+  }
   if (a.provenance?.batch !== undefined) {
     const targetW = a.provenance.batch.config?.target?.w;
     const targetH = a.provenance.batch.config?.target?.h;

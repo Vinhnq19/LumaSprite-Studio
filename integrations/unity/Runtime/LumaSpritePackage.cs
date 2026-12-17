@@ -19,7 +19,9 @@ public sealed class LumaFrameData
 
 public sealed class LumaClipData
 {
-    public string name, direction;
+    public string name, direction, trigger, next;
+    public bool hasCollision;
+    public RectInt interaction, collision;
     public bool loop;
     public List<LumaFrameData> frames = new List<LumaFrameData>();
     public int TotalDurationMs
@@ -65,7 +67,8 @@ public sealed class LumaStructureData
 
 public sealed class LumaInstanceData
 {
-    public string id, kind, refId, lightColor;
+    public string id, kind, refId, lightColor, state;
+    public bool front;
     public int x, y;
     public bool destructible;
     public float lightRadius, lightIntensity;
@@ -474,6 +477,9 @@ public static class LumaSpritePackage
             {
                 name = OptStr(c, "name"),
                 direction = OptStr(c, "direction", "forward"),
+                trigger = OptStr(c,"trigger"), next = OptStr(c,"next"),
+                interaction = ReadRect(Json.Obj(c,"interaction")),
+                hasCollision = c.ContainsKey("collision"), collision = ReadRect(Json.Obj(c,"collision")),
                 loop = OptBool(c, "loop", true),
             };
             clip.frames = ReadFrames(Json.Arr(c, "frames"));
@@ -599,6 +605,7 @@ public static class LumaSpritePackage
                     id = OptStr(inst, "id"),
                     kind = OptStr(inst, "kind"),
                     refId = OptStr(inst, "refId"),
+                    state = OptStr(inst,"state"), front = OptBool(inst,"front"),
                     x = OptInt(inst, "x"),
                     y = OptInt(inst, "y"),
                     destructible = OptBool(inst, "destructible"),

@@ -32,6 +32,8 @@ Chủ dự án có thể giao một layer qua cầu nối thay vì để agent g
 
 Trong Unity, chép `integrations/unity/Runtime` và `integrations/unity/Editor` vào `Assets/`, rồi dùng menu **LumaSprite → Import Studio Package...**. Giới hạn đã biết: [T16A](tasks/T16A-asset-data.md).
 
+Trong Production → Thư viện, chọn **Kệ đạo cụ** để thêm mẫu RPG hoặc Mistfen. Đặt vùng bấm, va chạm và tag đích trong **Trạng thái đạo cụ**. Khi bố trí cảnh, chọn tag khởi đầu và bật **Trước nhân vật và lan can** nếu cần. Gói Unity của collection có prefab riêng cho mỗi đạo cụ, cùng các instance trong prefab bản đồ. Xem [T16C](tasks/T16C-handoff.md).
+
 Tileset thành `LumaTile` và bản đồ của cảnh thành prefab Tilemap. Dốc và nửa bậc đặt bằng trường `floor` của ô (chiều cao mép trái, mép phải). Mẫu đầy đủ và cách kiểm: [T16B](tasks/T16B-terrain.md).
 
 Kiểm lại liên kết: `npm run build`, `node --experimental-strip-types scripts/t16a-acceptance.ts`, rồi `pwsh -File integrations/unity/run-collection-links.ps1`.

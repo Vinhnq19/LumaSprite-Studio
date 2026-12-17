@@ -1,0 +1,64 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mistfen · Nhà sàn A</title>
+<style>
+*{box-sizing:border-box}body{background:#0f1c21;color:#e5efeb;font:16px/1.5 system-ui;margin:auto;max-width:1340px;padding:3vw}
+header,nav,.row,.gallery{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between}
+h1,h2,p{margin:6px 0 16px}h1{font:normal clamp(32px,4vw,52px) Georgia}small,a{color:#a5d6c4;letter-spacing:.06em}
+nav{padding:14px 0}button,select,a{padding:9px 12px;border:1px solid #436069;background:#192d35;color:#e5efeb;border-radius:6px;font:inherit;cursor:pointer}button:hover,a:hover{background:#38545c}
+input{accent-color:#f9c672}section{border-top:1px solid #36505a;padding:20px 0}article{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+canvas,img{image-rendering:pixelated;max-width:100%;height:auto;display:block}canvas{background:#243c45}figcaption,p{color:#abc2c5}figure{margin:0}figcaption{padding:6px 0}
+.gallery{align-items:end;gap:22px}.gallery figure{background:#20363e;padding:12px;border-radius:7px}b{color:#ffcb79}label{white-space:nowrap}nav{position:sticky;top:0;background:#0f1c21;z-index:1}
+@media(max-width:800px){nav{position:static}}
+</style>
+<header><div><small>MISTFEN　 /　 T16C　 /　 BẢN CHƠI THỬ</small><h1>Nhà sàn ven đầm</h1></div><div class="row"><a href="A.png" id="concept">Xem mẫu A ↗</a><a href="studio.zip" download>Tải bản Studio ↓</a></div></header>
+<nav>
+<label>Cửa <select id="door"><option>Đóng</option><option>Đang mở</option><option>Mở</option></select></label>
+<label>Rương <select id="chest"><option>Đóng</option><option>Đang mở</option><option>Có đồ</option><option>Rỗng</option></select></label>
+<label><input type=checkbox checked id="lamp"> Đèn</label>
+<label><input type=checkbox checked id="actors"> Nhân vật</label>
+<label><input type=checkbox checked id="over"> Lớp trước</label>
+<label><input type=checkbox id="hit"> Va chạm</label>
+<label>Zoom <select id="zoom"><option>2</option><option selected>3</option><option>4</option></select>×</label>
+</nav>
+<p>Đường xanh đánh dấu mặt đứng được. <b>Khung vàng</b> là vùng tương tác của đạo cụ. Các nút chỉ đổi hình trong bản xem thử.</p>
+<main></main><section><h2>Đạo cụ và cửa sổ</h2><div class="gallery"></div></section>
+<section><h2>Bộ mảnh nhà · 46 ô</h2><p>Ô 16 × 16 px · Cửa 32 × 64 px · Sàn cao 16 px · Mỗi bậc 8 px</p><img src="house.png" width="768" style="background:#294149"></section>
+<script>
+const concept=new Image();concept.onerror=()=>document.querySelector('#concept').hidden=true;concept.src='A.png'
+const layouts=LAYOUTS, $=s=>document.querySelector(s),images={}
+const load=k=>{if(!images[k]){let im=new Image();im.src=k+'.png';images[k]=im}return images[k]}
+for(const {r} of layouts){
+ for(const k of ['scene','actors','over','hit'])load(k+r)
+ $('main').insertAdjacentHTML('beforeend','<section><h2>'+(r===5?'01　Nhà 10 ô · Cửa sổ sáng':'02　Nhà 12 ô · Cửa sổ đóng và mở')+'</h2><article>'+['zoom','native'].map(k=>'<figure><canvas width="320" height="208" id="'+k+r+'"></canvas><figcaption>'+(k==='native'?'1× · 320 × 208':'Phóng để xem nét')+'</figcaption></figure>').join('')+'</article></section>')
+}
+for(const [k,title,labels] of [
+ ['door','Cửa',['Đóng','Đang mở','Mở']],['chest','Rương',['Đóng','Đang mở','Có đồ','Rỗng']],['lamp','Đèn',['Tắt','Lửa 1','Lửa 2','Lửa 3']],
+ ['barrel','Thùng',['Gỗ']],['sign','Biển',['Chỉ đường']],['tree','Liễu',['Ven đầm']],['bush','Bụi',['Lá rủ','Lá nhọn']],
+ ['glow','Cửa sổ',['Sáng']],['shut','Cửa sổ',['Đóng']],['open','Cửa sổ',['Mở']]]){
+ labels.forEach((label,i)=>{
+  const im=load(k+(['glow','shut','open'].includes(k)?'':i)),fig=document.createElement('figure')
+  fig.innerHTML='<figcaption>'+title+' · '+label+'</figcaption>'
+  fig.prepend(im);$('.gallery').append(fig)
+ })
+}
+let t=0
+function draw(){
+ for(const {r,lamp,lampY,chest} of layouts){
+  let big=$('#zoom'+r),ctx=big.getContext('2d')
+  big.style.width=320*Number($('#zoom').value)+'px'
+  function place(k,x=0,y=0){ctx.drawImage(images[k],x,y)}
+  place('scene'+r)
+  place('door'+$('#door').selectedIndex,144,96)
+  place('chest'+$('#chest').selectedIndex,chest,128)
+  place('lamp'+($('#lamp').checked?1+t%3:0),lamp,lampY)
+  for(const k of ['actors','over','hit'])if($('#'+k).checked)place(k+r)
+  $('#native'+r).getContext('2d').drawImage(big,0,0)
+ }
+}
+Promise.all(Object.values(images).map(im=>im.decode())).then(()=>{
+ for(const im of document.querySelectorAll('figure img'))im.width=im.naturalWidth*4
+ draw();document.onchange=draw
+ setInterval(()=>{if($('#lamp').checked&&!document.hidden){t++;draw()}},140)
+ document.body.dataset.ready='yes'
+})
+</script></html>

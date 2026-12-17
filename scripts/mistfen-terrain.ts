@@ -164,7 +164,8 @@ function surfaces(doc: PixelDocument) {
   return { solid, oneWay };
 }
 async function unity() {
-  const dir = '.cache/t16b/unity-in'; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  const dir = process.argv[3] === 'house' ? '.cache/t16c/unity-in' : '.cache/t16b/unity-in';
+  if (process.argv[3] !== 'house') rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const root = mkdtempSync(join(tmpdir(), 'mistfen-')), app = await serveStudio(root, { port: 0 });
   try {
     for (const step of [1, 2]) {

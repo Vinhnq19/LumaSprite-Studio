@@ -1,8 +1,8 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-16. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-17. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. **Next is T16C**, whose [plan](plans/T16C-building-props-plan.md) the owner approved on 2026-12-16. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. **T16C** is ready for the owner to play. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -164,10 +164,10 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16C · stilt house and Mistfen props.** Read the [plan](plans/T16C-building-props-plan.md), then start at step 1. Set the BOARD row to `in progress`.
+**T16C · stilt house and Mistfen props.** The owner requested contrast changes and completion of the implementation. The Windows build at `.cache/t16c/play/LumaMarsh.exe` awaits play feedback. Read the [handoff](tasks/T16C-handoff.md) and [plan](plans/T16C-building-props-plan.md). Resume with any corrections from the owner, then close T16C.
 
-- Step 1 only needs Antigravity for 2–3 concept images from a text brief. Never send Ranger or Warrior pictures. Stop and let the owner choose.
-- Claude writes, Codex `gpt-6.3-astra` reviews read-only. Steps 2 and 4 also stop for the owner.
+- The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
+- The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.
 - Scale, tile and slope rules come from [T15](tasks/T15-unity-measure.md) and [T16B](tasks/T16B-terrain.md). Reuse `scripts/mistfen-art.ts` and `scripts/mistfen-terrain.ts`.
 - Codex found real bugs in four review rounds on T16A2, some of them in fixes. Let the reviewer check the fixes too, and repeat new browser tests several times (`--repeat-each`).
 - Tests that delete a folder a child process may still use must `await rm` from `node:fs/promises`. `rmSync` ignores `maxRetries` on Windows with Node 22 and 24, which kept CI red from 2026-12-15. A failed CI test is now named in the run's public annotations (`scripts/ci-reporter.js`).
