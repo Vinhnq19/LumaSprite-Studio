@@ -1,6 +1,6 @@
 # T16C · Nhà sàn và đạo cụ Mistfen
 
-Owner duyệt kế hoạch ngày 16/12/2026, chọn mẫu A và giao Codex làm tiếp ngày 17/12/2026. Owner yêu cầu đồng bộ nét, tăng độ tương phản và làm tiếp các bước còn lại. Đã triển khai Studio và Unity, chờ Owner chơi thử. Xem [bàn giao](../tasks/T16C-handoff.md).
+Owner duyệt kế hoạch ngày 16/12/2026, chọn mẫu A và giao Codex làm tiếp ngày 17/12/2026. Owner yêu cầu đồng bộ nét, tăng độ tương phản và làm tiếp các bước còn lại. Đã triển khai Studio và Unity, đóng theo yêu cầu của Owner sau kiểm tra kỹ thuật ngày 17/12/2026. Xem [bàn giao](../tasks/T16C-handoff.md).
 
 ## Mục tiêu
 

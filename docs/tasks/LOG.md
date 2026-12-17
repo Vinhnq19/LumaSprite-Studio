@@ -574,3 +574,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck và build đạt. npm test 427 đạt, 0 lỗi, 2 TODO. Giao diện 102/103, chạy lại hai ca 6/6, cuối 103/103. Audit 30 PASS 0 FAIL 18 NOT_RUN. Khôi phục ZIP khớp 36 PNG. Unity 6000.3.21f1 Windows x64 giữ GUID và ID, PlayMode Mistfen 23/23, T15 35/35, T16A 6/6, Courtyard 6+6, Platformer 1+1. Dựng EXE đạt, mở 10 giây không ngoại lệ.
 - State: waiting-owner — đã bàn giao phần triển khai, chờ Owner chơi thử. Chưa có review độc lập.
 - Next: Owner chạy .cache/t16c/play/LumaMarsh.exe, thử E cạnh cửa, rương, đèn và Tab đổi nhân vật. Sửa theo phản hồi hoặc xác nhận đóng T16C.
+
+## 2026-12-17 12:22 · Codex · T16C
+- Done: Đóng theo yêu cầu Owner. Cập nhật BOARD, HANDOFF, roadmap, plan và docs/tasks/T16C-handoff.md. Mã triển khai 97884a6.
+- Checks: npm run typecheck đạt, node --test 27/27, node .cache/t16c/verify.mjs khớp 36 PNG và metadata. 33 tệp Unity khớp. Đối chiếu kết quả đã lưu của bản này, PlayMode 23/23, Windows build PASS, Chrome 103/103. Không chạy lại Unity.
+- State: done — không phát hiện lỗi kỹ thuật chặn đóng. Không suy diễn kết quả chơi thử.
+- Next: Lập kế hoạch T16D về nền và không khí Mistfen.

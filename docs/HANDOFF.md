@@ -2,7 +2,7 @@
 
 > Updated 2026-12-17. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. **T16C** is ready for the owner to play. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. T16C is closed. Next is the T16D plan. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -164,7 +164,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16C · stilt house and Mistfen props.** The owner requested contrast changes and completion of the implementation. The Windows build at `.cache/t16c/play/LumaMarsh.exe` awaits play feedback. Read the [handoff](tasks/T16C-handoff.md) and [plan](plans/T16C-building-props-plan.md). Resume with any corrections from the owner, then close T16C.
+**T16D · background and atmosphere.** Prepare the plan using the [roadmap](plans/T14.6-T18-game-asset-roadmap.md). The owner closed T16C after technical checks on 2026-12-17. See the [handoff](tasks/T16C-handoff.md) for the playable build, tests and remaining limitations.
 
 - The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
 - The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.

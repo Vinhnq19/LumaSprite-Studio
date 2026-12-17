@@ -1,6 +1,6 @@
 # T16C · Bàn giao nhà sàn Mistfen · 17/12/2026
 
-**Đã triển khai, chờ Owner chơi thử.** Owner chọn mẫu A, yêu cầu chỉnh chi tiết, tăng độ tương phản và làm tiếp Studio cùng Unity. Chưa có xác nhận trải nghiệm chơi của Owner hoặc review mã độc lập. Bộ mới giữ trạng thái nháp và giấy phép chưa rõ.
+**Đã đóng theo yêu cầu của Owner sau kiểm tra kỹ thuật ngày 17/12/2026.** Owner chọn mẫu A, yêu cầu chỉnh chi tiết, tăng độ tương phản và làm tiếp Studio cùng Unity. Chưa có xác nhận trải nghiệm chơi của Owner hoặc review mã độc lập. Bộ mới giữ trạng thái nháp và giấy phép chưa rõ.
 
 ## Mở trên máy của Vinh
 
@@ -58,4 +58,4 @@ Dùng `--review-only` để chỉ làm lại trang xem. Hai lệnh cuối mỗi 
 
 Log và ảnh chụp Unity nằm ở `.cache/t16c/results/`. Log khởi động ở `.cache/t16c/player-check.log`. Mọi bản chơi, ảnh và sao lưu chỉ nằm cục bộ. Không có thao tác push.
 
-**Việc còn lại của Owner** là chơi thử, xác nhận hình và tương tác hoặc ghi rõ căn, món và vị trí cần sửa. Sau phản hồi, cập nhật BOARD và LOG rồi đóng T16C theo [kế hoạch](../plans/T16C-building-props-plan.md).
+**Kiểm tra khi đóng.** Mã triển khai ở commit 97884a6. Typecheck và 27/27 kiểm thử liên quan đạt. Khôi phục lại hai cảnh giữ nguyên 36 PNG, dấu phiên bản, tag và lớp. Cả 33 tệp C# và asmdef được đối chiếu khớp dự án Unity đã chạy 23/23 PlayMode. Không phát hiện lỗi chặn đóng. Tiếp theo là lập kế hoạch T16D theo roadmap.
