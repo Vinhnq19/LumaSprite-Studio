@@ -18,10 +18,22 @@ export interface ProductionAsset {
   ppu?: number;
   origin?: ProductionOrigin;
 }
-export interface StyleProfile { id: string; name: string; direction: ArtDirection; view: string; pixelScale: number; lockPalette: boolean }
+export interface StyleProfile {
+  id: string; name: string; direction: ArtDirection; view: string; pixelScale: number; lockPalette: boolean;
+  /** Day colour to night colour, packed 0xRRGGBBAA. The only source of night pixels; a colour not listed stops the export. */
+  nightPalette?: [number, number][];
+}
 export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[]; exportId?: string }
 export interface ScenePlacement { front?: boolean; id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp }
-export interface ProductionScene { id: string; name: string; mapId: string; mapSha256: string; placements: ScenePlacement[] }
+/** One parallax layer behind (or with `front`, in front of) the scene, back to front. */
+export interface BackdropLayer {
+  assetId: string; stamp: ProductionStamp; tagId: string | null;
+  /** 0 stays with the camera, 1 moves with the map. */
+  factor: number; y: number;
+  /** Own movement in px per second (fog, rain). */
+  drift?: number; front?: boolean; only?: 'day' | 'night'; weather?: 'rain';
+}
+export interface ProductionScene { id: string; name: string; mapId: string; mapSha256: string; placements: ScenePlacement[]; backdrop?: BackdropLayer[]; time?: 'day' | 'night' }
 export interface Production {
   version: 1;
   assets: ProductionAsset[];
@@ -31,7 +43,7 @@ export interface Production {
   nativeScenes?: NativeSceneRecord[];
 }
 export const emptyProduction = (): Production => ({ version: 1, assets: [], profiles: [], collections: [], scenes: [] });
-export const productionLimits = { scenePlacements: 32, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
+export const productionLimits = { scenePlacements: 32, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
 export interface ProductionCatalog {
   revision: number;
   assets: Record<string, { stamp: ProductionStamp; status: 'draft' | 'approved' | 'stale'; used: boolean }>;
@@ -116,7 +128,8 @@ export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; c
 export function sceneSourceIssues(scene: ProductionScene, catalog: ProductionCatalog): SceneSourceIssue[] {
   const issues: SceneSourceIssue[] = [], map = catalog.maps[scene.mapId];
   if (map !== scene.mapSha256) issues.push({ kind: 'map', mapId: scene.mapId, expected: scene.mapSha256, current: map ?? null });
-  for (const placement of scene.placements) {
+  const layers = (scene.backdrop ?? []).map((layer, i) => ({ ...layer, id: `backdrop:${i}` }));
+  for (const placement of [...scene.placements, ...layers]) {
     const entry = catalog.assets[placement.assetId];
     if (entry?.status !== 'approved' || !sameStamp(entry.stamp, placement.stamp)) issues.push({
       kind: 'asset', placementId: placement.id, assetId: placement.assetId, expected: placement.stamp, current: entry?.stamp ?? null, status: entry?.status ?? 'missing',
@@ -151,6 +164,31 @@ function digest(value: unknown): string {
 function stamp(value: unknown): ProductionStamp {
   const v = dataObject(value, ['version', 'sha256'], 'Phiên bản sản xuất');
   return { version: dataNumber(v.version, 1, 1_000_000, 'Phiên bản', true), sha256: digest(v.sha256) };
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], label: string): T {
+  if (!allowed.includes(value as T)) throw Error(`${label} phải là một trong: ${allowed.join(', ')}.`);
+  return value as T;
+}
+
+function readNightPalette(value: unknown): [number, number][] {
+  const pairs = dataArray(value, 0, productionLimits.nightColours, 'Bảng màu đêm').map(raw => {
+    const pair = dataArray(raw, 2, 2, 'Cặp màu đêm');
+    return [dataNumber(pair[0], 0, 0xffffffff, 'Màu ngày', true), dataNumber(pair[1], 0, 0xffffffff, 'Màu đêm', true)] as [number, number];
+  });
+  dataUnique(pairs.map(([day]) => String(day)), 'Bảng màu đêm');
+  return pairs;
+}
+
+/** Night copy of packed RGBA pixels. Fully transparent pixels pass; any other colour must be in the palette. */
+export function nightPixels(rgba: Uint32Array, palette: readonly [number, number][], label: string): Uint32Array {
+  const map = new Map(palette);
+  return rgba.map(pixel => {
+    if ((pixel & 255) === 0) return pixel;
+    const night = map.get(pixel);
+    if (night === undefined) throw Error(`${label}: màu #${pixel.toString(16).padStart(8, '0')} chưa có trong bảng màu đêm.`);
+    return night;
+  });
 }
 
 function optionalObject(value: unknown, required: string[], optional: string[], label: string) {
@@ -233,11 +271,12 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     return id;
   };
   const profiles = dataArray(input.profiles, 0, 32, 'Style Profiles').map(raw => {
-    const v = dataObject(raw, ['id', 'name', 'direction', 'view', 'pixelScale', 'lockPalette'], 'Style Profile');
+    const v = optionalObject(raw, ['id', 'name', 'direction', 'view', 'pixelScale', 'lockPalette'], ['nightPalette'], 'Style Profile');
     const direction = validateArtDirection(v.direction, doc), lockPalette = dataBoolean(v.lockPalette, 'Khóa palette');
     if (lockPalette && !direction.palette?.some(ink => ink & 255)) throw Error('Palette khóa cần ít nhất một màu nhìn thấy.');
     return { id: dataId(v.id, 'ID profile'), name: dataName(v.name, 'Tên profile'), direction, lockPalette,
-      view: dataName(v.view, 'Hướng nhìn'), pixelScale: dataNumber(v.pixelScale, 1, 16, 'Pixel scale', true) };
+      view: dataName(v.view, 'Hướng nhìn'), pixelScale: dataNumber(v.pixelScale, 1, 16, 'Pixel scale', true),
+      ...(Object.hasOwn(v, 'nightPalette') && { nightPalette: readNightPalette(v.nightPalette) }) };
   });
   const profileIds = new Set(dataUnique(profiles.map(p => p.id), 'Style Profiles'));
   const profileId = (raw: unknown) => {
@@ -261,7 +300,7 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
       ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }) };
   });
   const scenes = dataArray(input.scenes, 0, 32, 'Scenes').map(raw => {
-    const v = dataObject(raw, ['id', 'name', 'mapId', 'mapSha256', 'placements'], 'Cảnh game');
+    const v = optionalObject(raw, ['id', 'name', 'mapId', 'mapSha256', 'placements'], ['backdrop', 'time'], 'Cảnh game');
     const mapId = dataId(v.mapId, 'ID map');
     if (doc && !(maps && Object.hasOwn(maps, mapId))) throw Error('Bản đồ còn được cảnh tham chiếu hoặc không tồn tại.');
     const placements = dataArray(v.placements, 0, productionLimits.scenePlacements, 'Bố trí cảnh').map(rawPlacement => {
@@ -271,7 +310,17 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
         tagId: p.tagId === null ? null : dataId(p.tagId, 'ID tag'), x: dataNumber(p.x, -4096, 8192, 'X', true), y: dataNumber(p.y, -4096, 8192, 'Y', true) };
     });
     dataUnique(placements.map(p => p.id), 'Bố trí cảnh');
-    return { id: dataId(v.id, 'ID cảnh'), name: dataName(v.name, 'Tên cảnh'), mapId, mapSha256: digest(v.mapSha256), placements };
+    const backdrop = Object.hasOwn(v, 'backdrop') ? dataArray(v.backdrop, 0, productionLimits.backdropLayers, 'Nền cảnh').map(rawLayer => {
+      const b = optionalObject(rawLayer, ['assetId', 'stamp', 'tagId', 'factor', 'y'], ['drift', 'front', 'only', 'weather'], 'Lớp nền');
+      return { assetId: assetId(b.assetId), stamp: stamp(b.stamp), tagId: b.tagId === null ? null : dataId(b.tagId, 'ID tag'),
+        factor: dataNumber(b.factor, 0, 1, 'Hệ số cuộn'), y: dataNumber(b.y, -4096, 8192, 'Y', true),
+        ...(Object.hasOwn(b, 'drift') && { drift: dataNumber(b.drift, -256, 256, 'Tốc độ trôi') }),
+        ...(Object.hasOwn(b, 'front') && { front: dataBoolean(b.front, 'Lớp trước') }),
+        ...(Object.hasOwn(b, 'only') && { only: oneOf(b.only, ['day', 'night'] as const, 'Chỉ hiện') }),
+        ...(Object.hasOwn(b, 'weather') && { weather: oneOf(b.weather, ['rain'] as const, 'Thời tiết') }) };
+    }) : undefined;
+    return { id: dataId(v.id, 'ID cảnh'), name: dataName(v.name, 'Tên cảnh'), mapId, mapSha256: digest(v.mapSha256), placements,
+      ...(backdrop && { backdrop }), ...(Object.hasOwn(v, 'time') && { time: oneOf(v.time, ['day', 'night'] as const, 'Thời điểm') }) };
   });
   dataUnique(assets.map(a => a.assetId), 'Danh mục asset');
   dataUnique(collections.map(c => c.id), 'Collections');
@@ -398,7 +447,7 @@ export function assetDependencies(doc: PixelDocument, id: string, collectionId?:
     usedBy.push({ kind: 'map', id: row.id, name: row.name });
   }
   for (const row of data?.scenes ?? []) {
-    if (maps.has(row.mapId) || row.placements.some(p => p.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
+    if (maps.has(row.mapId) || row.placements.some(p => p.assetId === id) || row.backdrop?.some(b => b.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
   }
   for (const row of data?.collections ?? []) {
     if (row.assets.includes(id)) usedBy.push({ kind: 'collection', id: row.id, name: row.name });

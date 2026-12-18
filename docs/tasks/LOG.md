@@ -586,3 +586,21 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: Codex review plan chỉ đọc ba vòng: 12 điểm, rồi 4 điểm mới (Unity chưa phát hoạt ảnh tile, tách nước làm dời ID, chuyển lớp nước của hai bản đồ, cờ mưa riêng), vòng ba xác nhận đã sửa hết. Không chạy test vì chỉ sửa tài liệu. Kiểm kỹ thuật ảnh: ba ảnh đơn, không người, không chữ. Không chấm thẩm mỹ.
 - State: waiting-owner — roadmap yêu cầu Owner duyệt plan trước khi làm.
 - Next: Owner mở out/review/t16d/index.html, chọn hướng A, B hoặc C, duyệt plan và trả lời bảng "Owner cần chốt". Sau đó làm bước 2 của plan: một ảnh mẫu ban đêm của hướng đã chọn, rồi ảnh gốc từng lớp. Antigravity còn khoảng 24% hạn mức Gemini tuần.
+
+## 2026-12-18 11:45 · Claude · T16D
+- Done: Owner chọn hướng A. Ghi vào plan, cột Đề xuất của bảng "Owner cần chốt" dùng tạm tới mốc duyệt hình. Thêm scripts/mistfen-backdrop.ts (chưa commit): cắt lớp lặp liền mạch, bảng đổi màu đêm giữ dải đèn H/G/F/E, hai dải sương sau nhân vật, 4 khung mưa, 4 khung nước dời hàng sóng của ô T16B (mặt nước, lòng nước, nước sâu; bờ và mép đứng yên), trang xem out/review/t16d/step2/index.html có Ngày/Đêm, Mưa, Sương, dừng thời gian và dải mối nối. Prompt năm ảnh gốc ở .cache/t16d/layers/.
+- Checks: tsc trên script đạt. Chạy --partial đạt, thiếu lớp mà không có --partial thì dừng lỗi, --final cùng --partial bị từ chối. Kiểm số: nước 4 ô có 4 khung khác nhau, 5 ô đứng yên; ban đêm chỉ giữ 4 màu đèn; mưa 4 khung khác nhau. Trang mở trong trình duyệt không lỗi console. Codex review script ba vòng: 8 điểm, rồi 4, rồi 2, đã sửa hết; hai sửa một dòng cuối chưa được review lại. Không chạy npm test vì chưa đổi mã trong src/.
+- State: blocked — Antigravity hết hạn mức tạo ảnh lúc 11:12 (HTTP 429 ở ảnh đêm, trời và lớp xa; đã dừng trước mid và near). Mở lại khoảng 15:50.
+- Next: Sau 15:50 làm mục "Bước 2 · cách chạy tiếp" ở cuối plan. Nếu Owner cho phép, Codex image_gen có thể thay Antigravity cho năm ảnh này.
+
+## 2026-12-18 12:30 · Claude · T16D
+- Done: Owner cho Codex tạo ảnh thay Antigravity. Codex image_gen tạo năm ảnh từ ảnh mẫu A (đêm, trời, xa, giữa, gần), prompt dán thẳng vì sandbox chặn shell. Thêm scripts/mistfen-backdrop-snap.py (snap_picture của Forge, bỏ ô lẫn màu khóa, túi hồng, cụm nhỏ, --despeckle). mistfen-backdrop.ts cho trời lặp như lớp khác, thêm ảnh mẫu A ngày và đêm vào trang. Trang out/review/t16d/step2/index.html. Chưa commit.
+- Checks: tsc script đạt. Trang mở không lỗi console, bốn lớp tải đủ ngày và đêm, thử Đêm và Mưa ở 1×. Số mỗi lớp ở cuối plan: màu 4/3/5/6, pixel lẻ 0,01/0,46/5,93/3,71%, mối nối lệch 5/9/4/2 pixel. Codex review ba vòng nữa (4 điểm, 3 điểm, 2 điểm), đã sửa hết; hai sửa một dòng cuối chưa review lại. Không chạy npm test vì chưa đổi src/.
+- State: waiting-owner — chờ Owner duyệt hình bước 2.
+- Next: Owner mở out/review/t16d/step2/index.html, xem cuộn ngày/đêm/mưa, dải mối nối và so với ảnh mẫu. Nếu duyệt: sửa mối nối trên lưới tới khi `node scripts/mistfen-backdrop.ts --final` đạt, rồi làm bước 3 (Studio, T16D1).
+
+## 2026-12-18 14:30 · Claude · T16D1a
+- Done: Owner duyệt hình bước 2. Sửa mối nối bốn lớp trên lưới (20 pixel), `mistfen-backdrop.ts --final` đạt. T16D1a: src/studio/production.ts (BackdropLayer, backdrop/time, nightPalette, kiểm dữ liệu, nightPixels, kiểm nguồn cảnh, nơi dùng), src/node/studio/production-worker.ts (chọn tài sản, cờ used, kiểm thẻ, dấu scene và night), src/studio/asset-library.ts (chặn xóa), studio/pixel/production-workspace.ts (giữ trường profile khi lưu, gắn lại dấu lớp nền). test/production-backdrop.test.ts 11 ca. Commit T16D1a chứa mục này, không push.
+- Checks: npm run typecheck đạt. npm test 438 đạt, 0 lỗi, 2 TODO cũ. npm run build đạt. Playwright production.spec.ts và production-export.spec.ts 26/26 khi lặp 2 lần, rồi 13/13 sau sửa cuối. Codex review mã bốn vòng (5, 3, 1 điểm rồi xác nhận), sửa test cuối chưa review lại. Không chạy Unity, không chạy toàn bộ test:studio-ui.
+- State: done — T16D1a xong. T16D tiếp tục ở T16D1b.
+- Next: T16D1b: bản xem cảnh trong Studio có camera, backdrop, nước động theo thời gian, Ngày/Đêm và Mưa; script dựng cảnh Mistfen có backdrop và bảng màu đêm từ out/review/t16d/step2.

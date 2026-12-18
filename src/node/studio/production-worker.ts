@@ -62,7 +62,7 @@ export function productionCatalog(doc: PixelDocument): ProductionCatalog {
   const settings = doc.studio?.production;
   const approvals = new Map(settings?.assets.map(entry => [entry.assetId, entry.approved]));
   const stamps = new Map(doc.assets.map(asset => [asset.id, versionOf(doc, asset)]));
-  const placements = new Set(settings?.scenes.flatMap(scene => scene.placements.map(placement => placement.assetId)));
+  const placements = new Set(settings?.scenes.flatMap(scene => [...scene.placements, ...scene.backdrop ?? []].map(placement => placement.assetId)));
   return {
     revision: doc.revision,
     assets: Object.fromEntries(doc.assets.map(asset => {
@@ -151,7 +151,7 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
   const collection = doc.studio?.production?.collections.find(c => c.id === collectionId);
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
-  const selected = new Set([...collection.assets, ...(scene?.placements.map(p => p.assetId) ?? [])]);
+  const selected = new Set([...collection.assets, ...(scene?.placements.map(p => p.assetId) ?? []), ...(scene?.backdrop?.map(b => b.assetId) ?? [])]);
   const tilesets = doc.studio?.tilesets ?? {};
   const tilesetIds = scene ? mapTilesetIds(getMap(doc, scene.mapId)) : new Set<string>();
   const allIds = new Set([...selected, ...[...tilesetIds].map(id => tilesets[id].assetId)]);
@@ -228,7 +228,7 @@ export function productionPackagePlan(
       ];
       throw new StudioError(details.join(' '), 409);
     }
-    for (const placement of scene?.placements ?? []) {
+    for (const placement of [...scene?.placements ?? [], ...scene?.backdrop ?? []]) {
       const asset = findAsset(doc, placement.assetId);
       if (placement.tagId && !asset.tags.some(tag => tag.id === placement.tagId)) {
         throw new StudioError(`Thẻ animation của “${asset.name}” đã đổi. Chọn lại thẻ trên sprite.`, 409);
@@ -269,12 +269,19 @@ function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<t
     add(`tileset:${id}`, `Tileset ${set.name}`, set);
   }
   if (plan.scene) {
-    const { id, mapId, name, placements } = plan.scene;
+    const { id, mapId, name, placements, backdrop, time } = plan.scene;
     add(`map:${mapId}`, `Bản đồ ${getMap(doc, mapId).name}`, plan.catalog.maps[mapId]);
-    add(`scene:${id}`, `Cảnh ${name}`, [mapId, placements]);
+    // Backdrop and time join the hash only when set, so scenes from before T16D keep their recorded inputs.
+    add(`scene:${id}`, `Cảnh ${name}`, [mapId, placements, ...(backdrop ? [{ backdrop }] : []), ...(time ? [{ time }] : [])]);
   }
   const { id, assets } = plan.collection;
   add(`collection:${id}`, `Collection ${plan.collectionExportId}`, [assets, plan.collectionExportId]);
+  // Unity packages carry night copies, so their palette is an input even where profiles are not exported.
+  if (kind === 'unity') for (const profile of plan.profiles.values()) {
+    if (!profile.nightPalette) continue;
+    const users = [...plan.effectiveProfiles].filter(([, p]) => p.id === profile.id).map(([id]) => id).sort();
+    add(`night:${profile.id}`, `Bảng màu đêm ${profile.name}`, [profile.nightPalette, users]);
+  }
   if (kind === 'production') {
     for (const profile of plan.profiles.values()) {
       const users = [...plan.effectiveProfiles].filter(([, p]) => p.id === profile.id).map(([id]) => id).sort();

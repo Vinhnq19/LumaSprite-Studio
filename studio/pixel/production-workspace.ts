@@ -538,7 +538,8 @@ export class ProductionWorkspace {
       return existing?.direction.references?.find(r => r.assetId === a.id) ?? { assetId: a.id, frameId: a.frames[0].id };
     });
     await this.edit('Lưu Style Profile', data => {
-      const profile = { id, name: this.value('profile-name'), view: this.value('view'), pixelScale: Number(this.value('scale')), lockPalette: this.checked('lock-palette'),
+      // Spread the stored profile first so fields this form does not edit (nightPalette) survive a save.
+      const profile = { ...existing, id, name: this.value('profile-name'), view: this.value('view'), pixelScale: Number(this.value('scale')), lockPalette: this.checked('lock-palette'),
         direction: { ...existing?.direction, ...(palette && { palette: palette.slice() }), light: this.value('light'), outline: this.value('outline'), references } };
       data.profiles = [...data.profiles.filter(p => p.id !== id), profile];
     });
@@ -563,6 +564,22 @@ export class ProductionWorkspace {
       const item = document.createElement('li');
       if (issue.kind === 'map') {
         item.textContent = `Bản đồ hoặc atlas đã đổi (${issue.expected.slice(0, 8)} → ${issue.current?.slice(0, 8) ?? 'thiếu'}). Mở Tilemap để kiểm tra rồi xác nhận bản đồ hiện tại.`;
+      } else if (issue.placementId.startsWith('backdrop:')) {
+        const index = Number(issue.placementId.slice('backdrop:'.length)), name = this.doc.assets.find(a => a.id === issue.assetId)?.name ?? issue.assetId;
+        const layer = scene?.backdrop?.[index], asset = this.doc.assets.find(a => a.id === issue.assetId);
+        if (layer?.tagId && !asset?.tags.some(t => t.id === layer.tagId)) {
+          item.textContent = `Lớp nền ${name} dùng thẻ animation đã bị xóa. Khôi phục thẻ trong Thư viện trước khi cập nhật.`;
+        } else if (issue.status === 'approved' && issue.current) {
+          const current = issue.current;
+          item.textContent = `Lớp nền ${name} đã được duyệt lại (v${issue.expected.version} → v${current.version}). `;
+          const rebind = document.createElement('button');
+          rebind.type = 'button'; rebind.textContent = 'Dùng bản đã duyệt';
+          rebind.onclick = () => void this.run(() => this.edit('Cập nhật lớp nền', () => {
+            const layer = this.scene?.backdrop?.[index];
+            if (layer?.assetId === issue.assetId) layer.stamp = current;
+          }));
+          item.append(rebind);
+        } else item.textContent = `Lớp nền ${name} chưa được duyệt hoặc không còn. Duyệt nội dung trong Thư viện trước khi xuất.`;
       } else {
         const name = this.doc.assets.find(a => a.id === issue.assetId)?.name ?? issue.assetId;
         const group = getAssetLibraryInfo(this.doc, issue.assetId).groupId;

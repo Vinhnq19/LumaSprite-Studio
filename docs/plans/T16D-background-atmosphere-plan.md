@@ -12,6 +12,9 @@ Giữ chuẩn T15: ô 16 px, PPU 32, camera 320×208, sáng trên trái, viền 
 
 ## Owner cần chốt
 
+**18/12/2026:** Owner chọn hướng **A** (rừng bách ngập nước). Ba mục còn lại chưa có trả lời riêng, nên bước 2 làm theo cột Đề xuất và Owner có thể đổi ở mốc duyệt hình.
+
+
 | Mục | Đề xuất | Lựa chọn khác |
 |---|---|---|
 | Hướng nền | Chọn một trong ba ảnh `out/review/t16d/A.png`, `B.png`, `C.png` | Ghép phần của hai ảnh |
@@ -31,8 +34,8 @@ Giữ chuẩn T15: ô 16 px, PPU 32, camera 320×208, sáng trên trái, viền 
 
 | Tài sản | Nội dung |
 |---|---|
-| `mistfen-sky` | Dải trời 320×208 |
-| `mistfen-far`, `mistfen-mid`, `mistfen-near` | Mỗi lớp rộng bội số của 16 và ít nhất 320 px, lặp ngang liền mạch. Lớp gần chỉ ở dưới đáy khung, không che vùng đứng của nhân vật |
+| `mistfen-sky` | Dải trời, lặp ngang như các lớp khác, phần trên tô bằng dải trên cùng |
+| `mistfen-far`, `mistfen-mid`, `mistfen-near` | Mỗi lớp rộng bội số của 16, lặp ngang liền mạch. Unity đặt đủ số bản để phủ camera, nên lớp hẹp hơn 320 px vẫn dùng được. Lớp gần chỉ ở dưới đáy khung, không che vùng đứng của nhân vật |
 | `mistfen-night-sky` | Trăng và sao, lớp chỉ hiện ban đêm |
 | `mistfen-fog` | Hai dải sương có alpha, trôi chậm, nằm sau nhân vật |
 | `mistfen-rain` | Bốn khung mưa lặp, nằm trước nhân vật, mật độ thấp |
@@ -62,7 +65,10 @@ Mọi ảnh trước khi duyệt nằm ở `.cache/t16d/` và `out/review/t16d/`
 
 1. **Plan và ảnh mẫu (phiên này).** Ba ảnh nền ban ngày từ chữ, không gửi ảnh Ranger hay Warrior. Codex review plan. **Dừng: Owner duyệt plan, chọn hướng và trả lời bảng "Owner cần chốt".**
 2. **Hình.** Một ảnh mẫu ban đêm của hướng đã chọn. Ảnh gốc từng lớp, gom màu, nối lặp, bảng màu đêm, sương, mưa, nước động. Trang xem có ảnh 1×, ảnh phóng, cuộn qua hai màn hình, nút Ngày/Đêm và Mưa. Ranger và Knight chỉ hiện ở bản cục bộ. **Dừng: Owner duyệt hình.**
-3. **Studio (T16D1).** Dữ liệu cảnh, kiểm dữ liệu, phụ thuộc, dấu xuất, bản đêm, bản xem có thời gian. Test hỏng trước. Codex review, kiểm lại bản sửa.
+3. **Studio.** Tách đôi ngày 18/12/2026:
+   - **T16D1a (xong):** `BackdropLayer`, `ProductionScene.backdrop?/time?`, `StyleProfile.nightPalette?`, kiểm dữ liệu, `nightPixels()`, lớp nền tính vào kiểm nguồn cảnh, nơi dùng, cờ `used`, chặn xóa, chọn tài sản khi xuất, kiểm thẻ, dấu xuất (`scene:` chỉ thêm khi có, `night:` cho gói Unity). Nút "Dùng bản đã duyệt" cho lớp nền trong danh sách lỗi cảnh. Test `test/production-backdrop.test.ts`.
+   - **T16D1b:** bản xem cảnh có camera, backdrop, nước động theo thời gian, nút Ngày/Đêm và Mưa; dựng cảnh Mistfen có backdrop bằng script.
+   - Ghi ảnh đêm và backdrop vào gói Unity chuyển sang bước 4, cùng bộ nhập đọc chúng.
 4. **Unity (T16D2).** Bộ nhập, `LumaBackdrop`, nước động, đổi đêm cho Tilemap và đạo cụ, bản chơi EXE. Codex review, kiểm lại bản sửa. **Dừng: Owner chơi thử.**
 
 Bước 3 và 4 là hai hàng riêng trên BOARD khi bắt đầu làm, mỗi hàng một commit.
@@ -85,3 +91,27 @@ Bước 3 và 4 là hai hàng riêng trên BOARD khi bắt đầu làm, mỗi h�
 - Không làm hạt nước bắn, bụi chân hay âm thanh mưa, các phần này thuộc T16G.
 - Không dùng URP 2D Light trừ khi Owner chọn. Không đụng Production Defaults.
 - Ảnh có Ranger và bản chơi không commit. Antigravity còn khoảng 24% hạn mức Gemini tuần này, mỗi ảnh tốn khoảng 30k token. Ảnh lỗi quota được ghi lại, không gọi lặp.
+
+## Bước 2 · trạng thái và cách dựng lại
+
+18/12/2026: Owner cho Codex tạo năm ảnh gốc bằng image_gen tích hợp vì Antigravity hết hạn mức ảnh (HTTP 429 lúc 11:12). Sandbox Codex chặn shell, nên prompt được dán thẳng vào yêu cầu, Codex chỉ trả đường dẫn ảnh và Claude chép về `.cache/t16d/layers/{night,sky,far,mid,near}.png`. Ảnh tham chiếu là ảnh mẫu A.
+
+Forge `pixel_look.py master` không nhận ảnh nền (trời không có màu khóa, ô pixel dưới 8 px), nên `scripts/mistfen-backdrop-snap.py` gọi thẳng `snap_picture` của Forge: tìm lưới pixel của chính ảnh, mỗi ô lấy trung vị phần lõi, không phóng to, không lấy mẫu điểm. Sau đó bỏ ô lẫn màu khóa, túi hồng bị cây bao quanh, cụm dưới 4 ô. Lớp giữa thêm `--despeckle`.
+
+```powershell
+$py='D:/LumaSprite-Tools/Agent-Sprite-Forge/.venv/Scripts/python.exe'; $l='.cache/t16d/layers'
+& $py -B scripts/mistfen-backdrop-snap.py "$l/sky.png" "$l/px/sky.png" --sky
+& $py -B scripts/mistfen-backdrop-snap.py "$l/far.png" "$l/px/far.png"
+& $py -B scripts/mistfen-backdrop-snap.py "$l/mid.png" "$l/px/mid.png" --despeckle
+& $py -B scripts/mistfen-backdrop-snap.py "$l/near.png" "$l/px/near.png"
+node scripts/mistfen-backdrop.ts
+```
+
+| Lớp | Lưới thật của ảnh | Lặp | Pixel lệch ở mối nối | Màu | Pixel lẻ |
+|---|---|---|---|---|---|
+| Trời | 193×109, ô 8,0×9,4 px | 192 px | 5/208 (đuôi vệt mây) | 4 | 0,01% |
+| Xa | 249×108, ô 6,3 px | 240 px | 9/108 (một tán cây) | 3 | 0,46% |
+| Giữa | 214×100, ô 7,3 px | 208 px | 4/100 (đầu cành) | 5 | 5,93% sau khi gom 189 pixel |
+| Gần | 245×63, ô 6,4 px | 240 px | 2/63 (ngọn sậy) | 6 | 3,71% |
+
+Ảnh tạo ra chỉ chứa khoảng 200–250 pixel game theo chiều ngang, nên các lớp hẹp hơn 320 px và lặp nhiều bản. Trời đứng yên nên mây lặp lại trong một khung. Owner duyệt hình bước 2 ngày 18/12/2026. Mối nối đã sửa trên lưới: ô đầu cửa sổ lấy màu cột ngay sau cửa sổ ở 20 hàng (trời 5, xa 9, giữa 4, gần 2), `--final` đạt. Bản trước khi sửa ở `px/<lớp>-snap.png`. Chạy lại snap sẽ xóa phần sửa này.

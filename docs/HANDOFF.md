@@ -164,7 +164,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16D · background and atmosphere.** The [draft plan](plans/T16D-background-atmosphere-plan.md) and three daytime concepts (local `out/review/t16d/index.html`, prompts in `.cache/t16d/concept/`) wait for the owner (2026-12-18): approve the plan, pick A/B/C and answer its "Owner cần chốt" table. Codex reviewed the plan in three rounds; all findings are in it. Unity does not yet play tileset animation (`LumaTilemapBuilder.cs`). The owner closed T16C after technical checks on 2026-12-17. See the [handoff](tasks/T16C-handoff.md) for the playable build, tests and remaining limitations.
+**T16D · background and atmosphere.** Owner picked concept A and approved the step 2 look (2026-12-18; local `out/review/t16d/step2/index.html`, sources rebuilt by `scripts/mistfen-backdrop*.{py,ts}`). T16D1a (scene backdrop, start time, night palette data, checks and export hashes) is done. Next is T16D1b (Studio scene preview), then T16D2 (Unity package format, importer, play build). See the [plan](plans/T16D-background-atmosphere-plan.md) and BOARD.
 
 - The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
 - The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.

@@ -297,7 +297,7 @@ export function removeAssetLibraryAndReferences(
   const studio: import('./art-direction.ts').StudioExtension = { ...doc.studio };
   let modified = false;
   if (studio.production) {
-    if (studio.production.scenes.some(scene => scene.placements.some(p => idSet.has(p.assetId))) ||
+    if (studio.production.scenes.some(scene => [...scene.placements, ...scene.backdrop ?? []].some(p => idSet.has(p.assetId))) ||
         studio.production.profiles.some(profile => profile.direction.references?.some(ref => idSet.has(ref.assetId)))) {
       throw Error('Asset đang được cảnh hoặc Style Profile sử dụng. Gỡ tham chiếu trước khi xóa.');
     }
