@@ -1,6 +1,6 @@
 # T16D · Bàn giao nền và không khí Mistfen · 18/12/2026
 
-Owner chọn hướng A và duyệt hình bước 2. Phần Studio (T16D1a, T16D1b) và Unity (T16D2) đã xong về kỹ thuật, **chờ Owner chơi thử**. Asset nền mới vẫn là nháp, giấy phép "Chưa rõ". Chưa có xác nhận trải nghiệm chơi của Owner.
+**Đã đóng theo yêu cầu của Owner sau kiểm tra kỹ thuật ngày 18/12/2026.** Owner chọn hướng A và duyệt hình bước 2. Phần Studio (T16D1a, T16D1b) và Unity (T16D2) đã xong về kỹ thuật. Asset nền mới vẫn là nháp, giấy phép "Chưa rõ". Chưa có xác nhận trải nghiệm chơi của Owner.
 
 ## Chơi thử
 

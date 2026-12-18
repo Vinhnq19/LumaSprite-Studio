@@ -616,3 +616,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: typecheck, build đạt. npm test 445 đạt, 0 lỗi, 2 TODO. run-marsh.ps1 -Atmosphere: Links PASS, Setup PASS, PlayMode 27/27, Build PASS. run-marsh.ps1 -SkipBuild (T16B): PlayMode 20 đạt, 0 lỗi, 7 bỏ qua. EXE chạy 10 giây không ngoại lệ. Codex review ba vòng (10, 5 điểm rồi xác nhận), hai rủi ro ghi thành giới hạn trong bàn giao. Không chạy -House, T15, T16A, Courtyard, Platformer, test:studio-ui đầy đủ.
 - State: waiting-owner — chờ Owner chơi thử bản EXE.
 - Next: Owner chạy .cache/t16d/play/LumaMarsh.exe, thử N và M, xem docs/tasks/T16D-handoff.md. Sửa theo góp ý hoặc đóng T16D (asset-audit, README).
+
+## 2026-12-18 13:35 · Claude · T16D
+- Done: Đóng T16D theo yêu cầu Owner sau kiểm tra kỹ thuật. Cập nhật BOARD (T16D, T16D2 done), HANDOFF (đầu trang, §1 quyết định Mistfen atmosphere, §6 bước tiếp), roadmap, plan, docs/tasks/T16D-handoff.md, README (nền và không khí, Tilemap Unity đã có ô động). Dọn 22 thư mục tạm draft-*/review-* cũ trong .cache/t16d, giữ bản mới nhất, bản chơi, gói Unity và ảnh mẫu. Mã triển khai ở e64cb2f.
+- Checks: npm run typecheck 0 lỗi. npm test 447: 445 đạt, 0 lỗi, 2 TODO cũ. Không chạy lại Unity (kết quả T16D2: PlayMode 27/27, Build PASS).
+- State: done — Owner yêu cầu đóng. Chưa có phản hồi chơi thử; asset nền vẫn nháp, giấy phép "Chưa rõ".
+- Next: Owner chọn T16E (nhân vật và sinh vật, đề xuất) hoặc T16F. Viết plan vào docs/plans/, Codex review, chờ Owner duyệt trước khi làm.

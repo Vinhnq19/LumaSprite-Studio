@@ -1,8 +1,8 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-17. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-18. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. T16C is closed. The T16D plan waits for the owner. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16D are done. T16C and T16D were closed by the owner after technical checks. The next task (T16E or T16F) needs a plan the owner approves. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -54,6 +54,7 @@ The product is reached in this order. Each phase ends at an owner gate; nothing 
 | **Height changes** (T15, T16B) | 8 px steps that characters climb by themselves, and slopes rising 8 px per tile |
 | **Mistfen look** (T16B) | Cold fog palette, concept A for colour, grass and soil, concept B for water edges, reeds and wood |
 | **House and props** (T16C) | Stilt house in silver-grey wood with a mossy thatch roof. Doors face the viewer and open on a key press. New Mistfen props, the older props stay as they are |
+| **Mistfen atmosphere** (T16D) | Concept A: flooded cypress forest. Backdrop layers are their own assets, exported as backdrop, never as props. Night copies come only from the style profile's `nightPalette`; only the warm window and lamp colours keep their day colour. Rain exists but starts off. Animated water is a separate 4-frame, 250 ms tileset; the old water tiles keep their IDs |
 | **Agents may propose edits, the owner accepts** (T16A2) | One layer per handover, pixels only. The owner's later pixels are kept unless the owner chooses the draft |
 
 ## 2. What the blind tests taught (do not relearn these)
@@ -164,11 +165,14 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16D · background and atmosphere.** Owner picked concept A and approved the step 2 look (2026-12-18; local `out/review/t16d/step2/index.html`, sources rebuilt by `scripts/mistfen-backdrop*.{py,ts}`). T16D1a (scene backdrop, start time, night palette data, checks and export hashes) and T16D1b (Studio scene preview with camera, night, rain and animated water; Mistfen draft in local `out/review/t16d/step3/studio.zip`, assets unapproved) are done. T16D2 (Unity package, importer, backdrop, night, animated water, play build) passed its technical checks and waits for the owner's play test: see the [T16D handoff](tasks/T16D-handoff.md).
+**T16D is closed** (2026-12-18, owner's request after technical checks). Backdrop, fog, rain, animated water and night copies run in Studio and Unity; see the [T16D handoff](tasks/T16D-handoff.md) for the play build, rebuild commands and limits. The new backdrop assets are still drafts with licence "Chưa rõ". No play-test feedback from the owner yet.
 
-- The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
-- The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.
+**Next: plan T16E (characters and creatures), or T16F (items and UI) if the owner prefers.** The roadmap lets the owner pick the order of D to F; T16G needs events from C to E. Write the plan in `docs/plans/`, have Codex review it, and start only after the owner approves it.
+
+- T16E scope from the roadmap: reuse the motion library (`scripts/animate.ts`, `assets/motion-presets/`), one NPC with Idle, Walk, Talk and one creature with Move, React, Defeat, a front/back accessory test. Check facing, attach points, foot sliding, hitboxes and events. Do not force a creature onto a human skeleton.
+- Carry over from T16D: characters and ySortSplit sheets have no night copy yet, so they keep day colours at night.
 - Scale, tile and slope rules come from [T15](tasks/T15-unity-measure.md) and [T16B](tasks/T16B-terrain.md). Reuse `scripts/mistfen-art.ts` and `scripts/mistfen-terrain.ts`.
+- Never send Ranger or Warrior pictures to image agents. Ranger keeps licence "Chưa rõ" and stays out of commits.
 - Codex found real bugs in four review rounds on T16A2, some of them in fixes. Let the reviewer check the fixes too, and repeat new browser tests several times (`--repeat-each`).
 - Tests that delete a folder a child process may still use must `await rm` from `node:fs/promises`. `rmSync` ignores `maxRetries` on Windows with Node 22 and 24, which kept CI red from 2026-12-15. A failed CI test is now named in the run's public annotations (`scripts/ci-reporter.js`).
 

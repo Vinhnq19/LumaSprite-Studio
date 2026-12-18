@@ -1,6 +1,6 @@
 # T16D · Nền và không khí Mistfen
 
-Trạng thái: **bản nháp chờ Owner duyệt** (18/12/2026). Theo roadmap, task chỉ bắt đầu làm sau khi Owner duyệt plan. Codex đã review hai vòng: 12 điểm vòng đầu được xác nhận đã sửa, 4 điểm vòng hai đã sửa vào bản này.
+Trạng thái: **đã đóng** (18/12/2026). Owner chọn hướng A, dùng các đề xuất mặc định, duyệt hình bước 2 rồi yêu cầu đóng sau kiểm tra kỹ thuật. Kết quả và giới hạn ở [bàn giao T16D](../tasks/T16D-handoff.md).
 
 ## Context
 

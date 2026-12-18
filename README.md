@@ -85,9 +85,9 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. Nền động, sinh vật, vật phẩm và giao diện game chưa có.
+- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. [Nền và không khí](docs/tasks/T16D-handoff.md) thêm nền nhiều lớp, sương, mưa, nước động và bản đêm. Sinh vật, vật phẩm và giao diện game chưa có.
 - Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
-- Tilemap trong Unity chưa hỗ trợ ô động, và mới thử với bộ render mặc định.
+- Tilemap trong Unity có ô động (nước Mistfen), và mới thử với bộ render mặc định. Nhân vật chưa có bản đêm.
 
 ## Giấy phép và báo lỗi
 
