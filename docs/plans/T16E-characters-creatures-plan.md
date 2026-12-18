@@ -1,6 +1,6 @@
 # T16E · Nhân vật và sinh vật Mistfen
 
-Trạng thái: **bản nháp chờ Owner duyệt** (18/12/2026). Theo roadmap, task chỉ bắt đầu làm sau khi Owner duyệt plan. Codex đã review hai vòng: 11 điểm vòng đầu được sửa, vòng hai và ba chỉ ra 8 chỗ còn thiếu, đã sửa vào bản này.
+Trạng thái: **Owner chọn hướng A** (18/12/2026), bước 2 sẵn sàng cho phiên sau. Codex đã review hai vòng: 11 điểm vòng đầu được sửa, vòng hai và ba chỉ ra 8 chỗ còn thiếu, đã sửa vào bản này.
 
 ## Context
 
@@ -11,6 +11,8 @@ Giữ chuẩn T15: ô 16 px, PPU 32, camera 320×208, mép sàn là pivot + 1, s
 **Vai trò.** Claude điều phối và viết mã. Antigravity Neon (`gemini-4-neon-low`) tạo ảnh, mỗi lần gọi một ảnh. Khi Antigravity hết hạn mức thì dùng image_gen của Codex như T16D (ba ảnh mẫu của plan này đã phải làm vậy: HTTP 429 lúc 13:43). Codex review plan và mã ở chế độ chỉ đọc, kiểm lại cả các bản sửa. Owner là người duy nhất chấm hình và chuyển động. Không gửi ảnh Ranger hay Warrior cho agent tạo ảnh.
 
 ## Owner cần chốt
+
+**18/12/2026:** Owner chọn hướng **A** (ông lái đò và cóc đầm). Bốn mục còn lại chưa có trả lời riêng, nên các bước sau làm theo cột Đề xuất; Owner có thể đổi ở mốc duyệt hình. Việc làm tiếp theo nằm ở [brief T16E](../tasks/T16E-brief.md).
 
 | Mục | Đề xuất | Lựa chọn khác |
 |---|---|---|

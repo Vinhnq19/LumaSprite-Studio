@@ -628,3 +628,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chỉ sửa tài liệu, không chạy test. Codex review chỉ đọc bốn vòng: 11 điểm, rồi 6, rồi 2, vòng cuối xác nhận không còn điểm chặn.
 - State: waiting-owner — task chỉ bắt đầu khi Owner duyệt plan.
 - Next: Owner xem out/review/t16e/index.html, chọn hướng A/B/C (bướm của B vẽ nhìn từ trên, cần tạo lại nếu chọn) và trả lời bảng "Owner cần chốt". Sau đó làm bước 2 (hình tĩnh qua sprite-pipeline).
+
+## 2026-12-18 13:57 · Claude · T16E
+- Done: Owner chọn hướng A (ông lái đò, cóc đầm); các mục khác theo đề xuất. Ghi vào plan, BOARD (T16E ready), HANDOFF §6. Viết docs/tasks/T16E-brief.md: số đo tỷ lệ từ ảnh A, các bước 2 đến 5 chi tiết, bẫy đã gặp, prompt mở phiên cho từng bước.
+- Checks: chỉ sửa tài liệu, không chạy test.
+- State: ready — bước 2 (hình tĩnh) làm ở phiên mới theo yêu cầu Owner.
+- Next: mở phiên mới bằng prompt "Bước 2" trong docs/tasks/T16E-brief.md.
