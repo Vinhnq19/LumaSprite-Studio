@@ -164,7 +164,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16D · background and atmosphere.** Owner picked concept A and approved the step 2 look (2026-12-18; local `out/review/t16d/step2/index.html`, sources rebuilt by `scripts/mistfen-backdrop*.{py,ts}`). T16D1a (scene backdrop, start time, night palette data, checks and export hashes) is done. Next is T16D1b (Studio scene preview), then T16D2 (Unity package format, importer, play build). See the [plan](plans/T16D-background-atmosphere-plan.md) and BOARD.
+**T16D · background and atmosphere.** Owner picked concept A and approved the step 2 look (2026-12-18; local `out/review/t16d/step2/index.html`, sources rebuilt by `scripts/mistfen-backdrop*.{py,ts}`). T16D1a (scene backdrop, start time, night palette data, checks and export hashes) and T16D1b (Studio scene preview with camera, night, rain and animated water; Mistfen draft in local `out/review/t16d/step3/studio.zip`, assets unapproved) are done. Next is T16D2 (Unity package format, importer, play build). See the [plan](plans/T16D-background-atmosphere-plan.md) and BOARD.
 
 - The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
 - The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.

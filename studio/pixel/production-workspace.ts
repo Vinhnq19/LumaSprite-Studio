@@ -8,7 +8,7 @@ import { type PixelAsset, type PixelDocument, uid } from '../../src/studio/pixel
 import { assetDependencies, defaultPpu, emptyProduction, productionKind, productionKinds, productionLimits, productionProfile,
   readExportId, sameStamp, sceneSourceIssues, withExportIds, type AssetDependency, type ExportRecord, type ProductionLicense,
   type Production, type ProductionAsset, type ProductionKind, type ProductionCatalog, type ScenePlacement } from '../../src/studio/production.ts';
-import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../src/studio/scene-preview.ts';
+import { nightScenePreview, renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../src/studio/scene-preview.ts';
 import { NativeScenePanel } from './native-scene-panel.ts';
 import { api, type Session } from './session.ts';
 
@@ -38,6 +38,7 @@ export class ProductionWorkspace {
   private busy = false;
   private readonly busySelections: HTMLElement[] = [];
   private preview?: ScenePreview;
+  private nightPreview?: ScenePreview;
   private animation = 0;
   private alive = 0;
   private readonly nativePanel: NativeScenePanel;
@@ -177,6 +178,8 @@ export class ProductionWorkspace {
             <label>Zoom<select id="prod-zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
             <label>Nền<select id="prod-background"><option value="checker">Trong suốt</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
             <label><input id="prod-grid" type="checkbox"> Lưới</label><label><input id="prod-pivot" type="checkbox"> Pivot</label>
+            <label><input id="prod-night" type="checkbox"> Đêm</label><label><input id="prod-rain" type="checkbox"> Mưa</label>
+            <label>Camera <input id="prod-camera" type="range" min="0" max="0" value="0"></label>
           </div>
           <p id="prod-scene-info" class="hint"></p>
           <ul id="prod-scene-issues" hidden></ul>
@@ -381,7 +384,8 @@ export class ProductionWorkspace {
     click('open-sprite', () => this.openAsset(this.value('sprite')));
     click('render', () => this.readScene());
     click('play', () => this.animation ? this.stop() : this.start());
-    for (const name of ['zoom', 'grid', 'pivot', 'background']) change(name, () => this.paint());
+    for (const name of ['zoom', 'grid', 'pivot', 'background', 'night', 'rain', 'camera']) change(name, () => this.paint());
+    this.el('camera').oninput = () => this.paint();
     this.el<HTMLCanvasElement>('canvas').onclick = (event) => {
       const r = this.el('canvas').getBoundingClientRect();
       this.field('x', Math.floor((event.clientX - r.left) / Number(this.value('zoom'))));
@@ -790,7 +794,7 @@ export class ProductionWorkspace {
   }
 
   private resetPreview(): void {
-    this.stop(); this.preview = undefined; this.el('canvas').hidden = true;
+    this.stop(); this.preview = this.nightPreview = undefined; this.el('canvas').hidden = true;
   }
 
   resetProject(): void {
@@ -809,14 +813,26 @@ export class ProductionWorkspace {
     const project = this.doc.id, revision = this.doc.revision;
     const preview: ScenePreview = await api(this.path('scene', { sceneId: scene.id }));
     if (!this.dialog.open || this.doc.id !== project || this.doc.revision !== revision) return;
-    this.preview = preview; this.alive = 0; this.paint();
+    this.preview = preview; this.nightPreview = undefined; this.alive = 0;
+    // Each scene opens at its own start time, without rain.
+    this.el<HTMLInputElement>('night').checked = scene.time === 'night'; this.el<HTMLInputElement>('rain').checked = false;
+    const camera = this.el<HTMLInputElement>('camera');
+    camera.max = String(Math.max(0, preview.width - 320)); camera.value = '0';
     this.message(`Cảnh ${preview.width}×${preview.height} · ${preview.sprites.length} sprite · r${this.doc.revision}`);
-  }
+    this.paint(); // after the summary, so a night warning stays visible
+      }
 
   private paint(indices?: number[]): void {
     const preview = this.preview;
     if (!preview) return;
-    const size = Number(this.value('zoom')), cursor = renderSceneFrame(preview, indices ?? sceneFrameIndices(preview, this.alive));
+    let night = this.checked('night'), source = preview;
+    if (night) {
+      try { source = this.nightPreview ??= nightScenePreview(preview); }
+      catch (error) { this.el<HTMLInputElement>('night').checked = night = false; this.message(error instanceof Error ? error.message : String(error)); }
+    }
+    const cameraX = Number(this.value('camera'));
+    const size = Number(this.value('zoom')), cursor = renderSceneFrame(source, indices ?? sceneFrameIndices(preview, this.alive),
+      { cameraX, elapsedMs: this.alive, night, rain: this.checked('rain') });
     const canvas = this.el<HTMLCanvasElement>('canvas');
     if (canvas.width !== cursor.w || canvas.height !== cursor.h) { canvas.width = cursor.w; canvas.height = cursor.h; }
     canvas.style.width = `${cursor.w * size}px`; canvas.style.height = `${cursor.h * size}px`;
@@ -832,6 +848,10 @@ export class ProductionWorkspace {
       for (let x = 0; x < cursor.w; x += preview.tileSize) ctx.fillRect(x, 0, 1, cursor.h);
       for (let y = 0; y < cursor.h; y += preview.tileSize) ctx.fillRect(0, y, cursor.w, 1);
     }
+    if (preview.backdrop?.length && cursor.w > 320) {
+      // The 320×208 game camera the backdrop is drawn for.
+      ctx.strokeStyle = '#ffce64'; ctx.strokeRect(cameraX + 0.5, 0.5, Math.min(320, cursor.w) - 1, Math.min(208, cursor.h) - 1);
+    }
     if (this.checked('pivot')) {
       ctx.fillStyle = '#ffce64';
       for (const sprite of preview.sprites) { ctx.fillRect(sprite.x - 2, sprite.y, 5, 1); ctx.fillRect(sprite.x, sprite.y - 2, 1, 5); }
@@ -841,13 +861,15 @@ export class ProductionWorkspace {
 
   private start(): void {
     const preview = this.preview;
-    if (!preview?.tracks.some(t => t.frames.length > 1)) throw Error('Cảnh chưa có track animation để phát.');
+    // Water frames and drifting layers move every frame even when no sprite track does.
+    const continuous = !!(preview?.terrainFrames || preview?.backdrop?.some(layer => layer.drift));
+    if (!preview || (!continuous && !preview.tracks.some(t => t.frames.length > 1))) throw Error('Cảnh chưa có track animation để phát.');
     const start = performance.now();
     let previous = '';
     const tick = (time: number) => {
       this.alive = Math.max(0, time - start);
       const indices = sceneFrameIndices(preview, this.alive), key = indices.join(',');
-      if (previous !== key) { previous = key; this.paint(indices); }
+      if (continuous || previous !== key) { previous = key; this.paint(indices); }
       this.animation = requestAnimationFrame(tick);
     };
     this.animation = requestAnimationFrame(tick); this.play.textContent = 'Dừng phát';

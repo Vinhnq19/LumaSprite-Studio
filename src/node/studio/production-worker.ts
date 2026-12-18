@@ -9,7 +9,7 @@ import { defaultPpu, productionKind, productionLimits, productionProfile, publis
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
   type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile } from '../../studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
-import { mapPixelSize, renderMapCells } from '../../studio/tilemap-render.ts';
+import { mapPixelSize, mapTileAnimation, renderMapCells } from '../../studio/tilemap-render.ts';
 import { PixelStore } from './pixel-store.ts';
 import { exportPixel } from './pixel-render.ts';
 import { mapTilesetIds, terrainRequest } from './terrain-worker.ts';
@@ -102,29 +102,57 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
     if (!wanted.has(asset)) wanted.set(asset, new Set());
     wanted.get(asset)!.add(frame);
   };
+  let tileAnimation: ReturnType<typeof mapTileAnimation>;
+  try { tileAnimation = mapTileAnimation(doc, map.id); } catch (error) { throw new StudioError((error as Error).message, 422); }
   for (const layer of map.layers) {
     const set = doc.studio!.tilesets![layer.tilesetId];
     include(set.assetId, set.frameId);
+    if (tileAnimation && layer.visible) for (const frame of findAsset(doc, set.assetId).frames) include(set.assetId, frame.id);
   }
   hydrateMap(store, doc, map.id);
   const keys = new Map<string, number>(), sequences: { asset: PixelAsset; frames: PixelAsset['frames']; loop: boolean }[] = [];
-  const sprites = scene.placements.map(placement => {
+  const trackOf = (placement: { assetId: string; stamp: ProductionStamp; tagId: string | null }, loop?: boolean) => {
     const asset = findAsset(doc, placement.assetId);
     if (!draft) requireApproved(doc, asset, placement.stamp);
     const tag = asset.tags.find(t => t.id === placement.tagId);
     if (!draft && placement.tagId && !tag) throw new StudioError('Tag animation đã thay đổi. Chọn lại tag trên sprite.', 409);
-    const key = `${asset.id}:${placement.tagId ?? ''}`;
+    const key = `${asset.id}:${placement.tagId ?? ''}${loop ? ':loop' : ''}`;
     if (!keys.has(key)) {
       const frames = tag ? playback(asset, tag.id).map(entry => entry.frame) : [asset.frames[0]];
       keys.set(key, sequences.length);
-      sequences.push({ asset, frames, loop: tag?.loop ?? false });
+      sequences.push({ asset, frames, loop: loop ?? tag?.loop ?? false });
       frames.forEach(frame => include(asset.id, frame.id));
     }
+    return { asset, track: keys.get(key)! };
+  };
+  const sprites = scene.placements.map(placement => {
+    const { asset, track } = trackOf(placement);
     const pivot = asset.metadata.pivot ?? { x: 0, y: 0 };
     return { ...(placement.front ? {front:true} : {}), id: placement.id, assetId: asset.id, name: asset.name, x: placement.x, y: placement.y,
-      pivot: { x: pivot.x * asset.w, y: pivot.y * asset.h }, track: keys.get(key)! };
+      pivot: { x: pivot.x * asset.w, y: pivot.y * asset.h }, track };
   });
-  const trackPixels = sequences.reduce((sum, item) => sum + item.asset.w * item.asset.h * item.frames.length, w * h);
+  // Backdrop layers always loop: they run for as long as the scene shows.
+  const backdrop = scene.backdrop?.map(({ assetId, stamp, tagId, factor, y, drift, front, only, weather }) => ({
+    track: trackOf({ assetId, stamp, tagId }, true).track, factor, y,
+    ...(drift !== undefined && { drift }), ...(front && { front }), ...(only && { only }), ...(weather && { weather }) }));
+  // Night colours of the profiles that the scene's own assets use (asset row first, else any collection holding it).
+  const production = doc.studio?.production, night = new Map<number, number>();
+  let nightIssue: string | undefined;
+  const sceneAssets = new Set([...scene.placements, ...scene.backdrop ?? []].map(p => p.assetId));
+  for (const layer of map.layers) sceneAssets.add(doc.studio!.tilesets![layer.tilesetId].assetId);
+  const profileIds = new Set<string>();
+  for (const id of sceneAssets) {
+    const own = production?.assets.find(row => row.assetId === id)?.profileId;
+    if (own) profileIds.add(own);
+    else for (const c of production?.collections ?? []) if (c.profileId && c.assets.includes(id)) profileIds.add(c.profileId);
+  }
+  for (const profile of production?.profiles ?? []) if (profileIds.has(profile.id)) for (const [day, dark] of profile.nightPalette ?? []) {
+    if (night.has(day) && night.get(day) !== dark) nightIssue ??= `Hai Style Profile của cảnh đổi màu #${day.toString(16).padStart(8, '0')} sang hai màu đêm khác nhau.`;
+    else night.set(day, dark);
+  }
+  const terrainLayers = map.layers.some(l => l.visible && l.drawClass === 'overhead') ? 2 : 1;
+  const trackPixels = sequences.reduce((sum, item) => sum + item.asset.w * item.asset.h * item.frames.length,
+    w * h * terrainLayers * (tileAnimation ? tileAnimation.frames + 1 : 1));
   if (trackPixels > productionLimits.scenePixels) throw Error('Cảnh vượt ngân sách 2 triệu pixel preview.');
   store.hydrate(doc, (asset, frame) => wanted.get(asset.id)?.has(frame) ?? false);
   const tracks = sequences.map(({ asset, frames, loop }) => {
@@ -135,13 +163,20 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
     }) };
   });
   const visible = map.layers.map(l => l.visible);
-  const render = (front:boolean) => {
+  const render = (front:boolean, frameTimeMs?: number) => {
     map.layers.forEach((l,i)=>{ l.visible = visible[i] && (l.drawClass==='overhead')===front; });
-    try { return renderMapCells(doc,map.id).data; }
+    try { return renderMapCells(doc,map.id,undefined,undefined,frameTimeMs === undefined ? undefined : { frameTimeMs }).data; }
     finally { map.layers.forEach((l,i)=>{l.visible=visible[i]}); }
   };
   const overhead = map.layers.some(l=>l.visible && l.drawClass==='overhead') ? render(true) : undefined;
-  return { width:w, height:h, tileSize, terrain:render(false), ...(overhead ? {overhead} : {}), sprites, tracks };
+  const terrain = render(false);
+  // Frame k is the map sampled at k frame durations, frame 0 included: a tile's first animation frame may differ from its base frame.
+  const times = tileAnimation ? Array.from({ length: tileAnimation.frames }, (_, k) => k * tileAnimation.durationMs) : [];
+  const terrainFrames = tileAnimation && { durationMs: tileAnimation.durationMs, frames: times.map(t => render(false, t)),
+    ...(overhead && { overhead: times.map(t => render(true, t)) }) };
+  return { width:w, height:h, tileSize, terrain, ...(overhead ? {overhead} : {}), sprites, tracks,
+    ...(backdrop && { backdrop }), ...(terrainFrames && { terrainFrames }), ...(night.size && !nightIssue ? { night: [...night] } : {}),
+    ...(nightIssue && { nightIssue }) };
 }
 
 type PackageKind = ExportRecord['kind'];

@@ -133,6 +133,12 @@ test('S4 Mini Pixel RPG: collection, style, production scene, source edit, reope
   await page.locator('#prod-grid').check(); await page.locator('#prod-pivot').check(); await page.locator('#prod-background').selectOption('dark');
   await capture('04-game-scene.png');
   await page.locator('#prod-grid').uncheck(); await page.locator('#prod-pivot').uncheck(); await page.locator('#prod-background').selectOption('light');
+  // T16D1b: this scene has no night palette, so night falls back to day with a reason; rain without rain layers is a no-op.
+  await page.locator('#prod-night').click();
+  await expect(page.locator('#prod-night')).not.toBeChecked();
+  await expect(page.locator('#prod-status')).toContainText('bảng màu đêm');
+  await page.locator('#prod-rain').check(); await page.locator('#prod-rain').uncheck();
+  await expect(page.locator('#prod-camera')).toHaveAttribute('max', '0');
   const viewRevision = (await fixture.saved()).revision;
   await canvas.click({ position: { x: 30, y: 30 } });
   expect((await fixture.saved()).revision).toBe(viewRevision);

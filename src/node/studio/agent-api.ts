@@ -2,7 +2,8 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { agentInputBytes, agentOperations, agentResultBytes, agentVersion, type AgentCode, type AgentDiagnostic, type AgentOperation } from '../../studio/agent-contract.ts';
 import { getAssetLibraryInfo } from '../../studio/asset-library.ts';
-import { mapPixelSize } from '../../studio/tilemap-render.ts';
+import { mapPixelSize, mapTileAnimation } from '../../studio/tilemap-render.ts';
+import { getMap } from '../../studio/map-commands.ts';
 import { newAsset, celFor, playback, validateDocument, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { emptyProduction, productionKind, productionLimits, sceneSourceIssues, type ProductionScene } from '../../studio/production.ts';
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from '../../studio/util/data.ts';
@@ -50,15 +51,19 @@ function assetOf(doc: PixelDocument, id: string): PixelAsset {
 function sceneInfo(doc: PixelDocument, scene: ProductionScene, catalog: ReturnType<typeof productionCatalog>) {
   const size = mapPixelSize(doc, scene.mapId), issues = sceneSourceIssues(scene, catalog);
   const tracks = new Set<string>();
-  let pixelFrames = size.w * size.h;
-  for (const p of scene.placements) {
-    const key = `${p.assetId}:${p.tagId ?? ''}`;
+  // Same accounting as the worker's preview: terrain (and overhead) per animation frame, then each distinct track.
+  let animation: ReturnType<typeof mapTileAnimation>, animationOk = true;
+  try { animation = mapTileAnimation(doc, scene.mapId); } catch { animationOk = false; }
+  const overhead = getMap(doc, scene.mapId).layers.some(l => l.visible && l.drawClass === 'overhead') ? 2 : 1;
+  let pixelFrames = size.w * size.h * overhead * (animation ? animation.frames + 1 : 1);
+  for (const p of [...scene.placements, ...(scene.backdrop ?? []).map(b => ({ ...b, loop: true }))]) {
+    const key = `${p.assetId}:${p.tagId ?? ''}${'loop' in p ? ':loop' : ''}`;
     if (tracks.has(key)) continue;
     tracks.add(key);
     const a = assetOf(doc, p.assetId);
     pixelFrames += a.w * a.h * (p.tagId && a.tags.some(t => t.id === p.tagId) ? playback(a, p.tagId).length : 1);
   }
-  const withinLimits = size.w <= productionLimits.sceneSide && size.h <= productionLimits.sceneSide && pixelFrames <= productionLimits.scenePixels;
+  const withinLimits = animationOk && size.w <= productionLimits.sceneSide && size.h <= productionLimits.sceneSide && pixelFrames <= productionLimits.scenePixels;
   return { ...scene, size, pixelFrames, withinLimits, stale: issues.length > 0, issues };
 }
 

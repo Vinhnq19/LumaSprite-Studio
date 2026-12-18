@@ -1,6 +1,7 @@
 import { Img } from './raster.ts';
 import { over } from './pixel/model.ts';
 import { sampleMotionPlayback } from './util/playback.ts';
+import { nightPixels } from './production.ts';
 
 export interface ScenePreview {
   width: number;
@@ -19,19 +20,69 @@ export interface ScenePreview {
     track: number;
   }[];
   tracks: { w: number; h: number; loop: boolean; frames: { id: string; durationMs: number; rgba: Uint32Array }[] }[];
+  /** Parallax layers back to front; `track` indexes `tracks`. Absent before T16D. */
+  backdrop?: { track: number; factor: number; y: number; drift?: number; front?: boolean; only?: 'day' | 'night'; weather?: 'rain' }[];
+  /** The map sampled every `durationMs` over one animation cycle when a tileset animates; `overhead` alike. */
+  terrainFrames?: { durationMs: number; frames: Uint32Array[]; overhead?: Uint32Array[] };
+  /** Day to night colours of the profiles the scene's assets use. */
+  night?: [number, number][];
+  /** Why the scene has no usable night palette, when its profiles disagree. */
+  nightIssue?: string;
+}
+
+export interface SceneView { cameraX?: number; elapsedMs?: number; night?: boolean; rain?: boolean }
+
+/** The same preview with every source pixel in its night colour. Throws on a colour the palette lacks. */
+export function nightScenePreview(preview: ScenePreview): ScenePreview {
+  const palette = preview.night;
+  if (!palette?.length) throw Error(preview.nightIssue ?? 'Cảnh chưa có bảng màu đêm trong Style Profile.');
+  const map = (rgba: Uint32Array, label: string) => nightPixels(rgba, palette, label);
+  return {
+    ...preview,
+    terrain: map(preview.terrain, 'Địa hình'),
+    ...(preview.overhead && { overhead: map(preview.overhead, 'Lớp trên') }),
+    ...(preview.terrainFrames && { terrainFrames: { ...preview.terrainFrames,
+      frames: preview.terrainFrames.frames.map((frame, i) => map(frame, `Địa hình khung ${i + 1}`)),
+      ...(preview.terrainFrames.overhead && { overhead: preview.terrainFrames.overhead.map((frame, i) => map(frame, `Lớp trên khung ${i + 1}`)) }) } }),
+    tracks: preview.tracks.map((track, t) => ({ ...track,
+      frames: track.frames.map(frame => ({ ...frame, rgba: map(frame.rgba, `Track ${t + 1} khung ${frame.id}`) })) })),
+  };
 }
 
 export function sceneFrameIndices(preview: ScenePreview, elapsed: number): number[] {
   return preview.tracks.map((track) => sampleMotionPlayback(track.frames, elapsed, track.loop).index);
 }
 
-/** Native draw order: terrain, regular placements, overhead tiles, foreground placements. */
-export function renderSceneFrame(preview: ScenePreview, frames: readonly number[]): Img {
-  const out = new Img(preview.width, preview.height, preview.terrain.slice());
+/** Native draw order: backdrop, terrain, regular placements, overhead tiles, foreground placements, front backdrop. */
+export function renderSceneFrame(preview: ScenePreview, frames: readonly number[], view: SceneView = {}): Img {
+  const { cameraX = 0, elapsedMs = 0, night = false, rain = false } = view;
+  const animated = preview.terrainFrames, tick = animated?.frames.length ? Math.floor(Math.max(0, elapsedMs) / animated.durationMs) % animated.frames.length : 0;
+  const terrain = animated?.frames.length ? animated.frames[tick] : preview.terrain;
+  const overheadNow = animated?.overhead?.[tick] ?? preview.overhead;
+  const layers = (preview.backdrop ?? []).filter(layer =>
+    (!layer.only || (layer.only === 'night') === night) && (!layer.weather || rain));
+  const drawLayer = (out: Img, layer: (typeof layers)[number]) => {
+    const track = preview.tracks[layer.track], rgba = track.frames[frames[layer.track]].rgba;
+    // On screen a layer trails the camera by round(cameraX × factor), as Unity's MeasureView rounds it; drift adds its own px.
+    const shift = cameraX - Math.round(cameraX * layer.factor) + Math.round((layer.drift ?? 0) * elapsedMs / 1000);
+    for (let y = Math.max(0, layer.y); y < Math.min(preview.height, layer.y + track.h); y++) {
+      for (let x = 0; x < preview.width; x++) {
+        const ink = rgba[(y - layer.y) * track.w + (((x - shift) % track.w) + track.w) % track.w];
+        if (ink & 255) out.data[y * preview.width + x] = over(out.data[y * preview.width + x], ink);
+      }
+    }
+  };
+  let out: Img;
+  if (!layers.some(layer => !layer.front)) out = new Img(preview.width, preview.height, terrain.slice());
+  else {
+    out = new Img(preview.width, preview.height);
+    for (const layer of layers) if (!layer.front) drawLayer(out, layer);
+    for (let i = 0; i < out.data.length; i++) if (terrain[i] & 255) out.data[i] = over(out.data[i], terrain[i]);
+  }
   for (const front of [false, true]) {
-    if (front && preview.overhead) {
+    if (front && overheadNow) {
       for (let i = 0; i < out.data.length; i++)
-        if (preview.overhead[i] & 255) out.data[i] = over(out.data[i], preview.overhead[i]);
+        if (overheadNow[i] & 255) out.data[i] = over(out.data[i], overheadNow[i]);
     }
     for (const sprite of preview.sprites) {
       if (!!sprite.front !== front) continue;
@@ -53,5 +104,6 @@ export function renderSceneFrame(preview: ScenePreview, frames: readonly number[
       }
     }
   }
+  for (const layer of layers) if (layer.front) drawLayer(out, layer);
   return out;
 }

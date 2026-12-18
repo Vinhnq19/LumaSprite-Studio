@@ -104,3 +104,26 @@ export function renderMapCells(doc: PixelDocument, mapId: string, rect?: { x: nu
   }
   return out;
 }
+
+/** How a map's visible animated tilesets play: one shared frame duration and the frames of one full cycle.
+ * Undefined when nothing animates. Mixed durations or a cycle over 32 frames are not supported and throw. */
+export function mapTileAnimation(doc: PixelDocument, mapId: string): { durationMs: number; frames: number } | undefined {
+  const lcm = (a: number, b: number): number => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return a / x * b; };
+  let durationMs: number | undefined, frames = 1, sampled = false;
+  for (const layer of getMap(doc, mapId).layers) {
+    if (!layer.visible || !layer.opacity) continue;
+    const set = doc.studio!.tilesets![layer.tilesetId];
+    // As renderMapCells plays them: tiles with their own frameIds animate at 200 ms unless the set says otherwise;
+    // with frameDurationMs every other tile runs through the asset's frames.
+    if (set.frameDurationMs === undefined && !set.tiles.some(t => t.frameIds?.length)) continue;
+    // Single-frame overrides never change over time: they only need the map sampled, not a shared duration.
+    if (set.frameDurationMs === undefined && set.tiles.every(t => (t.frameIds?.length ?? 0) <= 1)) { sampled = true; continue; }
+    const setDuration = set.frameDurationMs ?? 200;
+    if (durationMs !== undefined && durationMs !== setDuration) throw new Error('Các tileset động trong một bản đồ cần cùng thời lượng khung.');
+    durationMs = setDuration;
+    const assetFrames = set.frameDurationMs === undefined ? 1 : doc.assets.find(a => a.id === set.assetId)?.frames.length ?? 1;
+    for (const length of [assetFrames, ...set.tiles.map(t => t.frameIds?.length ?? 1)]) frames = lcm(frames, length);
+    if (frames > 32) throw new Error('Chu kỳ ô động vượt 32 khung.');
+  }
+  return durationMs !== undefined ? { durationMs, frames } : sampled ? { durationMs: 200, frames: 1 } : undefined;
+}

@@ -3,9 +3,10 @@
 // and writes a local review page. Nothing here enters a project until the owner approves the look.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Img, channels, pack } from '../src/studio/raster.ts';
+import { Img, pack } from '../src/studio/raster.ts';
 import { decodePng, encodePng } from '../src/node/studio/png.ts';
 import { mistfenPieces } from './mistfen-art.ts';
+import { nightColour } from './mistfen-night.ts';
 import { housePalette } from '../src/studio/mistfen-props.ts';
 
 const SRC = '.cache/t16d/layers/px/', OUT = 'out/review/t16d/step2/', H = 208, N = 16;
@@ -51,16 +52,6 @@ export function seamlessWindow(img: Img): { from: number; w: number; mismatch: n
   return best;
 }
 
-// Night: every colour pulled toward a cold dark blue. Only the light ramp of windows and lamps keeps its colour;
-// brass highlights (o, i) are not lights and darken like the rest.
-const NIGHT_BASE = [10, 18, 34];
-const LIGHTS = new Set(['H', 'G', 'F', 'E'].map(k => housePalette[k]));
-export const isWarm = (p: number) => LIGHTS.has(p);
-export function nightColour(p: number, keep = 0.45): number {
-  if (!opaque(p) || isWarm(p)) return p;
-  const c = channels(p);
-  return pack(...(NIGHT_BASE.map((base, i) => Math.round(c[i] * keep + base * (1 - keep))) as [number, number, number]), c[3]);
-}
 // One map for every asset, as the plan's nightPalette: the same day colour always gets the same night colour.
 const night = (img: Img) => new Img(img.w, img.h, img.data.map(p => nightColour(p)));
 const colours = (img: Img) => new Set([...img.data].filter(opaque)).size;
