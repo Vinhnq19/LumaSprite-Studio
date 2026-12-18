@@ -2,7 +2,7 @@
 
 > Updated 2026-12-17. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. T16C is closed. Next is the T16D plan. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16B and T16A2 are done. T16C is closed. The T16D plan waits for the owner. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -164,7 +164,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T16D · background and atmosphere.** Prepare the plan using the [roadmap](plans/T14.6-T18-game-asset-roadmap.md). The owner closed T16C after technical checks on 2026-12-17. See the [handoff](tasks/T16C-handoff.md) for the playable build, tests and remaining limitations.
+**T16D · background and atmosphere.** The [draft plan](plans/T16D-background-atmosphere-plan.md) and three daytime concepts (local `out/review/t16d/index.html`, prompts in `.cache/t16d/concept/`) wait for the owner (2026-12-18): approve the plan, pick A/B/C and answer its "Owner cần chốt" table. Codex reviewed the plan in three rounds; all findings are in it. Unity does not yet play tileset animation (`LumaTilemapBuilder.cs`). The owner closed T16C after technical checks on 2026-12-17. See the [handoff](tasks/T16C-handoff.md) for the playable build, tests and remaining limitations.
 
 - The owner chose concept A on 2026-12-17. Use local `out/review/t16c/A.png` (single steep gable, central door, two lit windows, timber rails). Never send Ranger or Warrior pictures.
 - The owner reassigned implementation to Codex on 2026-12-17. No independent code review yet. Do not infer play acceptance from the automated tests.

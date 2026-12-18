@@ -580,3 +580,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck đạt, node --test 27/27, node .cache/t16c/verify.mjs khớp 36 PNG và metadata. 33 tệp Unity khớp. Đối chiếu kết quả đã lưu của bản này, PlayMode 23/23, Windows build PASS, Chrome 103/103. Không chạy lại Unity.
 - State: done — không phát hiện lỗi kỹ thuật chặn đóng. Không suy diễn kết quả chơi thử.
 - Next: Lập kế hoạch T16D về nền và không khí Mistfen.
+
+## 2026-12-18 10:55 · Claude · T16D
+- Done: Plan nháp docs/plans/T16D-background-atmosphere-plan.md, hàng BOARD, roadmap và HANDOFF §6. Antigravity Neon (gemini-4-neon-low, ảnh dựng sẵn từ chữ, không ảnh tham chiếu) tạo ba ảnh nền ban ngày A/B/C, 1248×832, khoảng 30k token mỗi ảnh. Bản sao ở out/review/t16d/{A,B,C}.png và trang index.html, prompt và JSON kết quả ở .cache/t16d/concept/. Đồ thị graphify chỉ AST cho 37 tệp mã liên quan ở graphify-out/ (gitignore). Không đổi mã nguồn.
+- Checks: Codex review plan chỉ đọc ba vòng: 12 điểm, rồi 4 điểm mới (Unity chưa phát hoạt ảnh tile, tách nước làm dời ID, chuyển lớp nước của hai bản đồ, cờ mưa riêng), vòng ba xác nhận đã sửa hết. Không chạy test vì chỉ sửa tài liệu. Kiểm kỹ thuật ảnh: ba ảnh đơn, không người, không chữ. Không chấm thẩm mỹ.
+- State: waiting-owner — roadmap yêu cầu Owner duyệt plan trước khi làm.
+- Next: Owner mở out/review/t16d/index.html, chọn hướng A, B hoặc C, duyệt plan và trả lời bảng "Owner cần chốt". Sau đó làm bước 2 của plan: một ảnh mẫu ban đêm của hướng đã chọn, rồi ảnh gốc từng lớp. Antigravity còn khoảng 24% hạn mức Gemini tuần.
