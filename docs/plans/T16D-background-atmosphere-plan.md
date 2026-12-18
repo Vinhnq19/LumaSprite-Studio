@@ -70,6 +70,7 @@ Mọi ảnh trước khi duyệt nằm ở `.cache/t16d/` và `out/review/t16d/`
    - **T16D1b (xong):** `renderSceneFrame` vẽ nền theo camera (làm tròn như `MeasureView`), trôi, chỉ ngày/đêm, mưa, lớp trước; `nightScenePreview` đổi mọi nguồn qua bảng màu đêm; `mapTileAnimation` lấy mẫu bản đồ theo thời gian (một thời lượng chung, tối đa 32 khung, từ khung 0). Studio có ô Đêm, Mưa, thanh Camera và khung camera 320×208. `scripts/mistfen-atmosphere.ts` chép dự án nháp T16C, thêm 7 lớp nền, tileset `mistfen-water` 4 khung (khung đầu khớp T16C từng pixel, giữ ID và thứ tự lớp), profile Mistfen 55 màu đêm. Bản sao lưu `out/review/t16d/step3/studio.zip`, ảnh kiểm `house-{5,6}-{day,night,rain,night-rain}.png`. Asset mới chưa duyệt.
    - Giới hạn: bản xem không gắn collection, nên khi các profile của cảnh xung đột màu đêm thì báo `nightIssue` thay vì chọn một bảng. Lớp nền đang có kind `prop`; T16D2 quyết cách xuất.
    - Ghi ảnh đêm và backdrop vào gói Unity chuyển sang bước 4, cùng bộ nhập đọc chúng.
+4. **T16D2 (xong về kỹ thuật, 18/12/2026):** gói ghi `backdrop` và bản `_night.png`, bộ nhập, `LumaBackdrop`, `LumaNight`, tile động và đêm, `run-marsh.ps1 -Atmosphere`. Xem [bàn giao](../tasks/T16D-handoff.md). **Đang chờ: Owner chơi thử.**
 4. **Unity (T16D2).** Bộ nhập, `LumaBackdrop`, nước động, đổi đêm cho Tilemap và đạo cụ, bản chơi EXE. Codex review, kiểm lại bản sửa. **Dừng: Owner chơi thử.**
 
 Bước 3 và 4 là hai hàng riêng trên BOARD khi bắt đầu làm, mỗi hàng một commit.

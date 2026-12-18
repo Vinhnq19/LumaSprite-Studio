@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -113,9 +114,24 @@ public static class MarshBuild
                     AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sprite, out string sheetGuid, out long frameId);
                     return sheetGuid + ":" + frameId;
                 }));
-            string keys = spriteKeys();
+            // T16D: night frames, backdrop sprites and animated water keep their GUIDs and local IDs too.
+            string Key(UnityEngine.Object o) { Check(o && AssetDatabase.Contains(o), "Imported sprite exists"); AssetDatabase.TryGetGUIDAndLocalFileIdentifier(o, out string g, out long id); return g + ":" + id; }
+            string atmosphereKeys()
+            {
+                var mapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
+                var backdrop = mapPrefab.GetComponent<LumaBackdrop>();
+                if (!backdrop) return "";
+                var door = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LumaStateProp>();
+                var water = mapPrefab.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>()
+                    .SelectMany(m => { var list = new List<LumaTile>(); foreach (var c in m.cellBounds.allPositionsWithin) { var t = m.GetTile<LumaTile>(c); if (t && t.frames.Length > 1) list.Add(t); } return list; }).Distinct();
+                return string.Join(",", door.states.SelectMany(s => s.nightFrames).Select(Key)
+                    .Concat(backdrop.layers.SelectMany(l => l.day.Concat(l.night)).Select(Key))
+                    .Concat(water.SelectMany(t => t.frames.Concat(t.nightFrames).Append(t.nightSprite)).Select(Key)));
+            }
+            string keys = spriteKeys(), atmosphere = atmosphereKeys();
             LumaSpriteUnityImporter.ImportPackage(house);
             Check(guid == AssetDatabase.AssetPathToGUID(path) && spriteKeys() == keys, "Door GUID and frame IDs on reimport");
+            Check(atmosphereKeys() == atmosphere, "Night, backdrop and water sprite IDs on reimport");
             var map = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
             Check(map.GetComponentsInChildren<LumaStateProp>().Length==8, "Eight prop instances");
             boot.House = true;

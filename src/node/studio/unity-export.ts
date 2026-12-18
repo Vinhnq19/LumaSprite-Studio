@@ -3,7 +3,7 @@ import { Img } from '../../studio/raster.ts';
 import { celFor, composite, newAsset, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
 import { isUnityName, type ProductionCatalog, type ProductionKind, type ProductionOrigin, type ProductionStamp,
-  type ResolvedExportNames } from '../../studio/production.ts';
+  type ResolvedExportNames, nightPixels } from '../../studio/production.ts';
 import type { AssetMetadata } from '../../studio/types.ts';
 import {
   buildPlatformerParallaxLayers,
@@ -152,6 +152,17 @@ export interface PackageSourceAsset extends ProductionStamp {
 export interface PackageSource { collectionId: string; collectionName: string; assets: PackageSourceAsset[] }
 export interface SkippedUnityPlacement { placementId: string; assetId: string; reason: string }
 
+/** One parallax layer of the scene; frames are full images bottom-aligned at map row `y`. */
+export interface UnityBackdropManifest {
+  id: string; frames: string[]; frameMs: number[]; w: number; h: number;
+  factor: number; y: number; drift?: number; front?: boolean; only?: 'day' | 'night'; weather?: 'rain';
+}
+export interface UnityBackdropInput extends Omit<UnityBackdropManifest, 'frames' | 'frameMs' | 'w' | 'h'> {
+  asset: PixelAsset; frameIds: string[];
+  /** Stable export names of the frames (ledger), so inserted or reordered frames keep their files. */
+  frameNames?: ReadonlyMap<string, number>;
+}
+
 export interface UnityPackageManifest {
   version: 1;
   packageFormat: 'lumasprite-unity-v1';
@@ -168,6 +179,10 @@ export interface UnityPackageManifest {
   draft?: boolean;
   skippedPlacements?: SkippedUnityPlacement[];
   source?: PackageSource;
+  backdrop?: UnityBackdropManifest[];
+  /** Every prop sheet, tileset image and backdrop frame has a `<name>_night.png` beside it. */
+  night?: true;
+  time?: 'day' | 'night';
 }
 
 export interface UnityCharacterInput {
@@ -203,6 +218,10 @@ export interface ExportUnityPackageOptions {
   draft?: boolean;
   skippedPlacements?: SkippedUnityPlacement[];
   source?: PackageSource;
+  backdrop?: readonly UnityBackdropInput[];
+  /** Day to night colours. When set, night copies are written; a colour it lacks stops the export. */
+  night?: readonly [number, number][];
+  time?: 'day' | 'night';
 }
 
 export interface ExportUnityPackageResult {
@@ -389,6 +408,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     seenPaths.add(normalizedPath);
     payloadFiles.push({ path, data });
   };
+  const night = options.night;
+  const addImage = (path: string, img: Img) => {
+    addPayload(path, encodePng(img));
+    if (night) addPayload(path.replace(/\.png$/, '_night.png'), encodePng(new Img(img.w, img.h, nightPixels(img.data, night, path))));
+  };
 
   let tileSize: TileSize = options.tileSize ?? 16;
   const targetMap = options.document && options.mapId ? options.document.studio?.mapIndex?.[options.mapId] : undefined;
@@ -461,7 +485,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     const { sheetImg, normalImg, rects } = packAssetAllFrames(propInput.id, propInput.asset, propInput.exportNames?.frames);
     const sheetPath = `props/${propInput.id}/sheet.png`;
     const normalPath = `props/${propInput.id}/sheet_n.png`;
-    addPayload(sheetPath, encodePng(sheetImg));
+    addImage(sheetPath, sheetImg);
     addPayload(normalPath, encodePng(normalImg));
 
     let ySortSplit: UnityPropYSortSplit | undefined;
@@ -556,7 +580,7 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     for (const tsId of tsIds) {
       const set = doc.studio?.tilesets?.[tsId];
       if (!set) throw Error(`Tileset “${tsId}” không tồn tại.`);
-      addPayload(`tilesets/${tsId}/image.png`, encodePng(atlasImage(doc, set)));
+      addImage(`tilesets/${tsId}/image.png`, atlasImage(doc, set));
       addPayload(`tilesets/${tsId}/tileset.json`, Buffer.from(JSON.stringify(tilesetJson(doc, set, 'image.png', 'frames', includeRevision), null, 2)));
       let frames: string[] = [];
       if (!includeRevision || options.tilesetIds?.includes(tsId)) frames = tilesetExtraFrames(doc, set);
@@ -564,10 +588,21 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
         frames = doc.assets.find(a => a.id === set.assetId)?.frames.map(f => f.id).filter(id => id !== set.frameId) ?? [];
       }
       for (const id of frames) {
-        addPayload(`tilesets/${tsId}/frames/${id}.png`, encodePng(atlasImage(doc, set, id)));
+        addImage(`tilesets/${tsId}/frames/${id}.png`, atlasImage(doc, set, id));
       }
     }
   }
+  const backdropFiles = new Set<string>();
+  const backdrop = (options.backdrop ?? []).map(({ asset, frameIds, frameNames, ...layer }): UnityBackdropManifest => {
+    const frames = frameIds.map(frameId => {
+      const name = String(frameNames?.get(frameId) ?? asset.frames.findIndex(f => f.id === frameId));
+      const path = `backdrop/${layer.id}/${name}.png`;
+      // Two layers of one asset (or a tag that repeats a frame) share the file.
+      if (!backdropFiles.has(path)) { backdropFiles.add(path); addImage(path, composite(asset, frameId)); }
+      return path;
+    });
+    return { ...layer, frames, frameMs: frameIds.map(id => Math.max(1, asset.frames.find(f => f.id === id)!.duration)), w: asset.w, h: asset.h };
+  });
 
   for (const extra of options.extraFiles ?? []) {
     addPayload(extra.path, extra.data);
@@ -594,6 +629,9 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     ...(options.draft !== undefined && { draft: options.draft }),
     ...(options.skippedPlacements !== undefined && { skippedPlacements: options.skippedPlacements }),
     ...(options.source !== undefined && { source: options.source }),
+    ...(backdrop.length ? { backdrop } : {}),
+    ...(night && { night: true as const }),
+    ...(options.time && { time: options.time }),
   };
 
   const allFiles = [...payloadFiles, { path: 'unity-package.json', data: Buffer.from(JSON.stringify(manifest, null, 2)) }];

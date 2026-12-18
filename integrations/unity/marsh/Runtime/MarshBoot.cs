@@ -24,6 +24,19 @@ public sealed class MarshBoot : MonoBehaviour
                 _ => "Biển chỉ đường"
             };
     }
+    /// <summary>The scene's own backdrop (T16D), when the package has one.</summary>
+    public LumaBackdrop Backdrop { get; private set; }
+
+    void LateUpdate()
+    {
+        if (!Backdrop) return;
+        if (!ManualStep && Input.GetKeyDown(KeyCode.M)) LumaBackdrop.Rain = !LumaBackdrop.Rain;
+        // MeasureView owns the N key and its HUD; the tiles, props and backdrop follow its flag.
+        if (LumaNight.On != View.Night) LumaNight.Set(View.Night);
+        Backdrop.CameraLeftPx = View.CameraLeft;
+        Backdrop.Apply();
+    }
+
     public MeasureView View { get; private set; }
     public MeasureTerrain Terrain { get; private set; }
     public GameObject Map { get; private set; }
@@ -41,7 +54,11 @@ public sealed class MarshBoot : MonoBehaviour
         View = go.AddComponent<MeasureView>();
         View.Terrain = Terrain;
         View.House = House;
-        View.Night = !House;
+        Backdrop = Map.GetComponent<LumaBackdrop>();
+        View.OwnBackdrop = Backdrop;
+        View.Night = Backdrop ? Backdrop.startsAtNight : !House;
+        LumaBackdrop.Rain = false;
+        LumaNight.Set(Backdrop && View.Night);
         View.ManualStep = ManualStep;
         go.SetActive(true);
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;

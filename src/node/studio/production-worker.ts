@@ -14,7 +14,7 @@ import { PixelStore } from './pixel-store.ts';
 import { exportPixel } from './pixel-render.ts';
 import { mapTilesetIds, terrainRequest } from './terrain-worker.ts';
 import { collectionPropSpec, exportUnityPackage, unityPropPivot, type PackageSource,
-  type SkippedUnityPlacement, type UnityCharacterInput, type UnityPropInput, type UnitySceneInstance } from './unity-export.ts';
+  type SkippedUnityPlacement, type UnityBackdropInput, type UnityCharacterInput, type UnityPropInput, type UnitySceneInstance } from './unity-export.ts';
 import { emptyExportLedger, readExportLedger } from './export-ledger.ts';
 import { zipFiles } from './zip.ts';
 import { StudioError } from './store.ts';
@@ -443,8 +443,12 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
 
   const characters: UnityCharacterInput[] = [], props: UnityPropInput[] = [];
   const propsByAsset = new Map<string, ReturnType<typeof unityPropPivot>>();
+  // An asset the scene shows only as backdrop travels as a backdrop layer, not as a prop prefab.
+  const placed = new Set(scene?.placements.map(p => p.assetId));
+  const backdropOnly = new Set((scene?.backdrop ?? []).map(b => b.assetId).filter(id => !placed.has(id)));
   for (const asset of assets) {
     const id = assetIds.get(asset.id)!, kind = kinds.get(asset.id)!;
+    if (backdropOnly.has(asset.id) && kind !== 'character' && kind !== 'animation' && kind !== 'tileset') continue;
     const exportNames = plan.exportNames.get(asset.id);
     if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false, exportNames });
     else if (kind !== 'tileset') {
@@ -468,8 +472,27 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
       reason: kind === 'character' ? 'Gói Unity chỉ có một điểm xuất hiện.' : 'Loại asset này không có bố trí tương ứng trong Unity.' });
   }
   const tileSize = scene ? undefined : doc.studio?.tilesets?.[[...tilesetIds][0]]?.tileSize;
-  const { zip } = exportUnityPackage({ document: doc, mapId: scene?.mapId, tilesetIds: [...tilesetIds], tileSize, ppu, spawnPx,
-    characters, props, instances, packageId, draft, skippedPlacements, source });
+  const backdrop = (scene?.backdrop ?? []).map(({ assetId, tagId, stamp: _stamp, ...layer }) => {
+    const asset = findAsset(doc, assetId), tag = asset.tags.find(t => t.id === tagId), names = plan.exportNames.get(assetId)?.frames;
+    const input: UnityBackdropInput = { ...layer, id: assetIds.get(assetId)!, asset, frameIds: tag ? playback(asset, tag.id).map(entry => entry.frame.id) : [asset.frames[0].id] };
+    if (names) input.frameNames = names;
+    return input;
+  });
+  // One night palette for the package: the profiles of its assets must agree on every colour they share.
+  const nightMap = new Map<number, number>();
+  for (const profile of new Set(plan.effectiveProfiles.values())) for (const [day, dark] of profile.nightPalette ?? []) {
+    if (nightMap.has(day) && nightMap.get(day) !== dark) throw new StudioError(`Hai Style Profile đổi màu #${day.toString(16).padStart(8, '0')} sang hai màu đêm khác nhau.`, 409);
+    nightMap.set(day, dark);
+  }
+  let zip: Buffer;
+  try {
+    ({ zip } = exportUnityPackage({ document: doc, mapId: scene?.mapId, tilesetIds: [...tilesetIds], tileSize, ppu, spawnPx,
+      characters, props, instances, packageId, draft, skippedPlacements, source, backdrop,
+      ...(nightMap.size && { night: [...nightMap] }), ...(scene?.time && { time: scene.time }) }));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('bảng màu đêm')) throw new StudioError(error.message, 409);
+    throw error;
+  }
   return { data: zip, mime: 'application/zip', filename: `unity-${packageId}.zip` };
 }
 

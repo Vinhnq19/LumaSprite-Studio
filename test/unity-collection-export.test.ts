@@ -13,7 +13,8 @@ import { buildKnightCourtyardSlicePackage, buildPlatformerVerticalSlicePackage, 
 import { agentPath } from '../src/studio/agent-contract.ts';
 import { applyLibraryVersion } from '../src/studio/asset-library.ts';
 import { getMap, registerTileset, saveMapStamp, setTileCollision } from '../src/studio/map-commands.ts';
-import { celFor, newAsset, wireParse } from '../src/studio/pixel/model.ts';
+import { celFor, composite, newAsset, wireParse } from '../src/studio/pixel/model.ts';
+import { decodePng } from '../src/node/studio/png.ts';
 import { productionRpgFixture, rpgIds, setupRpgProduction } from './fixtures/production-rpg.ts';
 import { unzipTestStored } from './fixtures/image-assertions.ts';
 
@@ -301,4 +302,38 @@ test('old sample packages retain their manifest keys', () => {
   for (const sample of [buildKnightCourtyardSlicePackage({ knightEngine: '2d' }), buildPlatformerVerticalSlicePackage()]) {
     assert.deepEqual(Object.keys(sample.manifest).sort(), keys);
   }
+});
+
+test('T16D2: scene backdrop layers and night copies travel in the Unity package; old packages are unchanged', t => {
+  const f = fixture(t);
+  const plain = filesOf(f.run('unity-package', true));
+  assert.equal(Object.keys(plain).some(path => path.includes('_night') || path.startsWith('backdrop/')), false);
+  assert.equal(json(plain, 'unity-package.json').night, undefined);
+
+  const scene = f.scene(), catalog = worker.productionCatalog(f.doc);
+  scene.placements = scene.placements.filter(p => p.assetId !== rpgIds.potion);
+  scene.backdrop = [{ assetId: rpgIds.potion, stamp: catalog.assets[rpgIds.potion].stamp, tagId: null, factor: 0.3, y: 10, drift: 2, only: 'night' }];
+  scene.time = 'night';
+  // Same pixels as the stored project (only IDs are random), so its colours make a complete palette.
+  const colours = new Set<number>();
+  for (const asset of productionRpgFixture(undefined, 1).assets) for (const frame of asset.frames) for (const p of composite(asset, frame.id).data) if (p & 255) colours.add(p);
+  const dark = (c: number) => ((((c >>> 8) >>> 1) & 0x7f7f7f) * 256 + (c & 255)) >>> 0;
+  f.doc.studio!.production!.profiles[0].nightPalette = [...colours].map(c => [c, dark(c)] as [number, number]);
+  f.save();
+  const files = filesOf(f.run('unity-package', true)), manifest = json(files, 'unity-package.json');
+  assert.equal(manifest.night, true);
+  assert.equal(manifest.time, 'night');
+  assert.equal(manifest.props.some((p: { id: string }) => p.id === manifest.backdrop[0].id), false, 'a backdrop-only asset is no prop');
+  const layer = manifest.backdrop[0];
+  const potion = f.doc.assets.find(a => a.id === rpgIds.potion)!;
+  assert.deepEqual({ ...layer, id: undefined }, { id: undefined, frames: [`backdrop/${layer.id}/0.png`], frameMs: [potion.frames[0].duration], w: potion.w, h: potion.h,
+    factor: 0.3, y: 10, drift: 2, only: 'night' });
+  const day = decodePng(files[layer.frames[0]]), night = decodePng(files[layer.frames[0].replace('.png', '_night.png')]);
+  assert.deepEqual([...night.data], [...day.data].map(p => (p & 255) ? dark(p) : p));
+  for (const prop of manifest.props) assert.ok(files[prop.sheet.replace('.png', '_night.png')], prop.sheet);
+  for (const path of Object.keys(files).filter(p => /^tilesets\/.+\/(image|frames\/[^/]+)\.png$/.test(p))) assert.ok(files[path.replace('.png', '_night.png')], path);
+
+  f.doc.studio!.production!.profiles[0].nightPalette!.pop();
+  f.save();
+  assert.throws(() => f.run('unity-package', true), /bảng màu đêm/);
 });

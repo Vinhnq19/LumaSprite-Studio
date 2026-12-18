@@ -102,6 +102,8 @@ public static class LumaSpriteUnityImporter
             var stateFrames = prop.frames.Count > 0 ? prop.frames : UniqueClipFrames(prop.states);
             normalTextures.TryGetValue(prop.normalMap, out Texture2D propNormal);
             ConfigureSpriteSheet(normalizedRoot + "/" + prop.sheet, receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames);
+            if (receipt.Manifest.night)
+                ConfigureSpriteSheet(normalizedRoot + "/" + LumaPackageManifestData.NightPath(prop.sheet), receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames);
 
             if (prop.hasYSortSplit)
             {
@@ -138,7 +140,8 @@ public static class LumaSpriteUnityImporter
         {
             if (!relPath.StartsWith("tilesets/", StringComparison.Ordinal) || !relPath.EndsWith(".png", StringComparison.Ordinal))
                 continue;
-            if (stableNames && relPath.EndsWith("/image.png", StringComparison.Ordinal)) continue;
+            // Studio collections: LumaTilemapBuilder slices every tileset image, animation frame and night copy itself.
+            if (stableNames) continue;
             var wrap = relPath.IndexOf("parallax", StringComparison.OrdinalIgnoreCase) >= 0
                 ? TextureWrapMode.Repeat
                 : TextureWrapMode.Clamp;

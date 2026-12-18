@@ -17,6 +17,7 @@ public static class LumaPropBuilder
         {
             LumaSpritePackage.ValidateSafeIdentifier(p.id,"prop.id");
             var sprites = AssetDatabase.LoadAllAssetsAtPath(root + "/" + p.sheet).OfType<Sprite>().ToDictionary(s=>s.name);
+            var night = manifest.night ? AssetDatabase.LoadAllAssetsAtPath(root + "/" + LumaPackageManifestData.NightPath(p.sheet)).OfType<Sprite>().ToDictionary(s=>s.name) : null;
             Rect Local(RectInt r) => new Rect((r.x-p.pivotPx.x)/ppu, (p.pivotPx.y-r.yMax)/ppu, r.width/ppu, r.height/ppu);
             var go = new GameObject(p.id);
             try
@@ -25,6 +26,7 @@ public static class LumaPropBuilder
                 prop.states = p.states.Select(s=>new LumaStateProp.State {
                     name=s.name, trigger=s.trigger, next=s.next, loop=s.loop,
                     frames=s.frames.Select(f=>sprites[f.name]).ToArray(),
+                    nightFrames=night==null ? new Sprite[0] : s.frames.Select(f=>night[f.name]).ToArray(),
                     milliseconds=s.frames.Select(f=>Math.Max(1,f.durationMs)).ToArray(),
                     interaction=Local(s.interaction), collision=Local(s.hasCollision?s.collision:p.collisionRect)
                 }).ToArray();

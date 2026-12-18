@@ -21,7 +21,12 @@ public static class LumaTilemapBuilder
             && k.EndsWith("/tileset.json", StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal))
         {
             var set = LumaSpritePackage.ParseTilesetJson(File.ReadAllText(Path.Combine(physicalRoot, path)));
-            tiles[set.id] = BuildTiles(set, root, root + "/" + path.Substring(0, path.Length - "tileset.json".Length) + "image.png", manifest.ppu);
+            // Frame images (and night copies) must be part of this package, never a stale file from an older import.
+            string dir = path.Substring(0, path.Length - "tileset.json".Length);
+            foreach (string rel in set.frameImages.Values.Append("image.png"))
+                foreach (string file in manifest.night ? new[] { dir + rel, LumaPackageManifestData.NightPath(dir + rel) } : new[] { dir + rel })
+                    if (!manifest.fileHashes.ContainsKey(file)) throw new InvalidOperationException("Tileset image missing from the package: " + file);
+            tiles[set.id] = BuildTiles(set, root, root + "/" + path.Substring(0, path.Length - "tileset.json".Length), manifest.ppu, manifest.night);
         }
         LumaMapData map = null;
         if (!string.IsNullOrEmpty(manifest.map))
@@ -30,18 +35,29 @@ public static class LumaTilemapBuilder
             BuildMap(map, tiles, root, manifest.ppu);
         }
         LumaPropBuilder.Build(manifest, map, root);
+        LumaBackdropBuilder.Build(manifest, map, root);
         AssetDatabase.SaveAssets();
     }
 
-    static Dictionary<int, LumaTile> BuildTiles(LumaMapTilesetData set, string root, string imagePath, int ppu)
+    static Dictionary<int, LumaTile> BuildTiles(LumaMapTilesetData set, string root, string folderPath, int ppu, bool night)
     {
         LumaSpritePackage.ValidateSafeIdentifier(set.id, "tileset.id");
         int size = set.tileSize;
+        string imagePath = folderPath + "image.png";
         var frames = set.tiles.Select(t => new LumaFrameData { index = t.id, name = Name(t.id), x = t.x, y = t.y, w = size, h = size, durationMs = 100 }).ToList();
-        LumaSpriteUnityImporter.ConfigureSpriteSheet(imagePath, ppu, new Vector2(0.5f, 0.5f), frames, null, stableNames: true);
-        SetShapes(imagePath, set);
-
-        var sprites = AssetDatabase.LoadAllAssetsAtPath(imagePath).OfType<Sprite>().ToDictionary(s => s.name, StringComparer.Ordinal);
+        Dictionary<string, Sprite> Slice(string path, bool shapes)
+        {
+            LumaSpriteUnityImporter.ConfigureSpriteSheet(path, ppu, new Vector2(0.5f, 0.5f), frames, null, stableNames: true);
+            // Night and animation sheets need the same physics outlines, or slopes collide differently at night.
+            SetShapes(path, set);
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToDictionary(s => s.name, StringComparer.Ordinal);
+        }
+        var sprites = Slice(imagePath, true);
+        var nightSprites = night ? Slice(LumaPackageManifestData.NightPath(imagePath), false) : null;
+        // Animated sets: every frame image in animationFrameIds order (T16D water). The base frame is image.png.
+        var cycle = set.animationFrameIds.Select(id => folderPath + (set.frameImages.TryGetValue(id, out string rel) ? rel : "image.png")).ToList();
+        var cycleSprites = cycle.Select(p => p == imagePath ? sprites : Slice(p, false)).ToList();
+        var cycleNight = night ? cycle.Select(p => p == imagePath ? nightSprites : Slice(LumaPackageManifestData.NightPath(p), false)).ToList() : null;
         string folder = Folder(Folder(root, "Tiles"), set.id);
         var built = new Dictionary<int, LumaTile>();
         foreach (var t in set.tiles)
@@ -53,6 +69,10 @@ public static class LumaTilemapBuilder
             string before = isNew ? "" : EditorJsonUtility.ToJson(tile);
             tile.name = Name(t.id);
             tile.sprite = sprites[Name(t.id)];
+            tile.nightSprite = nightSprites?[Name(t.id)];
+            tile.frames = cycleSprites.Select(d => d[Name(t.id)]).ToArray();
+            tile.nightFrames = cycleNight?.Select(d => d[Name(t.id)]).ToArray() ?? new Sprite[0];
+            tile.frameMs = set.frameDurationMs;
             tile.color = Color.white;
             tile.tileId = t.id;
             tile.collision = t.collision;

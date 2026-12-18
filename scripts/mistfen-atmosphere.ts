@@ -14,7 +14,7 @@ import { addMapLayer, getMap, MapStroke, readMapCell, registerTileset, removeMap
 import { celFor, composite, duplicateFrame, newAsset, wireParse, type PixelAsset } from '../src/studio/pixel/model.ts';
 import type { BackdropLayer, ProductionAsset, StyleProfile } from '../src/studio/production.ts';
 import { Img } from '../src/studio/raster.ts';
-import { nightScenePreview, renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../src/studio/scene-preview.ts';
+import { backdropShift, nightScenePreview, renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../src/studio/scene-preview.ts';
 import { renderMapCells } from '../src/studio/tilemap-render.ts';
 import { ATLAS_COLUMNS } from '../src/studio/terrain.ts';
 import { mistfenPieces } from './mistfen-art.ts';
@@ -154,6 +154,18 @@ for (const scene of first.studio!.production!.scenes) {
 }
 const saved = store.save(first.id, first.revision, first, 'T16D: ghim bản đồ của cảnh');
 writeFileSync(OUT + 'studio.zip', zipFiles(store.backupFiles(saved.id)));
+// Draft Unity packages for run-marsh.ps1 -Atmosphere: drafts may hold unapproved assets.
+mkdirSync('.cache/t16d/unity-in', { recursive: true });
+for (const scene of saved.studio!.production!.scenes) {
+  const pkg = productionRequest({ mode: 'production', operation: 'unity-package', root, projectId: saved.id, revision: saved.revision,
+    collectionId: 'village', sceneId: scene.id, draft: true });
+  writeFileSync(`.cache/t16d/unity-in/${scene.id}.zip`, pkg.data);
+}
+// Studio's own placement for the Unity test: shift per layer, camera and time, negative cameras included.
+const cameras = Array.from({ length: 64 + 961 }, (_, i) => i - 64), times = [0, 333, 12345];
+// Flat shifts[t * cameras.length + c] per layer, a shape Unity's JsonUtility reads.
+writeFileSync('.cache/t16d/unity-in/backdrop-expected.json', JSON.stringify({ cameras, times,
+  layers: created.map(c => ({ id: c.exportId, shifts: times.flatMap(t => cameras.map(x => backdropShift(x, c.layer.factor, c.layer.drift ?? 0, t))) })) }));
 
 // 5. Review only: an approved copy renders the real scene preview by day, by night and in rain.
 const reviewRoot = mkdtempSync('.cache/t16d/review-');

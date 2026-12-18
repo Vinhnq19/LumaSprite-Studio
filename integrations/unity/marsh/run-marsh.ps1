@@ -1,10 +1,12 @@
 # T16B marsh: export the map through Studio, import it as Tilemaps, check links, run Play Mode tests, build the player.
 # -House also exports the Mistfen house and runs the T16C checks in .cache/t16c.
+# -Atmosphere uses the T16D draft (backdrop, night, rain, animated water) from scripts/mistfen-atmosphere.ts in .cache/t16d.
 # Both players contain Ranger pixels. Keep them local.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
   [string]$Filter = '',
   [switch]$House,
+  [switch]$Atmosphere,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
@@ -13,7 +15,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
-  $root = Join-Path $repo $(if ($House) { '.cache/t16c' } else { '.cache/t16b' })
+  $root = Join-Path $repo $(if ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
   $results = Join-Path $root $(if ($Filter) { 'results-partial' } else { 'results' })
@@ -26,10 +28,16 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'An approved T14 source changed.' }
   & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data
   if ($LASTEXITCODE -ne 0) { throw 'T15 data export failed.' }
-  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House) { "house" } else { "marsh" }) | Out-Null
+  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House -or $Atmosphere) { "house" } else { "marsh" }) | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Marsh export failed.' }
 
-  if ($House) {
+  if ($Atmosphere) {
+    # Built on the T16C draft the play test used; its IDs stay. The marsh packages come from the house export above.
+    & node --experimental-strip-types scripts/mistfen-atmosphere.ts
+    if ($LASTEXITCODE -ne 0) { throw 'Atmosphere export failed.' }
+    Copy-Item -Path (Join-Path $repo '.cache/t16c/unity-in/marsh-*') -Destination $inputs -Force
+    Copy-Item -LiteralPath (Join-Path $repo 'out/review/t16c/mistfen.png') -Destination $data -Force
+  } elseif ($House) {
     & node --experimental-strip-types scripts/mistfen-house.ts
     if ($LASTEXITCODE -ne 0) { throw 'House export failed.' }
     Copy-Item -LiteralPath (Join-Path $repo 'out/review/t16c/mistfen.png') -Destination $data -Force
@@ -96,7 +104,8 @@ try {
     $run = ([xml](Get-Content -LiteralPath $xml -Raw)).'test-run'
     Write-Output "PlayMode $($run.result) $($run.passed)/$($run.total)"
     Select-Xml -LiteralPath $xml -XPath "//test-case[@result='Failed']" | ForEach-Object { "FAIL $($_.Node.name): $($_.Node.failure.message.InnerText)" }
-    if ($run.result -ne 'Passed' -or [int]$run.passed -lt 1) { throw 'Play Mode tests did not pass.' }
+    # House and Atmosphere tests ignore themselves without their packages, which makes the run 'Skipped:Ignored'.
+    if ([int]$run.failed -ne 0 -or [int]$run.inconclusive -ne 0 -or [int]$run.passed -lt 1) { throw 'Play Mode tests did not pass.' }
     if ($unityExit -ne 0) { throw "Unity exited with $unityExit after the tests." }
   }
 

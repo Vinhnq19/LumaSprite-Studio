@@ -9,6 +9,8 @@ public sealed class LumaStateProp : MonoBehaviour
     {
         public string name, trigger, next;
         public Sprite[] frames;
+        /// <summary>Same frames in night colours; empty when the package has none.</summary>
+        public Sprite[] nightFrames = new Sprite[0];
         public int[] milliseconds;
         public bool loop;
         public Rect interaction, collision;
@@ -19,8 +21,11 @@ public sealed class LumaStateProp : MonoBehaviour
     public string Current => states[index].name;
     public event Action<string> Changed;
     public event Action Interacted;
+    /// <summary>Shared by every state prop; see <see cref="LumaNight.Set"/>.</summary>
+    public static bool Night;
     int index, frame;
     float elapsed;
+    bool shownNight;
     SpriteRenderer image;
     BoxCollider2D body;
 
@@ -36,7 +41,7 @@ public sealed class LumaStateProp : MonoBehaviour
         frame = 0;
         elapsed = 0;
         var s = states[index];
-        image.sprite = s.frames[0];
+        Show();
         body.enabled = s.collision.width > 0 && s.collision.height > 0;
         if (body.enabled) { body.size = s.collision.size; body.offset = s.collision.center; }
         Changed?.Invoke(s.name);
@@ -65,9 +70,18 @@ public sealed class LumaStateProp : MonoBehaviour
         Interacted?.Invoke();
     }
 
+    /// <summary>Draws the current frame in day or night colours, so a night switch keeps the frame that is playing.</summary>
+    public void Show()
+    {
+        var s = states[index];
+        shownNight = Night;
+        image.sprite = Night && s.nightFrames != null && s.nightFrames.Length == s.frames.Length ? s.nightFrames[frame] : s.frames[frame];
+    }
+
     void Update() => Advance(Time.deltaTime * 1000);
     public void Advance(float ms)
     {
+        if (shownNight != Night) Show();
         var s = states[index];
         elapsed += ms;
         while (elapsed >= s.milliseconds[frame])
@@ -77,7 +91,7 @@ public sealed class LumaStateProp : MonoBehaviour
             else if (s.trigger == "end") { SetState(s.next); return; }
             else if (s.loop) frame = 0;
             else { elapsed = 0; return; }
-            image.sprite = s.frames[frame];
+            Show();
         }
     }
 }

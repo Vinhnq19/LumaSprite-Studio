@@ -10,6 +10,10 @@ namespace LumaMeasure
         public MeasureSim Sim;
         public string Actor = "Ranger";
         public bool Night, ManualStep, House;
+        /// <summary>The scene brings its own backdrop (T16D): no Gothic layers, no temporary sky; Night is only a flag.</summary>
+        public bool OwnBackdrop;
+        /// <summary>Left edge of the camera in map pixels, set every frame.</summary>
+        public int CameraLeft { get; private set; }
         public string InteractionHint;
         SpriteRenderer mistfen;
         public RenderTexture Target;
@@ -68,10 +72,13 @@ namespace LumaMeasure
             Target.wrapMode = TextureWrapMode.Clamp;
             worldCamera.targetTexture = Target;
 
-            for (int i = 0; i < LayerNames.Length; i++)
-                for (int j = 0; j < backgrounds.GetLength(1); j++)
-                    backgrounds[i, j] = Place(LayerNames[i], null, 0, 0, -100 + i * 10);
-            if (House) mistfen = Place("Mistfen", Image("mistfen", Vector2.zero), 0, 0, -1);
+            if (!OwnBackdrop)
+            {
+                for (int i = 0; i < LayerNames.Length; i++)
+                    for (int j = 0; j < backgrounds.GetLength(1); j++)
+                        backgrounds[i, j] = Place(LayerNames[i], null, 0, 0, -100 + i * 10);
+                if (House) mistfen = Place("Mistfen", Image("mistfen", Vector2.zero), 0, 0, -1);
+            }
             SetNight(Night);
             if (Terrain == null) DrawCourse();
             player = Place("Actor", null, 0, 0, 10);
@@ -140,7 +147,7 @@ namespace LumaMeasure
             if (data == null) return;
             shownNight = night;
             if (mistfen) mistfen.enabled = !night;
-            for (int i = 0; i < LayerNames.Length; i++)
+            for (int i = 0; i < LayerNames.Length && !OwnBackdrop; i++)
             {
                 var sprite = Image(LayerNames[i] + (Night ? "_night" : "_day"), Vector2.zero);
                 for (int j = 0; j < backgrounds.GetLength(1); j++) backgrounds[i, j].sprite = sprite;
@@ -163,7 +170,8 @@ namespace LumaMeasure
             int centre = Mathf.Clamp(Pixel(Sim.X), halfWidth, (Terrain == null ? MeasureSim.WorldWidth : Terrain.Width) - halfWidth);
             Move(worldCamera.transform, centre, MeasureSim.WorldHeight / 2, -10);
             int left = centre - halfWidth;
-            for (int i = 0; i < LayerNames.Length; i++)
+            CameraLeft = left;
+            for (int i = 0; i < LayerNames.Length && !OwnBackdrop; i++)
             {
                 int width = (int)backgrounds[i, 0].sprite.rect.width;
                 int start = left - Pixel(left * Parallax[i]) % width;

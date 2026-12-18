@@ -32,6 +32,12 @@ export interface ScenePreview {
 
 export interface SceneView { cameraX?: number; elapsedMs?: number; night?: boolean; rain?: boolean }
 
+/** Map-pixel offset of a backdrop layer: on screen it trails the camera by round(cameraX × factor), as Unity's
+ * MeasureView and LumaBackdrop round it; drift adds its own px. The layer pixel at map x is column (x - shift) mod w. */
+export function backdropShift(cameraX: number, factor: number, drift: number, elapsedMs: number): number {
+  return cameraX - Math.round(cameraX * factor) + Math.round(drift * elapsedMs / 1000);
+}
+
 /** The same preview with every source pixel in its night colour. Throws on a colour the palette lacks. */
 export function nightScenePreview(preview: ScenePreview): ScenePreview {
   const palette = preview.night;
@@ -63,8 +69,7 @@ export function renderSceneFrame(preview: ScenePreview, frames: readonly number[
     (!layer.only || (layer.only === 'night') === night) && (!layer.weather || rain));
   const drawLayer = (out: Img, layer: (typeof layers)[number]) => {
     const track = preview.tracks[layer.track], rgba = track.frames[frames[layer.track]].rgba;
-    // On screen a layer trails the camera by round(cameraX × factor), as Unity's MeasureView rounds it; drift adds its own px.
-    const shift = cameraX - Math.round(cameraX * layer.factor) + Math.round((layer.drift ?? 0) * elapsedMs / 1000);
+    const shift = backdropShift(cameraX, layer.factor, layer.drift ?? 0, elapsedMs);
     for (let y = Math.max(0, layer.y); y < Math.min(preview.height, layer.y + track.h); y++) {
       for (let x = 0; x < preview.width; x++) {
         const ink = rgba[(y - layer.y) * track.w + (((x - shift) % track.w) + track.w) % track.w];

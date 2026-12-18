@@ -87,6 +87,25 @@ public sealed class LumaPackageManifestData
     public List<LumaPropData> props = new List<LumaPropData>();
     public List<LumaStructureData> structures = new List<LumaStructureData>();
     public List<LumaInstanceData> instances = new List<LumaInstanceData>();
+    /// <summary>Parallax layers of the scene, back to front (T16D).</summary>
+    public List<LumaBackdropData> backdrop = new List<LumaBackdropData>();
+    /// <summary>Prop sheets, tileset images and backdrop frames have a "_night.png" copy beside them.</summary>
+    public bool night;
+    /// <summary>"day" or "night": how the scene starts. Empty means day.</summary>
+    public string time;
+
+    public static string NightPath(string path) => path.Substring(0, path.Length - ".png".Length) + "_night.png";
+}
+
+public sealed class LumaBackdropData
+{
+    public string id, only, weather;
+    public List<string> frames = new List<string>();
+    public List<int> frameMs = new List<int>();
+    public int w, h, y;
+    /// <summary>Doubles, as Studio computes them: 10 × 0.45f rounds to 4, 10 × 0.45 to 5.</summary>
+    public double factor, drift;
+    public bool front;
 }
 
 public sealed class LumaImportReceipt
@@ -369,6 +388,15 @@ public static class LumaSpritePackage
             E8Assets.Check(seenStructIds.Add(st.id), "DUPLICATE_STRUCTURE_ID " + st.id);
             RequireRef(st.image); RequireRef(st.normalMap);
         }
+        // T16D: every backdrop frame and, with night, every night copy the builders will load.
+        foreach (var b in manifest.backdrop) foreach (string f in b.frames) { RequireRef(f); if (manifest.night) RequireRef(LumaPackageManifestData.NightPath(f)); }
+        if (manifest.night)
+        {
+            foreach (var p in manifest.props) RequireRef(LumaPackageManifestData.NightPath(p.sheet));
+            foreach (string key in manifest.fileHashes.Keys)
+                if (key.StartsWith("tilesets/", StringComparison.Ordinal) && key.EndsWith(".png", StringComparison.Ordinal) && !key.EndsWith("_night.png", StringComparison.Ordinal))
+                    RequireRef(LumaPackageManifestData.NightPath(key));
+        }
 
         string destFull = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         EnsureNoReparsePoints(destFull, destFull);
@@ -431,6 +459,8 @@ public static class LumaSpritePackage
         d != null && d.TryGetValue(k, out object v) && (v is long || v is int) ? Convert.ToInt32(v, CultureInfo.InvariantCulture) : fallback;
     static float OptFloat(Dictionary<string, object> d, string k, float fallback = 0f) =>
         d != null && d.TryGetValue(k, out object v) && v != null ? Convert.ToSingle(v, CultureInfo.InvariantCulture) : fallback;
+    static double OptDouble(Dictionary<string, object> d, string k) =>
+        d != null && d.TryGetValue(k, out object v) && v != null ? Convert.ToDouble(v, CultureInfo.InvariantCulture) : 0;
     static bool OptBool(Dictionary<string, object> d, string k, bool fallback = false) =>
         d != null && d.TryGetValue(k, out object v) && v is bool b ? b : fallback;
     static Vector2Int ReadPt(Dictionary<string, object> d) =>
@@ -613,6 +643,28 @@ public static class LumaSpritePackage
                     lightRadius = OptFloat(inst, "lightRadius"),
                     lightIntensity = OptFloat(inst, "lightIntensity"),
                 });
+            }
+        }
+        m.night = OptBool(root, "night");
+        m.time = OptStr(root, "time");
+        var layers = Json.Arr(root, "backdrop");
+        if (layers != null)
+        {
+            foreach (object raw in layers)
+            {
+                var l = raw as Dictionary<string, object>;
+                if (l == null) continue;
+                var layer = new LumaBackdropData
+                {
+                    id = OptStr(l, "id"), only = OptStr(l, "only"), weather = OptStr(l, "weather"),
+                    w = OptInt(l, "w"), h = OptInt(l, "h"), y = OptInt(l, "y"),
+                    factor = OptDouble(l, "factor"), drift = OptDouble(l, "drift"), front = OptBool(l, "front"),
+                };
+                ValidateSafeIdentifier(layer.id, "backdrop.id");
+                foreach (object f in Json.Arr(l, "frames") ?? new List<object>()) if (f is string s) layer.frames.Add(s);
+                foreach (object f in Json.Arr(l, "frameMs") ?? new List<object>()) layer.frameMs.Add(Convert.ToInt32(f, CultureInfo.InvariantCulture));
+                E8Assets.Check(layer.frames.Count > 0 && layer.frames.Count == layer.frameMs.Count && layer.w > 0 && layer.h > 0, "INVALID_BACKDROP");
+                m.backdrop.Add(layer);
             }
         }
         return m;
