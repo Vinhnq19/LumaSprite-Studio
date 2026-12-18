@@ -622,3 +622,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: npm run typecheck 0 lỗi. npm test 447: 445 đạt, 0 lỗi, 2 TODO cũ. Không chạy lại Unity (kết quả T16D2: PlayMode 27/27, Build PASS).
 - State: done — Owner yêu cầu đóng. Chưa có phản hồi chơi thử; asset nền vẫn nháp, giấy phép "Chưa rõ".
 - Next: Owner chọn T16E (nhân vật và sinh vật, đề xuất) hoặc T16F. Viết plan vào docs/plans/, Codex review, chờ Owner duyệt trước khi làm.
+
+## 2026-12-18 13:52 · Claude · T16E
+- Done: Plan nháp docs/plans/T16E-characters-creatures-plan.md (NPC Idle/Walk/Talk, sinh vật Move/React/Defeat, phụ kiện gắn tay, điểm và hộp theo frame ID, action theo ledger, actor trong gói Unity, bản đêm cho actor, hộp đòn J). Ba ảnh mẫu A/B/C từ chữ bằng Codex image_gen (Antigravity HTTP 429 lúc 13:43), cục bộ ở out/review/t16e/index.html. BOARD thêm hàng T16E, roadmap và HANDOFF §6 trỏ tới plan.
+- Checks: chỉ sửa tài liệu, không chạy test. Codex review chỉ đọc bốn vòng: 11 điểm, rồi 6, rồi 2, vòng cuối xác nhận không còn điểm chặn.
+- State: waiting-owner — task chỉ bắt đầu khi Owner duyệt plan.
+- Next: Owner xem out/review/t16e/index.html, chọn hướng A/B/C (bướm của B vẽ nhìn từ trên, cần tạo lại nếu chọn) và trả lời bảng "Owner cần chốt". Sau đó làm bước 2 (hình tĩnh qua sprite-pipeline).

@@ -2,7 +2,7 @@
 
 > Updated 2026-12-18. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16D are done. T16C and T16D were closed by the owner after technical checks. The next task (T16E or T16F) needs a plan the owner approves. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16D are done. T16C and T16D were closed by the owner after technical checks. The T16E plan waits for the owner. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -167,7 +167,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 **T16D is closed** (2026-12-18, owner's request after technical checks). Backdrop, fog, rain, animated water and night copies run in Studio and Unity; see the [T16D handoff](tasks/T16D-handoff.md) for the play build, rebuild commands and limits. The new backdrop assets are still drafts with licence "Chưa rõ". No play-test feedback from the owner yet.
 
-**Next: plan T16E (characters and creatures), or T16F (items and UI) if the owner prefers.** The roadmap lets the owner pick the order of D to F; T16G needs events from C to E. Write the plan in `docs/plans/`, have Codex review it, and start only after the owner approves it.
+**Next: T16E (characters and creatures).** The [draft plan](plans/T16E-characters-creatures-plan.md) and three local concepts (`out/review/t16e/index.html`) wait for the owner: approve the plan, pick direction A, B or C and answer the "Owner cần chốt" table. Start nothing before that.
 
 - T16E scope from the roadmap: reuse the motion library (`scripts/animate.ts`, `assets/motion-presets/`), one NPC with Idle, Walk, Talk and one creature with Move, React, Defeat, a front/back accessory test. Check facing, attach points, foot sliding, hitboxes and events. Do not force a creature onto a human skeleton.
 - Carry over from T16D: characters and ySortSplit sheets have no night copy yet, so they keep day colours at night.
