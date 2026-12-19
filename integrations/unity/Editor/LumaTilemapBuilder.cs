@@ -35,6 +35,7 @@ public static class LumaTilemapBuilder
             BuildMap(map, tiles, root, manifest.ppu);
         }
         LumaPropBuilder.Build(manifest, map, root);
+        LumaActorBuilder.Build(manifest, map, root);
         LumaBackdropBuilder.Build(manifest, map, root);
         AssetDatabase.SaveAssets();
     }

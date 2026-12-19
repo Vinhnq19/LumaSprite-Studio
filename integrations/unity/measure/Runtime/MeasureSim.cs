@@ -63,6 +63,8 @@ namespace LumaMeasure
         public int LinkFrame => link == null ? -1 : FrameAt(link, linkFirst, linkLast, linkMs);
         public int LiftoffStep { get; private set; }
         public int StateSteps { get; private set; }
+        /// <summary>Counts attacks, so one swing can hit a target only once.</summary>
+        public int Swing { get; private set; }
         public int ColliderHeight { get; private set; }
         public int ColliderHalfWidth => 8;
         internal bool HasHurtAuto { get; }
@@ -105,6 +107,19 @@ namespace LumaMeasure
             SetJumpPhysics();
             Enter(MeasureState.Idle);
             link = null;
+        }
+
+        /// <summary>The map pixels the weapon covers in the frame on screen: left, bottom, width, height. Width 0 when it does not strike.</summary>
+        public (int x, int y, int w, int h) HitBox
+        {
+            get
+            {
+                if (State != MeasureState.Attack || link != null) return default;
+                var f = clip.frames[BodyFrame];
+                if (f.hitW <= 0) return default;
+                int x = (int)Math.Floor(X + 0.5), left = f.hitX - clip.pivotX;
+                return (Facing > 0 ? x + left : x - left - f.hitW, (int)Math.Floor(Y + 0.5) + clip.soleEdge - f.hitY - f.hitH, f.hitW, f.hitH);
+            }
         }
 
         public string Snapshot() => string.Format(CultureInfo.InvariantCulture,
@@ -399,6 +414,7 @@ namespace LumaMeasure
             var from = State;
             State = next;
             StateSteps = travelMs = 0;
+            if (next == MeasureState.Attack) Swing++;
             releasing = false;
             int range = (int)next - (int)MeasureState.Launch;
             clip = range >= 0 && range <= 4 ? jump : data.Clip(actor, name ?? next.ToString());

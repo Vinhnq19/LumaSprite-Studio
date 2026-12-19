@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LumaMeasure;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -9,14 +10,34 @@ public sealed class MarshBoot : MonoBehaviour
     public const string MapPath = "LumaSprite/mistfen-marsh/Maps/mistfen-marsh";
     public const int StartX = 40;
     public bool ManualStep, House;
+    /// <summary>How near the player must stand to talk, and how far away the talk ends, in pixels.</summary>
+    public const int TalkReach = 28, TalkBreak = 48;
+    /// <summary>A placeholder until T16F brings real dialogue.</summary>
+    const string Line = "“Sương xuống rồi. Muốn qua đầm thì đợi tôi thắp đèn.”";
+    public LumaActor[] Actors { get; private set; }
+    readonly HashSet<LumaActor> struck = new HashSet<LumaActor>();
+    MeasureSim swinger;
+    int swing;
     LumaStateProp[] props;
+
     void Update()
     {
         if (!House || ManualStep) return;
+        if (Input.GetKeyDown(KeyCode.R)) foreach (var actor in Actors) actor.ResetActor();
         var point = new Vector2((float)View.Sim.X,(float)View.Sim.Y+1)/32;
         var target = LumaStateProp.Nearest(props,point);
-        if (target && Input.GetKeyDown(KeyCode.E)) target.Press();
-        View.InteractionHint = target == null ? "Đến gần cửa, rương hoặc đèn để tương tác" :
+        var npc = NearestNpc();
+        // One key, one target: whoever stands closer.
+        if (npc && target && Far(target.transform.localPosition.x * 32, target.transform.localPosition.y * 32) < Far(npc.X, npc.PixelY)) npc = null;
+        bool press = Input.GetKeyDown(KeyCode.E);
+        if (npc)
+        {
+            if (press) Interact(npc);
+            View.InteractionHint = npc.Talking ? npc.displayName + ": " + Line + "  (E · Thôi)" : "E · Nói chuyện với " + npc.displayName;
+            return;
+        }
+        if (target && press) target.Press();
+        View.InteractionHint = target == null ? "Đến gần cửa, rương, đèn" + (Actors.Length > 0 ? " hoặc người để tương tác" : " để tương tác") :
             target.name switch {
                 "door" => target.Current == "open" ? "E · Đóng cửa" : "E · Mở cửa",
                 "chest" => target.Current == "empty" ? "Rương trống" : target.Current == "full" ? "E · Lấy đồ" : "E · Mở rương",
@@ -24,6 +45,41 @@ public sealed class MarshBoot : MonoBehaviour
                 _ => "Biển chỉ đường"
             };
     }
+
+    /// <summary>The closest NPC the player can talk to from here.</summary>
+    public LumaActor NearestNpc()
+    {
+        LumaActor best = null;
+        foreach (var actor in Actors)
+            if (actor.role == "npc" && Near(actor, TalkReach) && (best == null || Far(actor.X, actor.PixelY) < Far(best.X, best.PixelY))) best = actor;
+        return best;
+    }
+
+    /// <summary>Squared distance from the player. An actor's and a prop's pivot sits one pixel above the sole line.</summary>
+    double Far(double x, double y) => Math.Pow(x - View.Sim.X, 2) + Math.Pow(y - 1 - View.Sim.Y, 2);
+
+    bool Near(LumaActor actor, int reach) => Math.Abs(actor.X - View.Sim.X) <= reach && Math.Abs(actor.PixelY - 1 - View.Sim.Y) <= 24;
+
+    public void Interact(LumaActor npc)
+    {
+        if (npc.Talking) npc.StopTalking();
+        else npc.Talk(View.Sim.X);
+    }
+
+    /// <summary>Runs after each simulation step, so actors and blows do not depend on the frame rate.</summary>
+    void StepActors()
+    {
+        var sim = View.Sim;
+        if (swinger != sim || swing != sim.Swing) { swinger = sim; swing = sim.Swing; struck.Clear(); }
+        var (x, y, w, h) = sim.HitBox;
+        foreach (var actor in Actors)
+        {
+            actor.Advance(MeasureSim.StepMs);
+            if (actor.Talking && !Near(actor, TalkBreak)) actor.StopTalking();
+            if (w > 0 && !struck.Contains(actor) && actor.HurtBy(new RectInt(x, y, w, h)) && actor.Hit()) struck.Add(actor);
+        }
+    }
+
     /// <summary>The scene's own backdrop (T16D), when the package has one.</summary>
     public LumaBackdrop Backdrop { get; private set; }
 
@@ -47,6 +103,8 @@ public sealed class MarshBoot : MonoBehaviour
         if (prefab == null) throw new InvalidOperationException("Missing map prefab " + MapPath);
         Map = Instantiate(prefab, transform, false);
         props = Map.GetComponentsInChildren<LumaStateProp>();
+        Actors = Map.GetComponentsInChildren<LumaActor>();
+        foreach (var actor in Actors) actor.ManualStep = true;
         Terrain = ReadTerrain(Map, StartX);
         var go = new GameObject("View");
         go.SetActive(false);
@@ -61,6 +119,7 @@ public sealed class MarshBoot : MonoBehaviour
         LumaNight.Set(Backdrop && View.Night);
         View.ManualStep = ManualStep;
         go.SetActive(true);
+        View.Stepped += StepActors;
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;
     }
 

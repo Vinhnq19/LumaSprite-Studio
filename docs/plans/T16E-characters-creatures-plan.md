@@ -77,7 +77,7 @@ Mọi khung vẽ quay phải. Quay trái là lật quanh cột pivot: `x' = 2·p
 2. **Hình tĩnh.** Concept riêng cho NPC, sinh vật và phụ kiện ở đúng tỷ lệ, master qua `sprite-pipeline`, sửa lưới, xem 1× cạnh Ranger trong cảnh Mistfen ngày và đêm (chỉ bản cục bộ có Ranger). **Dừng: Owner duyệt hình.**
 3. **Chuyển động.** Key pose, preset mới, `animate.ts`, cổng nhiễu. Đặt điểm chân, điểm tay, hộp và `travelPx` ngay ở bước này, vì phép đo trượt chân cần chúng. Trang xem có từng clip ở 1× và phóng, quay phải và quay trái, cạnh Ranger, kèm số đo trượt chân. **Dừng: Owner duyệt chuyển động.**
 4. **Studio (T16E1).** Dữ liệu, kiểm dữ liệu, thao tác khung, cảnh và phụ thuộc, dấu xuất, bản xem, gói Unity, script dựng. Codex review, kiểm lại bản sửa. Một commit.
-5. **Unity (T16E2).** Bộ đọc và bộ nhập, `LumaActor`, hành vi NPC và sinh vật, hộp đòn J, bản chơi. Codex review, kiểm lại bản sửa. Một commit. **Dừng: Owner chơi thử.**
+5. **Unity (T16E2, xong về kỹ thuật 19/12/2026, chờ Owner chơi thử).** Bộ đọc và bộ nhập, `LumaActor`, hành vi NPC và sinh vật, hộp đòn J, bản chơi. Codex review, kiểm lại bản sửa. Một commit. **Dừng: Owner chơi thử.**
 6. **Đóng.** Sửa theo góp ý, tài liệu, `scripts/asset-audit.ts`, một commit.
 
 Bước 4 và 5 là hai hàng riêng trên BOARD khi bắt đầu làm.

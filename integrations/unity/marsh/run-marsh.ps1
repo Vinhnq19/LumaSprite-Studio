@@ -1,12 +1,14 @@
 # T16B marsh: export the map through Studio, import it as Tilemaps, check links, run Play Mode tests, build the player.
 # -House also exports the Mistfen house and runs the T16C checks in .cache/t16c.
 # -Atmosphere uses the T16D draft (backdrop, night, rain, animated water) from scripts/mistfen-atmosphere.ts in .cache/t16d.
-# Both players contain Ranger pixels. Keep them local.
+# -Actors adds the ferryman, the bog toad and the hand lamp from the newest T16E draft (scripts/mistfen-actors.ts) in .cache/t16e.
+# All players contain Ranger pixels. Keep them local.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
   [string]$Filter = '',
   [switch]$House,
   [switch]$Atmosphere,
+  [switch]$Actors,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
@@ -15,7 +17,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
-  $root = Join-Path $repo $(if ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
+  $root = Join-Path $repo $(if ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
   $results = Join-Path $root $(if ($Filter) { 'results-partial' } else { 'results' })
@@ -26,12 +28,21 @@ try {
   # The Workbench build hashes every approved sheet and track, then rewrites sources.json from them.
   & node --experimental-strip-types scripts/animation-workbench.ts build | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'An approved T14 source changed.' }
-  & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data
+  & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data $(if ($Actors) { '--night' })
   if ($LASTEXITCODE -ne 0) { throw 'T15 data export failed.' }
-  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House -or $Atmosphere) { "house" } else { "marsh" }) | Out-Null
+  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House -or $Atmosphere -or $Actors) { "house" } else { "marsh" }) | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Marsh export failed.' }
 
-  if ($Atmosphere) {
+  if ($Actors) {
+    # The draft the owner reviews is only read, never built again, so its asset IDs stay.
+    if (-not (Test-Path (Join-Path $root 'draft-*'))) {
+      & node --experimental-strip-types scripts/mistfen-actors.ts
+      if ($LASTEXITCODE -ne 0) { throw 'Actor draft failed.' }
+    }
+    & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-actors-check.ts
+    if ($LASTEXITCODE -ne 0) { throw 'Actor export failed.' }
+    Copy-Item -Path (Join-Path $repo '.cache/t16c/unity-in/marsh-*'), (Join-Path $repo '.cache/t16d/unity-in/backdrop-expected.json') -Destination $inputs -Force
+  } elseif ($Atmosphere) {
     # Built on the T16C draft the play test used; its IDs stay. The marsh packages come from the house export above.
     & node --experimental-strip-types scripts/mistfen-atmosphere.ts
     if ($LASTEXITCODE -ne 0) { throw 'Atmosphere export failed.' }

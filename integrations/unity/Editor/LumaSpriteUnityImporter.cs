@@ -84,6 +84,9 @@ public static class LumaSpriteUnityImporter
             string sheetAssetPath = normalizedRoot + "/" + ch.sheet;
             ConfigureSpriteSheet(sheetAssetPath, receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex, stableNames: stableNames);
 
+            if (ch.night)
+                ConfigureSpriteSheet(normalizedRoot + "/" + LumaPackageManifestData.NightPath(ch.sheet), receipt.Manifest.ppu, normPivot, uniqueFrames, normalTex, stableNames: stableNames);
+
             if (!string.IsNullOrEmpty(ch.tintSheet))
             {
                 string tintAssetPath = normalizedRoot + "/" + ch.tintSheet;

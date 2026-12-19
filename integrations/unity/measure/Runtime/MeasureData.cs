@@ -10,6 +10,7 @@ namespace LumaMeasure
         public string contacts;                  // "", "N", "F" or "NF"
         public int footNX, footNY, footFX, footFY; // ankle joints, cell pixels
         public int left, top, right, bottom;     // opaque bounds, inclusive, cell pixels
+        public int hitX, hitY, hitW, hitH;       // Attack only: cell pixels the weapon covers while it strikes; hitW 0 means none
     }
 
     [Serializable] public sealed class MeasureClip

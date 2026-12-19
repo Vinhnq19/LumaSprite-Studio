@@ -10,6 +10,7 @@ import {
 } from '../../../src/studio/platformer-environment.ts';
 import { Img } from '../../../src/studio/raster.ts';
 import { buildRpgPropAsset } from '../../../src/studio/rpg-props.ts';
+import { nightColour } from '../../../scripts/mistfen-night.ts';
 import type { Source } from '../../../src/workbench/animation-edit.ts';
 
 const rangeOrder = ['launch', 'Jump', 'UptoFall', 'Fall', 'land'] as const;
@@ -41,6 +42,33 @@ function bounds(pixels: ArrayLike<number>, w: number, h: number) {
   }
   if (right < 0) throw new Error('Frame has no opaque bounds');
   return { left, top, right, bottom };
+}
+
+/** The cells a weapon covers while it strikes: the frames that reach farthest, beyond where the character stands in Idle. Numbers only. */
+function addHitBoxes(clips: ReturnType<typeof addClip>[]) {
+  for (const attack of clips.filter(c => c.name === 'Attack')) {
+    const idle = clips.find(c => c.actor === attack.actor && c.name === 'Idle');
+    if (!idle) throw new Error(`Missing Idle: ${attack.actor}`);
+    const from = Math.max(...idle.frames.map(f => f.right)) - idle.pivotX + attack.pivotX + 1;
+    const reach = Math.max(...attack.frames.map(f => f.right));
+    const { raster } = images.find(i => i.name === attack.image)!;
+    attack.frames.forEach((frame, i) => {
+      if (frame.right !== reach) return;
+      let top = attack.h, bottom = -1;
+      for (let y = 0; y < attack.h; y++) for (let x = from; x <= reach; x++) {
+        if (raster.get(i * attack.w + x, y) & 255) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      }
+      Object.assign(frame, { hitX: from, hitY: top, hitW: reach - from + 1, hitH: bottom - top + 1 });
+    });
+  }
+}
+
+/** Night sheets of the player characters in the Mistfen colours, for the local T16E build only. */
+function addNightClips(clips: ReturnType<typeof addClip>[]) {
+  for (const { image } of clips) {
+    const { raster, origin } = images.find(i => i.name === image)!;
+    addImage(`${image}_night`, new Img(raster.w, raster.h, raster.data.map(nightColour)), origin);
+  }
 }
 
 function addClip(id: string, hash: string, motion: Motion, pixels: readonly (number[] | Uint32Array)[],
@@ -190,11 +218,13 @@ function sha256(bytes: Buffer) {
 }
 
 function main() {
-  const [flag, out, ...extra] = process.argv.slice(2);
-  if (flag !== '--out' || !out || extra.length) {
-    throw new Error('Usage: node --experimental-strip-types integrations/unity/measure/export-data.ts --out <dir>');
+  const [flag, out, night, ...extra] = process.argv.slice(2);
+  if (flag !== '--out' || !out || (night && night !== '--night') || extra.length) {
+    throw new Error('Usage: node --experimental-strip-types integrations/unity/measure/export-data.ts --out <dir> [--night]');
   }
   const clips = buildClips();
+  addHitBoxes(clips);
+  if (night) addNightClips(clips);
   const tiles = buildEnvironment();
   const chest = buildRpgPropAsset('treasure-chest');
   for (const tag of chest.tags) addImage(`chest_${tag.name}`, composite(chest, tag.to), 'buildRpgPropAsset');

@@ -15,6 +15,8 @@ namespace LumaMeasure
         /// <summary>Left edge of the camera in map pixels, set every frame.</summary>
         public int CameraLeft { get; private set; }
         public string InteractionHint;
+        /// <summary>After every simulation step, so a short strike frame is never skipped between two pictures.</summary>
+        public event Action Stepped;
         SpriteRenderer mistfen;
         public RenderTexture Target;
         /// <summary>Set before the view wakes up to play on a map instead of the T15 measuring course.</summary>
@@ -38,6 +40,7 @@ namespace LumaMeasure
 
         readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        readonly Dictionary<string, bool> nightActors = new Dictionary<string, bool>();
         readonly SpriteRenderer[,] backgrounds = new SpriteRenderer[4, 2];
         readonly Queue<double> frameTimes = new Queue<double>();
         MeasureManifest data;
@@ -230,7 +233,13 @@ namespace LumaMeasure
             }
         }
 
-        void Advance(double seconds, MeasureButtons held, MeasureButtons pressed)
+        public void Step(MeasureButtons held)
+        {
+            Sim.Step(held);
+            Stepped?.Invoke();
+        }
+
+        public void Advance(double seconds, MeasureButtons held, MeasureButtons pressed)
         {
             pending |= pressed;
             accumulatedMs += seconds * 1000;
@@ -242,10 +251,10 @@ namespace LumaMeasure
             while (accumulatedMs + 1e-8 >= MeasureSim.StepMs)
             {
                 accumulatedMs = Math.Max(0, accumulatedMs - MeasureSim.StepMs);
-                if (demo == null) Sim.Step(held | pending);
+                if (demo == null) Step(held | pending);
                 else
                 {
-                    Sim.Step(demo[demoIndex].buttons);
+                    Step(demo[demoIndex].buttons);
                     demoSnapshots?.Add(Sim.Snapshot());
                     if (--demoLeft == 0)
                     {
@@ -340,7 +349,7 @@ namespace LumaMeasure
                     $"{fps:F1} FPS ({FrameCapName(cap)})  |  {Actor}  |  {Sim.State}  |  {HudClip()} / khung {Sim.Frame}\n" +
                     $"Đêm {OnOff(Night)}  ·  Nối {OnOff(Actor == "Ranger" && Sim.Links)}  ·  Nhảy gốc {OnOff(Sim.AuthoredJump)}  ·  Lấy đà {OnOff(Sim.Anticipation)}  ·  Bỏ {droppedMs:F1} ms\n" +
                     "A/D hoặc ←/→ Chạy  ·  Space Nhảy  ·  S/↓ Cúi  ·  Shift Lướt  ·  C Trượt  ·  J Đánh\n" +
-                    (Terrain == null || House ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm\n" +
+                    (Terrain == null || House ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm{(OwnBackdrop ? "  ·  M Mưa" : "")}\n" +
                     "K Nối  ·  G Nhảy gốc  ·  L Lấy đà  ·  " + (Terrain == null ? "F2 Demo" : $"B Tự bước bậc 8 px: {OnOff(Sim.StepUp)}") + "  ·  F3 FPS  ·  H HUD  ·  Esc Thoát\n" +
                     (House ? InteractionHint : Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM"));
             }
@@ -353,9 +362,17 @@ namespace LumaMeasure
         Sprite ActorSprite(string name, int frame)
         {
             var clip = data.Clip(Actor, name);
+            string image = Night && OwnBackdrop && NightActor(clip.image) ? clip.image + "_night" : clip.image;
             // pivotX is the left edge of its column facing right, and the mirrored column's right edge when flipped.
-            return Slice(clip.image, frame, new Rect(clip.w * frame, 0, clip.w, clip.h),
+            return Slice(image, frame, new Rect(clip.w * frame, 0, clip.w, clip.h),
                 new Vector2((float)clip.pivotX / clip.w, (float)(clip.h - clip.soleEdge) / clip.h));
+        }
+
+        /// <summary>Only the T16E play build exports night sheets of the player characters.</summary>
+        bool NightActor(string image)
+        {
+            if (!nightActors.TryGetValue(image, out bool has)) nightActors.Add(image, has = Resources.Load<Texture2D>("T15/" + image + "_night") != null);
+            return has;
         }
 
         Sprite Image(string name, Vector2 pivot)

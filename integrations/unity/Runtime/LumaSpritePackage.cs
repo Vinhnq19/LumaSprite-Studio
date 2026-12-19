@@ -43,7 +43,19 @@ public sealed class LumaCharacterData
     /// <summary>Every frame of the sheet, clips or not. Empty in the sample packages.</summary>
     public List<LumaFrameData> frames = new List<LumaFrameData>();
     public List<LumaClipData> clips = new List<LumaClipData>();
+    /// <summary>The sheet has a "_night.png" copy. Only characters a scene uses as actors do (T16E).</summary>
+    public bool night;
+    public List<LumaPointData> points = new List<LumaPointData>();
+    public List<LumaBoxData> boxes = new List<LumaBoxData>();
+    public List<LumaActionData> actions = new List<LumaActionData>();
 }
+
+/// <summary>Frame data of an actor, in sheet pixels facing right. <see cref="frame"/> is the sprite name.</summary>
+public sealed class LumaPointData { public string frame, name; public int x, y; public bool front, contact; }
+public sealed class LumaBoxData { public string frame, kind; public RectInt rect; }
+/// <summary>What a clip is for. <see cref="stepPx"/> is null when the body moves evenly.</summary>
+public sealed class LumaActionData { public string action, clip; public int travelPx; public int[] stepPx; }
+public sealed class LumaHeldData { public string refId, point, state; }
 
 public sealed class LumaPropData
 {
@@ -72,6 +84,10 @@ public sealed class LumaInstanceData
     public int x, y;
     public bool destructible;
     public float lightRadius, lightIntensity;
+    /// <summary>Kind "actor" only: "npc" or "creature", the action it starts with and how far it walks to each side.</summary>
+    public string role, action;
+    public int range;
+    public List<LumaHeldData> accessories = new List<LumaHeldData>();
 }
 
 public sealed class LumaPackageManifestData
@@ -366,6 +382,7 @@ public static class LumaSpritePackage
             ValidateSafeIdentifier(ch.id, "character.id");
             E8Assets.Check(seenCharIds.Add(ch.id), "DUPLICATE_CHARACTER_ID " + ch.id);
             RequireRef(ch.sheet); RequireRef(ch.normalMap); RequireRef(ch.tintSheet);
+            if (ch.night) RequireRef(LumaPackageManifestData.NightPath(ch.sheet));
             foreach (var clip in ch.clips)
             {
                 ValidateSafeIdentifier(clip.name, "clip.name");
@@ -381,6 +398,7 @@ public static class LumaSpritePackage
             RequireRef(p.sheet); RequireRef(p.normalMap);
             if (p.hasYSortSplit) { RequireRef(p.trunkSheet); RequireRef(p.trunkNormalMap); RequireRef(p.canopySheet); RequireRef(p.canopyNormalMap); RequireRef(p.shadowSheet); }
         }
+        ValidateActors(manifest);
         var seenStructIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var st in manifest.structures)
         {
@@ -453,6 +471,46 @@ public static class LumaSpritePackage
         return receipt;
     }
 
+    /// <summary>actorActions in src/studio/types.ts.</summary>
+    static readonly HashSet<string> ActorActions = new HashSet<string>(StringComparer.Ordinal) { "idle", "walk", "talk", "move", "react", "defeat" };
+
+    static bool FramesExist(LumaClipData clip, List<LumaFrameData> sheet) =>
+        clip != null && clip.frames.Count > 0 && clip.frames.TrueForAll(f => sheet.Exists(s => s.name == f.name));
+
+    /// <summary>Every name the actor builder looks up must exist, so a bad package stops before any file is written.</summary>
+    static void ValidateActors(LumaPackageManifestData manifest)
+    {
+        foreach (var ch in manifest.characters)
+        {
+            var frames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var f in ch.frames) frames.Add(f.name);
+            foreach (var p in ch.points) E8Assets.Check(frames.Contains(p.frame) && p.name != "", "INVALID_ACTOR_POINT " + ch.id + ":" + p.frame);
+            foreach (var b in ch.boxes)
+                E8Assets.Check(frames.Contains(b.frame) && (b.kind == "hurt" || b.kind == "hit") && b.rect.width > 0 && b.rect.height > 0, "INVALID_ACTOR_BOX " + ch.id + ":" + b.frame);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var a in ch.actions)
+            {
+                var clip = ch.clips.Find(c => c.name == a.clip);
+                E8Assets.Check(ActorActions.Contains(a.action) && seen.Add(a.action) && FramesExist(clip, ch.frames) && a.travelPx >= 0, "INVALID_ACTOR_ACTION " + ch.id + ":" + a.action);
+                long sum = 0;
+                foreach (int px in a.stepPx ?? Array.Empty<int>()) { E8Assets.Check(px >= 0, "INVALID_ACTOR_STEPS " + ch.id + ":" + a.action); sum += px; }
+                E8Assets.Check(a.stepPx == null || (a.stepPx.Length == clip.frames.Count && sum == a.travelPx), "INVALID_ACTOR_STEPS " + ch.id + ":" + a.action);
+            }
+        }
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var i in manifest.instances)
+        {
+            if (i.kind != "actor") continue;
+            var ch = manifest.characters.Find(c => c.id == i.refId);
+            E8Assets.Check(ch != null && ch.sheet != "" && i.id != "" && ids.Add(i.id) && (i.role == "npc" || i.role == "creature") && i.range >= 0 && ch.actions.Exists(a => a.action == i.action), "INVALID_ACTOR " + i.id);
+            foreach (var held in i.accessories)
+            {
+                var prop = manifest.props.Find(p => p.id == held.refId);
+                E8Assets.Check(prop != null && prop.sheet != "" && (held.state == "" ? prop.frames.Count > 0 : FramesExist(prop.states.Find(s => s.name == held.state), prop.frames)) && ch.points.Exists(p => p.name == held.point), "INVALID_ACTOR_ACCESSORY " + i.id + ":" + held.refId);
+            }
+        }
+    }
+
     static string OptStr(Dictionary<string, object> d, string k, string fallback = "") =>
         d != null && d.TryGetValue(k, out object v) && v is string s ? s : fallback;
     static int OptInt(Dictionary<string, object> d, string k, int fallback = 0) =>
@@ -467,6 +525,11 @@ public static class LumaSpritePackage
         d == null ? Vector2Int.zero : new Vector2Int(OptInt(d, "x"), OptInt(d, "y"));
     static RectInt ReadRect(Dictionary<string, object> d) =>
         d == null ? new RectInt() : new RectInt(OptInt(d, "x"), OptInt(d, "y"), OptInt(d, "w"), OptInt(d, "h"));
+
+    static IEnumerable<Dictionary<string, object>> Objects(Dictionary<string, object> d, string k)
+    {
+        foreach (object raw in Json.Arr(d, k) ?? new List<object>()) if (raw is Dictionary<string, object> o) yield return o;
+    }
 
     static List<LumaFrameData> ReadFrames(List<object> rawList)
     {
@@ -547,7 +610,7 @@ public static class LumaSpritePackage
             {
                 var c = raw as Dictionary<string, object>;
                 if (c == null) continue;
-                m.characters.Add(new LumaCharacterData
+                var ch = new LumaCharacterData
                 {
                     id = OptStr(c, "id"),
                     name = OptStr(c, "name"),
@@ -559,7 +622,16 @@ public static class LumaSpritePackage
                     tintSheet = OptStr(c, "tintSheet"),
                     frames = ReadFrames(Json.Arr(c, "frames")),
                     clips = ReadClips(Json.Arr(c, "clips")),
-                });
+                    night = OptBool(c, "night"),
+                };
+                foreach (var p in Objects(c, "points"))
+                    ch.points.Add(new LumaPointData { frame = OptStr(p, "frame"), name = OptStr(p, "name"), x = OptInt(p, "x"), y = OptInt(p, "y"), front = OptBool(p, "front"), contact = OptBool(p, "contact") });
+                foreach (var b in Objects(c, "boxes"))
+                    ch.boxes.Add(new LumaBoxData { frame = OptStr(b, "frame"), kind = OptStr(b, "kind"), rect = ReadRect(b) });
+                foreach (var a in Objects(c, "actions"))
+                    ch.actions.Add(new LumaActionData { action = OptStr(a, "action"), clip = OptStr(a, "clip"), travelPx = OptInt(a, "travelPx"),
+                        stepPx = Json.Arr(a, "stepPx")?.ConvertAll(v => Convert.ToInt32(v, CultureInfo.InvariantCulture)).ToArray() });
+                m.characters.Add(ch);
             }
         }
 
@@ -630,7 +702,7 @@ public static class LumaSpritePackage
             {
                 var inst = raw as Dictionary<string, object>;
                 if (inst == null) continue;
-                m.instances.Add(new LumaInstanceData
+                var data = new LumaInstanceData
                 {
                     id = OptStr(inst, "id"),
                     kind = OptStr(inst, "kind"),
@@ -642,7 +714,11 @@ public static class LumaSpritePackage
                     lightColor = OptStr(inst, "lightColor"),
                     lightRadius = OptFloat(inst, "lightRadius"),
                     lightIntensity = OptFloat(inst, "lightIntensity"),
-                });
+                    role = OptStr(inst, "role"), action = OptStr(inst, "action"), range = OptInt(inst, "range"),
+                };
+                foreach (var held in Objects(inst, "accessories"))
+                    data.accessories.Add(new LumaHeldData { refId = OptStr(held, "refId"), point = OptStr(held, "point"), state = OptStr(held, "state") });
+                m.instances.Add(data);
             }
         }
         m.night = OptBool(root, "night");

@@ -24,7 +24,6 @@ namespace LumaMeasure
         const double Epsilon = 0.00001;
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-        static readonly MethodInfo Advance = typeof(MeasureView).GetMethod("Advance", Private);
         static readonly MethodInfo ActorSprite = typeof(MeasureView).GetMethod("ActorSprite", Private);
         static readonly MeasureButtons[] Hurts = { Hurt, HurtAuto };
         static readonly (int x, int y, int w, int h)[] Solids =
@@ -320,7 +319,6 @@ namespace LumaMeasure
         public void Accumulator(string name)
         {
             NewView(name);
-            Assert.That(Advance, Is.Not.Null, "Missing MeasureView accumulator entry point");
             var keys = new[] { Right, Right | Jump, Left, None, Attack, None, Dash, None, Slide, None, Hurt, None };
             var expected = new List<string>();
             Reset(anticipation: true);
@@ -337,7 +335,7 @@ namespace LumaMeasure
                 {
                     var held = keys[interval];
                     for (int frame = 0; frame < hz / 2; frame++)
-                        Advance.Invoke(view, new object[] { 1d / hz, held, frame == 0 ? held & ~previous : None });
+                        view.Advance(1d / hz, held, frame == 0 ? held & ~previous : None);
                     string snapshot = Sim.Snapshot();
                     Check($"accumulator/{hz}/{(interval + 1) * 500}", snapshot == expected[interval],
                         snapshot, expected[interval], note: "Simulated frame delta");

@@ -134,6 +134,29 @@ public static class MarshBuild
             Check(atmosphereKeys() == atmosphere, "Night, backdrop and water sprite IDs on reimport");
             var map = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
             Check(map.GetComponentsInChildren<LumaStateProp>().Length==8, "Eight prop instances");
+            string again = Path.Combine(Arg("-luma-in"), "house-5-again.zip");
+            if (File.Exists(again))
+            {
+                // T16E: renamed actors and clips and repainted pixels must not cost a level its links.
+                string actorKeys() => string.Join(",", new[] { "mistfen-ferryman", "mistfen-bog-toad" }.SelectMany(id =>
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(village + "/ActorPrefabs/" + id + ".prefab");
+                    var actor = prefab.GetComponent<LumaActor>();
+                    return new UnityEngine.Object[] { prefab, actor, actor.body }
+                        .Concat(actor.clips.SelectMany(c => c.frames.SelectMany(f => new UnityEngine.Object[] { f.day, f.night })
+                            .Append(AssetDatabase.LoadAssetAtPath<AnimationClip>(village + "/Clips/" + id + "_" + c.name + ".anim")))).Select(Key);
+                }));
+                Hash128 Picture() => AssetDatabase.LoadAssetAtPath<GameObject>(village + "/ActorPrefabs/mistfen-ferryman.prefab").GetComponent<LumaActor>().clips[0].frames[0].day.texture.imageContentsHash;
+                string actors = actorKeys();
+                var before = Picture();
+                LumaSpriteUnityImporter.ImportPackage(again);
+                Check(actorKeys() == actors, "Actor prefab, clip, day and night sprite IDs after renaming and repainting");
+                Check(AssetDatabase.LoadAssetAtPath<GameObject>(village + "/ActorPrefabs/mistfen-ferryman.prefab").GetComponent<LumaActor>().displayName.EndsWith("(đổi tên)"), "The renamed package was really imported");
+                Check(before != Picture(), "The actor shows the repainted pixel");
+                LumaSpriteUnityImporter.ImportPackage(house);
+                Check(actorKeys() == actors, "Actor IDs after going back to the first package");
+                Check(AssetDatabase.LoadAssetAtPath<GameObject>(village + "/Maps/house-5.prefab").GetComponentsInChildren<LumaActor>().Length == 2, "Two actors in the scene");
+            }
             boot.House = true;
         }
         Check(EditorSceneManager.SaveScene(scene, ScenePath), "Scene saved");
