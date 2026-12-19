@@ -80,7 +80,14 @@ const rows = made.map(([asset, kind, exportId]): ProductionAsset => ({ assetId: 
 doc.assets.push(...made.map(([asset]) => asset));
 production.assets.push(...rows);
 production.collections.find(c => c.id === 'village')!.assets.push(...rows.map(r => r.assetId));
-const before = productionCatalog(store.load(id)), saved = store.save(doc.id, doc.revision, doc, 'T16F2: giao diện, phông chữ và ba vật phẩm');
+// The potion of the third line lies on the deck (floor row 160), a lost coin on the grass (176). The key comes out of the chest.
+const lying = [['potion', 214, 160], ['coin', 246, 176]] as const, house = production.scenes.find(s => s.id === 'house-5')!;
+house.placements.push(...lying.map(([item, x, y]) => ({ id: item, assetId: rows.find(r => r.exportId === `mistfen-${item}`)!.assetId, stamp: { version: 1, sha256: '0'.repeat(64) }, tagId: null, x, y })));
+const before = productionCatalog(store.load(id)), first = store.save(doc.id, doc.revision, doc, 'T16F2: giao diện, phông chữ và ba vật phẩm');
+// Stamps read the stored pixels, which exist only after a save.
+const stamps = productionCatalog(first).assets;
+for (const p of first.studio!.production!.scenes.find(s => s.id === 'house-5')!.placements) if (lying.some(([item]) => item === p.id)) p.stamp = stamps[p.assetId].stamp;
+const saved = store.save(first.id, first.revision, first, 'T16F3: lọ thuốc và đồng xu nằm trong cảnh');
 
 // 3. Nothing that was there moved: same IDs, same content, same maps.
 const after = productionCatalog(saved);

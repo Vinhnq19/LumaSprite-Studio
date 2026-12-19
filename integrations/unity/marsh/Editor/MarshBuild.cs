@@ -104,7 +104,7 @@ public static class MarshBuild
         if (File.Exists(house))
         {
             const string village = "Assets/Resources/LumaSprite/village-draft";
-            LumaSpriteUnityImporter.ImportPackage(house);
+            var package = LumaSpriteUnityImporter.ImportPackage(house).Manifest;
             string path = village+"/PropPrefabs/door.prefab";
             string guid = AssetDatabase.AssetPathToGUID(path);
             Check(!string.IsNullOrEmpty(guid), "Door prefab");
@@ -133,7 +133,7 @@ public static class MarshBuild
             Check(guid == AssetDatabase.AssetPathToGUID(path) && spriteKeys() == keys, "Door GUID and frame IDs on reimport");
             Check(atmosphereKeys() == atmosphere, "Night, backdrop and water sprite IDs on reimport");
             var map = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
-            Check(map.GetComponentsInChildren<LumaStateProp>().Length==8, "Eight prop instances");
+            Check(map.GetComponentsInChildren<LumaStateProp>().Length == package.instances.Count(i => i.kind == "prop"), "Every prop of the scene");
             string again = Path.Combine(Arg("-luma-in"), "house-5-again.zip");
             if (File.Exists(again))
             {
@@ -147,14 +147,61 @@ public static class MarshBuild
                             .Append(AssetDatabase.LoadAssetAtPath<AnimationClip>(village + "/Clips/" + id + "_" + c.name + ".anim")))).Select(Key);
                 }));
                 Hash128 Picture() => AssetDatabase.LoadAssetAtPath<GameObject>(village + "/ActorPrefabs/mistfen-ferryman.prefab").GetComponent<LumaActor>().clips[0].frames[0].day.texture.imageContentsHash;
+                // T16F: fonts, items, borders and letters. The icon of the key is even a new version, another asset in Studio.
+                string interfaceKeys() => string.Join(",", package.props.Where(p => p.font != null).SelectMany(p =>
+                    {
+                        var font = AssetDatabase.LoadAssetAtPath<LumaFont>(village + "/Fonts/" + p.id + ".asset");
+                        return font.glyphs.Where(g => g.character != "Ω").OrderBy(g => g.character, StringComparer.Ordinal).Select(g => (UnityEngine.Object)g.sprite).Prepend(font);
+                    })
+                    .Concat(package.props.Where(p => p.icon != "").SelectMany(p =>
+                    {
+                        var item = AssetDatabase.LoadAssetAtPath<LumaItem>(village + "/Items/" + p.id + ".asset");
+                        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(village + "/PropPrefabs/" + p.id + ".prefab");
+                        Check(prefab.GetComponent<LumaPickup>().item == item, p.id + " prefab gives its item");
+                        return new UnityEngine.Object[] { item, item.sprite, item.night, item.icon, prefab };
+                    }))
+                    .Concat(package.props.Where(p => p.hasSlice).Select(p => (UnityEngine.Object)Framed(p.id))).Select(Key));
+                Sprite Framed(string id) => AssetDatabase.LoadAllAssetsAtPath(village + "/props/" + id + "/sheet.png").OfType<Sprite>().Single();
+                bool hasInterface = package.props.Exists(p => p.font != null);
+                string parts = interfaceKeys();
+                if (hasInterface)
+                {
+                    Check(package.props.Count(p => p.icon != "") == 3 && package.props.Count(p => p.hasSlice) == 4, "Three items and four frames");
+                    foreach (var p in package.props.Where(p => p.hasSlice))
+                        Check(Framed(p.id).border == new Vector4(p.sliceLeft, p.sliceBottom, p.sliceRight, p.sliceTop), p.id + " border");
+                }
+                Hash128 KeyIcon() => AssetDatabase.LoadAssetAtPath<LumaItem>(village + "/Items/mistfen-key.asset").icon.texture.imageContentsHash;
+                var oldIcon = hasInterface ? KeyIcon() : default;
                 string actors = actorKeys();
                 var before = Picture();
                 LumaSpriteUnityImporter.ImportPackage(again);
                 Check(actorKeys() == actors, "Actor prefab, clip, day and night sprite IDs after renaming and repainting");
                 Check(AssetDatabase.LoadAssetAtPath<GameObject>(village + "/ActorPrefabs/mistfen-ferryman.prefab").GetComponent<LumaActor>().displayName.EndsWith("(đổi tên)"), "The renamed package was really imported");
                 Check(before != Picture(), "The actor shows the repainted pixel");
+                if (hasInterface)
+                {
+                    Check(interfaceKeys() == parts, "Font, letter, item, icon and frame IDs after renaming, repainting, reordering and a new icon version");
+                    var font = AssetDatabase.LoadAssetAtPath<LumaFont>(village + "/Fonts/mistfen-font.asset");
+                    Check(font.glyphs.Any(g => g.character == "Ω") && AssetDatabase.LoadAssetAtPath<LumaItem>(village + "/Items/mistfen-key.asset").displayName.EndsWith("(đổi tên)"), "The new letter and the new item name arrived");
+                    Check(KeyIcon() != oldIcon, "The key shows the new version of its icon");
+                    Check(Framed("mistfen-ui-panel").border.x == 15, "The new border arrived");
+                }
                 LumaSpriteUnityImporter.ImportPackage(house);
                 Check(actorKeys() == actors, "Actor IDs after going back to the first package");
+                Check(interfaceKeys() == parts, "Interface IDs after going back to the first package");
+                if (hasInterface)
+                {
+                    // Studio takes the borders away: they go, and so does the importer's label, but not one of the user's.
+                    var panel = package.props.Find(p => p.id == "mistfen-ui-panel");
+                    string sheet = village + "/" + panel.sheet;
+                    string Labels() => string.Join(",", AssetDatabase.GetLabels(AssetDatabase.LoadMainAssetAtPath(sheet)).OrderBy(l => l, StringComparer.Ordinal));
+                    AssetDatabase.SetLabels(AssetDatabase.LoadMainAssetAtPath(sheet), new[] { "LumaSlice", "Mine" });
+                    LumaSpriteUnityImporter.ConfigureSpriteSheet(sheet, package.ppu, Framed(panel.id).pivot / new Vector2(panel.w, panel.h), panel.frames, AssetDatabase.LoadAssetAtPath<Texture2D>(village + "/" + panel.normalMap), stableNames: true);
+                    Check(Framed(panel.id).border == Vector4.zero && Labels() == "Mine", "Borders leave with Studio's");
+                    LumaSpriteUnityImporter.ImportPackage(house);
+                    Check(Framed(panel.id).border.x == panel.sliceLeft && Labels() == "LumaSlice,Mine" && interfaceKeys() == parts, "Borders come back, same IDs");
+                }
+                boot.Interface = hasInterface;
                 Check(AssetDatabase.LoadAssetAtPath<GameObject>(village + "/Maps/house-5.prefab").GetComponentsInChildren<LumaActor>().Length == 2, "Two actors in the scene");
             }
             boot.House = true;

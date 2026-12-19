@@ -13,11 +13,12 @@ public static class LumaPropBuilder
         if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(root,"PropPrefabs");
         var prefabs = new Dictionary<string,GameObject>();
         float ppu = manifest.ppu;
+        var items = LumaInterfaceBuilder.Build(manifest, root);
         foreach (var p in manifest.props)
         {
             LumaSpritePackage.ValidateSafeIdentifier(p.id,"prop.id");
             var sprites = AssetDatabase.LoadAllAssetsAtPath(root + "/" + p.sheet).OfType<Sprite>().ToDictionary(s=>s.name);
-            var night = manifest.night ? AssetDatabase.LoadAllAssetsAtPath(root + "/" + LumaPackageManifestData.NightPath(p.sheet)).OfType<Sprite>().ToDictionary(s=>s.name) : null;
+            var night = manifest.night && !p.unlit ? AssetDatabase.LoadAllAssetsAtPath(root + "/" + LumaPackageManifestData.NightPath(p.sheet)).OfType<Sprite>().ToDictionary(s=>s.name) : null;
             Rect Local(RectInt r) => new Rect((r.x-p.pivotPx.x)/ppu, (p.pivotPx.y-r.yMax)/ppu, r.width/ppu, r.height/ppu);
             var go = new GameObject(p.id);
             try
@@ -32,6 +33,7 @@ public static class LumaPropBuilder
                 }).ToArray();
                 prop.initial = prop.states[0].name;
                 prop.SetState(prop.initial);
+                if (items.TryGetValue(p.id, out var item)) go.AddComponent<LumaPickup>().item = item;
                 prefabs.Add(p.id,PrefabUtility.SaveAsPrefabAsset(go,folder+"/"+p.id+".prefab"));
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }

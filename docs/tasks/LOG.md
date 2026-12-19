@@ -685,3 +685,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Review: Codex chỉ đọc, ba lượt, 14 điểm. Sửa 13, trong đó điểm cuối (xóa thông báo lỗi cũ khi đổi asset) chưa cho Codex xem lại. Giữ một: trong gói đêm, asset `ui` ngoài cảnh không còn bản tối, ghi trong plan.
 - State: T16F2 done. T16F3 ready. Chưa push.
 - Next: T16F3 (Unity). Trước hết cho bộ nhập hiểu `unlit`, vì bộ nhập hiện tại chưa nhập được gói mới. Đọc mục "Đã làm (T16F2)" trong plan.
+
+## 2026-12-19 15:40 · Claude · T16F3
+- Done: bản chơi Unity có khung thoại, túi đồ 12 ô, thanh máu, ô đếm xu và chìa, rương phát vật phẩm, nhặt đồ trong cảnh. Bộ nhập đọc `slice`, `font`, `icon`, `unlit` và tạo `LumaFont`, `LumaItem`, `LumaPickup`. Mã ở `integrations/unity/Runtime/`, `Editor/LumaInterfaceBuilder.cs`, `marsh/Runtime/MarshInterface.cs`, test ở `marsh/Tests/PlayMode/InterfaceTests.cs`. Bản nháp mới `.cache/t16f/draft-Fto4my` thay `draft-H5aXud` (thêm lọ thuốc và đồng xu trong cảnh).
+- Checks: `run-marsh.ps1 -Interface` đạt: nhập, giữ GUID và ID sau khi đổi tên, đổi pixel, đảo khung, đổi phiên bản icon; PlayMode 58/58; bản Windows dựng được. Khung, chữ và hai màn hình đã duyệt khớp Studio, lệch 0 pixel. Các lượt cũ đạt: `-Actors` 44, `-Atmosphere` 27, marsh 20, measure 35/35, collection-links 6/6, platformer 2/2, courtyard 12/12 (chạy ngay trước hai sửa cuối: nhãn viền và điều kiện rương). `npm test` 475 ca, 473 đạt, 0 lỗi, 2 TODO cũ. Typecheck đạt. Đã mở bản chơi thật, bấm phím và chụp: rương, túi, thoại ban đêm.
+- Review: Codex chỉ đọc, bốn lượt. Lỗi đáng nhớ: Unity lưu `userData` dạng YAML và làm mất ngoặc vuông ở đầu, nên dấu riêng của bộ nhập chuyển sang nhãn asset. Giữ hai điểm có chủ ý: tự gắn nhãn `LumaSlice` bằng tay thì lần nhập sau gỡ viền; bước Setup ghi đè nhãn của một ảnh trong dự án thử ở `.cache`.
+- State: T16F3 waiting-owner. Chưa push. Số chưa duyệt: rương 12 xu, 5 nấc máu, thuốc hồi 2 nấc.
+- Next: Owner chơi thử `.cache/t16f/play/LumaMarsh.exe`. Đạt thì đóng T16F và lập plan cho task kế tiếp trong lộ trình.

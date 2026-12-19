@@ -2,6 +2,7 @@
 # -House also exports the Mistfen house and runs the T16C checks in .cache/t16c.
 # -Atmosphere uses the T16D draft (backdrop, night, rain, animated water) from scripts/mistfen-atmosphere.ts in .cache/t16d.
 # -Actors adds the ferryman, the bog toad and the hand lamp from the newest T16E draft (scripts/mistfen-actors.ts) in .cache/t16e.
+# -Interface adds the talk, bag, HUD and items of the newest T16F draft (scripts/mistfen-ui.ts) in .cache/t16f.
 # All players contain Ranger pixels. Keep them local.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
@@ -9,15 +10,17 @@ param(
   [switch]$House,
   [switch]$Atmosphere,
   [switch]$Actors,
+  [switch]$Interface,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
 $ErrorActionPreference = 'Stop'
+if ($Interface) { $Actors = $true } # The interface run is the actor run on a newer draft.
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
-  $root = Join-Path $repo $(if ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
+  $root = Join-Path $repo $(if ($Interface) { '.cache/t16f' } elseif ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
   $results = Join-Path $root $(if ($Filter) { 'results-partial' } else { 'results' })
@@ -36,12 +39,13 @@ try {
   if ($Actors) {
     # The draft the owner reviews is only read, never built again, so its asset IDs stay.
     if (-not (Test-Path (Join-Path $root 'draft-*'))) {
-      & node --experimental-strip-types scripts/mistfen-actors.ts
+      & node --experimental-strip-types $(if ($Interface) { 'scripts/mistfen-ui.ts' } else { 'scripts/mistfen-actors.ts' })
       if ($LASTEXITCODE -ne 0) { throw 'Actor draft failed.' }
     }
-    & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-actors-check.ts
+    & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-actors-check.ts --cache $(if ($Interface) { '.cache/t16f' } else { '.cache/t16e' })
     if ($LASTEXITCODE -ne 0) { throw 'Actor export failed.' }
     Copy-Item -Path (Join-Path $repo '.cache/t16c/unity-in/marsh-*'), (Join-Path $repo '.cache/t16d/unity-in/backdrop-expected.json') -Destination $inputs -Force
+    if ($Interface) { Copy-Item -Path (Join-Path $repo '.cache/t16f/approved/*.png') -Destination $inputs -Force }
   } elseif ($Atmosphere) {
     # Built on the T16C draft the play test used; its IDs stay. The marsh packages come from the house export above.
     & node --experimental-strip-types scripts/mistfen-atmosphere.ts

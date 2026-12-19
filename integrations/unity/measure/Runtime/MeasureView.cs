@@ -48,7 +48,12 @@ namespace LumaMeasure
         RenderTexture ownedTarget;
         SpriteRenderer player, chest, door;
         Sprite chestClosed, chestOpen, doorClosed, doorOpen;
-        bool hud = true, shownNight;
+        /// <summary>The measuring text over the picture, H. A game with its own HUD starts without it.</summary>
+        [NonSerialized] public bool DebugHud = true;
+        /// <summary>The player stands still while a menu has the keys. R, N, Tab and Esc keep working.</summary>
+        public bool InputLocked { get => inputLocked; set { inputLocked = value; if (value) pending = None; } }
+        bool inputLocked;
+        bool shownNight;
         int cap, demoIndex, demoLeft;
         double accumulatedMs, droppedMs, fpsSeconds;
         MeasureButtons pending;
@@ -222,10 +227,11 @@ namespace LumaMeasure
             if (Terrain != null && Input.GetKeyDown(KeyCode.B)) Sim.StepUp = !Sim.StepUp;
             if (Terrain == null && Input.GetKeyDown(KeyCode.F2)) StartDemo();
             if (Input.GetKeyDown(KeyCode.F3)) SetFrameCap((cap + 1) % Caps.Length);
-            if (Input.GetKeyDown(KeyCode.H)) hud = !hud;
+            if (Input.GetKeyDown(KeyCode.H)) DebugHud = !DebugHud;
             if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
 
             held = pressed = None;
+            if (InputLocked) return;
             foreach (var binding in Keys)
             {
                 if (Input.GetKey(binding.key)) held |= binding.button;
@@ -336,7 +342,7 @@ namespace LumaMeasure
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.DrawTexture(new Rect(x, y, width, height), Target, ScaleMode.StretchToFill, false);
-            if (hud)
+            if (DebugHud)
             {
                 float hudWidth = Mathf.Min(Screen.width, 600);
                 int hudY = y >= 106 ? 0 : Mathf.Max(0, y);

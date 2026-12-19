@@ -5,14 +5,18 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 /// <summary>Plays the imported Mistfen map with the T15 controller and the settings the owner chose there and in T16B.</summary>
+// Reads its keys before MeasureView moves the player, so opening the bag stops the same frame's step.
+[DefaultExecutionOrder(-10)]
 public sealed class MarshBoot : MonoBehaviour
 {
     public const string MapPath = "LumaSprite/mistfen-marsh/Maps/mistfen-marsh";
     public const int StartX = 40;
     public bool ManualStep, House;
+    /// <summary>The house with the interface of T16F: talk, bag, HUD and items. Needs a package that brings them.</summary>
+    public bool Interface;
     /// <summary>How near the player must stand to talk, and how far away the talk ends, in pixels.</summary>
     public const int TalkReach = 28, TalkBreak = 48;
-    /// <summary>A placeholder until T16F brings real dialogue.</summary>
+    /// <summary>Shown by the play builds before T16F; the interface has the approved lines.</summary>
     const string Line = "“Sương xuống rồi. Muốn qua đầm thì đợi tôi thắp đèn.”";
     public LumaActor[] Actors { get; private set; }
     readonly HashSet<LumaActor> struck = new HashSet<LumaActor>();
@@ -23,7 +27,9 @@ public sealed class MarshBoot : MonoBehaviour
     void Update()
     {
         if (!House || ManualStep) return;
-        if (Input.GetKeyDown(KeyCode.R)) foreach (var actor in Actors) actor.ResetActor();
+        if (Ui) { Ui.ReadKeys(); Ui.Advance(Time.unscaledDeltaTime * 1000); return; }
+        // The player goes back to the start later this frame, so an E pressed with it would act from the old place.
+        if (Input.GetKeyDown(KeyCode.R)) { foreach (var actor in Actors) actor.ResetActor(); return; }
         var point = new Vector2((float)View.Sim.X,(float)View.Sim.Y+1)/32;
         var target = LumaStateProp.Nearest(props,point);
         var npc = NearestNpc();
@@ -51,12 +57,12 @@ public sealed class MarshBoot : MonoBehaviour
     {
         LumaActor best = null;
         foreach (var actor in Actors)
-            if (actor.role == "npc" && Near(actor, TalkReach) && (best == null || Far(actor.X, actor.PixelY) < Far(best.X, best.PixelY))) best = actor;
+            if (actor.isActiveAndEnabled && actor.role == "npc" && Near(actor, TalkReach) && (best == null || Far(actor.X, actor.PixelY) < Far(best.X, best.PixelY))) best = actor;
         return best;
     }
 
     /// <summary>Squared distance from the player. An actor's and a prop's pivot sits one pixel above the sole line.</summary>
-    double Far(double x, double y) => Math.Pow(x - View.Sim.X, 2) + Math.Pow(y - 1 - View.Sim.Y, 2);
+    public double Far(double x, double y) => Math.Pow(x - View.Sim.X, 2) + Math.Pow(y - 1 - View.Sim.Y, 2);
 
     bool Near(LumaActor actor, int reach) => Math.Abs(actor.X - View.Sim.X) <= reach && Math.Abs(actor.PixelY - 1 - View.Sim.Y) <= 24;
 
@@ -65,6 +71,9 @@ public sealed class MarshBoot : MonoBehaviour
         if (npc.Talking) npc.StopTalking();
         else npc.Talk(View.Sim.X);
     }
+
+    public LumaStateProp[] Props => props;
+    public MarshInterface Ui { get; private set; }
 
     /// <summary>Runs after each simulation step, so actors and blows do not depend on the frame rate.</summary>
     void StepActors()
@@ -85,12 +94,15 @@ public sealed class MarshBoot : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!Backdrop) return;
-        if (!ManualStep && Input.GetKeyDown(KeyCode.M)) LumaBackdrop.Rain = !LumaBackdrop.Rain;
-        // MeasureView owns the N key and its HUD; the tiles, props and backdrop follow its flag.
-        if (LumaNight.On != View.Night) LumaNight.Set(View.Night);
-        Backdrop.CameraLeftPx = View.CameraLeft;
-        Backdrop.Apply();
+        if (Backdrop)
+        {
+            if (!ManualStep && Input.GetKeyDown(KeyCode.M)) LumaBackdrop.Rain = !LumaBackdrop.Rain;
+            // MeasureView owns the N key and its HUD; the tiles, props and backdrop follow its flag.
+            if (LumaNight.On != View.Night) LumaNight.Set(View.Night);
+            Backdrop.CameraLeftPx = View.CameraLeft;
+            Backdrop.Apply();
+        }
+        if (Ui) Ui.Draw(); // after the night switch, which flying items follow
     }
 
     public MeasureView View { get; private set; }
@@ -121,6 +133,7 @@ public sealed class MarshBoot : MonoBehaviour
         go.SetActive(true);
         View.Stepped += StepActors;
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;
+        if (Interface) Ui = MarshInterface.Create(this, "LumaSprite/village-draft");
     }
 
     /// <summary>Reads only what the importer put in the Tilemaps, so a wrong import shows up as wrong movement.</summary>

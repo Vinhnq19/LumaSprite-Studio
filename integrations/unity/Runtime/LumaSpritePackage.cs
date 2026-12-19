@@ -68,7 +68,20 @@ public sealed class LumaPropData
     public List<LumaFrameData> frames = new List<LumaFrameData>();
     public List<LumaClipData> states = new List<LumaClipData>();
     public Dictionary<string, object> attributes = new Dictionary<string, object>();
+    /// <summary>Nine-slice borders in px (T16F). Corners stay; edges and centre repeat from the left and the top, see LumaCanvas.</summary>
+    public bool hasSlice;
+    public int sliceLeft, sliceRight, sliceTop, sliceBottom;
+    /// <summary>Null unless the prop is a pixel font.</summary>
+    public LumaFontData font;
+    /// <summary>Items: id of the prop that is the icon. Empty for everything else.</summary>
+    public string icon;
+    /// <summary>Interface in a night package: no "_night.png", it keeps its colours.</summary>
+    public bool unlit;
 }
+
+/// <summary>One frame per character. <see cref="LumaGlyphData.frame"/> is the sprite name.</summary>
+public sealed class LumaFontData { public int lineHeight, baseline; public List<LumaGlyphData> glyphs = new List<LumaGlyphData>(); }
+public sealed class LumaGlyphData { public string frame, character; public int advance; }
 
 public sealed class LumaStructureData
 {
@@ -105,7 +118,7 @@ public sealed class LumaPackageManifestData
     public List<LumaInstanceData> instances = new List<LumaInstanceData>();
     /// <summary>Parallax layers of the scene, back to front (T16D).</summary>
     public List<LumaBackdropData> backdrop = new List<LumaBackdropData>();
-    /// <summary>Prop sheets, tileset images and backdrop frames have a "_night.png" copy beside them.</summary>
+    /// <summary>Prop sheets that are not unlit, tileset images and backdrop frames have a "_night.png" copy beside them.</summary>
     public bool night;
     /// <summary>"day" or "night": how the scene starts. Empty means day.</summary>
     public string time;
@@ -399,6 +412,7 @@ public static class LumaSpritePackage
             if (p.hasYSortSplit) { RequireRef(p.trunkSheet); RequireRef(p.trunkNormalMap); RequireRef(p.canopySheet); RequireRef(p.canopyNormalMap); RequireRef(p.shadowSheet); }
         }
         ValidateActors(manifest);
+        ValidateInterface(manifest);
         var seenStructIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var st in manifest.structures)
         {
@@ -410,7 +424,7 @@ public static class LumaSpritePackage
         foreach (var b in manifest.backdrop) foreach (string f in b.frames) { RequireRef(f); if (manifest.night) RequireRef(LumaPackageManifestData.NightPath(f)); }
         if (manifest.night)
         {
-            foreach (var p in manifest.props) RequireRef(LumaPackageManifestData.NightPath(p.sheet));
+            foreach (var p in manifest.props) if (!p.unlit) RequireRef(LumaPackageManifestData.NightPath(p.sheet));
             foreach (string key in manifest.fileHashes.Keys)
                 if (key.StartsWith("tilesets/", StringComparison.Ordinal) && key.EndsWith(".png", StringComparison.Ordinal) && !key.EndsWith("_night.png", StringComparison.Ordinal))
                     RequireRef(LumaPackageManifestData.NightPath(key));
@@ -508,6 +522,22 @@ public static class LumaSpritePackage
                 var prop = manifest.props.Find(p => p.id == held.refId);
                 E8Assets.Check(prop != null && prop.sheet != "" && (held.state == "" ? prop.frames.Count > 0 : FramesExist(prop.states.Find(s => s.name == held.state), prop.frames)) && ch.points.Exists(p => p.name == held.point), "INVALID_ACTOR_ACCESSORY " + i.id + ":" + held.refId);
             }
+        }
+    }
+
+    /// <summary>Same rules as Studio's validation, so the builders and the runtime never meet a frame without a middle or a letter without a picture.</summary>
+    static void ValidateInterface(LumaPackageManifestData manifest)
+    {
+        foreach (var p in manifest.props)
+        {
+            E8Assets.Check(!p.hasSlice || (p.sliceLeft >= 0 && p.sliceRight >= 0 && p.sliceTop >= 0 && p.sliceBottom >= 0
+                && p.sliceLeft + p.sliceRight < p.w && p.sliceTop + p.sliceBottom < p.h && p.frames.Count > 0), "INVALID_SLICE " + p.id);
+            E8Assets.Check(p.icon == "" || (p.frames.Count > 0 && manifest.props.Exists(i => i.id == p.icon && i.frames.Count > 0)), "INVALID_ITEM_ICON " + p.id);
+            if (p.font == null) continue;
+            E8Assets.Check(p.font.lineHeight > 0 && p.font.baseline >= 0 && p.font.baseline < p.h && p.font.glyphs.Count > 0, "INVALID_FONT " + p.id);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var g in p.font.glyphs)
+                E8Assets.Check(g.character != "" && seen.Add(g.character) && g.advance >= 0 && p.frames.Exists(f => f.name == g.frame), "INVALID_FONT_GLYPH " + p.id + ":" + g.frame);
         }
     }
 
@@ -658,7 +688,22 @@ public static class LumaSpritePackage
                     frames = ReadFrames(Json.Arr(p, "frames")),
                     states = ReadClips(Json.Arr(p, "states")),
                     attributes = Json.Obj(p, "attributes") ?? new Dictionary<string, object>(),
+                    icon = OptStr(p, "icon"), unlit = OptBool(p, "unlit"),
                 };
+                var slice = Json.Obj(p, "slice");
+                if (slice != null)
+                {
+                    pd.hasSlice = true;
+                    pd.sliceLeft = OptInt(slice, "left"); pd.sliceRight = OptInt(slice, "right");
+                    pd.sliceTop = OptInt(slice, "top"); pd.sliceBottom = OptInt(slice, "bottom");
+                }
+                var font = Json.Obj(p, "font");
+                if (font != null)
+                {
+                    pd.font = new LumaFontData { lineHeight = OptInt(font, "lineHeight"), baseline = OptInt(font, "baseline") };
+                    foreach (var g in Objects(font, "glyphs"))
+                        pd.font.glyphs.Add(new LumaGlyphData { frame = OptStr(g, "frame"), character = OptStr(g, "char"), advance = OptInt(g, "advance") });
+                }
                 var split = Json.Obj(p, "ySortSplit");
                 if (split != null)
                 {

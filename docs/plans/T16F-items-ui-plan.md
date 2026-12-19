@@ -1,6 +1,6 @@
 # T16F · Vật phẩm và giao diện game Mistfen
 
-Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng) và đã duyệt hình. T16F1, T16F2 xong. **Tiếp theo: T16F3 (Unity)**, dừng ở mốc Owner chơi thử.
+Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng) và đã duyệt hình. T16F1, T16F2, T16F3 xong. **Chờ Owner chơi thử** `.cache/t16f/play/LumaMarsh.exe`.
 
 ## Mục tiêu
 
@@ -53,7 +53,6 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 - Vật phẩm: `iconId` trên dòng sản xuất. Icon là asset loại `ui`, phải được duyệt, và tự đi theo vật phẩm vào gói. Không ghim phiên bản riêng như phụ kiện, vì cả hai đều phải được duyệt khi xuất.
 - Gói Unity: mỗi dòng `props` có thêm `slice`, `font` (theo tên khung xuất), `icon` (mã của icon), `unlit`.
 - `unlit` nghĩa là không có sheet đêm. Asset loại `ui` không đặt trong cảnh luôn như vậy trong gói có đêm. Đây là ngoại lệ duy nhất của quy tắc "gói cũ không đổi": gói đêm nào từng có asset `ui` ngoài cảnh sẽ mất bản tối của nó. Các bản nháp Mistfen cũ không có trường hợp này.
-- Bộ nhập Unity hiện tại **chưa hiểu `unlit`**, nên chưa nhập được gói của bản nháp mới. Đó là việc đầu tiên của T16F3.
 - Dựng lại bản nháp: `node scripts/mistfen-ui.ts` (đọc `.cache/t16f/final/`, ghi dự án mới vào `.cache/t16f/draft-*`, gói vào `.cache/t16f/unity-in/`).
 
 **T16F3 · Unity**
@@ -61,6 +60,14 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 2. Khung thoại chạy chữ từng ký tự, tự xuống dòng, bấm E sang câu.
 3. Rương phát vật phẩm đúng một lần. Túi đồ và HUD cập nhật theo.
 4. Bản chơi `run-marsh.ps1` thêm chế độ T16F. Dừng ở mốc Owner chơi thử.
+
+Đã làm (T16F3):
+- Bộ nhập: viền 9 mảnh trên Sprite (ảnh có viền từ Studio mang nhãn asset `LumaSlice`, nhãn này dành riêng cho bộ nhập: Studio bỏ lề thì viền và nhãn cùng mất), `Fonts/<id>.asset` (`LumaFont`), `Items/<id>.asset` (`LumaItem`), `LumaPickup` trên prefab của vật phẩm, bỏ qua sheet đêm của dòng `unlit`. Đổi tên, đổi pixel, đảo khung, thêm chữ hay thay phiên bản icon đều giữ GUID và ID.
+- `LumaCanvas` vẽ khung và chữ theo đúng quy tắc của Studio. Không dùng SpriteRenderer kiểu Tiled, vì Unity lát từ dưới lên còn Studio lát từ trên xuống.
+- Bản chơi: `marsh/Runtime/MarshInterface.cs`. E tương tác với thứ gần nhất, I mở túi, phím mũi tên chọn ô, E trong túi uống thuốc, R làm lại từ đầu, H bật bảng số đo của T15.
+- Rương phát một chìa và 12 đồng xu. Lọ thuốc nằm trên sàn, một đồng xu nằm trên cỏ, cả hai đặt trong cảnh `house-5` của Studio.
+- Thanh máu có 5 nấc: mỗi lần trúng đòn mất 1, lọ thuốc hồi 2. Owner chưa duyệt các số này, cùng số xu trong rương.
+- Dựng lại: `pwsh -NoProfile -File integrations/unity/marsh/run-marsh.ps1 -Interface`. Chữ trong `MarshInterface.cs` (bốn câu thoại, mô tả vật phẩm) là nội dung của bản chơi, Studio chưa có chỗ nhập.
 
 ## Kiểm chứng
 

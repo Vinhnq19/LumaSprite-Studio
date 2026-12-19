@@ -104,9 +104,11 @@ public static class LumaSpriteUnityImporter
                 prop.h > 0 ? 1f - prop.pivotPx.y / (float)prop.h : 0.5f);
             var stateFrames = prop.frames.Count > 0 ? prop.frames : UniqueClipFrames(prop.states);
             normalTextures.TryGetValue(prop.normalMap, out Texture2D propNormal);
-            ConfigureSpriteSheet(normalizedRoot + "/" + prop.sheet, receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames);
-            if (receipt.Manifest.night)
-                ConfigureSpriteSheet(normalizedRoot + "/" + LumaPackageManifestData.NightPath(prop.sheet), receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames);
+            // Unity's own border order: left, bottom, right, top.
+            Vector4? border = prop.hasSlice ? new Vector4(prop.sliceLeft, prop.sliceBottom, prop.sliceRight, prop.sliceTop) : (Vector4?)null;
+            ConfigureSpriteSheet(normalizedRoot + "/" + prop.sheet, receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames, border: border);
+            if (receipt.Manifest.night && !prop.unlit)
+                ConfigureSpriteSheet(normalizedRoot + "/" + LumaPackageManifestData.NightPath(prop.sheet), receipt.Manifest.ppu, normPivot, stateFrames, propNormal, stableNames: stableNames, border: border);
 
             if (prop.hasYSortSplit)
             {
@@ -224,7 +226,8 @@ public static class LumaSpriteUnityImporter
         IReadOnlyList<LumaFrameData> frames,
         Texture2D normalMap,
         SpriteImportMode importMode = SpriteImportMode.Multiple,
-        bool stableNames = false)
+        bool stableNames = false,
+        Vector4? border = null)
     {
         var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
         if (importer == null) return;
@@ -238,6 +241,23 @@ public static class LumaSpriteUnityImporter
             || importer.npotScale != TextureImporterNPOTScale.None
             || !importer.isReadable
             || !importer.sRGBTexture;
+        // Borders from Studio are marked, so they go when Studio takes them away. Borders set by hand in Unity stay.
+        // The mark is an asset label: a field of its own, so userData stays the user's.
+        const string mark = "LumaSlice";
+        var picture = AssetDatabase.LoadMainAssetAtPath(assetPath);
+        var labels = AssetDatabase.GetLabels(picture);
+        bool marked = labels.Contains(mark);
+        if (border.HasValue && !marked) AssetDatabase.SetLabels(picture, labels.Append(mark).ToArray());
+        else if (!border.HasValue && marked) { border = Vector4.zero; AssetDatabase.SetLabels(picture, labels.Where(l => l != mark).ToArray()); }
+        // A tiled SpriteRenderer or Image needs whole quads.
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        if (border.HasValue && settings.spriteMeshType != SpriteMeshType.FullRect)
+        {
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+            baseDirty = true;
+        }
         if (baseDirty)
         {
             importer.textureType = TextureImporterType.Sprite;
@@ -336,7 +356,7 @@ public static class LumaSpriteUnityImporter
                 rect = targetRect,
                 alignment = SpriteAlignment.Custom,
                 pivot = pivot,
-                border = matched != null ? matched.border : Vector4.zero,
+                border = border ?? (matched != null ? matched.border : Vector4.zero),
                 spriteID = spriteId,
             };
             GUID pairGuid = spriteId;
@@ -348,7 +368,8 @@ public static class LumaSpriteUnityImporter
             nextPairs[i] = new SpriteNameFileIdPair(f.name, pairGuid);
 
             if (matched == null || matched.name != f.name || !RectsMatch(matched.rect, targetRect)
-                || (matched.pivot - pivot).sqrMagnitude > 1e-6f || matched.alignment != SpriteAlignment.Custom)
+                || (matched.pivot - pivot).sqrMagnitude > 1e-6f || matched.alignment != SpriteAlignment.Custom
+                || (border.HasValue && matched.border != border.Value))
             {
                 needsProviderApply = true;
             }
