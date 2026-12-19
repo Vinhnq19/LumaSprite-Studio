@@ -1,0 +1,17 @@
+{
+  "name": "creature-move",
+  "note": "One hop for a creature without arms. Needs 4 keys: 00 rest, 01 crouch, 02 stretched in the air, 03 landing. Labels use body, head and legs only; in the air all three rise together.",
+  "keys": 4,
+  "frames": [
+    { "key": 0, "ms": 260, "offsets": {} },
+    { "key": 0, "ms": 120, "offsets": {"head": 1} },
+    { "key": 1, "ms": 160, "offsets": {} },
+    { "key": 2, "ms": 80, "offsets": {"body": -3, "head": -3, "legs": -3} },
+    { "key": 2, "ms": 80, "offsets": {"body": -6, "head": -6, "legs": -6} },
+    { "key": 2, "ms": 80, "offsets": {"body": -7, "head": -7, "legs": -7} },
+    { "key": 2, "ms": 80, "offsets": {"body": -4, "head": -4, "legs": -4} },
+    { "key": 3, "ms": 100, "offsets": {} },
+    { "key": 1, "ms": 120, "offsets": {} },
+    { "key": 3, "ms": 120, "offsets": {} }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "talk",
+  "note": "Needs 2 pose keys: 00 free hand raised, mouth closed, 01 free hand lowered, mouth open. The preset adds a nod of 1 unit. Legs and anything planted on the ground (label it legs) stay still.",
+  "keys": 2,
+  "frames": [
+    { "key": 1, "ms": 170, "offsets": {} },
+    { "key": 0, "ms": 190, "offsets": {} },
+    { "key": 0, "ms": 170, "offsets": {"head": 1} },
+    { "key": 0, "ms": 160, "offsets": {} },
+    { "key": 1, "ms": 260, "offsets": {"head": 1} }
+  ]
+}

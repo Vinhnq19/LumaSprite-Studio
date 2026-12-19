@@ -1,0 +1,11 @@
+{
+  "name": "react",
+  "note": "A hit. Needs 2 keys: 00 flinch with the eye shut, 01 recovering with the eye half open. Plays once and returns to the moving clip; feet stay planted.",
+  "keys": 2,
+  "frames": [
+    { "key": 0, "ms": 120, "offsets": {"body": [-1, 0], "head": [-1, 0]} },
+    { "key": 0, "ms": 160, "offsets": {} },
+    { "key": 1, "ms": 120, "offsets": {"head": 1} },
+    { "key": 1, "ms": 120, "offsets": {} }
+  ]
+}

@@ -2,7 +2,7 @@
 //   node --experimental-strip-types scripts/animate.ts <master.png | keys-dir> --preset idle|run|attack|<preset.json> --out <dir>
 //        [--size 42 --materials <json> [--margin 1]]   render the master/keys first, all with ONE palette (render-clip)
 //        [--parts <parts.txt | dir with parts-NN.txt>]  hand-fixed part labels (default: automatic, written to <out>)
-//        [--parts-only] [--facing left|right] [--neck Y] [--waist Y]
+//        [--parts-only] [--facing left|right] [--neck Y] [--waist Y] [--unit N]   N px per motion unit (default: height / 40)
 // keys-dir holds registered NN.png (or NN.txt grid) keys on one canvas, in the order the preset names them.
 // Without --size the input must already be the finished frame(s) at the target size (e.g. a hand-fixed grid).
 // Writes <out>/parts-NN.txt + parts-NN.png (part labels and a tinted preview to check), NN.png, NN.txt, durations.json,
@@ -31,6 +31,7 @@ const { positionals, values } = parseArgs({
     facing: { type: 'string' },
     neck: { type: 'string' },
     waist: { type: 'string' },
+    unit: { type: 'string' },
   },
 });
 const [input] = positionals;
@@ -113,7 +114,8 @@ let top = Infinity, bottom = -1;
 for (let y = 0; y < keys[0].h; y++) for (let x = 0; x < keys[0].w; x++) {
   if ((keys[0].get(x, y) & 255) !== 0) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
 }
-const unit = figureUnit(bottom - top + 1);
+const unit = values.unit === undefined ? figureUnit(bottom - top + 1) : Number(values.unit);
+if (!Number.isInteger(unit) || unit < 1) throw new Error('--unit is a whole number of px, 1 or more');
 const result = animate(keys, labels, preset, { unit, facing: facing ?? 'right' });
 const legend = paletteLegend([...new Set(keys.flatMap(k => [...k.data].filter(p => (p & 255) !== 0)))]);
 const tornFrames: number[] = [];

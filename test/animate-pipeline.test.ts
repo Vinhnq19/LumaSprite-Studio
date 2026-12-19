@@ -78,7 +78,7 @@ test('layer-shift accepts a label grid instead of rects', () => {
 test('every shipped preset is valid; bad presets are refused', () => {
   const dir = new URL('../assets/motion-presets/', import.meta.url);
   const names = readdirSync(dir).filter(n => n.endsWith('.json')).sort();
-  assert.deepEqual(names, ['attack.json', 'idle.json', 'run.json']);
+  assert.deepEqual(names, ['attack.json', 'creature-move.json', 'defeat.json', 'idle.json', 'react.json', 'run.json', 'talk.json', 'walk.json']);
   for (const n of names) validatePreset(JSON.parse(readFileSync(new URL(n, dir), 'utf8')));
   const base: MotionPreset = { name: 'x', keys: 1, frames: [{ key: 0, ms: 100, offsets: {} }] };
   assert.throws(() => validatePreset({ ...base, frames: [{ key: 0, ms: 100, offsets: { wing: -1 } as never }] }), /unknown part "wing"/);

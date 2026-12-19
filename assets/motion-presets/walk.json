@@ -1,0 +1,13 @@
+{
+  "name": "walk",
+  "note": "Needs 6 pose keys: 00 contact near leg forward, 01 near leg planted with the far foot lifted behind, 02 near leg planted with the far leg swinging forward, 03 to 05 the same with the legs swapped. The planted foot must step back by the same distance in every key. The preset adds a 1 unit rise while one leg carries the body, with the cape one frame late. Legs come from the keys. Carried things (a pole) go into the arm part.",
+  "keys": 6,
+  "frames": [
+    { "key": 0, "ms": 150, "offsets": {"cape": -1} },
+    { "key": 1, "ms": 150, "offsets": {"body": -1, "head": -1, "arm": -1, "cape": 0} },
+    { "key": 2, "ms": 150, "offsets": {"body": -1, "head": -1, "arm": -1, "cape": -1} },
+    { "key": 3, "ms": 150, "offsets": {"cape": -1} },
+    { "key": 4, "ms": 150, "offsets": {"body": -1, "head": -1, "arm": -1, "cape": 0} },
+    { "key": 5, "ms": 150, "offsets": {"body": -1, "head": -1, "arm": -1, "cape": -1} }
+  ]
+}

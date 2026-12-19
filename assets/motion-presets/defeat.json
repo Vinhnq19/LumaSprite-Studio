@@ -1,0 +1,14 @@
+{
+  "name": "defeat",
+  "note": "Needs 3 keys: 00 thrown up and over, 01 on its back, 02 limp. Plays once and holds the last frame. Label the whole creature body so it moves in one piece.",
+  "keys": 3,
+  "frames": [
+    { "key": 0, "ms": 90, "offsets": {"body": -3} },
+    { "key": 0, "ms": 90, "offsets": {"body": -6} },
+    { "key": 0, "ms": 90, "offsets": {"body": -2} },
+    { "key": 1, "ms": 90, "offsets": {} },
+    { "key": 1, "ms": 80, "offsets": {"body": -2} },
+    { "key": 1, "ms": 140, "offsets": {} },
+    { "key": 2, "ms": 400, "offsets": {} }
+  ]
+}
