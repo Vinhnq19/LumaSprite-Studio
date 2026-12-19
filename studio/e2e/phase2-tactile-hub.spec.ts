@@ -7,19 +7,19 @@ test('Phase 2: Project Hub boot, Base Kit creation, view switching, 3 themes & C
 
   await page.goto('/');
 
-  // 1. Fresh boot lands on Project Hub with readiness pills & 4 Base Kit cards
+  // 1. Fresh boot lands on Project Hub with readiness pills & the sample cards
   await expect(page.locator('#project-hub')).toBeVisible();
   await expect(page.locator('#hub-status-sse')).toBeVisible();
   await expect(page.locator('#hub-status-mcp')).toBeVisible();
   await expect(page.locator('#hub-status-blender')).toBeVisible();
-  await expect(page.locator('.hub-kit-card')).toHaveCount(4);
+  await expect(page.locator('.hub-kit-card')).toHaveCount(5);
   await expect(page.locator('.kit-preview-canvas').first()).toHaveCSS('image-rendering', 'pixelated');
 
-  // 2. Create a 4-direction Base Kit project from Hub
-  await page.locator('[data-kit-create="hero-48-4dir"]').click();
+  // 2. Create a project from a sample
+  await page.locator('[data-kit-create="ferryman-64-side"]').click();
   await expect(page.locator('#canvas')).toBeVisible();
   await expect(page.locator('#project-hub')).toBeHidden();
-  await expect(page.locator('#asset-info')).toContainText('48 × 48 · 10 layer · 4 frame');
+  await expect(page.locator('#asset-info')).toContainText('64 × 64 · 3 layer · 19 frame');
   const createdId = await page.locator('#projects').inputValue();
 
   // 3. Switch back to Hub -> see newly created project card -> reopen it

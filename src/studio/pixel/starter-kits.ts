@@ -1,8 +1,14 @@
 import { renderRigPoseIntoAssetFrame } from '../../rig/animator.ts';
 import { MANNEQUIN_LAYERS, rigGroundYForHeight, type RigDirection } from '../../rig/mannequin.ts';
+import { registerTileset, setTileCollision, setTileDisplay } from '../map-commands.ts';
+import { buildMistfenProp } from '../mistfen-props.ts';
+import { terrainSlot } from '../terrain.ts';
+import type { ActionClip, AssetMetadata, FrameBox, FramePoint } from '../types.ts';
 import { KNIGHT_20_PALETTE } from '../../workbench/palette-snapper.ts';
 import {
   celFor,
+  composite,
+  newAsset,
   newLayer,
   uid,
   type AnimationTag,
@@ -12,14 +18,16 @@ import {
   type PixelLayer,
 } from './model.ts';
 import { defaultPalette } from './palette.ts';
+import { BOG_TOAD, FERRYMAN, HAND_LAMP, MISTFEN_GRASS, type SampleActor, type SamplePicture } from './mistfen-samples.ts';
 import { RANGER_CLIPS, RANGER_PALETTE, RANGER_SIZE } from './ranger-sample.ts';
 
 export type StarterKitId =
   | 'ranger-96-side'
   | 'mannequin-64-4dir'
-  | 'hero-48-4dir'
-  | 'prop-lantern-32'
-  | 'tileset-patch-48';
+  | 'ferryman-64-side'
+  | 'bog-toad-48-side'
+  | 'mistfen-chest-32'
+  | 'mistfen-grass-16';
 
 export interface StarterKitMeta {
   id: StarterKitId;
@@ -63,40 +71,52 @@ export const STARTER_KITS: readonly StarterKitMeta[] = [
     hidden: true,
   },
   {
-    id: 'hero-48-4dir',
-    title: 'Hiệp Sĩ Gọn · 48×48',
-    subtitle: '4 hướng · 10 layer tách khớp',
+    id: 'ferryman-64-side',
+    title: 'Ông Lái Đò · 64×64',
+    subtitle: 'Nhìn ngang · 3 clip, đèn cầm tay',
     category: 'character',
-    w: 48,
-    h: 48,
-    frameCount: 4,
-    layerCount: 10,
-    badge: '48×48 · 4 hướng',
-    description: 'Tỉ lệ gọn 31px cho NPC hoặc RPG cổ điển, giữ đầy đủ giáp vai, khiên và đường nếp 1px.',
+    w: FERRYMAN.w,
+    h: FERRYMAN.h,
+    frameCount: FERRYMAN.clips.reduce((n, clip) => n + clip.frames.length, 0),
+    layerCount: 3,
+    badge: '64×64 · 3 clip',
+    description: 'NPC của đầm Mistfen: đứng, đi và nói. Có sẵn điểm chân, điểm tay và sự kiện bước chân cho Unity.',
   },
   {
-    id: 'prop-lantern-32',
-    title: 'Đạo Cụ Đèn Đá · 32×32',
-    subtitle: '2 frame · Hiệu ứng sáng',
+    id: 'bog-toad-48-side',
+    title: 'Cóc Đầm · 48×40',
+    subtitle: 'Sinh vật · 3 clip, hộp trúng đòn',
+    category: 'character',
+    w: BOG_TOAD.w,
+    h: BOG_TOAD.h,
+    frameCount: BOG_TOAD.clips.reduce((n, clip) => n + clip.frames.length, 0),
+    layerCount: 1,
+    badge: '48×40 · 3 clip',
+    description: 'Nhảy, trúng đòn và gục. Quãng nhảy chia theo từng khung nên chân không trượt khi chạm đất.',
+  },
+  {
+    id: 'mistfen-chest-32',
+    title: 'Rương Đầm Lầy · 32×32',
+    subtitle: '4 trạng thái · 4 layer',
     category: 'prop',
     w: 32,
     h: 32,
-    frameCount: 2,
+    frameCount: 4,
     layerCount: 4,
-    badge: '32×32 · 2 frame',
-    description: 'Cột đèn gỗ–đá phủ bóng nguồn sáng trên-trái, tách riêng lớp ánh sáng nhấp nháy.',
+    badge: '32×32 · 4 khung',
+    description: 'Đóng, đang mở, đầy và rỗng. Trạng thái nối sẵn với nhau, bấm một phím là mở trong Unity.',
   },
   {
-    id: 'tileset-patch-48',
-    title: 'Cụm Tile Địa Hình · 48×48',
-    subtitle: 'Lưới 16×16 · 3 layer',
+    id: 'mistfen-grass-16',
+    title: 'Đất Phủ Cỏ Mistfen · 16×16',
+    subtitle: '48 ô · tự ghép cạnh và góc',
     category: 'tileset',
-    w: 48,
-    h: 48,
+    w: MISTFEN_GRASS.w,
+    h: MISTFEN_GRASS.h,
     frameCount: 1,
-    layerCount: 3,
-    badge: '48×48 · Lưới 16',
-    description: 'Cụm 3×3 ô đất–cỏ–đá hữu cơ sẵn sàng tách thành autotile 16×16.',
+    layerCount: 1,
+    badge: 'Ô 16×16 · 48 ô',
+    description: 'Tileset đã đăng ký sẵn: mở Bản đồ là vẽ được ngay, ô tự chọn cạnh, có va chạm.',
   },
 ];
 
@@ -111,74 +131,6 @@ export const LUMASPRITE_KIT_PALETTE: number[] = [
   0xc47b27ff, 0xfbbf24ff, 0xfef08aff, 0x3f1b24ff,
   0x7a2b38ff, 0xc2495bff, 0xf472b6ff, 0x00000088,
 ];
-
-function paintPixel(data: Uint32Array, w: number, h: number, x: number, y: number, color: number): void {
-  const ix = Math.round(x);
-  const iy = Math.round(y);
-  if (ix < 0 || iy < 0 || ix >= w || iy >= h) return;
-  data[iy * w + ix] = color >>> 0;
-}
-
-function fillRect(
-  data: Uint32Array,
-  w: number,
-  h: number,
-  x0: number,
-  y0: number,
-  rw: number,
-  rh: number,
-  color: number,
-): void {
-  for (let y = y0; y < y0 + rh; y++) {
-    for (let x = x0; x < x0 + rw; x++) {
-      paintPixel(data, w, h, x, y, color);
-    }
-  }
-}
-
-function fillEllipse(
-  data: Uint32Array,
-  w: number,
-  h: number,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  color: number,
-): void {
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-      const nx = (x - cx) / rx;
-      const ny = (y - cy) / ry;
-      if (nx * nx + ny * ny <= 1.0) {
-        paintPixel(data, w, h, x, y, color);
-      }
-    }
-  }
-}
-
-function addShadedBox(
-  data: Uint32Array,
-  w: number,
-  h: number,
-  x: number,
-  y: number,
-  bw: number,
-  bh: number,
-  outline: number,
-  dark: number,
-  mid: number,
-  hi: number,
-): void {
-  fillRect(data, w, h, x, y, bw, bh, outline);
-  if (bw > 2 && bh > 2) {
-    fillRect(data, w, h, x + 1, y + 1, bw - 2, bh - 2, mid);
-    fillRect(data, w, h, x + 1, y + 1, Math.max(1, bw - 3), 1, hi);
-    fillRect(data, w, h, x + 1, y + 1, 1, Math.max(1, bh - 3), hi);
-    fillRect(data, w, h, x + 1, y + bh - 2, bw - 2, 1, dark);
-    fillRect(data, w, h, x + bw - 2, y + 1, 1, bh - 2, dark);
-  }
-}
 
 function createLayeredAsset(
   name: string,
@@ -222,77 +174,14 @@ function createLayeredAsset(
   return { asset, layersByName, frames };
 }
 
-function buildLanternPropAsset(): PixelAsset {
-  const { asset, layersByName, frames } = createLayeredAsset(
-    'Đèn Đá Luma',
-    32,
-    32,
-    ['shadow', 'body', 'trim', 'glow'],
-    [
-      { duration: 240, tag: 'idle' },
-      { duration: 240 },
-    ],
-    29,
-  );
-  const outline = 0x141820ff;
-  const stoneDark = 0x242c3aff;
-  const stoneMid = 0x5f718cff;
-  const stoneHi = 0x94a3b8ff;
-  const woodDark = 0x422414ff;
-  const woodMid = 0x7c441dff;
-  const woodHi = 0xc47b27ff;
-
-  frames.forEach((f, idx) => {
-    const shadow = celFor(asset, layersByName.shadow.id, f.id, true)!.data!;
-    const body = celFor(asset, layersByName.body.id, f.id, true)!.data!;
-    const trim = celFor(asset, layersByName.trim.id, f.id, true)!.data!;
-    const glow = celFor(asset, layersByName.glow.id, f.id, true)!.data!;
-
-    fillEllipse(shadow, 32, 32, 16, 28, 8, 3, 0x00000088);
-    // Pedestal + post
-    addShadedBox(body, 32, 32, 10, 23, 12, 6, outline, stoneDark, stoneMid, stoneHi);
-    addShadedBox(body, 32, 32, 13, 13, 6, 11, outline, woodDark, woodMid, woodHi);
-    // Lantern roof & bracket
-    addShadedBox(trim, 32, 32, 9, 4, 14, 4, outline, stoneDark, stoneMid, stoneHi);
-    addShadedBox(trim, 32, 32, 11, 8, 10, 6, outline, stoneDark, stoneMid, stoneHi);
-    // Inner glowing core (pulses on frame 2)
-    const coreColor = idx === 0 ? 0xfbbf24ff : 0xfef08aff;
-    const haloColor = idx === 0 ? 0xc47b27ff : 0xfbbf24ff;
-    fillRect(glow, 32, 32, 13, 9, 6, 4, haloColor);
-    fillRect(glow, 32, 32, 14, 10, 4, 2, coreColor);
-  });
-
-  return asset;
-}
-
-function buildTilesetPatchAsset(): PixelAsset {
-  const { asset, layersByName, frames } = createLayeredAsset(
-    'Cụm Địa Hình 3×3',
-    48,
-    48,
-    ['soil', 'turf', 'stones'],
-    [{ duration: 100, tag: 'static' }],
-    24,
-  );
-  const f = frames[0];
-  const soil = celFor(asset, layersByName.soil.id, f.id, true)!.data!;
-  const turf = celFor(asset, layersByName.turf.id, f.id, true)!.data!;
-  const stones = celFor(asset, layersByName.stones.id, f.id, true)!.data!;
-
-  fillRect(soil, 48, 48, 0, 0, 48, 48, 0x4a2c2aff);
-  fillRect(soil, 48, 48, 2, 2, 44, 44, 0x7c4a3aff);
-
-  // Organic grass island across 3x3 16px patch
-  addShadedBox(turf, 48, 48, 4, 4, 40, 40, 0x1b2e26ff, 0x295240ff, 0x3f7d5cff, 0x6ee7b7ff);
-  // Subtle organic turf tufts
-  fillRect(turf, 48, 48, 11, 13, 3, 2, 0x6ee7b7ff);
-  fillRect(turf, 48, 48, 29, 20, 4, 2, 0x6ee7b7ff);
-  fillRect(turf, 48, 48, 18, 33, 3, 2, 0x295240ff);
-
-  // Pebbles
-  addShadedBox(stones, 48, 48, 8, 27, 5, 4, 0x141820ff, 0x3b475cff, 0x5f718cff, 0x94a3b8ff);
-  addShadedBox(stones, 48, 48, 33, 10, 4, 4, 0x141820ff, 0x3b475cff, 0x5f718cff, 0x94a3b8ff);
-  return asset;
+/** Draws a run list: '.' is transparent, a letter is a palette colour, a number repeats it. */
+function paintRuns(data: Uint32Array, text: string, palette: readonly number[]): void {
+  let at = 0;
+  for (const [, key, run] of text.matchAll(/([.a-zA-Z])(\d*)/g)) {
+    const n = Number(run || 1), code = key.charCodeAt(0);
+    if (key !== '.') data.fill(palette[code >= 97 ? code - 97 : code - 65 + 26], at, at + n);
+    at += n;
+  }
 }
 
 function buildRangerAsset(): PixelAsset {
@@ -307,59 +196,114 @@ function buildRangerAsset(): PixelAsset {
     asset.frames.push(...frames);
     asset.tags.push({ id: uid(), name: clip.name, from: frames[0].id, to: frames.at(-1)!.id, direction: 'forward', loop: clip.loop });
     clip.frames.forEach((text, i) => {
-      const data = celFor(asset, layer.id, frames[i].id, true)!.data!;
-      let at = 0;
-      for (const [, key, run] of text.matchAll(/([.a-z])(\d*)/g)) {
-        const n = Number(run || 1);
-        if (key !== '.') data.fill(RANGER_PALETTE[key.charCodeAt(0) - 97], at, at + n);
-        at += n;
-      }
+      paintRuns(celFor(asset, layer.id, frames[i].id, true)!.data!, text, RANGER_PALETTE);
     });
   }
   return asset;
 }
 
-export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
-  if (kitId === 'ranger-96-side') return buildRangerAsset();
-  if (kitId === 'mannequin-64-4dir' || kitId === 'hero-48-4dir') {
-    const size = kitId === 'mannequin-64-4dir' ? 64 : 48;
-    const pivotY = rigGroundYForHeight(size);
-    const dirs: { dir: RigDirection; tag: string }[] = [
-      { dir: 'down', tag: 'idle-down' },
-      { dir: 'up', tag: 'idle-up' },
-      { dir: 'right', tag: 'idle-right' },
-      { dir: 'left', tag: 'idle-left' },
-    ];
-    const { asset, layersByName, frames } = createLayeredAsset(
-      kitId === 'mannequin-64-4dir' ? 'Hero Mannequin 64' : 'Hero Mannequin 48',
-      size,
-      size,
-      [...MANNEQUIN_LAYERS],
-      dirs.map(d => ({ duration: 160, tag: d.tag })),
-      pivotY,
-    );
-    dirs.forEach((d, index) => {
-      renderRigPoseIntoAssetFrame(asset, layersByName, frames[index].id, {
-        dir: d.dir,
-        handGrip: 'grip-angled',
-        binaryShadow: true,
-      });
+/** One tag per action, with the points, boxes, events and distances the Unity actor reads. `held` hangs on the "hand" point, on a layer before or behind the body. */
+function buildSampleActor(sample: SampleActor, held?: SamplePicture): PixelAsset {
+  const { name, w, h, pivot, palette } = sample;
+  const body = newLayer(name, 'image'), behind = newLayer('Đèn sau thân', 'image'), before = newLayer('Đèn trước thân', 'image');
+  const events: NonNullable<AssetMetadata['events']> = [], points: FramePoint[] = [], boxes: FrameBox[] = [], actions: ActionClip[] = [];
+  const asset: PixelAsset = {
+    id: uid(), name, w, h, palette: [...new Set([...palette, ...held?.palette ?? []])], layers: held ? [behind, body, before] : [body],
+    frames: [], cels: {}, tags: [], metadata: { pivot: { x: pivot[0] / w, y: pivot[1] / h }, events, points, ...(sample.clips.some(c => c.frames.some(f => f.boxes)) && { boxes }), actions },
+  };
+  for (const clip of sample.clips) {
+    const frames: PixelFrame[] = clip.frames.map(({ ms }) => ({ id: uid(), duration: ms })), first = asset.frames.length;
+    asset.frames.push(...frames);
+    const tag: AnimationTag = { id: uid(), name: clip.action[0].toUpperCase() + clip.action.slice(1), from: frames[0].id, to: frames.at(-1)!.id, direction: 'forward', loop: clip.loop };
+    asset.tags.push(tag);
+    actions.push({ action: clip.action, tagId: tag.id, ...(clip.steps ? { steps: frames.map((f, i) => ({ frameId: f.id, px: clip.steps![i] })) } : clip.travelPx ? { travelPx: clip.travelPx } : {}) });
+    clip.frames.forEach((source, i) => {
+      const frameId = frames[i].id;
+      paintRuns(celFor(asset, body.id, frameId, true)!.data!, source.px, palette);
+      if (source.event) events.push({ frame: first + i, name: source.event });
+      for (const [point, x, y, flag] of source.points) {
+        points.push({ frameId, name: point, x, y, ...(flag && { [flag]: true }) });
+        if (!held || point !== 'hand') continue;
+        const ink = new Uint32Array(held.w * held.h), cel = celFor(asset, (flag === 'front' ? before : behind).id, frameId, true)!.data!;
+        paintRuns(ink, held.px, held.palette);
+        ink.forEach((p, n) => { if (p & 255) cel[(y + Math.floor(n / held.w)) * w + x - held.w / 2 + n % held.w] = p; });
+      }
+      for (const [kind, x, y, bw, bh] of source.boxes ?? []) boxes.push({ frameId, kind, x, y, w: bw, h: bh });
     });
-    return asset;
   }
-  if (kitId === 'prop-lantern-32') return buildLanternPropAsset();
-  return buildTilesetPatchAsset();
+  return asset;
 }
 
-/** Files a character kit under "Nhân vật"; an asset with no entry is listed as an object. */
+function buildMistfenGrass(): PixelAsset {
+  const { w, h, palette, px } = MISTFEN_GRASS, asset = newAsset('Đất phủ cỏ Mistfen', w, h);
+  asset.palette = [...palette];
+  paintRuns(celFor(asset, asset.layers[0].id, asset.frames[0].id, true)!.data!, px, palette);
+  return asset;
+}
+
+/** What the shelf shows of a tileset: a small piece of ground instead of the bare tile sheet. */
+export function tilesetPreview(atlas: PixelAsset): { w: number; h: number; data: Uint32Array } {
+  const ground = ['.......', '..##...', '######.', '######.', '.......'], size = 16, w = 7 * size, h = 5 * size, data = new Uint32Array(w * h);
+  const sheet = composite(atlas, atlas.frames[0].id).data, at = (x: number, y: number) => ground[y]?.[x] === '#';
+  ground.forEach((row, cy) => [...row].forEach((_, cx) => {
+    if (!at(cx, cy)) return;
+    const mask = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]].reduce((sum, [dx, dy], bit) => sum + (at(cx + dx, cy + dy) ? 1 << bit : 0), 0), slot = terrainSlot(mask);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
+      data[(cy * size + y) * w + cx * size + x] = sheet[(Math.floor(slot / 8) * size + y) * atlas.w + slot % 8 * size + x];
+  }));
+  return { w, h, data };
+}
+
+export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
+  if (kitId === 'ranger-96-side') return buildRangerAsset();
+  if (kitId === 'ferryman-64-side') return buildSampleActor(FERRYMAN, HAND_LAMP);
+  if (kitId === 'bog-toad-48-side') return buildSampleActor(BOG_TOAD);
+  if (kitId === 'mistfen-chest-32') return buildMistfenProp('chest');
+  if (kitId === 'mistfen-grass-16') return buildMistfenGrass();
+  if (kitId !== 'mannequin-64-4dir') throw new Error(`Không tìm thấy mẫu: ${String(kitId)}`);
+  const size = 64;
+  const pivotY = rigGroundYForHeight(size);
+  const dirs: { dir: RigDirection; tag: string }[] = [
+    { dir: 'down', tag: 'idle-down' },
+    { dir: 'up', tag: 'idle-up' },
+    { dir: 'right', tag: 'idle-right' },
+    { dir: 'left', tag: 'idle-left' },
+  ];
+  const { asset, layersByName, frames } = createLayeredAsset(
+    'Hero Mannequin 64',
+    size,
+    size,
+    [...MANNEQUIN_LAYERS],
+    dirs.map(d => ({ duration: 160, tag: d.tag })),
+    pivotY,
+  );
+  dirs.forEach((d, index) => {
+    renderRigPoseIntoAssetFrame(asset, layersByName, frames[index].id, {
+      dir: d.dir,
+      handGrip: 'grip-angled',
+      binaryShadow: true,
+    });
+  });
+  return asset;
+}
+
+/** Files a character or tileset kit under its heading and makes a tileset ready to paint maps with; an asset with no entry is listed as an object. */
 export function fileStarterAsset(doc: PixelDocument, asset: PixelAsset, kitId: StarterKitId): void {
-  if (STARTER_KITS.find(kit => kit.id === kitId)?.category !== 'character') return;
-  doc.studio = { ...(doc.studio ?? { version: 1 }), library: { ...doc.studio?.library, [asset.id]: { kind: 'character', groupId: asset.id, version: 1 } } };
+  const category = STARTER_KITS.find(kit => kit.id === kitId)?.category;
+  if (category === 'tileset') {
+    const id = uid();
+    registerTileset(doc, asset.id, asset.frames[0].id, 16, asset.name, id);
+    // Tile 48 is a second plain soil tile that breaks up large areas.
+    setTileCollision(doc, id, 48, 'solid');
+    setTileDisplay(doc, id, 47, { variants: [{ tileId: 47, weight: 7 }, { tileId: 48, weight: 1 }] });
+  }
+  if (category !== 'character' && category !== 'tileset') return;
+  doc.studio = { ...(doc.studio ?? { version: 1 }), library: { ...doc.studio?.library, [asset.id]: { kind: category, groupId: asset.id, version: 1 } } };
 }
 
 export function buildStarterDocument(kitId: StarterKitId, customName?: string): PixelDocument {
   const meta = STARTER_KITS.find(k => k.id === kitId);
-  if (!meta) throw new Error(`Không tìm thấy Base Kit: ${kitId}`);
+  if (!meta) throw new Error(`Không tìm thấy mẫu: ${kitId}`);
   const asset = buildStarterAsset(kitId);
   const name = (customName?.trim() || meta.title).slice(0, 100);
   const doc: PixelDocument = {

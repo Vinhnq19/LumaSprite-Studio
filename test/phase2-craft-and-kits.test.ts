@@ -8,10 +8,16 @@ import { lintPixelCraft } from '../src/studio/pixel/craft-linter.ts';
 import {
   STARTER_KITS,
   buildStarterDocument,
+  tilesetPreview,
 } from '../src/studio/pixel/starter-kits.ts';
 import { RANGER_PALETTE, RANGER_SHA256 } from '../src/studio/pixel/ranger-sample.ts';
-import { celFor, composite, validateDocument, wireParse } from '../src/studio/pixel/model.ts';
+import { celFor, composite, validateDocument, wireParse, type PixelAsset } from '../src/studio/pixel/model.ts';
+import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { serveStudio } from '../src/node/studio/server.ts';
+import { WorkbenchEngine } from '../src/workbench/session.ts';
+
+// Composited frames of the ferryman with his lamp and of the bog toad, as approved by the owner in T16E.
+const MISTFEN_SHA256 = ['bed757a04f13fa894fff022a7705fd94c85c7bba2e1677b2b35fd26a6125bc58', 'fcc6f39cc2af6abf87b469a921531c02814924ed792375b7f356014348868ff9'];
 
 const roots: string[] = [];
 const temporary = () => {
@@ -85,7 +91,7 @@ test('Craft Linter: detects jaggies, banding, orphans, night-contrast without mu
 });
 
 test('Starter Kits: all kits pass validateDocument with non-empty frames and metadata', () => {
-  assert.equal(STARTER_KITS.filter(kit => !kit.hidden).length, 4);
+  assert.equal(STARTER_KITS.filter(kit => !kit.hidden).length, 5);
   for (const meta of STARTER_KITS) {
     const doc = buildStarterDocument(meta.id);
     validateDocument(doc);
@@ -100,6 +106,44 @@ test('Starter Kits: all kits pass validateDocument with non-empty frames and met
       assert.ok(comp.data.some(px => (px & 255) > 0), `Kit ${meta.id} frame should have visible pixels`);
     }
   }
+});
+
+test('Mistfen samples carry what the owner approved and what Unity needs', () => {
+  const digest = (asset: PixelAsset) => {
+    const hash = createHash('sha256');
+    for (const frame of asset.frames) hash.update(new Uint8Array(composite(asset, frame.id).data.slice().buffer));
+    return hash.digest('hex');
+  };
+  const ferryman = buildStarterDocument('ferryman-64-side'), toad = buildStarterDocument('bog-toad-48-side');
+  assert.deepEqual([ferryman, toad].map(doc => digest(doc.assets[0])), MISTFEN_SHA256);
+  for (const [doc, clips, boxes] of [[ferryman, 'Idle Walk Talk', undefined], [toad, 'Move React Defeat', 21]] as const) {
+    const [asset] = doc.assets, { points, actions } = asset.metadata;
+    assert.equal(asset.tags.map(t => t.name).join(' '), clips);
+    assert.deepEqual(actions!.map(a => a.tagId), asset.tags.map(t => t.id));
+    assert.ok(points!.some(p => p.contact));
+    assert.equal(asset.metadata.boxes?.length, boxes);
+    assert.equal(doc.studio!.library![asset.id].kind, 'character');
+  }
+  // The lamp hangs in front while he stands and behind him while he talks.
+  const [npc] = ferryman.assets, talk = npc.frames.findIndex(f => f.id === npc.tags[2].from);
+  npc.frames.forEach((f, i) => assert.deepEqual(npc.layers.map(l => !!l.cels[f.id]), [i >= talk, true, i < talk], `khung ${i + 1}`));
+
+  const grass = buildStarterDocument('mistfen-grass-16'), [set] = Object.values(grass.studio!.tilesets!);
+  assert.equal(set.tiles.length, 48);
+  assert.equal(grass.studio!.library![set.assetId].kind, 'tileset');
+  const { w, h, data } = tilesetPreview(grass.assets[0]);
+  assert.deepEqual([w, h, data.length], [112, 80, 112 * 80]);
+});
+
+test('An agent adds samples the way the shelf does', async () => {
+  const root = temporary(), engine = new WorkbenchEngine(root, { studioPort: 65529 });
+  const created = await engine.execute('create_project', { name: 'Đầm', w: 16, h: 16 }), projectId = String(created.data.projectId);
+  for (const kitId of ['mistfen-grass-16', 'mistfen-grass-16', 'bog-toad-48-side']) await engine.execute('manage_asset', { projectId, action: 'add', name: kitId, kitId });
+  const doc = new PixelStore(root).load(projectId, true);
+  validateDocument(doc);
+  assert.deepEqual(Object.values(doc.studio!.tilesets!).map(set => set.assetId), doc.assets.slice(1, 3).map(a => a.id));
+  assert.deepEqual(doc.assets.slice(1).map(a => doc.studio!.library![a.id].kind), ['tileset', 'tileset', 'character']);
+  await assert.rejects(async () => engine.execute('manage_asset', { projectId, action: 'add', name: 'cũ', kitId: 'hero-48-4dir' }), /Không tìm thấy mẫu/);
 });
 
 test('Forest Ranger replaces the knight on the shelf with the approved frames, clip for clip', () => {

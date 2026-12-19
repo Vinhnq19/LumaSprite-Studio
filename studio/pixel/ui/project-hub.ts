@@ -1,8 +1,9 @@
-import { composite, wireParse, type PixelAsset } from '../../../src/studio/pixel/model.ts';
+import { composite, wireParse } from '../../../src/studio/pixel/model.ts';
 import {
   buildStarterAsset,
   buildStarterDocument,
   STARTER_KITS,
+  tilesetPreview,
   type StarterKitId,
 } from '../../../src/studio/pixel/starter-kits.ts';
 import { icon, iconElement } from '../icons.ts';
@@ -134,7 +135,7 @@ export class ProjectHub {
   private readonly options: ProjectHubOptions;
   private payload?: HubPayload;
   private filterQuery = '';
-  private kitFramesCache = new Map<StarterKitId, { asset: PixelAsset; frames: { duration: number; rgba: Uint32Array }[] }>();
+  private kitFramesCache = new Map<StarterKitId, { w: number; h: number; frames: { duration: number; rgba: Uint32Array }[] }>();
   private stopFns = new Set<() => void>();
   private projectsGrid!: HTMLElement;
   private baseKitsGrid!: HTMLElement;
@@ -158,7 +159,7 @@ export class ProjectHub {
             <div class="hub-emblem" aria-hidden="true">${icon('emblem', 40)}</div>
             <div class="hub-banner-copy">
               <h1>Xưởng Chế Tác Pixel LumaSprite</h1>
-              <p>Chọn khuôn chuẩn Top-down 3/4 để vẽ nhanh, hoặc mở lại dự án đang dang dở của bạn.</p>
+              <p>Mở một mẫu Mistfen để xem cách làm, tạo dự án trống, hoặc tiếp tục dự án đang dang dở.</p>
             </div>
           </div>
           <div class="hub-banner-actions">
@@ -175,7 +176,7 @@ export class ProjectHub {
           <div class="hub-section-head">
             <div>
               <h2 id="hub-kits-title">Kệ Mẫu</h2>
-              <p class="hub-section-sub">Rê chuột hoặc focus vào thẻ để xem trước. Khuôn, đạo cụ và tile là CC0. Forest Ranger là nhân vật của dự án, không phải CC0.</p>
+              <p class="hub-section-sub">Rê chuột hoặc focus vào thẻ để xem trước. Đây là hình của dự án LumaSprite, để xem và thử. Chưa cho phép dùng lại trong game khác.</p>
             </div>
           </div>
           <div id="hub-base-kits" class="hub-kits-grid"></div>
@@ -220,15 +221,17 @@ export class ProjectHub {
     });
   }
 
-  private getKitPreview(kitId: StarterKitId): { asset: PixelAsset; frames: { duration: number; rgba: Uint32Array }[] } {
+  private getKitPreview(kitId: StarterKitId): { w: number; h: number; frames: { duration: number; rgba: Uint32Array }[] } {
     let cached = this.kitFramesCache.get(kitId);
     if (!cached) {
       const asset = buildStarterAsset(kitId);
-      const frames = asset.frames.map(f => ({
+      const tileset = STARTER_KITS.find(kit => kit.id === kitId)!.category === 'tileset' ? tilesetPreview(asset) : undefined;
+      const { w, h } = tileset ?? asset;
+      const frames = tileset ? [{ duration: 100, rgba: tileset.data }] : asset.frames.map(f => ({
         duration: f.duration,
         rgba: composite(asset, f.id).data,
       }));
-      cached = { asset, frames };
+      cached = { w, h, frames };
       this.kitFramesCache.set(kitId, cached);
     }
     return cached;
@@ -276,7 +279,7 @@ export class ProjectHub {
       createBtn.type = 'button';
       createBtn.className = 'primary';
       createBtn.dataset.kitCreate = meta.id;
-      createBtn.append(iconElement('plus', 14), document.createTextNode('Tạo dự án từ khuôn'));
+      createBtn.append(iconElement('plus', 14), document.createTextNode('Tạo dự án từ mẫu'));
       createBtn.onclick = () => {
         createBtn.disabled = true;
         void this.options.onCreateFromKit(meta.id)
@@ -301,7 +304,7 @@ export class ProjectHub {
       card.append(stage, body);
       this.baseKitsGrid.append(card);
 
-      attachHoverAnimator(card, canvas, preview.asset.w, preview.asset.h, preview.frames, this.stopFns);
+      attachHoverAnimator(card, canvas, preview.w, preview.h, preview.frames, this.stopFns);
     }
   }
 

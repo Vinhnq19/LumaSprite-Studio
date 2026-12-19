@@ -40,4 +40,10 @@ task file, not in LOG.md.
   tool requires. Do not push unless the owner asks.
 - Run `npm run typecheck` and the relevant tests yourself; report real numbers. Codex's sandbox blocks child
   processes, so about 10 tests fail there: say so and leave the full run to a non-sandboxed agent.
+- **Calling Antigravity** for a review or a code change: use the owner's runner, never an open request to the
+  default `agy` agent (one such review took 26% of the weekly quota).
+  `python ~/.claude/skills/trio-orchestrator/scripts/agy_task.py review|write --brief <text or file> --files <1-4 files, path:from-to>`
+  One conversation per job, continued with `--resume <id>`. It reads no repo rules (pass them with `--rules`) and runs
+  no tests (run them yourself). Generating pictures still uses `agy` directly, one picture per call. If the runner is
+  missing or your sandbox blocks it, leave the step to another agent and say so.
 - Keep tasks small. If a task grows, split it: add a new `docs/tasks/Tnn-*.md` and a BOARD row.

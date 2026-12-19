@@ -4,7 +4,28 @@ Xưởng làm asset pixel art cho game 2D, chạy ngay trên máy bạn: vẽ, l
 
 *Local-first pixel art studio for 2D game assets: pixel editor, animation timeline, tilemaps, versioned asset library and Unity export, with AI agents as co-editors.*
 
-![Xưởng Vẽ: canvas, bảng màu, layer và khung hình](docs/brand/studio-editor.png)
+![Cảnh đầm Mistfen ban ngày rồi ban đêm có mưa: nhà sàn, ông lái đò cầm đèn và cóc đầm](docs/brand/mistfen-scene.gif)
+
+Cảnh trên dựng hoàn toàn trong Studio: địa hình tự ghép ô, nhà sàn và đạo cụ, nền nhiều lớp có sương, mưa, nước động, hai bảng màu ngày và đêm, nhân vật có chuyển động. Cùng gói đó đã nhập và chơi thử trong Unity.
+
+## Đã làm được gì
+
+| | | | |
+|---|---|---|---|
+| **Ông lái đò** · 64×64 | ![Đứng](docs/brand/ferryman-idle.gif) | ![Đi](docs/brand/ferryman-walk.gif) | ![Nói](docs/brand/ferryman-talk.gif) |
+| **Cóc đầm** · 48×40 | ![Nhảy](docs/brand/bog-toad-move.gif) | ![Trúng đòn](docs/brand/bog-toad-react.gif) | ![Gục](docs/brand/bog-toad-defeat.gif) |
+| **Forest Ranger** · 96×64 | ![Đứng](docs/brand/ranger-idle.gif) | ![Chạy](docs/brand/ranger-run.gif) | ![Đánh](docs/brand/ranger-attack.gif) |
+
+- **Nhân vật** có điểm chân, điểm tay, hộp trúng đòn và sự kiện gắn theo từng khung. Trong Unity chúng đi dạo, nói chuyện, trúng đòn, chân trụ lệch không quá 1 px giữa hai khung.
+- **Đạo cụ** có trạng thái: cửa, rương, đèn bấm là đổi.
+- **Địa hình** tự chọn cạnh và góc, có dốc, nửa bậc và va chạm.
+- **Ngày và đêm** đổi bằng bảng màu, ánh đèn và cửa sổ vẫn sáng.
+
+Mở Studio là thấy ngay các mẫu này trên **Kệ Mẫu**:
+
+![Sảnh Dự Án với Kệ Mẫu: Forest Ranger, ông lái đò, cóc đầm, rương và đất phủ cỏ](docs/brand/studio-shelf.png)
+
+![Xưởng Vẽ đang mở ông lái đò: canvas, bảng màu, layer và khung hình](docs/brand/studio-editor.png)
 
 ## Bắt đầu
 
@@ -27,7 +48,7 @@ npm run studio -- --root D:/MyGame/art --port 4400
 
 ## Làm một asset từ đầu đến Unity
 
-1. **Sảnh Dự Án:** chọn một khuôn có sẵn, tạo dự án trống hoặc nhập PNG / sprite sheet.
+1. **Sảnh Dự Án:** mở một mẫu trên Kệ Mẫu, tạo dự án trống hoặc nhập PNG / sprite sheet.
 2. **Xưởng Vẽ:** vẽ theo layer và khung, đặt tag cho từng animation, dọn màu rải rác, kiểm lỗi nét bằng **Linter**.
 3. **Bản đồ** và **Tileset từ vật liệu:** tạo tileset rồi ghép màn chơi. Mỗi ô đặt được va chạm, dốc và nửa bậc.
 4. **Sản xuất:** phân loại asset, gom vào một collection, điền nguồn và giấy phép, rồi bấm **Duyệt nội dung hiện tại**.
@@ -85,12 +106,13 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. [Nền và không khí](docs/tasks/T16D-handoff.md) thêm nền nhiều lớp, sương, mưa, nước động và bản đêm. Sinh vật, vật phẩm và giao diện game chưa có.
+- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. [Nền và không khí](docs/tasks/T16D-handoff.md) thêm nền nhiều lớp, sương, mưa, nước động và bản đêm. [Nhân vật và sinh vật](docs/plans/T16E-characters-creatures-plan.md) đã có một NPC và một con cóc. Vật phẩm, khung thoại, hiệu ứng và âm thanh chưa có.
 - Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
-- Tilemap trong Unity có ô động (nước Mistfen), và mới thử với bộ render mặc định. Nhân vật chưa có bản đêm.
+- Tilemap trong Unity có ô động (nước Mistfen), và mới thử với bộ render mặc định.
+- Điểm gắn, hộp và hành động của nhân vật đặt bằng script hoặc Agent API, chưa có công cụ trong Xưởng Vẽ.
 
 ## Giấy phép và báo lỗi
 
-Repo chưa công bố giấy phép cho mã nguồn. Khuôn, đạo cụ và tile mẫu là CC0, riêng nhân vật Forest Ranger thì không. Bộ tile, nhà sàn và đạo cụ Mistfen chưa công bố giấy phép. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Repo chưa công bố giấy phép cho mã nguồn. Các mẫu trên Kệ Mẫu và hình trong trang này (Forest Ranger, ông lái đò, cóc đầm, đạo cụ, tile và nền Mistfen) là hình của dự án: bạn xem và thử trong Studio được, nhưng chưa được phép dùng lại trong sản phẩm khác. Khuôn hiệp sĩ 64×64 và bộ đạo cụ RPG cũ là CC0. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

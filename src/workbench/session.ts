@@ -23,7 +23,7 @@ import {
   type PixelLayer,
   removeTag,
 } from '../studio/pixel/model.ts';
-import { buildStarterAsset, buildStarterDocument, type StarterKitId } from '../studio/pixel/starter-kits.ts';
+import { buildStarterAsset, buildStarterDocument, fileStarterAsset, type StarterKitId } from '../studio/pixel/starter-kits.ts';
 import { Img, toHex } from '../studio/raster.ts';
 import type { Point } from '../studio/pixel/tools.ts';
 import { validateMetadata } from '../studio/validation.ts';
@@ -145,7 +145,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
   },
   {
     name: 'create_project',
-    description: 'Tạo dự án pixel mới (trống, từ Base Kit CC0 hoặc từ nhân vật mẫu ranger-96-side) và trả về thông tin projectId, assetId, layers, frames.',
+    description: 'Tạo dự án pixel mới (trống, từ khuôn CC0 mannequin-64-4dir hoặc từ mẫu của dự án: ranger-96-side, ferryman-64-side, bog-toad-48-side, mistfen-chest-32, mistfen-grass-16) và trả về thông tin projectId, assetId, layers, frames.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -155,7 +155,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         background: { type: ['string', 'number'] },
         kitId: {
           type: 'string',
-          enum: ['ranger-96-side', 'mannequin-64-4dir', 'hero-48-4dir', 'prop-lantern-32', 'tileset-patch-48'],
+          enum: ['ranger-96-side', 'mannequin-64-4dir', 'ferryman-64-side', 'bog-toad-48-side', 'mistfen-chest-32', 'mistfen-grass-16'],
         },
       },
       required: ['name'],
@@ -995,6 +995,7 @@ export class WorkbenchEngine {
           targetAsset = newAsset(name, w, h, bg);
         }
         doc.assets.push(targetAsset);
+        if (args.kitId) fileStarterAsset(doc, targetAsset, args.kitId as StarterKitId);
       } else {
         targetAsset = this.resolveAsset(doc, args.asset);
         if (action === 'rename') {
