@@ -64,6 +64,34 @@ không gọi pipeline con, không dùng API, không commit.
 
 Không dùng AI local, API trả phí, CLI image_gen.py hoặc lệnh route_media.py gợi ý trong JSON của Forge.
 
+## Chuẩn tỉ lệ nhân vật (Owner chọn 19/12/2026)
+
+Giữ **tỉ lệ** của ông lái đò T16E, thu về chiều cao chuẩn **56 px**. Đây là mức thấp nhất mà mặt theo tỉ lệ đó vẫn làm tròn được 8 px, cao hơn Ranger (khoảng 53 px) một chút nên còn chỗ cho animation. Mặc định cho người lớn nhìn ngang ở cỡ game 64, trừ khi Owner yêu cầu khác. Không áp cho nhánh chibi ≤40 px. Không tự đổi cỡ nhân vật đã duyệt.
+
+| Mục | Ông lái đò (mẫu) | Chuẩn |
+|---|---|---|
+| Cao từ đỉnh mũ tới đế, không tính gậy hay vũ khí | 60 px | 56 px |
+| Đầu từ đỉnh mũ tới hết râu hoặc cằm | 21 px | khoảng 20 px, 1/3 chiều cao |
+| Mặt từ lông mày tới miệng | 8 px | 8 px, tối thiểu 8 |
+| Mặt từ tai tới mũi | 10 px | 9 px, tối thiểu 9 |
+| Mắt | rộng 3 px | rộng 3 px, có mí hoặc lông mày và một điểm sáng |
+
+1. **Prompt concept**: thêm `Adult about 5 heads tall excluding headwear, large readable head; head with headwear is one third of the total height; big clear face and eye. Not realistic 7-8 head proportions.`
+2. **Trước khi render**: đo đầu và mặt trên master rồi nhân với 56 / (chiều cao người trên master). Mặt dưới 7,5 px thì tạo lại concept, không phóng riêng cái đầu.
+3. **Render**: `--sizes 64 --margin 4` cho người cao 56 px. Nếu có đồ cầm nhô quá đầu, render người và đồ cầm riêng hoặc giảm lề, rồi đo lại người.
+4. **Sau khi render**: vẽ lại mắt, tai, miệng trên grid, đo lại bảng trên và ghi vào report.
+5. **Trang duyệt**: đặt nhân vật mới cạnh ông lái đò và Ranger ở 1×, chung mép sàn, chỉ trên máy. Chỉ báo số, Owner chấm.
+
+**Chừa chỗ cho animation.** Thiếu chỗ thì mở canvas, không thu nhỏ người và không cắt mũ, tay hay vũ khí.
+
+- Liệt kê mọi clip dự kiến trước khi chốt canvas. Mọi clip của một asset dùng chung canvas và pivot.
+- Chỉ đứng, đi, nói: 64×64, pivot (32, 58). Đế như Ranger, phía trên còn 3 hàng cho nhịp nhún.
+- Có chạy, chém, ngã, lướt: 96×64, pivot (48, 58). Clip ngã của Ranger rộng 58 px, theo tỉ lệ thành khoảng 61 px ở người 56 px nên bề ngang 64 quá sát.
+- Vũ khí giơ quá đầu hoặc đồ cầm cao hơn đầu: thêm hàng phía trên, ví dụ 96×80, pivot (48, 74).
+- Đặt sprite lên canvas lớn bằng dịch pixel nguyên theo pivot. Tăng `--sizes` sẽ phóng to cả người.
+- Sau khi dựng clip, đo khung bao của mọi khung, cả vũ khí, phụ kiện và bản quay trái (`x' = 2·pivotX − x`). Cần còn ít nhất 2 px trống ở trên, trái và phải. Nếu thiếu, mở canvas, dời pivot, điểm và hộp cùng lượng rồi dựng lại.
+- Độ cao nhảy do game dời nhân vật, không vẽ vào ô.
+
 ## 1. Concept pixel art trực tiếp
 
 Lưu prompt đã điền vào `$d/prompt.txt`, tạo `$d/concept.png`. Dùng nguyên câu đầu làm mặc định cho cả hai nhánh.
