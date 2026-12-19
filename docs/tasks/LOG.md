@@ -634,3 +634,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chỉ sửa tài liệu, không chạy test.
 - State: ready — bước 2 (hình tĩnh) làm ở phiên mới theo yêu cầu Owner.
 - Next: mở phiên mới bằng prompt "Bước 2" trong docs/tasks/T16E-brief.md.
+
+## 2026-12-19 09:25 · Claude · T16E
+- Done: Bước 2 hình tĩnh. Ông lái đò (canvas 64×64 theo plan, pivot 32,62, nón tới đế dép 60 px, cả sào 62 px), cóc đầm (32×24, pivot 16,22, cao 22 px), đèn (8×10, pivot 4,0), bản đêm của cả ba, cảnh house-5 ngày và đêm, quay phải và trái, đèn trước và sau thân, cạnh khung Ranger cục bộ. Trang out/review/t16e/step2/index.html, số đo và bảng màu ở report.json cùng thư mục, report và script dựng ở .cache/t16e/step2/ (report.md). Antigravity Neon tạo ba ảnh (NPC 2, cóc 1), không gặp lỗi hạn mức, không dùng Codex image_gen. Sửa định dạng đường dẫn trong plan và brief T16E vì test repo-invariants đỏ từ hai commit tài liệu ngày 18/12. Không commit pixel, không push. Thay đổi có sẵn trong AGENTS.md không thuộc phiên này, để nguyên chưa commit.
+- Checks: pixel lẻ 3,07 / 5,60 / 5,00% (ngưỡng 8%), số màu 17 / 9 / 5, pixel mép thiếu viền 0, mỗi sprite một mảnh. gate.py noise PASS cả ba, N1 8,7 / 10,71 / 11,67% (ngưỡng 18%; cổng này tính viền Mistfen là màu thường nên N2 không có ý nghĩa ở đây). 8 tổ hợp nút của trang tải đúng ảnh, không lỗi console. npm run typecheck đạt, repo-invariants 7/7. Codex review chỉ đọc, không mở ảnh: 1 điểm (thiếu nguồn và giấy phép), đã sửa và Codex xác nhận. Không chạy toàn bộ npm test vì không đổi mã trong src/.
+- State: waiting-owner — chờ Owner duyệt hình bước 2.
+- Next: Owner mở out/review/t16e/step2/index.html và duyệt hoặc nêu chỗ sửa. Lưu ý: ở tư thế này đèn sau thân chỉ còn thấy 2/60 pixel; 17 trong 27 màu là màu mới, cần thêm vào nightPalette ở T16E1, hai màu kính đèn phải được thêm vào nhóm màu ấm. Duyệt xong thì làm bước 3 theo docs/tasks/T16E-brief.md.

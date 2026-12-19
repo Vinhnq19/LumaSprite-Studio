@@ -45,7 +45,7 @@ Làm sau khi Owner duyệt hình tĩnh.
 
 Theo mục "Thay đổi mã" và "Kiểm chứng" của plan.
 - Mỗi bước là một hàng BOARD riêng (T16E1, T16E2), một commit, Codex review chỉ đọc và kiểm lại cả bản sửa.
-- Script dựng `scripts/mistfen-actors.ts` chép dự án nháp mới nhất của T16D (`.cache/t16d/draft-tMAbWj`, giữ ID; nếu đã mất thì chạy lại `node scripts/mistfen-atmosphere.ts`).
+- Script dựng `mistfen-actors.ts` (file mới trong `scripts/`) chép dự án nháp mới nhất của T16D (`.cache/t16d/draft-tMAbWj`, giữ ID; nếu đã mất thì chạy lại `node scripts/mistfen-atmosphere.ts`).
 - Bản chơi chạy bằng `run-marsh.ps1 -Actors`.
 
 ## Bẫy đã gặp

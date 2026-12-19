@@ -167,7 +167,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 **T16D is closed** (2026-12-18, owner's request after technical checks). Backdrop, fog, rain, animated water and night copies run in Studio and Unity; see the [T16D handoff](tasks/T16D-handoff.md) for the play build, rebuild commands and limits. The new backdrop assets are still drafts with licence "Chưa rõ". No play-test feedback from the owner yet.
 
-**Next: T16E step 2 (still sprites).** The owner picked direction A on 2026-12-18 (ferryman and bog toad, local `out/review/t16e/A.png`); the other choices follow the proposals in the [plan](plans/T16E-characters-creatures-plan.md). Follow the [T16E brief](tasks/T16E-brief.md), which also holds the prompts to open each session, and stop at the owner's picture review.
+**T16E step 2 (still sprites) waits for the owner's picture review** (2026-12-19): open the local `out/review/t16e/step2/index.html`. After approval do step 3 (motion). The owner picked direction A on 2026-12-18 (ferryman and bog toad, local `out/review/t16e/A.png`); the other choices follow the proposals in the [plan](plans/T16E-characters-creatures-plan.md). Follow the [T16E brief](tasks/T16E-brief.md), which also holds the prompts to open each session.
 
 - T16E scope from the roadmap: reuse the motion library (`scripts/animate.ts`, `assets/motion-presets/`), one NPC with Idle, Walk, Talk and one creature with Move, React, Defeat, a front/back accessory test. Check facing, attach points, foot sliding, hitboxes and events. Do not force a creature onto a human skeleton.
 - Carry over from T16D: characters and ySortSplit sheets have no night copy yet, so they keep day colours at night.
