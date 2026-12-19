@@ -1,0 +1,138 @@
+# T16G · Hiệu ứng và âm thanh Mistfen
+
+Trạng thái: **chờ Owner duyệt plan** (19/12/2026). Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
+
+## Mục tiêu
+
+Nhân vật chạm đất thì có bụi và tiếng, chém trúng thì thấy và nghe được, nhặt đồ có phản hồi, đầm lầy có tiếng nền ngày, đêm và mưa. Studio giữ hiệu ứng và âm thanh, nối chúng vào sự kiện theo khung, nghe thử được, rồi xuất trong gói Unity.
+
+## Owner đã chốt
+
+| Mục | Lựa chọn |
+|---|---|
+| Nguồn tiếng | Tổng hợp bằng mã. Không tải bản thu, không dùng mô hình AI |
+| Chất tiếng | Mềm, gần tự nhiên, dựng từ tiếng nhiễu lọc. Không phải 8-bit |
+| Nền | Chỉ tiếng môi trường: đầm lầy ngày, đầm lầy đêm, mưa. Chưa có nhạc, để T17 |
+| Phạm vi | Cả Studio và Unity |
+| Hiệu ứng hình | Bụi chân, nước bắn, tia trúng đòn, lấp lánh nhặt đồ |
+| Đòn đánh | Tia lóe, cóc lóe sáng, khựng khoảng 50 ms. Không rung màn hình |
+| Kiểu hình | Claude làm hai kiểu để chọn: **A** cụm bụi có viền tối như nhân vật, **B** hạt pixel rời không viền. Không dùng tạo ảnh |
+| Cách duyệt tiếng | Một trang HTML cục bộ, mỗi tiếng ba bản A/B/C, bấm nghe, chọn, ghi chú, chép kết quả gửi lại |
+
+**Đề xuất của Claude, duyệt plan là đồng ý:**
+- Phím `V` đổi âm lượng 100% → 50% → tắt. Các phím khác đang dùng hết hoặc dễ nhầm.
+- Bụi và nước tối theo cảnh ban đêm. Tia trúng đòn và lấp lánh vẫn sáng, giống đồng xu.
+- Dùng [pixelfx](https://github.com/patch-gg/pixelfx) làm bộ mô phỏng lúc dựng hình, theo mục dưới. Không cài plugin của nó.
+
+## pixelfx: dùng được gì
+
+Đã đọc mã và chạy thử ngày 19/12/2026 ở commit `5294518ce7c72e48b6100a744596e0acf57f2826`, trong chế độ khóa quyền của Node.
+
+- 244 hiệu ứng viết bằng JavaScript, giấy phép MIT, không phụ thuộc thư viện, chạy được trên Node 26. Cùng hạt giống ra cùng hình.
+- Các tệp hiệu ứng và lõi đã tải để thử không đọc ghi tệp, không gọi mạng.
+- **Dùng:** lõi hạt, mảnh vụn và trọng lực (`src/core/sim.js`, `math.js`, `color.js`, `painter.js`, `fx.js`), cùng cách chia pha: bùng nhanh, tan chậm, khựng khi chạm.
+- **Không dùng nguyên hiệu ứng có sẵn.** Đo bảy hiệu ứng gần nhu cầu nhất:
+
+| Vấn đề | Số đo hoặc bằng chứng | Cách xử lý |
+|---|---|---|
+| Vành tròn dẹt nhìn từ trên xuống | `splash`, `ripples`, `heavy-landing` | Cảnh Mistfen nhìn ngang. Bỏ vành, vẽ gợn là vạch ngang trên mặt nước |
+| Pixel trong mờ | 42–88% ở nhóm nước, bụi, đất | Chỉ giữ pixel đục. Bụi tan bằng cách nhỏ lại và vỡ ra |
+| Quá nhiều màu | 1.074–1.330 màu ở nhóm nước, bụi, đất. Tia và lấp lánh chỉ 5–10 màu | Ép về bảng màu Mistfen, tối đa 4 màu mỗi hiệu ứng |
+| Ánh sáng cộng thêm | Lớp `light` riêng | Tắt. Bản game không có lớp này |
+| Quá to | `splash`, `heavy-landing`, `dirt-explosion` tràn ô rộng 72 px, nhân vật cao khoảng 60 px | Dựng lại ở cỡ trong bảng hiệu ứng |
+| Quá dài | 1,6–3,6 giây ở nước, bụi, đất | Bụi và tia dưới 0,4 giây, nước dưới 0,8 giây |
+| Chìm trên trời sáng | Tia và lấp lánh gần như mất trên nền ngày | Bắt buộc xem trên nền ngày, đêm và mưa |
+
+Mã của pixelfx chỉ nằm ở `.cache/pixelfx/`, ghim đúng commit trên. Nếu sau này đưa đoạn mã nào vào repo, chép kèm `LICENSE`, phần Hugo Duprez trong `NOTICE.md`, và ghi `THIRD_PARTY_NOTICES.md`. Không lấy phông Patch Pixel vì phông đó không thuộc MIT. Hình dựng từ lõi này vẫn ghi nguồn trong `THIRD_PARTY_NOTICES.md`.
+
+## Đã có, dùng lại
+
+- Loại asset `vfx` trong Production (`src/studio/production.ts`), chưa asset nào dùng.
+- Sự kiện theo khung `metadata.events`. Ông lái đò có `step` ở khung 0 và 4 của Walk, `talk`. Cóc có `step`, `hit`, `defeated`. `LumaActor.Raised` báo mỗi sự kiện đúng một lần.
+- `LumaStateProp.Changed` cho cửa, rương, đèn. `MeasureView.Stepped` chạy sau mỗi bước mô phỏng 10 ms.
+- Thuộc tính `surface` của tile (`wood`, `water`…), Unity đọc bằng `tile.Get("surface")`.
+- Luật gói có dòng `unlit` và bản `_night`. `scripts/mistfen-night.ts` tính màu đêm.
+- Bước kiểm giống từng byte với các gói cũ, từ T16F2.
+
+**Chưa có:** kho tiếng trong dự án (`ResourceKind` chỉ nhận `rgba`, `mask`, `tile-index`), tệp `.wav` trong gói (`ValidatePackageEntryPath` chỉ cho `.png`, `.json`), sự kiện cho Ranger của người chơi (Ranger chạy bằng `MeasureSim`, không phải `LumaActor`).
+
+## Danh sách hiệu ứng
+
+| Hiệu ứng | Khi nào | Cỡ gợi ý | Khung |
+|---|---|---|---|
+| Bụi bước chân | Ranger chạy, chân chạm đất. Bản cỏ và bản gỗ | 12×8 | 4–5 |
+| Bụi nhảy và đáp | Rời đất, chạm đất. Đáp lớn hơn nhảy | 28×10 | 5–6 |
+| Bụi lướt | Dash và Slide, phía sau gót | 24×10 | 5 |
+| Nước bắn | Ranger rơi xuống đầm, kèm gợn ngang | 32×28 | 7–8 |
+| Tia trúng đòn | Chỗ hộp đòn giao với hộp trúng của cóc | 24×24 | 4 |
+| Cụm bùn | Cóc tan, sự kiện `defeated` | 28×18 | 6 |
+| Lấp lánh | Nhặt đồ ngoài cảnh, rương vừa mở | 16×16 | 5 |
+
+Cỡ là điểm bắt đầu. Nếu đổi, ghi số thật vào plan.
+
+## Danh sách tiếng
+
+- **Bước chân:** gỗ, cỏ. Mỗi loại bốn biến thể, không phát hai lần liền cùng một biến thể. Ông lái đò có thêm tiếng gậy.
+- **Ranger:** nhảy, đáp gỗ, đáp cỏ, lướt, vung kiếm, rơi nước, trúng đòn.
+- **Cóc:** nhảy, kêu, trúng đòn, tan.
+- **Đồ vật:** cửa mở, cửa đóng, rương mở, đèn bật, đèn tắt.
+- **Vật phẩm và giao diện:** nhặt xu, nhặt đồ, uống thuốc, mở túi, đổi ô, chữ thoại.
+- **Nền lặp liền:** đầm ngày, đầm đêm, mưa. Mỗi bản 16–24 giây. Mưa phát chồng lên nền.
+
+Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố định, nên chạy lại ra cùng SHA.
+
+## Việc cần làm
+
+**T16G1 · Hình và tiếng mẫu (dừng ở mốc Owner chọn)**
+1. Tải pixelfx đúng commit vào `.cache/pixelfx/`. Viết bộ dựng ở `.cache/t16g/`, xuất khung PNG đã ép bảng màu, rồi sửa tay trên lưới.
+2. Làm bảy hiệu ứng theo kiểu A và kiểu B. Đặt vào cảnh `house-5` ở 1× và phóng to, trên nền ngày, đêm và mưa, đúng chỗ chân và đúng nhịp clip. Kèm GIF. Ảnh có Ranger chỉ xem cục bộ.
+3. Viết bộ tổng hợp tiếng bằng Node, không thêm thư viện. Mỗi tiếng ba bản A/B/C khác nhau rõ. Ba tiếng nền cũng có ba bản.
+4. Dựng trang nghe `out/review/t16g/nghe.html`, mở thẳng bằng trình duyệt, không cần máy chủ. Có nút nghe, chọn A/B/C hoặc "làm lại", ô ghi chú, thanh âm lượng, phần nghe khớp hình (chạy trên gỗ, chạy trên cỏ, chém cóc, rương), nút chép kết quả.
+5. Kiểm kỹ thuật, không chấm hay dở: bảng dưới.
+6. **Dừng:** Owner chọn kiểu hình và từng tiếng. Vòng sau chỉ làm lại tiếng bị đánh dấu.
+
+| Kiểm tiếng | Ngưỡng |
+|---|---|
+| Đỉnh | ≤ −3 dBFS, không mẫu nào bị cắt |
+| Đầu và cuối tiếng ngắn | Về 0, không lệch một chiều, không tiếng "tách" |
+| Chỗ nối vòng lặp | Bước nhảy không lớn hơn bước thường trong cùng tiếng. Độ to hai bên lệch ≤ 1 dB |
+| Cùng nhóm (bốn biến thể bước) | Độ to lệch ≤ 2 dB |
+| Dựng lại | Cùng SHA |
+
+**T16G2 · Studio**
+1. Dự án giữ được tiếng: kho tệp WAV theo SHA trong `.pxl/resources/`, kèm tên, giấy phép, nguồn, lặp hay không, âm lượng. Kiểm đầu tệp và giới hạn dung lượng khi nhập. Lưu, mở lại, Undo, xóa.
+2. Bảng nối: sự kiện (và `surface` nếu có) → hiệu ứng, danh sách tiếng, âm lượng, độ lệch cao độ. Một bảng cho cả dự án, có thể ghi đè theo asset.
+3. Production Workspace: xem hiệu ứng, nghe tiếng, sửa bảng nối, phát clip kèm hiệu ứng và tiếng ở đúng khung. Đặt sự kiện vào khung hình ngay tại đây vì hiện chưa có chỗ sửa.
+4. Gói Unity: `sounds/*.wav` và phần `cues` trong manifest, kèm SHA. Gói không có tiếng và hiệu ứng phải giống từng byte với trước.
+5. `scripts/mistfen-vfx.ts` đưa hình và tiếng đã duyệt vào bản nháp Mistfen mới.
+6. API cho agent: xem và nối được, không tự duyệt.
+
+**T16G3 · Unity (dừng ở mốc Owner chơi thử)**
+1. Bộ nhập nhận `.wav`, kiểm SHA và kích thước, đặt cách nén (ngắn: PCM, nền: Vorbis), giữ GUID khi nhập lại.
+2. Bộ phát dùng chung: giữ sẵn một số hiệu ứng và nguồn tiếng để dùng lại, phát theo `cues`. Hiệu ứng tách khỏi hình nhân vật, ngắt clip không kéo theo hiệu ứng đang chạy.
+3. Ranger: lấy khung chạm chân từ chính clip Run (đo hàng chân, không đoán), đổi trạng thái cho nhảy, đáp, lướt, và `Sim.Falls` cho rơi nước. Không sửa luật chuyển động của `MeasureSim`.
+4. Trúng đòn: tia tại chỗ giao hai hộp, cóc lóe một màu sáng, bỏ qua 5 bước mô phỏng (50 ms). Mặc định bằng 0 để bài đo T15 không đổi. Phím bấm trong lúc khựng không bị mất.
+5. Nền: chuyển ngày sang đêm và bật tắt mưa bằng cách chuyển dần, không cắt ngang. Tiếng xa nhân vật nhỏ dần.
+6. `run-marsh.ps1 -Effects`, dùng `.cache/t16g`, bản chơi `.cache/t16g/play/LumaMarsh.exe`.
+7. **Dừng:** Owner chơi thử và nghe thật.
+
+## Kiểm chứng
+
+- Mỗi sự kiện phát đúng một lần khi lặp clip, đổi clip giữa chừng, chạy 30 và 144 FPS, và khi bước thời gian dài.
+- Rương chỉ lấp lánh và kêu lúc mở. Nhập lại gói hay tải lại cảnh không phát tiếng.
+- Bước trên gỗ ra tiếng gỗ, trên cỏ ra tiếng cỏ. Đứng sát mép hai loại vẫn chỉ một tiếng.
+- Hình hiệu ứng trong Unity khớp Studio từng pixel, cả ngày và đêm. Chỉ có màu trong bảng.
+- Khựng đúng 50 ms và mô phỏng T15 cho kết quả như cũ khi tắt khựng.
+- Chạy lại toàn bộ lượt Unity cũ, gồm `-Interface`. `npm test`, typecheck, `test:studio-ui`.
+- Mở bản chơi thật và chụp. Chạy không có thiết bị âm thanh không được lỗi.
+- Codex review chỉ đọc cho T16G2 và T16G3. Người viết không tự xác nhận bản sửa của mình.
+
+**Agent không nghe được tiếng.** Mọi kết luận về tiếng chỉ dựa trên số đo. Việc nghe hay hoặc khớp là của Owner.
+
+## Ngoài phạm vi
+
+Nhạc, lồng tiếng, trình soạn âm thanh, rung màn hình, hiệu ứng phép thuật, hiệu ứng thời tiết mới. Không cài plugin pixelfx, không đăng gì lên Patch.
+
+## Sau T16G
+
+T17 lắp màn chơi hai màn hình từ mọi thứ T16B–T16G, rồi T18 đóng gói.

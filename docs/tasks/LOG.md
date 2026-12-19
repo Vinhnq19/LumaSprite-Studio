@@ -698,3 +698,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chạy lại bảy lượt Unity cũ trên mã của `4351571`, đều đạt: `-Actors` 44, `-Atmosphere` 27, marsh 20, measure 35/35, collection-links 6/6, platformer 2/2, courtyard 12/12.
 - State: done — T16F đóng. Chưa push.
 - Next: viết plan T16G (hiệu ứng và âm thanh), dựa trên sự kiện theo khung của `LumaActor.Raised`, rồi chờ Owner duyệt.
+
+## 2026-12-19 16:05 · Claude · push, plan T16G
+- Done: push `0c6acf5` theo yêu cầu Owner, CI đạt. Phỏng vấn Owner hai lượt, viết `docs/plans/T16G-effects-sound-plan.md`. Owner gợi ý pixelfx (MIT): đã đọc mã và chạy thử bảy hiệu ứng ngoài repo, kết luận nằm trong plan. Không chép mã của kho đó vào repo, không cài plugin.
+- Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` đạt.
+- State: T16G waiting-owner, chờ duyệt plan.
+- Next: Owner duyệt plan, rồi làm T16G1 và dừng ở mốc chọn kiểu hình và tiếng.
