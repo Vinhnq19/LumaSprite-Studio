@@ -7,8 +7,9 @@ import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds, resolveExportNames,
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
-  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile } from '../../studio/production.ts';
+  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs } from '../../studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
+import { pivotPixel, shownTag, startAction } from '../../studio/actor.ts';
 import { mapPixelSize, mapTileAnimation, renderMapCells } from '../../studio/tilemap-render.ts';
 import { PixelStore } from './pixel-store.ts';
 import { exportPixel } from './pixel-render.ts';
@@ -62,7 +63,7 @@ export function productionCatalog(doc: PixelDocument): ProductionCatalog {
   const settings = doc.studio?.production;
   const approvals = new Map(settings?.assets.map(entry => [entry.assetId, entry.approved]));
   const stamps = new Map(doc.assets.map(asset => [asset.id, versionOf(doc, asset)]));
-  const placements = new Set(settings?.scenes.flatMap(scene => [...scene.placements, ...scene.backdrop ?? []].map(placement => placement.assetId)));
+  const placements = new Set(settings?.scenes.flatMap(scene => sceneAssetRefs(scene).map(ref => ref.assetId)));
   return {
     revision: doc.revision,
     assets: Object.fromEntries(doc.assets.map(asset => {
@@ -126,9 +127,17 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
     return { asset, track: keys.get(key)! };
   };
   const sprites = scene.placements.map(placement => {
-    const { asset, track } = trackOf(placement);
+    const { asset, track } = trackOf({ ...placement, tagId: shownTag(findAsset(doc, placement.assetId), placement) });
     const pivot = asset.metadata.pivot ?? { x: 0, y: 0 };
-    return { ...(placement.front ? {front:true} : {}), id: placement.id, assetId: asset.id, name: asset.name, x: placement.x, y: placement.y,
+    const points = asset.metadata.points ?? [], frames = sequences[track].frames;
+    const accessories = placement.accessories?.map(held => {
+      const { asset: item, track: itemTrack } = trackOf(held);
+      return { track: itemTrack, pivot: pivotPixel(item), at: frames.map(frame => {
+        const point = points.find(p => p.frameId === frame.id && p.name === held.point);
+        return point ? { x: point.x, y: point.y, front: !!point.front } : null;
+      }) };
+    });
+    return { ...(placement.front ? {front:true} : {}), ...(accessories && { accessories }), id: placement.id, assetId: asset.id, name: asset.name, x: placement.x, y: placement.y,
       pivot: { x: pivot.x * asset.w, y: pivot.y * asset.h }, track };
   });
   // Backdrop layers always loop: they run for as long as the scene shows.
@@ -138,7 +147,7 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
   // Night colours of the profiles that the scene's own assets use (asset row first, else any collection holding it).
   const production = doc.studio?.production, night = new Map<number, number>();
   let nightIssue: string | undefined;
-  const sceneAssets = new Set([...scene.placements, ...scene.backdrop ?? []].map(p => p.assetId));
+  const sceneAssets = new Set(sceneAssetRefs(scene).map(ref => ref.assetId));
   for (const layer of map.layers) sceneAssets.add(doc.studio!.tilesets![layer.tilesetId].assetId);
   const profileIds = new Set<string>();
   for (const id of sceneAssets) {
@@ -186,7 +195,7 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
   const collection = doc.studio?.production?.collections.find(c => c.id === collectionId);
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
-  const selected = new Set([...collection.assets, ...(scene?.placements.map(p => p.assetId) ?? []), ...(scene?.backdrop?.map(b => b.assetId) ?? [])]);
+  const selected = new Set([...collection.assets, ...(scene ? sceneAssetRefs(scene).map(ref => ref.assetId) : [])]);
   const tilesets = doc.studio?.tilesets ?? {};
   const tilesetIds = scene ? mapTilesetIds(getMap(doc, scene.mapId)) : new Set<string>();
   const allIds = new Set([...selected, ...[...tilesetIds].map(id => tilesets[id].assetId)]);
@@ -263,7 +272,7 @@ export function productionPackagePlan(
       ];
       throw new StudioError(details.join(' '), 409);
     }
-    for (const placement of [...scene?.placements ?? [], ...scene?.backdrop ?? []]) {
+    for (const placement of scene ? sceneAssetRefs(scene) : []) {
       const asset = findAsset(doc, placement.assetId);
       if (placement.tagId && !asset.tags.some(tag => tag.id === placement.tagId)) {
         throw new StudioError(`Thẻ animation của “${asset.name}” đã đổi. Chọn lại thẻ trên sprite.`, 409);
@@ -444,13 +453,14 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
   const characters: UnityCharacterInput[] = [], props: UnityPropInput[] = [];
   const propsByAsset = new Map<string, ReturnType<typeof unityPropPivot>>();
   // An asset the scene shows only as backdrop travels as a backdrop layer, not as a prop prefab.
-  const placed = new Set(scene?.placements.map(p => p.assetId));
+  const placed = new Set(scene?.placements.flatMap(p => [p.assetId, ...(p.accessories ?? []).map(a => a.assetId)]));
+  const actors = new Set(scene?.placements.filter(p => p.role).map(p => p.assetId));
   const backdropOnly = new Set((scene?.backdrop ?? []).map(b => b.assetId).filter(id => !placed.has(id)));
   for (const asset of assets) {
     const id = assetIds.get(asset.id)!, kind = kinds.get(asset.id)!;
     if (backdropOnly.has(asset.id) && kind !== 'character' && kind !== 'animation' && kind !== 'tileset') continue;
     const exportNames = plan.exportNames.get(asset.id);
-    if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false, exportNames });
+    if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false, exportNames, ...(actors.has(asset.id) && { night: true }) });
     else if (kind !== 'tileset') {
       const spec = collectionPropSpec(id, asset);
       props.push({ id, asset, spec, exportNames });
@@ -461,7 +471,21 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
   let spawnPx: { x: number; y: number } | undefined;
   for (const placement of scene?.placements ?? []) {
     const { id, assetId, x, y } = placement, kind = kinds.get(assetId), pivot = propsByAsset.get(assetId);
-    if (pivot) {
+    if (placement.role) {
+      const asset = findAsset(doc, assetId), action = startAction(asset, placement.role, placement.tagId), own = pivotPixel(asset), previewPivot = asset.metadata.pivot ?? { x: 0, y: 0 };
+      if (kind !== 'character' && kind !== 'animation') throw new StudioError(`“${asset.name}” có vai trò trong cảnh nên cần là nhân vật hoặc animation.`, 409);
+      if (!action) throw new StudioError(`“${asset.name}” có vai trò trong cảnh nhưng chưa gắn hành động nào với tag.`, 409);
+      const accessories = placement.accessories?.map(held => {
+        const item = findAsset(doc, held.assetId), tag = item.tags.find(t => t.id === held.tagId);
+        if (!item.metadata.pivot) throw new StudioError(`Phụ kiện “${item.name}” cần pivot là điểm cầm.`, 409);
+        if (!['prop', 'item'].includes(kinds.get(held.assetId)!)) throw new StudioError(`Phụ kiện “${item.name}” cần là đạo cụ hoặc vật phẩm.`, 409);
+        if (!asset.metadata.points?.some(p => p.name === held.point)) throw new StudioError(`“${asset.name}” không có điểm “${held.point}” để gắn “${item.name}”.`, 409);
+        const state = tag && (plan.exportNames.get(held.assetId)?.clips.get(tag.id) ?? tag.name);
+        return { refId: assetIds.get(held.assetId)!, point: held.point, ...(state && { state }) };
+      });
+      instances.push({ id, kind: 'actor', ...(placement.front ? {front:true} : {}), refId: assetIds.get(assetId)!, role: placement.role, action, range: placement.range ?? 0,
+        x: Math.round(x - previewPivot.x * asset.w) + own.x, y: Math.round(y - previewPivot.y * asset.h) + own.y, ...(accessories && { accessories }) });
+    } else if (pivot) {
       const asset = findAsset(doc, assetId), previewPivot = asset.metadata.pivot ?? { x: 0, y: 0 };
       const tag = asset.tags.find(t => t.id === placement.tagId);
       const state = tag && (plan.exportNames.get(assetId)?.clips.get(tag.id) ?? tag.name);
@@ -519,7 +543,7 @@ function exportPackage(
     claims: { assetIds: source.assets.map(a => {
       const { frames, clips } = exportNames.get(a.assetId)!;
       return { exportId: a.exportId, owners: [...new Set([a.groupId, a.assetId])],
-        frames: Object.fromEntries(frames), clips: Object.fromEntries(clips) };
+        frames: Object.fromEntries(frames), ...exportClipClaims(findAsset(doc, a.assetId), clips) };
     }),
       collectionIds: [{ exportId: collectionExportId, owners: [collectionId] }] },
     observedClaims: { assetIds: ledger.assetIds, collectionIds: ledger.collectionIds } };

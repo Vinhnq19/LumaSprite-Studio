@@ -143,13 +143,15 @@ const durations: Readonly<Record<ScultaActionPreset, readonly number[]>> = {
 };
 
 function stageAsset(asset: PixelAsset, replace: boolean): PixelAsset {
+  // Per-frame data and actions belong to the frames and tags a replace throws away.
+  const { points, boxes, actions, ...metadata } = asset.metadata;
   return {
     ...asset,
     layers: asset.layers.map(layer => ({ ...layer, cels: replace ? {} : { ...layer.cels } })),
     frames: replace ? [] : [...asset.frames],
     tags: replace ? [] : [...asset.tags],
     cels: replace ? {} : { ...asset.cels },
-    metadata: { ...asset.metadata, pivot: { x: 0.5, y: rigGroundYForHeight(asset.h) / asset.h } },
+    metadata: { ...(replace ? metadata : asset.metadata), pivot: { x: 0.5, y: rigGroundYForHeight(asset.h) / asset.h } },
   };
 }
 

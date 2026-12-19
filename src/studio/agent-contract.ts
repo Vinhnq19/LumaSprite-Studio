@@ -28,7 +28,7 @@ export const agentOperations = {
   'collection.membership': { access: 'mutation', fields: ['collectionId', 'assetId', 'include'] },
   'collection.selectVersion': { access: 'mutation', fields: ['collectionId', 'assetId', 'replacementId'] },
   'asset.assignProfile': { access: 'mutation', fields: ['assetId', 'profileId'] },
-  'scene.place': { access: 'mutation', fields: ['sceneId', 'placementId', 'assetId', 'tagId', 'x', 'y'] },
+  'scene.place': { access: 'mutation', fields: ['sceneId', 'placementId', 'assetId', 'tagId', 'x', 'y'], optional: ['role', 'range', 'accessories'] },
   'project.rollback': { access: 'mutation', fields: ['snapshotId'] },
 } as const;
 export type AgentOperation = keyof typeof agentOperations;

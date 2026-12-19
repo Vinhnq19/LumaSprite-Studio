@@ -29,7 +29,7 @@ function validateLedger(value: unknown): ExportLedger {
   for (const field of ['assetIds', 'collectionIds'] as const) {
     for (const raw of dataArray(ledger[field], 0, Infinity, 'Mã đã dùng')) {
       const optional = field === 'assetIds' && raw && typeof raw === 'object'
-        ? ['frames', 'clips'].filter(key => Object.hasOwn(raw, key)) : [];
+        ? ['frames', 'clips', 'actions'].filter(key => Object.hasOwn(raw, key)) : [];
       const claim = dataObject(raw, ['exportId', 'owners', ...optional], 'Mã đã dùng');
       readExportId(claim.exportId);
       dataUnique(dataArray(claim.owners, 1, Infinity, 'Chủ của mã xuất').map(owner => {
@@ -39,7 +39,7 @@ function validateLedger(value: unknown): ExportLedger {
       }), 'Chủ của mã xuất');
       if (Object.hasOwn(claim, 'frames')) validateNameMap(claim.frames, 'Số frame xuất',
         n => dataNumber(n, 0, maxExportFrameNumber, 'Số frame xuất', true));
-      if (Object.hasOwn(claim, 'clips')) validateNameMap(claim.clips, 'Tên clip xuất', name => {
+      for (const field of ['clips', 'actions'] as const) if (Object.hasOwn(claim, field)) validateNameMap(claim[field], 'Tên clip xuất', name => {
         if (!isUnityName(name)) throw Error('Tên clip xuất không hợp lệ.');
       });
     }
@@ -112,6 +112,7 @@ function mergeClaims(claims: ExportIdClaim[], additions: ExportIdClaim[]): Expor
     for (const claim of [...claims.filter(claim => merged.has(claim)).reverse(), addition]) {
       if (claim.frames) Object.assign(combined.frames ??= {}, claim.frames);
       if (claim.clips) Object.assign(combined.clips ??= {}, claim.clips);
+      if (claim.actions) Object.assign(combined.actions ??= {}, claim.actions);
     }
     claims = [combined, ...claims.filter(claim => !merged.has(claim))];
   }
@@ -123,7 +124,8 @@ function checkNewClaims(current: ExportIdClaim[], additions: ExportIdClaim[], ob
   const added = additions.filter(next => !current.some(claim => claim.exportId === next.exportId &&
     claim.owners.some(owner => next.owners.includes(owner)) &&
     Object.entries(next.frames ?? {}).every(([id, number]) => claim.frames?.[id] === number) &&
-    Object.entries(next.clips ?? {}).every(([id, name]) => claim.clips?.[id] === name)));
+    Object.entries(next.clips ?? {}).every(([id, name]) => claim.clips?.[id] === name) &&
+    Object.entries(next.actions ?? {}).every(([action, name]) => claim.actions?.[action] === name)));
   if (added.length && JSON.stringify(current) !== JSON.stringify(observed)) {
     throw new StudioError(`Một gói khác vừa xuất xong nên mã “${added.map(claim => claim.exportId).join('”, “')}” cần chọn lại. Hãy xuất lại.`, 409);
   }

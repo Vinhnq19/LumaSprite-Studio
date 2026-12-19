@@ -568,22 +568,25 @@ export class ProductionWorkspace {
       const item = document.createElement('li');
       if (issue.kind === 'map') {
         item.textContent = `Bản đồ hoặc atlas đã đổi (${issue.expected.slice(0, 8)} → ${issue.current?.slice(0, 8) ?? 'thiếu'}). Mở Tilemap để kiểm tra rồi xác nhận bản đồ hiện tại.`;
-      } else if (issue.placementId.startsWith('backdrop:')) {
-        const index = Number(issue.placementId.slice('backdrop:'.length)), name = this.doc.assets.find(a => a.id === issue.assetId)?.name ?? issue.assetId;
-        const layer = scene?.backdrop?.[index], asset = this.doc.assets.find(a => a.id === issue.assetId);
+      } else if (/^(backdrop|accessory):/.test(issue.placementId)) {
+        // Parts of a scene that have no row in the placement list: backdrop layers and things an actor holds.
+        const [kind, at, owner] = issue.placementId.split(':'), index = Number(at), name = this.doc.assets.find(a => a.id === issue.assetId)?.name ?? issue.assetId;
+        const part = () => kind === 'backdrop' ? this.scene?.backdrop?.[index] : this.scene?.placements.find(p => p.id === owner)?.accessories?.[index];
+        const label = kind === 'backdrop' ? 'Lớp nền' : 'Phụ kiện';
+        const layer = part(), asset = this.doc.assets.find(a => a.id === issue.assetId);
         if (layer?.tagId && !asset?.tags.some(t => t.id === layer.tagId)) {
-          item.textContent = `Lớp nền ${name} dùng thẻ animation đã bị xóa. Khôi phục thẻ trong Thư viện trước khi cập nhật.`;
+          item.textContent = `${label} ${name} dùng thẻ animation đã bị xóa. Khôi phục thẻ trong Thư viện trước khi cập nhật.`;
         } else if (issue.status === 'approved' && issue.current) {
           const current = issue.current;
-          item.textContent = `Lớp nền ${name} đã được duyệt lại (v${issue.expected.version} → v${current.version}). `;
+          item.textContent = `${label} ${name} đã được duyệt lại (v${issue.expected.version} → v${current.version}). `;
           const rebind = document.createElement('button');
           rebind.type = 'button'; rebind.textContent = 'Dùng bản đã duyệt';
-          rebind.onclick = () => void this.run(() => this.edit('Cập nhật lớp nền', () => {
-            const layer = this.scene?.backdrop?.[index];
+          rebind.onclick = () => void this.run(() => this.edit(`Cập nhật ${label.toLowerCase()}`, () => {
+            const layer = part();
             if (layer?.assetId === issue.assetId) layer.stamp = current;
           }));
           item.append(rebind);
-        } else item.textContent = `Lớp nền ${name} chưa được duyệt hoặc không còn. Duyệt nội dung trong Thư viện trước khi xuất.`;
+        } else item.textContent = `${label} ${name} chưa được duyệt hoặc không còn. Duyệt nội dung trong Thư viện trước khi xuất.`;
       } else {
         const name = this.doc.assets.find(a => a.id === issue.assetId)?.name ?? issue.assetId;
         const group = getAssetLibraryInfo(this.doc, issue.assetId).groupId;
@@ -657,7 +660,8 @@ export class ProductionWorkspace {
     await this.config.prepare(); await this.refresh();
     const assetId = this.value('sprite'), selected = this.catalog?.assets[assetId], old = this.placement;
     if (selected?.status !== 'approved') throw Error('Chỉ bố trí asset có nội dung đã duyệt.');
-    const placement: ScenePlacement = { ...(this.el<HTMLInputElement>('front').checked?{front:true}:{}), id: old?.id ?? uid(), assetId, tagId: this.value('tag') || null, stamp: selected.stamp,
+    const { front: _front, ...kept } = old ?? {};   // role, range and accessories have no field here and survive a save
+    const placement: ScenePlacement = { ...kept, ...(this.el<HTMLInputElement>('front').checked?{front:true}:{}), id: old?.id ?? uid(), assetId, tagId: this.value('tag') || null, stamp: selected.stamp,
       x: this.el<HTMLInputElement>('x').valueAsNumber, y: this.el<HTMLInputElement>('y').valueAsNumber };
     await this.edit('Lưu bố trí cảnh', () => {
       const scene = this.scene!;

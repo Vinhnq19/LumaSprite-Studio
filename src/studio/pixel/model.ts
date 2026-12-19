@@ -135,6 +135,13 @@ export function collectCels(a: PixelAsset): void {
   const used = new Set(a.layers.flatMap(l => Object.values(l.cels)));
   for (const id of Object.keys(a.cels)) if (!used.has(id)) delete a.cels[id];
 }
+/** Rewrites every per-frame list (points, boxes, steps) and drops lists that end up empty, so untouched assets keep their exact shape. */
+function mapFrameData(a: PixelAsset, map: <T extends { frameId: string }>(row: T) => T[]): void {
+  const m = a.metadata;
+  if (m.points) { m.points = m.points.flatMap(map); if (!m.points.length) delete m.points; }
+  if (m.boxes) { m.boxes = m.boxes.flatMap(map); if (!m.boxes.length) delete m.boxes; }
+  for (const action of m.actions ?? []) if (action.steps) { action.steps = action.steps.flatMap(map); if (!action.steps.length) delete action.steps; }
+}
 export function duplicateFrame(a: PixelAsset, frameId: string, mode: 'blank' | 'copy' | 'linked'): string {
   if (a.frames.length >= 600) throw new Error('Tối đa 600 frame.');
   const index = a.frames.findIndex(f => f.id === frameId), f = { id: uid(), duration: mode === 'blank' ? 100 : a.frames[index]?.duration ?? 100 };
@@ -148,10 +155,12 @@ export function duplicateFrame(a: PixelAsset, frameId: string, mode: 'blank' | '
     l.cels[f.id] = copies.get(id)!;
   }
   if (events) a.metadata.events = events.flatMap(e => [{ frame: a.frames.findIndex(k => k.id === e.frameId), name: e.name }, ...(mode !== 'blank' && e.frameId === frameId ? [{ frame: index + 1, name: e.name }] : [])]);
+  if (mode !== 'blank') mapFrameData(a, row => row.frameId === frameId ? [row, { ...row, frameId: f.id }] : [row]);
   validateAsset(a); return f.id;
 }
 export function removeTag(a: PixelAsset, tagId: string): void {
   a.tags = a.tags.filter(t => t.id !== tagId);
+  if (a.metadata.actions) { a.metadata.actions = a.metadata.actions.filter(row => row.tagId !== tagId); if (!a.metadata.actions.length) delete a.metadata.actions; }
   if (!a.metadata.states) return;
   a.metadata.states = a.metadata.states.filter(s => s.tagId !== tagId);
   for (const state of a.metadata.states) {
@@ -169,11 +178,17 @@ export function deleteFrames(a: PixelAsset, ids: string[]): void {
   }
   const events = a.metadata.events?.flatMap(e => { const f = a.frames[e.frame]; const i = keep.findIndex(k => k.id === f?.id); return i < 0 ? [] : [{ ...e, frame: i }]; });
   if (events) a.metadata.events = events;
+  mapFrameData(a, row => ids.includes(row.frameId) ? [] : [row]);
   a.frames = keep; for (const l of a.layers) for (const id of ids) delete l.cels[id]; collectCels(a);
 }
 export function unlinkCel(a: PixelAsset, layerId: string, frameId: string): void {
   const c = celFor(a, layerId, frameId); if (!c) return; if (!c.data) throw new Error('Cel chưa tải.');
   const id = uid(); a.cels[id] = { id, data: c.data.slice() }; a.layers.find(l => l.id === layerId)!.cels[frameId] = id; collectCels(a);
+}
+/** Where old pixel `x` lands when an axis is scaled as resizeAsset samples it: the middle of the new pixels that copy it. */
+function scaledPixel(x: number, from: number, to: number): number {
+  const first = Math.ceil(x * to / from), last = Math.ceil((x + 1) * to / from) - 1;
+  return last < first ? Math.floor(x * to / from) : Math.floor((first + last) / 2);
 }
 export function resizeAsset(a: PixelAsset, w: number, h: number, mode: 'canvas' | 'scale', anchorX = .5, anchorY = .5): void {
   dimensions(w, h);
@@ -204,6 +219,33 @@ export function resizeAsset(a: PixelAsset, w: number, h: number, mode: 'canvas' 
         b.x = Math.round(b.x * w / oldW); b.y = Math.round(b.y * h / oldH);
         b.w = Math.max(1, Math.round(b.w * w / oldW)); b.h = Math.max(1, Math.round(b.h * h / oldH));
       }
+    }
+  }
+  for (const p of a.metadata.points ?? []) {
+    if (mode === 'canvas') { p.x += dx; p.y += dy; }
+    else { p.x = scaledPixel(p.x, oldW, w); p.y = scaledPixel(p.y, oldH, h); }
+  }
+  for (const b of a.metadata.boxes ?? []) {
+    if (mode === 'canvas') { b.x += dx; b.y += dy; continue; }
+    const right = Math.round((b.x + b.w) * w / oldW), bottom = Math.round((b.y + b.h) * h / oldH);
+    b.x = Math.round(b.x * w / oldW); b.y = Math.round(b.y * h / oldH); b.w = Math.max(1, right - b.x); b.h = Math.max(1, bottom - b.y);
+  }
+  if (mode === 'scale') for (const action of a.metadata.actions ?? []) {
+    if (action.travelPx !== undefined) action.travelPx = Math.round(action.travelPx * w / oldW);
+    // Rounding follows the running total of one played pass, so the pass keeps its scaled length. A ping-pong plays some frames
+    // twice; those go first and round down when single ones can take up the rest. `wanted` counts in 1/oldW px to stay exact.
+    const plays = new Map<string, number>(); let wanted = 0, given = 0;
+    for (const { frame } of playback(a, action.tagId)) plays.set(frame.id, (plays.get(frame.id) ?? 0) + 1);
+    const count = (step: { frameId: string }) => plays.get(step.frameId) ?? 0;
+    const spare = action.steps?.some(step => step.px && count(step) === 1);
+    for (const step of [...action.steps ?? []].sort((p, q) => count(q) - count(p))) {
+      if (!step.px) continue;
+      const times = count(step);
+      if (!times) { step.px = Math.round(step.px * w / oldW); continue; }   // a frame outside the tag adds nothing to the pass
+      wanted += step.px * times * w;
+      const share = (wanted - given * oldW) / (times * oldW);
+      step.px = times > 1 && spare ? Math.floor(share) : Math.max(0, Math.round(share));
+      given += step.px * times;
     }
   }
   a.w = w; a.h = h;
@@ -468,6 +510,9 @@ export function validateAsset(a: PixelAsset): void {
     if (!a.tags.some(t => t.id === state.tagId) || (state.next && !a.tags.some(t => t.id === state.next)))
       throw Error('Tag trạng thái không tồn tại.');
   }
+  const frameIds = new Set(a.frames.map(f => f.id)), { points = [], boxes = [], actions = [] } = a.metadata;
+  if ([...points, ...boxes, ...actions.flatMap(row => row.steps ?? [])].some(row => !frameIds.has(row.frameId))) throw Error('Điểm, hộp hoặc quãng đường trỏ tới khung không tồn tại.');
+  if (actions.some(row => !a.tags.some(t => t.id === row.tagId))) throw Error('Tag của hành động không tồn tại.');
   if (a.provenance?.batch !== undefined) {
     const targetW = a.provenance.batch.config?.target?.w;
     const targetH = a.provenance.batch.config?.target?.h;

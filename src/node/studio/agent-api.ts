@@ -3,9 +3,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { agentInputBytes, agentOperations, agentResultBytes, agentVersion, type AgentCode, type AgentDiagnostic, type AgentOperation } from '../../studio/agent-contract.ts';
 import { getAssetLibraryInfo } from '../../studio/asset-library.ts';
 import { mapPixelSize, mapTileAnimation } from '../../studio/tilemap-render.ts';
+import { shownTag } from '../../studio/actor.ts';
 import { getMap } from '../../studio/map-commands.ts';
 import { newAsset, celFor, playback, validateDocument, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
-import { emptyProduction, productionKind, productionLimits, sceneSourceIssues, type ProductionScene } from '../../studio/production.ts';
+import { emptyProduction, productionKind, productionLimits, sceneSourceIssues, validateProduction, type ProductionScene, type ScenePlacement } from '../../studio/production.ts';
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from '../../studio/util/data.ts';
 import { ExternalEngineTransport } from './external-engine-transport.ts';
 import { PixelStore } from './pixel-store.ts';
@@ -56,7 +57,7 @@ function sceneInfo(doc: PixelDocument, scene: ProductionScene, catalog: ReturnTy
   try { animation = mapTileAnimation(doc, scene.mapId); } catch { animationOk = false; }
   const overhead = getMap(doc, scene.mapId).layers.some(l => l.visible && l.drawClass === 'overhead') ? 2 : 1;
   let pixelFrames = size.w * size.h * overhead * (animation ? animation.frames + 1 : 1);
-  for (const p of [...scene.placements, ...(scene.backdrop ?? []).map(b => ({ ...b, loop: true }))]) {
+  for (const p of [...scene.placements.map(p => ({ ...p, tagId: shownTag(assetOf(doc, p.assetId), p) })), ...scene.placements.flatMap(p => p.accessories ?? []), ...(scene.backdrop ?? []).map(b => ({ ...b, loop: true }))]) {
     const key = `${p.assetId}:${p.tagId ?? ''}${'loop' in p ? ':loop' : ''}`;
     if (tracks.has(key)) continue;
     tracks.add(key);
@@ -127,7 +128,8 @@ export class StudioAgentApi {
       if (spec.access === 'mutation' && (!this.tokenHash || !timingSafeEqual(this.tokenHash, hash(req.headers.authorization ?? '')))) {
         throw new AgentError(403, 'PERMISSION_DENIED', 'Quyền ghi Agent chưa được cấp.');
       }
-      const input = validate(() => dataObject(body.input, [...spec.fields], 'Input'));
+      const input = validate(() => dataObject(body.input, [...spec.fields,
+        ...('optional' in spec ? spec.optional.filter(name => !!body.input && Object.hasOwn(body.input as object, name)) : [])], 'Input'));
       const doc = projectId ? this.store.load(projectId) : undefined;
       revision = doc?.revision ?? null;
       if (needsRevision && body.expectedRevision !== (doc?.revision ?? 0)) {
@@ -275,7 +277,24 @@ export class StudioAgentApi {
         if (placementId && index < 0) throw missing('Placement không tồn tại.');
         if (index < 0 && scene.placements.length >= productionLimits.scenePlacements) throw limit('Cảnh đã đạt giới hạn placement.');
         const x = validate(() => dataNumber(input.x, -4096, 8192, 'X', true)), y = validate(() => dataNumber(input.y, -4096, 8192, 'Y', true));
-        const row = { id, assetId: a.id, tagId, stamp: entry.stamp, x, y };
+        // A saved row keeps what the request does not name; null removes a field.
+        const { role, range, accessories, ...old } = scene.placements[index] ?? {};
+        const given = <T>(name: string, value: T, read: (raw: unknown) => T) => {
+          const next = Object.hasOwn(input, name) ? input[name] === null ? undefined : read(input[name]) : value;
+          return next === undefined ? {} : { [name]: next };
+        };
+        const row = { ...old, id, assetId: a.id, tagId, stamp: entry.stamp, x, y,
+          ...given('role', role, raw => raw as typeof role), ...given('range', range, raw => raw as typeof range),
+          ...given('accessories', accessories, raw => validate(() => dataArray(raw, 1, productionLimits.accessories, 'Phụ kiện')).map(item => {
+            const v = validate(() => dataObject(item, ['assetId', 'tagId', 'point'], 'Phụ kiện'));
+            const held = assetOf(d, validate(() => dataId(v.assetId, 'ID phụ kiện'))), state = catalog.assets[held.id];
+            if (state.status !== 'approved') throw source('Phụ kiện cần được duyệt trong Studio.');
+            if (v.tagId !== null && !held.tags.some(t => t.id === v.tagId)) throw missing('Tag của phụ kiện không tồn tại.');
+            return { assetId: held.id, tagId: v.tagId as string | null, stamp: state.stamp, point: validate(() => dataId(v.point, 'Tên điểm')) };
+          })) };
+        const lost = (row as ScenePlacement).accessories?.find(held => !a.metadata.points?.some(p => p.name === held.point));
+        if (lost) throw missing(`Nhân vật không có điểm “${lost.point}”.`);
+        validate(() => validateProduction({ ...settings, scenes: settings.scenes.map(s => s === scene ? { ...s, placements: [row] } : s) }));
         if (index < 0) scene.placements.push(row); else scene.placements[index] = row;
         return this.commit(d, requestId, operation, id);
       }

@@ -6,6 +6,7 @@ import { composite, wireParse, wireStringify, type PixelDocument } from '../../s
 import { decodeTestPng, unzipTestStored } from '../../test/fixtures/image-assertions.ts';
 import { productionRpgFixture, rpgAgentToken, rpgIds, setupRpgProduction } from '../../test/fixtures/production-rpg.ts';
 import { agentPath } from '../../src/studio/agent-contract.ts';
+import { productionCatalog } from '../../src/node/studio/production-worker.ts';
 
 const sources = {
   sword: 'quality-q5/reviews/q5-static-b3vTYg/sprite.png',
@@ -435,6 +436,45 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
     if (evidence) await writeFile(join(evidence, `${width}x${height}-layout.json`), JSON.stringify({ width, height, sizes }, null, 2));
   });
 }
+
+test('T16E1: saving a placement keeps its role and accessories, and a re-approved accessory is taken over from the notice', async ({ page }) => {
+  const { saved } = await seed(page, 0, false, async fixture => {
+    const hero = fixture.assets.find(a => a.id === rpgIds.hero)!;
+    hero.metadata.points = hero.frames.map(f => ({ frameId: f.id, name: 'hand', x: 4, y: 18, front: true }));
+    hero.metadata.actions = [{ action: 'idle', tagId: rpgIds.idle }];
+    fixture.assets.find(a => a.id === rpgIds.sword)!.metadata.pivot = { x: .5, y: 0 };
+  });
+  const headers = { origin: new URL(page.url()).origin, 'content-type': 'application/json' };
+  const put = async (edit: (doc: PixelDocument) => void) => {
+    const doc = await saved(); edit(doc);
+    const response = await page.request.put(`/api/pixel/projects/${doc.id}`, { headers, data: wireStringify({ revision: doc.revision, document: doc }) });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  };
+  await put(doc => {
+    setupRpgProduction(doc);
+    const [scene] = doc.studio!.production!.scenes, npc = scene.placements.find(p => p.assetId === rpgIds.hero)!, sword = scene.placements.find(p => p.assetId === rpgIds.sword)!;
+    Object.assign(npc, { role: 'npc', range: 24, accessories: [{ assetId: rpgIds.sword, stamp: sword.stamp, tagId: null, point: 'hand' }] });
+    scene.placements = [npc];
+  });
+  const npc = async () => (await saved()).studio!.production!.scenes[0].placements[0], before = await npc();
+  await page.reload(); await open(page); await click(page, 'tab-scene');
+  await page.locator('#prod-scene-id').selectOption('village');
+  await page.locator('#prod-placement').selectOption(before.id);
+  await page.locator('#prod-x').fill('100'); await click(page, 'save-placement');
+  await expect.poll(npc).toEqual({ ...before, x: 100 });
+  await click(page, 'render'); await expect(page.locator('#prod-canvas')).toBeVisible();
+
+  await put(doc => { doc.assets.find(a => a.id === rpgIds.sword)!.metadata.hitbox = { x: 1, y: 1, w: 4, h: 4 }; });
+  await put(doc => { const row = doc.studio!.production!.assets.find(a => a.assetId === rpgIds.sword)!; row.approved = productionCatalog(doc).assets[rpgIds.sword].stamp; });
+  await page.reload(); await open(page); await click(page, 'tab-scene'); await page.locator('#prod-scene-id').selectOption('village');
+  const issues = page.locator('#prod-scene-issues');
+  await expect(issues).toContainText('Phụ kiện Khiên làng đã được duyệt lại');
+  await issues.getByRole('button', { name: 'Dùng bản đã duyệt' }).click();
+  await expect(issues).toBeHidden();
+  const after = await npc();
+  expect(after.accessories![0].stamp.sha256).not.toBe(before.accessories![0].stamp.sha256);
+  expect({ ...after, accessories: null }).toEqual({ ...before, x: 100, accessories: null });
+});
 
 test('T16C adds layered Mistfen props and saves state areas', async ({page})=>{
   const {saved}=await seed(page);

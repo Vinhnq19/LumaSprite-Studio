@@ -21,6 +21,7 @@ import {
   type PixelDocument,
   type PixelFrame,
   type PixelLayer,
+  removeTag,
 } from '../studio/pixel/model.ts';
 import { buildStarterAsset, buildStarterDocument, type StarterKitId } from '../studio/pixel/starter-kits.ts';
 import { Img, toHex } from '../studio/raster.ts';
@@ -1144,7 +1145,7 @@ export class WorkbenchEngine {
           asset.tags.push({ id: uid(), name: tagName, from, to, direction, loop });
         }
       } else if (action === 'delete_tag') {
-        asset.tags = asset.tags.filter(t => t.id !== args.tagId && t.name !== args.tagName);
+        for (const tag of asset.tags.filter(t => t.id === args.tagId || t.name === args.tagName)) removeTag(asset, tag.id);
       } else {
         throw new Error(`manage_frame action không hợp lệ: ${action}`);
       }

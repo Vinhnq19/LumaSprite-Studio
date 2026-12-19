@@ -24,7 +24,18 @@ export interface StyleProfile {
   nightPalette?: [number, number][];
 }
 export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[]; exportId?: string }
-export interface ScenePlacement { front?: boolean; id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp }
+export const actorRoles = ['npc', 'creature'] as const;
+export type ActorRole = typeof actorRoles[number];
+/** An asset hung on a named point of the actor (metadata.points), in front of or behind the body as the point says. */
+export interface SceneAccessory { assetId: string; stamp: ProductionStamp; tagId: string | null; point: string }
+export interface ScenePlacement {
+  front?: boolean; id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp;
+  /** A placed character without a role is the player's spawn point. */
+  role?: ActorRole;
+  /** How far the actor walks to each side of x, in px. */
+  range?: number;
+  accessories?: SceneAccessory[];
+}
 /** One parallax layer behind (or with `front`, in front of) the scene, back to front. */
 export interface BackdropLayer {
   assetId: string; stamp: ProductionStamp; tagId: string | null;
@@ -43,7 +54,7 @@ export interface Production {
   nativeScenes?: NativeSceneRecord[];
 }
 export const emptyProduction = (): Production => ({ version: 1, assets: [], profiles: [], collections: [], scenes: [] });
-export const productionLimits = { scenePlacements: 32, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
+export const productionLimits = { scenePlacements: 32, accessories: 4, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
 export interface ProductionCatalog {
   revision: number;
   assets: Record<string, { stamp: ProductionStamp; status: 'draft' | 'approved' | 'stale'; used: boolean }>;
@@ -70,6 +81,8 @@ export interface ExportIdClaim {
   exportId: string; owners: string[];
   frames?: Record<string, number>;
   clips?: Record<string, string>;
+  /** Clip name by action. A new version of an asset has new tag IDs; its walk still exports under the old name. */
+  actions?: Record<string, string>;
 }
 export interface ResolvedExportNames { frames: Map<string, number>; clips: Map<string, string> }
 export const maxExportFrameNumber = 1_000_000;
@@ -111,8 +124,9 @@ export function resolveExportNames(asset: PixelAsset, claim?: ExportIdClaim): Re
   };
   // Reserve existing names before resolving collisions with newly added tags.
   const sharedNames: [string, string][] = [];
+  const actions = asset.metadata.actions ?? [];
   for (const { id } of asset.tags) {
-    const name = savedClips.get(id);
+    const name = savedClips.get(id) ?? actions.map(a => a.tagId === id ? claim?.actions?.[a.action] : undefined).find(saved => saved !== undefined);
     if (name === undefined) continue;
     if (usedNames.has(name.toLowerCase())) sharedNames.push([id, name]);
     else assign(id, name);
@@ -121,6 +135,17 @@ export function resolveExportNames(asset: PixelAsset, claim?: ExportIdClaim): Re
   for (const { id, name } of asset.tags) if (!clips.has(id)) assign(id, name);
   return { frames, clips };
 }
+/** Clip names to remember in the ledger: by tag, and by action when the asset has actions. */
+export function exportClipClaims({ metadata: { actions } }: PixelAsset, clips: ReadonlyMap<string, string>): Pick<ExportIdClaim, 'clips' | 'actions'> {
+  return { clips: Object.fromEntries(clips), ...(actions && { actions: Object.fromEntries(actions.map(a => [a.action, clips.get(a.tagId)!])) }) };
+}
+/** Every asset a scene shows: placements, their accessories, backdrop layers. The ID tells source checks which one changed. */
+export function sceneAssetRefs(scene: ProductionScene): { id: string; assetId: string; stamp: ProductionStamp; tagId: string | null }[] {
+  const pick = (id: string, { assetId, stamp, tagId }: SceneAccessory | ScenePlacement | BackdropLayer) => ({ id, assetId, stamp, tagId });
+  return [...scene.placements.map(p => pick(p.id, p)),
+    ...scene.placements.flatMap(p => (p.accessories ?? []).map((a, i) => pick(`accessory:${i}:${p.id}`, a))),
+    ...(scene.backdrop ?? []).map((layer, i) => pick(`backdrop:${i}`, layer))];
+}
 /** Stored as exports.json beside the project, outside undo and revisions. Claims are newest first and never dropped. */
 export interface ExportLedger { version: 1; assetIds: ExportIdClaim[]; collectionIds: ExportIdClaim[]; records: ExportRecord[] }
 export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; current: string | null }
@@ -128,8 +153,7 @@ export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; c
 export function sceneSourceIssues(scene: ProductionScene, catalog: ProductionCatalog): SceneSourceIssue[] {
   const issues: SceneSourceIssue[] = [], map = catalog.maps[scene.mapId];
   if (map !== scene.mapSha256) issues.push({ kind: 'map', mapId: scene.mapId, expected: scene.mapSha256, current: map ?? null });
-  const layers = (scene.backdrop ?? []).map((layer, i) => ({ ...layer, id: `backdrop:${i}` }));
-  for (const placement of [...scene.placements, ...layers]) {
+  for (const placement of sceneAssetRefs(scene)) {
     const entry = catalog.assets[placement.assetId];
     if (entry?.status !== 'approved' || !sameStamp(entry.stamp, placement.stamp)) issues.push({
       kind: 'asset', placementId: placement.id, assetId: placement.assetId, expected: placement.stamp, current: entry?.stamp ?? null, status: entry?.status ?? 'missing',
@@ -304,10 +328,17 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     const mapId = dataId(v.mapId, 'ID map');
     if (doc && !(maps && Object.hasOwn(maps, mapId))) throw Error('Bản đồ còn được cảnh tham chiếu hoặc không tồn tại.');
     const placements = dataArray(v.placements, 0, productionLimits.scenePlacements, 'Bố trí cảnh').map(rawPlacement => {
-      const p = dataObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp', ...(rawPlacement && Object.hasOwn(rawPlacement, 'front') ? ['front'] : [])], 'Sprite trong cảnh');
+      const p = optionalObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp'], ['front', 'role', 'range', 'accessories'], 'Sprite trong cảnh');
+      if (!Object.hasOwn(p, 'role') && (Object.hasOwn(p, 'range') || Object.hasOwn(p, 'accessories'))) throw Error('Tầm đi và phụ kiện cần vai trò npc hoặc creature.');
       return { id: dataId(p.id, 'ID bố trí'), assetId: assetId(p.assetId), stamp: stamp(p.stamp),
         ...(p.front === undefined ? {} : { front: dataBoolean(p.front, 'Lớp trước') }),
-        tagId: p.tagId === null ? null : dataId(p.tagId, 'ID tag'), x: dataNumber(p.x, -4096, 8192, 'X', true), y: dataNumber(p.y, -4096, 8192, 'Y', true) };
+        tagId: p.tagId === null ? null : dataId(p.tagId, 'ID tag'), x: dataNumber(p.x, -4096, 8192, 'X', true), y: dataNumber(p.y, -4096, 8192, 'Y', true),
+        ...(Object.hasOwn(p, 'role') && { role: oneOf(p.role, actorRoles, 'Vai trò') }),
+        ...(Object.hasOwn(p, 'range') && { range: dataNumber(p.range, 0, 4096, 'Tầm đi', true) }),
+        ...(Object.hasOwn(p, 'accessories') && { accessories: dataArray(p.accessories, 1, productionLimits.accessories, 'Phụ kiện').map(raw => {
+          const a = dataObject(raw, ['assetId', 'stamp', 'tagId', 'point'], 'Phụ kiện');
+          return { assetId: assetId(a.assetId), stamp: stamp(a.stamp), tagId: a.tagId === null ? null : dataId(a.tagId, 'ID tag'), point: dataId(a.point, 'Tên điểm') };
+        }) }) };
     });
     dataUnique(placements.map(p => p.id), 'Bố trí cảnh');
     const backdrop = Object.hasOwn(v, 'backdrop') ? dataArray(v.backdrop, 0, productionLimits.backdropLayers, 'Nền cảnh').map(rawLayer => {
@@ -447,7 +478,7 @@ export function assetDependencies(doc: PixelDocument, id: string, collectionId?:
     usedBy.push({ kind: 'map', id: row.id, name: row.name });
   }
   for (const row of data?.scenes ?? []) {
-    if (maps.has(row.mapId) || row.placements.some(p => p.assetId === id) || row.backdrop?.some(b => b.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
+    if (maps.has(row.mapId) || sceneAssetRefs(row).some(ref => ref.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
   }
   for (const row of data?.collections ?? []) {
     if (row.assets.includes(id)) usedBy.push({ kind: 'collection', id: row.id, name: row.name });

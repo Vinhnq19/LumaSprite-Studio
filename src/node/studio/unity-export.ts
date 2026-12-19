@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { Img } from '../../studio/raster.ts';
 import { celFor, composite, newAsset, newDocument, playback, validateDocument } from '../../studio/pixel/model.ts';
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
-import { isUnityName, type ProductionCatalog, type ProductionKind, type ProductionOrigin, type ProductionStamp,
+import { isUnityName, type ActorRole, type ProductionCatalog, type ProductionKind, type ProductionOrigin, type ProductionStamp,
   type ResolvedExportNames, nightPixels } from '../../studio/production.ts';
-import type { AssetMetadata } from '../../studio/types.ts';
+import type { ActorAction, AssetMetadata } from '../../studio/types.ts';
+import { actionTravel, pivotPixel } from '../../studio/actor.ts';
 import {
   buildPlatformerParallaxLayers,
   buildPlatformerTileset,
@@ -81,6 +82,13 @@ export interface UnityCharacterManifest {
   /** Every frame of the sheet, so a frame outside all clips still becomes a sprite. Clips repeat the ones they play. */
   frames?: UnityFrameExport[];
   clips: UnityClipExport[];
+  /** The sheet has a `_night.png` beside it. Only characters placed as actors do. */
+  night?: true;
+  /** Per-frame data, keyed by the frame's export name (`frames[].name`), never by its place in the sheet or a clip. */
+  points?: { frame: string; name: string; x: number; y: number; front?: boolean; contact?: boolean }[];
+  boxes?: { frame: string; kind: 'hurt' | 'hit'; x: number; y: number; w: number; h: number }[];
+  /** `travelPx` is the distance of one pass of the clip; `stepPx[i]` the part covered during clip frame i when it is uneven. */
+  actions?: { action: ActorAction; clip: string; travelPx: number; stepPx?: number[] }[];
 }
 
 export interface UnityPropYSortSplit {
@@ -125,7 +133,12 @@ export interface UnitySceneInstance {
   state?: string;
   front?: boolean;
   id: string;
-  kind: 'prop' | 'structure';
+  kind: 'prop' | 'structure' | 'actor';
+  /** Actors only. */
+  role?: ActorRole;
+  action?: ActorAction;
+  range?: number;
+  accessories?: { refId: string; point: string; state?: string }[];
   refId: string;
   x: number;
   y: number;
@@ -190,6 +203,8 @@ export interface UnityCharacterInput {
   asset: PixelAsset;
   exportNames?: ResolvedExportNames;
   includeTintBase?: boolean;
+  /** Write a night copy of the sheet when the package has night colours. */
+  night?: boolean;
   clipFrameMeta?: Record<string, Record<number, { hitbox?: AssetMetadata['hitbox']; events?: string[] }>>;
 }
 
@@ -413,6 +428,10 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     addPayload(path, encodePng(img));
     if (night) addPayload(path.replace(/\.png$/, '_night.png'), encodePng(new Img(img.w, img.h, nightPixels(img.data, night, path))));
   };
+  /** Frame by frame before the sheet, so a missing colour names the asset and the frame. */
+  const checkNight = (asset: PixelAsset, frames: Img[]) => {
+    if (night) frames.forEach((img, i) => nightPixels(img.data, night, `“${asset.name}” khung ${i + 1}`));
+  };
 
   let tileSize: TileSize = options.tileSize ?? 16;
   const targetMap = options.document && options.mapId ? options.document.studio?.mapIndex?.[options.mapId] : undefined;
@@ -438,7 +457,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     const { sheetImg, normalImg, colorImgs, rects } = packAssetAllFrames(ch.id, ch.asset, ch.exportNames?.frames);
     const sheetPath = `characters/${ch.id}/sheet.png`;
     const normalPath = `characters/${ch.id}/sheet_n.png`;
-    addPayload(sheetPath, encodePng(sheetImg));
+    const nightSheet = ch.night && night;
+    if (nightSheet) {
+      checkNight(ch.asset, colorImgs);
+      addImage(sheetPath, sheetImg);
+    } else addPayload(sheetPath, encodePng(sheetImg));
     addPayload(normalPath, encodePng(normalImg));
 
     let tintPath: string | undefined;
@@ -454,21 +477,24 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     const clips = buildClipsFromTags(ch.asset, rects, ch.clipFrameMeta, ch.exportNames?.clips);
     validateClipNames(ch.asset, clips, { id: ch.id, keys: seenClipKeys, stableNames: ch.exportNames !== undefined });
 
-    const pivotNorm = ch.asset.metadata.pivot ?? { x: 0.5, y: 0.5 };
+    const { points, boxes, actions } = ch.asset.metadata;
+    const frameNames = new Map(ch.asset.frames.map((f, i) => [f.id, rects[i].name]));
+    const named = <T extends { frameId: string }>({ frameId, ...row }: T) => ({ frame: frameNames.get(frameId)!, ...row });
     characters.push({
       id: ch.id,
       name: ch.asset.name,
       w: ch.asset.w,
       h: ch.asset.h,
-      pivotPx: {
-        x: Math.round(pivotNorm.x * ch.asset.w),
-        y: Math.round(pivotNorm.y * ch.asset.h),
-      },
+      pivotPx: pivotPixel(ch.asset),
       sheet: sheetPath,
       normalMap: normalPath,
       ...(tintPath && { tintSheet: tintPath }),
       ...(ch.exportNames && { frames: allFrames(rects) }),
       clips,
+      ...(nightSheet && { night: true as const }),
+      ...(points && { points: points.map(named) }),
+      ...(boxes && { boxes: boxes.map(named) }),
+      ...(actions && { actions: actions.map(row => ({ action: row.action, clip: clips[ch.asset.tags.findIndex(t => t.id === row.tagId)].name, ...actionTravel(ch.asset, row) })) }),
     });
   }
 
@@ -482,9 +508,10 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     if (spec.ySortSplit && (spec.ySortSplit.splitY <= 0 || spec.ySortSplit.splitY >= h)) {
       throw new Error(`Prop "${propInput.id}" has ySortSplit.splitY ${spec.ySortSplit.splitY}, outside the interior of its ${h}px canvas.`);
     }
-    const { sheetImg, normalImg, rects } = packAssetAllFrames(propInput.id, propInput.asset, propInput.exportNames?.frames);
+    const { sheetImg, normalImg, colorImgs, rects } = packAssetAllFrames(propInput.id, propInput.asset, propInput.exportNames?.frames);
     const sheetPath = `props/${propInput.id}/sheet.png`;
     const normalPath = `props/${propInput.id}/sheet_n.png`;
+    checkNight(propInput.asset, colorImgs);
     addImage(sheetPath, sheetImg);
     addPayload(normalPath, encodePng(normalImg));
 
