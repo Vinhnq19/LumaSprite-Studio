@@ -40,4 +40,4 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T16G | [Hiệu ứng và âm thanh](../plans/T16G-effects-sound-plan.md) | T16F | in progress | Claude · 2026-12-19 | Owner duyệt plan và ba đề xuất ngày 19/12/2026. |
 | T16G1 | [Hình hiệu ứng hai kiểu, tiếng ba bản, trang nghe](../plans/T16G-effects-sound-plan.md) | T16G | done | Claude · 2026-12-19 | Owner thấy các tiếng ổn và giao Claude chọn. Chọn theo số đo, danh sách ở plan. |
 | T16G2 | [Studio: kho tiếng, bảng nối, nghe thử, gói Unity](../plans/T16G-effects-sound-plan.md) | T16G1 | done | Claude · 2026-12-19 | Kho tiếng, bảng nối, tab Tiếng và sự kiện, gói Unity, bản nháp Mistfen mới. |
-| T16G3 | [Unity: phát hiệu ứng và tiếng, khựng khi trúng đòn, bản chơi](../plans/T16G-effects-sound-plan.md) | T16G2 | ready | | Dừng ở mốc Owner chơi thử. Dữ liệu vào ở `.cache/t16g/unity-in/`. |
+| T16G3 | [Unity: phát hiệu ứng và tiếng, khựng khi trúng đòn, bản chơi](../plans/T16G-effects-sound-plan.md) | T16G2 | waiting-owner | Claude · 2026-12-19 | Dừng ở mốc Owner chơi thử. Bản chơi `.cache/t16g/play/LumaMarsh.exe`. |

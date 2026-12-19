@@ -12,7 +12,7 @@ import { productionCatalog, productionRequest } from '../src/node/studio/product
 import { zipFiles } from '../src/node/studio/zip.ts';
 import { housePalette } from '../src/studio/mistfen-props.ts';
 import { celFor, composite, duplicateFrame, newAsset, validateAsset, type PixelAsset } from '../src/studio/pixel/model.ts';
-import { sceneAssetRefs, type ProductionAsset, type ProductionSound } from '../src/studio/production.ts';
+import { type ProductionAsset, type ProductionSound } from '../src/studio/production.ts';
 import type { Cue } from '../src/studio/sound.ts';
 import { nightColour } from './mistfen-night.ts';
 
@@ -78,12 +78,14 @@ const cue = (event: string, sound?: string, effect?: keyof typeof effects, extra
 };
 production.cues = [
   cue('step', 'step-wood', 'step-wood', { surface: 'wood', pitch: .04 }), cue('step', 'step-grass', 'step-grass', { surface: 'grass', pitch: .04 }),
+  // Mud and mixed ground have no sound of their own: wet grass stands in.
+  cue('step', 'step-grass', 'step-grass', { pitch: .04 }), cue('land', 'land-grass', 'land', { pitch: .04 }),
   cue('step', 'step-wood', undefined, { surface: 'wood', assetId: ferryman.id, gain: .6, pitch: .04 }), cue('step', 'step-grass', undefined, { surface: 'grass', assetId: ferryman.id, gain: .6, pitch: .04 }),
   cue('cane', 'cane', undefined, { assetId: ferryman.id, pitch: .04 }),
   cue('jump', 'jump', 'jump', { pitch: .04 }), cue('land', 'land-wood', 'land', { surface: 'wood', pitch: .04 }), cue('land', 'land-grass', 'land', { surface: 'grass', pitch: .04 }),
   cue('dash', 'dash', 'dash', { pitch: .04 }), cue('slide', 'dash', 'dash', { gain: .8, pitch: .04 }), cue('swing', 'swing', undefined, { pitch: .05 }), cue('splash', 'splash', 'splash'), cue('hurt', 'hurt', undefined, { pitch: .04 }),
   cue('step', 'toad-hop', undefined, { assetId: toad.id, pitch: .06 }), cue('croak', 'toad-croak', undefined, { assetId: toad.id, pitch: .06 }), cue('strike', 'toad-hit', 'hit', { assetId: toad.id, pitch: .05 }), cue('defeated', 'toad-defeat', 'mud', { assetId: toad.id }),
-  cue('door-open', 'door-open'), cue('door-close', 'door-close'), cue('chest-open', 'chest-open', 'sparkle'), cue('lamp-on', 'lamp-on'), cue('lamp-off', 'lamp-off'),
+  cue('door-open', 'door-open'), cue('door-close', 'door-close'), cue('chest-open', 'chest-open'), cue('chest-full', undefined, 'sparkle'), cue('lamp-on', 'lamp-on'), cue('lamp-off', 'lamp-off'),
   cue('pickup-coin', 'coin', 'sparkle', { pitch: .03 }), cue('pickup', 'item', 'sparkle'), cue('potion', 'potion'), cue('bag-open', 'bag-open'), cue('slot', 'slot'), cue('talk-letter', 'talk', undefined, { pitch: .05 }),
   cue('ambient-day', 'amb-day'), cue('ambient-night', 'amb-night'), cue('ambient-rain', 'amb-rain'),
 ];
@@ -92,17 +94,27 @@ assert.deepEqual(list.map(s => s.id).filter(key => !used.has(key)), [], 'mọi t
 const stepAt = ferryman.metadata.events!.find(e => e.name === 'step')!;
 ferryman.metadata.events!.push({ frame: stepAt.frame, name: 'cane' });
 
+// The soil tiles and the deck never said what they are made of, so a step on them could not choose its sound. No pixel changes.
+const before3 = JSON.stringify(doc.studio!.tilesets);
+for (const [set, surface] of [['mistfen-grass', 'grass'], ['mistfen-mud', 'mud'], ['mistfen-house', 'wood']] as const) {
+  for (const tile of doc.studio!.tilesets![set].tiles) if (tile.collision !== 'empty' && !tile.attributes?.surface) tile.attributes = { ...tile.attributes, surface };
+}
+const bare = (json: string) => JSON.stringify(JSON.parse(json), (key, value) => key === 'attributes' ? undefined : value);
+assert.equal(bare(JSON.stringify(doc.studio!.tilesets)), bare(before3), 'chỉ thuộc tính của ô được đổi');
+
 const first = store.save(doc.id, doc.revision, doc, 'T16G2: hiệu ứng, tiếng và bảng nối');
-// The walk has a new event, so the scenes take its new stamp.
-const stamp = productionCatalog(first).assets[ferryman.id].stamp;
-for (const scene of first.studio!.production!.scenes) if (sceneAssetRefs(scene).some(ref => ref.assetId === ferryman.id)) for (const p of scene.placements) if (p.assetId === ferryman.id) p.stamp = stamp;
-const saved = store.save(first.id, first.revision, first, 'T16G2: xác nhận ông lái đò có sự kiện gậy');
+// The walk has a new event and the tiles say what they are, so the scenes take the new stamps.
+const now = productionCatalog(first);
+for (const scene of first.studio!.production!.scenes) {
+  scene.mapSha256 = now.maps[scene.mapId];
+  for (const p of scene.placements) if (p.assetId === ferryman.id) p.stamp = now.assets[ferryman.id].stamp;
+}
+const saved = store.save(first.id, first.revision, first, 'T16G: cảnh nhận ông lái đò có sự kiện gậy và ô đất có mặt đất');
 
 // 4. Nothing else moved, and the stored effects are the grids.
 const after = productionCatalog(saved), full = store.load(saved.id, true);
 assert.deepEqual(saved.assets.slice(0, oldIds.length).map(a => a.id), oldIds, 'ID tài sản cũ phải giữ nguyên');
 for (const old of oldIds) if (old !== ferryman.id) assert.equal(after.assets[old].stamp.sha256, before.assets[old].stamp.sha256, `${old}: nội dung đổi`);
-assert.deepEqual(after.maps, before.maps);
 for (const { asset, frames } of made) { const stored = full.assets.find(a => a.id === asset.id)!; stored.frames.forEach((f, i) => assert.deepEqual(composite(stored, f.id).data, frames[i], `${asset.name} khung ${i + 1}`)); }
 for (const scene of saved.studio!.production!.scenes) {
   const result = productionRequest({ mode: 'production', operation: 'unity-package', root, projectId: saved.id, revision: saved.revision, collectionId: 'village', sceneId: scene.id, draft: true });

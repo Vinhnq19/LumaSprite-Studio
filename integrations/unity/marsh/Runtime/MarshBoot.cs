@@ -14,6 +14,8 @@ public sealed class MarshBoot : MonoBehaviour
     public bool ManualStep, House;
     /// <summary>The house with the interface of T16F: talk, bag, HUD and items. Needs a package that brings them.</summary>
     public bool Interface;
+    /// <summary>Effects, sounds and the freeze of a blow (T16G). Needs a package with a cue table.</summary>
+    public bool Effects;
     /// <summary>How near the player must stand to talk, and how far away the talk ends, in pixels.</summary>
     public const int TalkReach = 28, TalkBreak = 48;
     /// <summary>Shown by the play builds before T16F; the interface has the approved lines.</summary>
@@ -26,10 +28,16 @@ public sealed class MarshBoot : MonoBehaviour
 
     void Update()
     {
-        if (!House || ManualStep) return;
+        if (ManualStep) return;
+        if (Cues)
+        {
+            if (Input.GetKeyDown(KeyCode.V)) { string said = Cues.NextVolume(); if (Ui) Ui.Notice(said); }
+            Cues.Advance(Time.deltaTime * 1000);
+        }
+        if (!House) return;
         if (Ui) { Ui.ReadKeys(); Ui.Advance(Time.unscaledDeltaTime * 1000); return; }
         // The player goes back to the start later this frame, so an E pressed with it would act from the old place.
-        if (Input.GetKeyDown(KeyCode.R)) { foreach (var actor in Actors) actor.ResetActor(); return; }
+        if (Input.GetKeyDown(KeyCode.R)) { foreach (var actor in Actors) actor.ResetActor(); if (Cues) Cues.StartOver(); return; }
         var point = new Vector2((float)View.Sim.X,(float)View.Sim.Y+1)/32;
         var target = LumaStateProp.Nearest(props,point);
         var npc = NearestNpc();
@@ -74,6 +82,7 @@ public sealed class MarshBoot : MonoBehaviour
 
     public LumaStateProp[] Props => props;
     public MarshInterface Ui { get; private set; }
+    public MarshCues Cues { get; private set; }
 
     /// <summary>Runs after each simulation step, so actors and blows do not depend on the frame rate.</summary>
     void StepActors()
@@ -83,9 +92,12 @@ public sealed class MarshBoot : MonoBehaviour
         var (x, y, w, h) = sim.HitBox;
         foreach (var actor in Actors)
         {
+            actor.Flash(false); // the freeze of the last blow is over
             actor.Advance(MeasureSim.StepMs);
             if (actor.Talking && !Near(actor, TalkBreak)) actor.StopTalking();
-            if (w > 0 && !struck.Contains(actor) && actor.HurtBy(new RectInt(x, y, w, h)) && actor.Hit()) struck.Add(actor);
+            if (w <= 0 || struck.Contains(actor) || !actor.HurtBy(new RectInt(x, y, w, h), out var meet) || !actor.Hit()) continue;
+            struck.Add(actor);
+            if (Cues) Cues.Strike(actor, meet);
         }
     }
 
@@ -102,6 +114,7 @@ public sealed class MarshBoot : MonoBehaviour
             Backdrop.CameraLeftPx = View.CameraLeft;
             Backdrop.Apply();
         }
+        if (Cues) Cues.Player.Redraw();
         if (Ui) Ui.Draw(); // after the night switch, which flying items follow
     }
 
@@ -134,6 +147,7 @@ public sealed class MarshBoot : MonoBehaviour
         View.Stepped += StepActors;
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;
         if (Interface) Ui = MarshInterface.Create(this, "LumaSprite/village-draft");
+        if (Effects) Cues = MarshCues.Create(this, "LumaSprite/village-draft");
     }
 
     /// <summary>Reads only what the importer put in the Tilemaps, so a wrong import shows up as wrong movement.</summary>

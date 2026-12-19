@@ -29,6 +29,7 @@ public static class LumaActorBuilder
             try
             {
                 var actor = go.AddComponent<LumaActor>();
+                actor.assetId = ch.id;
                 actor.displayName = ch.name;
                 actor.ppu = manifest.ppu;
                 actor.pivotX = ch.pivotPx.x;

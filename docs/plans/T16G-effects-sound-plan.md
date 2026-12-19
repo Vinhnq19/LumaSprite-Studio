@@ -114,7 +114,7 @@ Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố đ�
   - A: nhảy, đáp gỗ, lướt, trúng đòn, cóc nhảy, cóc kêu, cóc trúng đòn, cửa mở, rương mở, đèn tắt, nhặt đồ, đổi ô, chữ thoại.
   - B: rơi nước, đèn bật, nhặt xu, uống thuốc, mở túi, đầm ngày, đầm đêm, mưa.
   - C: bước gỗ, bước cỏ, gậy, đáp cỏ, vung kiếm, cóc tan, cửa đóng.
-- Hình: kiểu **A** (có viền). Owner chưa nói riêng về hình, nên đây là lựa chọn tạm. A có 69,7% pixel nổi trên nền (tương phản từ 1,5), B 67,7%, tính trên ngày, đêm, mưa. Hai kiểu gần ngang nhau, đổi sang B chỉ cần sửa `look` trong `picks.json` rồi chạy lại script.
+- Hình: kiểu **A** (có viền). Owner xác nhận ngày 19/12/2026. A có 69,7% pixel nổi trên nền (tương phản từ 1,5), B 67,7%, tính trên ngày, đêm, mưa. Hai kiểu gần ngang nhau, đổi sang B chỉ cần sửa `look` trong `picks.json` rồi chạy lại script.
 
 **T16G2 · Studio**
 1. Dự án giữ được tiếng: kho tệp WAV theo SHA trong `.pxl/resources/`, kèm tên, giấy phép, nguồn, lặp hay không, âm lượng. Kiểm đầu tệp và giới hạn dung lượng khi nhập. Lưu, mở lại, Undo, xóa.
@@ -143,6 +143,18 @@ Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố đ�
 5. Nền: chuyển ngày sang đêm và bật tắt mưa bằng cách chuyển dần, không cắt ngang. Tiếng xa nhân vật nhỏ dần.
 6. `run-marsh.ps1 -Effects`, dùng `.cache/t16g`, bản chơi `.cache/t16g/play/LumaMarsh.exe`.
 7. **Dừng:** Owner chơi thử và nghe thật.
+
+**Đã làm (T16G3)**
+
+- Gói vào dự án Unity: `LumaSpritePackage` nhận `sounds/*.wav` (chỉ WAV mono 16-bit 44,1 kHz như Studio ghi), kiểm bảng nối trỏ đúng tiếng, hiệu ứng và asset. `LumaCueBuilder` đặt cách nén (ngắn: PCM nạp sẵn, nền: Vorbis) và tạo `Cues/cues.asset` (`LumaCueTable`). GUID giữ nguyên khi nhập lại và khi nhập bản đã đổi tên.
+- `LumaCuePlayer`: tối đa 24 hiệu ứng và 16 tiếng ngắn cùng lúc, hết chỗ thì thay cái cũ nhất. Hiệu ứng nằm riêng trong cảnh, có đồng hồ riêng. Nền chuyển dần trong 1,5 giây. Tiếng giữ nguyên tới 96 px và tắt hẳn ở 360 px.
+- `MarshCues`: báo sự kiện của Ranger, cóc, ông lái đò, cửa, rương, đèn và giao diện. Bước chân lấy từ số đo chân chạm đất đã có trong dữ liệu T15 (khung 3 và 7 của Run). Tiếng vung kêu trước lưỡi kiếm 60 ms.
+- Trúng đòn: tia ở chỗ giao hai hộp, cóc lóe một màu trong viền tối (`LumaFlash`), `MeasureView.Freeze(5)`. Không ai gọi thì mô phỏng chạy y như cũ. Phím nhả rồi bấm lại trong lúc khựng được tính là lần bấm mới.
+- Phím **V**: âm lượng 100%, 50%, tắt. Dòng báo hiện ở góc phải trên 1,4 giây.
+- Bản nháp được tạo lại với cùng hình và tiếng. Ô cỏ, ô bùn và sàn gỗ trước đây chưa ghi `surface` nên bước chân không biết mình đang ở đâu. Giờ đã ghi, không đổi pixel nào. Bùn và đất lẫn dùng tiếng cỏ. Bảng nối có 34 dòng; lấp lánh của rương chuyển sang lúc nắp mở hẳn (`chest-full`).
+- Cảnh `house-5` có sàn liền khối nên không rơi xuống nước được. Tiếng và hình nước được thử ở bản đồ đầm lầy trong bài thử Unity; Owner sẽ gặp nó khi ghép màn T17.
+- Bản nháp nay ở `.cache/t16g/draft-6dae7C`. `scripts/mistfen-vfx-check.ts` ghi dữ liệu để Unity đối chiếu và 12 gói nhỏ để thử bộ nhập, 11 gói có một lỗi.
+- Chạy lại: `pwsh -NoProfile -File integrations/unity/marsh/run-marsh.ps1 -Effects` (thêm `-SkipBuild` để chỉ thử).
 
 ## Kiểm chứng
 

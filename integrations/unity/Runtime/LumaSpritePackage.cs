@@ -122,9 +122,17 @@ public sealed class LumaPackageManifestData
     public bool night;
     /// <summary>"day" or "night": how the scene starts. Empty means day.</summary>
     public string time;
+    /// <summary>The package carries the project's table from events to effects and sounds (T16G).</summary>
+    public bool hasCues;
+    public List<LumaSoundData> sounds = new List<LumaSoundData>();
+    public List<LumaCueData> cues = new List<LumaCueData>();
 
     public static string NightPath(string path) => path.Substring(0, path.Length - ".png".Length) + "_night.png";
 }
+
+public sealed class LumaSoundData { public string id, name, file; public double seconds; public bool loop; }
+/// <summary>Empty strings mean any ground, any asset and no effect. Asset and effect are IDs of this package.</summary>
+public sealed class LumaCueData { public string eventName, surface, asset, effect; public List<string> sounds = new List<string>(); public double gain, pitch; }
 
 public sealed class LumaBackdropData
 {
@@ -290,7 +298,8 @@ public static class LumaSpritePackage
         E8Assets.Check(!path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase), "ZIP_META_FORBIDDEN " + path);
         string ext = Path.GetExtension(path);
         E8Assets.Check(string.Equals(ext, ".png", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase), "ZIP_UNSUPPORTED_EXTENSION " + path);
+            || string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase)
+            || (string.Equals(ext, ".wav", StringComparison.Ordinal) && path.StartsWith("sounds/", StringComparison.Ordinal)), "ZIP_UNSUPPORTED_EXTENSION " + path);
         foreach (string seg in path.Split('/'))
         {
             E8Assets.Check(!seg.EndsWith(".", StringComparison.Ordinal) && !seg.EndsWith(" ", StringComparison.Ordinal),
@@ -413,6 +422,7 @@ public static class LumaSpritePackage
         }
         ValidateActors(manifest);
         ValidateInterface(manifest);
+        ValidateCues(manifest, entries);
         var seenStructIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var st in manifest.structures)
         {
@@ -611,6 +621,35 @@ public static class LumaSpritePackage
         return list;
     }
 
+    /// <summary>Every sound is the plain mono 16-bit WAV Studio writes, and every row points at something in this package.</summary>
+    static void ValidateCues(LumaPackageManifestData manifest, Dictionary<string, byte[]> entries)
+    {
+        const int rate = 44100;
+        var sounds = new Dictionary<string, LumaSoundData>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in manifest.sounds)
+        {
+            ValidateSafeIdentifier(s.id, "sound.id");
+            E8Assets.Check(!sounds.ContainsKey(s.id), "DUPLICATE_SOUND_ID " + s.id);
+            sounds.Add(s.id, s);
+            E8Assets.Check(s.file == "sounds/" + s.id + ".wav" && manifest.fileHashes.ContainsKey(s.file), "INVALID_SOUND_FILE " + s.id);
+            byte[] wav = entries[s.file];
+            bool plain = wav.Length > 44 && wav.Length <= 44 + rate * 30 * 2 && Encoding.ASCII.GetString(wav, 0, 4) == "RIFF" && Encoding.ASCII.GetString(wav, 8, 8) == "WAVEfmt "
+                && Encoding.ASCII.GetString(wav, 36, 4) == "data" && BitConverter.ToInt32(wav, 16) == 16 && BitConverter.ToInt16(wav, 20) == 1 && BitConverter.ToInt16(wav, 22) == 1
+                && BitConverter.ToInt32(wav, 24) == rate && BitConverter.ToInt32(wav, 4) == wav.Length - 8 && BitConverter.ToInt32(wav, 28) == rate * 2 && BitConverter.ToInt16(wav, 32) == 2 && BitConverter.ToInt16(wav, 34) == 16 && BitConverter.ToInt32(wav, 40) == wav.Length - 44 && wav.Length % 2 == 0;
+            E8Assets.Check(plain && Math.Abs(s.seconds - (wav.Length - 44) / 2 / (double)rate) < 1e-6, "INVALID_SOUND " + s.id);
+        }
+        var rows = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var c in manifest.cues)
+        {
+            E8Assets.Check(c.eventName != "" && rows.Add(c.eventName + "\n" + c.surface + "\n" + c.asset), "DUPLICATE_CUE " + c.eventName);
+            E8Assets.Check(c.effect == "" || manifest.props.Exists(p => p.id == c.effect && p.states.Count > 0), "CUE_EFFECT_MISSING " + c.effect);
+            E8Assets.Check(c.asset == "" || manifest.characters.Exists(x => x.id == c.asset) || manifest.props.Exists(p => p.id == c.asset), "CUE_ASSET_MISSING " + c.asset);
+            E8Assets.Check((c.effect != "" || c.sounds.Count > 0) && new HashSet<string>(c.sounds).Count == c.sounds.Count, "EMPTY_OR_REPEATED_CUE " + c.eventName);
+            foreach (string id in c.sounds) E8Assets.Check(sounds.TryGetValue(id, out var s) && s.id == id && (!s.loop || c.sounds.Count == 1), "CUE_SOUND_MISSING " + id);
+            E8Assets.Check(c.gain >= 0 && c.gain <= 1 && c.pitch >= 0 && c.pitch <= 0.5, "INVALID_CUE " + c.eventName);
+        }
+    }
+
     public static LumaPackageManifestData ParsePackageManifest(string jsonText)
     {
         var root = Json.Parse(jsonText) as Dictionary<string, object>;
@@ -768,6 +807,16 @@ public static class LumaSpritePackage
         }
         m.night = OptBool(root, "night");
         m.time = OptStr(root, "time");
+        m.hasCues = Json.Arr(root, "cues") != null;
+        E8Assets.Check(m.hasCues == (Json.Arr(root, "sounds") != null), "CUES_WITHOUT_SOUNDS");
+        foreach (var s in Objects(root, "sounds"))
+            m.sounds.Add(new LumaSoundData { id = OptStr(s, "id"), name = OptStr(s, "name"), file = OptStr(s, "file"), seconds = OptDouble(s, "seconds"), loop = OptBool(s, "loop") });
+        foreach (var c in Objects(root, "cues"))
+        {
+            var cue = new LumaCueData { eventName = OptStr(c, "event"), surface = OptStr(c, "surface"), asset = OptStr(c, "asset"), effect = OptStr(c, "effect"), gain = OptDouble(c, "gain"), pitch = OptDouble(c, "pitch") };
+            foreach (object take in Json.Arr(c, "sounds") ?? new List<object>()) cue.sounds.Add(take as string ?? "");
+            m.cues.Add(cue);
+        }
         var layers = Json.Arr(root, "backdrop");
         if (layers != null)
         {

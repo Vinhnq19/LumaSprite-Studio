@@ -128,10 +128,23 @@ public static class MarshBuild
                     .Concat(backdrop.layers.SelectMany(l => l.day.Concat(l.night)).Select(Key))
                     .Concat(water.SelectMany(t => t.frames.Concat(t.nightFrames).Append(t.nightSprite)).Select(Key)));
             }
-            string keys = spriteKeys(), atmosphere = atmosphereKeys();
+            // T16G: the cue table, its sounds and effects.
+            string cueKeys() => !package.hasCues ? "" : Key(Cues()) + string.Join(",", Cues().cues.SelectMany(c => c.sounds.Cast<UnityEngine.Object>().Append(c.effect)).Where(o => o).Select(Key));
+            LumaCueTable Cues() => AssetDatabase.LoadAssetAtPath<LumaCueTable>(village + "/Cues/cues.asset");
+            string keys = spriteKeys(), atmosphere = atmosphereKeys(), cues = cueKeys();
+            if (package.hasCues)
+            {
+                Check(Cues().cues.Length == package.cues.Count && Cues().cues.All(c => c.sounds.All(s => s) && (c.effect || c.sounds.Length > 0)), "Every cue has its effect and sounds");
+                foreach (var s in package.sounds)
+                {
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(village + "/" + s.file);
+                    Check(clip.channels == 1 && clip.frequency == 44100 && Math.Abs(clip.samples - s.seconds * 44100) < 0.5, "Sound " + s.id + " keeps its length");
+                }
+            }
             LumaSpriteUnityImporter.ImportPackage(house);
             Check(guid == AssetDatabase.AssetPathToGUID(path) && spriteKeys() == keys, "Door GUID and frame IDs on reimport");
             Check(atmosphereKeys() == atmosphere, "Night, backdrop and water sprite IDs on reimport");
+            Check(cueKeys() == cues, "Cue table, sound and effect IDs on reimport");
             var map = AssetDatabase.LoadAssetAtPath<GameObject>(village+"/Maps/house-5.prefab");
             Check(map.GetComponentsInChildren<LumaStateProp>().Length == package.instances.Count(i => i.kind == "prop"), "Every prop of the scene");
             string again = Path.Combine(Arg("-luma-in"), "house-5-again.zip");
@@ -189,6 +202,7 @@ public static class MarshBuild
                 LumaSpriteUnityImporter.ImportPackage(house);
                 Check(actorKeys() == actors, "Actor IDs after going back to the first package");
                 Check(interfaceKeys() == parts, "Interface IDs after going back to the first package");
+                Check(cueKeys() == cues, "Cue table, sound and effect IDs after a renamed package and back");
                 if (hasInterface)
                 {
                     // Studio takes the borders away: they go, and so does the importer's label, but not one of the user's.
@@ -202,6 +216,7 @@ public static class MarshBuild
                     Check(Framed(panel.id).border.x == panel.sliceLeft && Labels() == "LumaSlice,Mine" && interfaceKeys() == parts, "Borders come back, same IDs");
                 }
                 boot.Interface = hasInterface;
+                boot.Effects = package.hasCues;
                 Check(AssetDatabase.LoadAssetAtPath<GameObject>(village + "/Maps/house-5.prefab").GetComponentsInChildren<LumaActor>().Length == 2, "Two actors in the scene");
             }
             boot.House = true;

@@ -53,6 +53,13 @@ namespace LumaMeasure
         /// <summary>The player stands still while a menu has the keys. R, N, Tab and Esc keep working.</summary>
         public bool InputLocked { get => inputLocked; set { inputLocked = value; if (value) pending = None; } }
         bool inputLocked;
+        /// <summary>Skips this many simulation steps, for a blow that lands. Nothing calls it in the T15 course, so its numbers stay.
+        /// A key pressed meanwhile counts with the first step after it.</summary>
+        public void Freeze(int steps) => frozen = Math.Max(frozen, steps);
+        public bool Frozen => frozen > 0;
+        int frozen;
+        bool thawed;
+        MeasureButtons lastHeld;
         bool shownNight;
         int cap, demoIndex, demoLeft;
         double accumulatedMs, droppedMs, fpsSeconds;
@@ -257,7 +264,11 @@ namespace LumaMeasure
             while (accumulatedMs + 1e-8 >= MeasureSim.StepMs)
             {
                 accumulatedMs = Math.Max(0, accumulatedMs - MeasureSim.StepMs);
-                if (demo == null) Step(held | pending);
+                if (frozen > 0) { frozen--; thawed = true; continue; }
+                // A key let go and pressed again during the freeze is still down for the simulation: one step without it makes it a new press.
+                var again = thawed ? pending & lastHeld : None;
+                thawed = false;
+                if (demo == null) Step(lastHeld = (held | pending) & ~again);
                 else
                 {
                     Step(demo[demoIndex].buttons);
@@ -272,7 +283,7 @@ namespace LumaMeasure
                         else demoLeft = demo[demoIndex].steps;
                     }
                 }
-                pending = None;
+                pending = again;
             }
         }
 
@@ -302,7 +313,9 @@ namespace LumaMeasure
 
         void ClearInput()
         {
-            pending = None;
+            pending = lastHeld = None;
+            thawed = false;
+            frozen = 0;
             accumulatedMs = 0;
             demo = null;
             demoSnapshots = null;

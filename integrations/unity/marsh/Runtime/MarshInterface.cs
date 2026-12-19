@@ -48,7 +48,8 @@ public sealed class MarshInterface : MonoBehaviour
     string folder, drawn;
     SpriteRenderer image;
     LumaFont.Layout speech;
-    float letterMs;
+    float letterMs, noticeMs;
+    string notice = "";
     MeasureSim watched;
     MeasureState lastState;
     int lastSteps;
@@ -94,6 +95,10 @@ public sealed class MarshInterface : MonoBehaviour
         return (state == null ? prop.states[0] : Array.Find(prop.states, s => s.name == state)).frames[0];
     }
 
+    /// <summary>A short line at the top, for a setting that a key just changed.</summary>
+    public void Notice(string text) { notice = text; noticeMs = 1400; }
+    void Sound(string name) { if (boot.Cues) boot.Cues.Here(name); }
+
     // ---- the player's side
 
     public void ReadKeys()
@@ -122,14 +127,16 @@ public sealed class MarshInterface : MonoBehaviour
         Picked = 0;
         Speaker = null;
         SetBag(false);
+        if (boot.Cues) boot.Cues.StartOver();
     }
 
-    public void ToggleBag() { if (!Speaker) SetBag(!BagOpen); }
+    public void ToggleBag() { if (Speaker) return; SetBag(!BagOpen); if (BagOpen) Sound("bag-open"); }
     void SetBag(bool open) { BagOpen = open; boot.View.InputLocked = open; }
 
     public void Pick(int dx, int dy)
     {
         int column = Mathf.Clamp(Picked % 4 + dx, 0, 3), row = Mathf.Clamp(Picked / 4 + dy, 0, LumaBag.Places / 4 - 1);
+        if (Picked != row * 4 + column) Sound("slot");
         Picked = row * 4 + column;
     }
 
@@ -139,7 +146,7 @@ public sealed class MarshInterface : MonoBehaviour
         if (BagOpen)
         {
             // The life bar takes the potion only when something is missing.
-            if (Bag[Picked].item == Potion && Life < FullLife && Life > 0) { Bag.TakeOne(Picked); Life = Math.Min(FullLife, Life + 2); }
+            if (Bag[Picked].item == Potion && Life < FullLife && Life > 0) { Bag.TakeOne(Picked); Life = Math.Min(FullLife, Life + 2); Sound("potion"); }
             return;
         }
         if (Speaker) { NextLine(); return; }
@@ -163,6 +170,8 @@ public sealed class MarshInterface : MonoBehaviour
     {
         if (!Bag.Add(goods)) return false;
         foreach (var (item, count) in goods) flights.Add(new Flight { item = item, count = count, x = from.x, y = from.y });
+        // One sound for the lot, and coins ring.
+        if (boot.Cues) boot.Cues.On(goods.Any(g => g.item == Coin) ? "pickup-coin" : "pickup", new Vector2(from.x, from.y + 8));
         return true;
     }
 
@@ -243,8 +252,9 @@ public sealed class MarshInterface : MonoBehaviour
         if (Speaker && Letters < speech.glyphs.Count)
         {
             letterMs += ms;
-            while (letterMs >= LetterMs && Letters < speech.glyphs.Count) { letterMs -= LetterMs; Letters++; }
+            while (letterMs >= LetterMs && Letters < speech.glyphs.Count) { letterMs -= LetterMs; if (Letters++ % 3 == 0) Sound("talk-letter"); }
         }
+        if (noticeMs > 0 && (noticeMs -= ms) <= 0) notice = "";
         foreach (var f in flights) f.ms += ms;
         flights.RemoveAll(f => f.ms >= FlightMs);
     }
@@ -265,7 +275,7 @@ public sealed class MarshInterface : MonoBehaviour
         int head = Mathf.FloorToInt((float)boot.View.Sim.Y) + 60;
         bool open = Speaker && Letters < speech.glyphs.Count && (int)(Letters * LetterMs / MouthMs) % 2 == 0;
         // Nothing changed, nothing to draw.
-        string now = string.Join("|", LumaNight.On, boot.View.CameraLeft, target, head, Life, Counted(Coin), Counted(Key), Speaker ? $"{Line}.{Letters}.{open}" : "", BagOpen ? Picked : -1,
+        string now = string.Join("|", notice, LumaNight.On, boot.View.CameraLeft, target, head, Life, Counted(Coin), Counted(Key), Speaker ? $"{Line}.{Letters}.{open}" : "", BagOpen ? Picked : -1,
             string.Join(",", flights.Select(f => (int)f.ms)), BagOpen ? string.Join(",", Enumerable.Range(0, LumaBag.Places).Select(i => Bag[i].count)) : "");
         if (now == drawn) return;
         drawn = now;
@@ -276,6 +286,7 @@ public sealed class MarshInterface : MonoBehaviour
         foreach (var f in flights) DrawFlight(f);
         if (Speaker) DrawTalk(Speaker.displayName, speech, Letters, open ? "Talk" : "Normal");
         if (BagOpen) DrawBag();
+        if (notice != "") Plate(notice, Width - 5 - Wide(notice) - 14, 5);
         Canvas.Show();
     }
 

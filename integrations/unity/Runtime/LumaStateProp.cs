@@ -16,11 +16,15 @@ public sealed class LumaStateProp : MonoBehaviour
         public Rect interaction, collision;
     }
 
+    /// <summary>Export ID, the same for every copy in a scene.</summary>
+    public string assetId;
     public State[] states;
     public string initial;
     public string Current => states[index].name;
     public event Action<string> Changed;
     public event Action Interacted;
+    /// <summary>The new state, only when a press or the end of a clip led to it. Loading, resetting and <see cref="SetState"/> stay silent.</summary>
+    public event Action<string> Turned;
     /// <summary>Shared by every state prop; see <see cref="LumaNight.Set"/>.</summary>
     public static bool Night;
     int index, frame;
@@ -62,11 +66,13 @@ public sealed class LumaStateProp : MonoBehaviour
         return best;
     }
 
+    void Turn(string key) { SetState(key); Turned?.Invoke(key); }
+
     public void Press()
     {
         var s = states[index];
         if (s.trigger == "end") return;
-        if (s.trigger == "press") SetState(s.next);
+        if (s.trigger == "press") Turn(s.next);
         Interacted?.Invoke();
     }
 
@@ -88,7 +94,7 @@ public sealed class LumaStateProp : MonoBehaviour
         {
             elapsed -= s.milliseconds[frame];
             if (frame + 1 < s.frames.Length) frame++;
-            else if (s.trigger == "end") { SetState(s.next); return; }
+            else if (s.trigger == "end") { Turn(s.next); return; }
             else if (s.loop) frame = 0;
             else { elapsed = 0; return; }
             Show();

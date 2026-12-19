@@ -44,7 +44,8 @@ public sealed class LumaActor : MonoBehaviour
     /// <summary>Idle passes before a wandering NPC walks again, and hits a creature takes before it stays down.</summary>
     public const int RestPasses = 2, HitsToDefeat = 3;
 
-    public string displayName, role, startAction;
+    /// <summary><see cref="assetId"/> is the export ID of the character, the same for every copy in a scene.</summary>
+    public string assetId, displayName, role, startAction;
     public int ppu = 32, pivotX, pivotY, range;
     public Clip[] clips;
     public SpriteRenderer body;
@@ -68,7 +69,7 @@ public sealed class LumaActor : MonoBehaviour
 
     int clip, frame, passes, homeX, wanted = -1;
     double elapsed, passX;
-    bool placed, started, advancing, raising, restart, moving;
+    bool placed, started, advancing, raising, restart, moving, flashing;
 
     void Awake()
     {
@@ -267,12 +268,24 @@ public sealed class LumaActor : MonoBehaviour
     public RectInt OnMap(RectInt box) => new RectInt(
         PixelX + (Facing < 0 ? MirrorX(pivotX, box.x, box.width) : box.x) - pivotX, PixelY + pivotY - box.yMax, box.width, box.height);
 
-    /// <summary>True when the box touches a hurt box of the frame on screen.</summary>
-    public bool HurtBy(RectInt mapBox)
+    public bool HurtBy(RectInt mapBox) => HurtBy(mapBox, out _);
+
+    /// <summary>True when the box touches a hurt box of the frame on screen; <paramref name="meet"/> is the part they share.</summary>
+    public bool HurtBy(RectInt mapBox, out RectInt meet)
     {
-        foreach (var box in Current.hurt) if (OnMap(box).Overlaps(mapBox)) return true;
+        foreach (var box in Current.hurt)
+        {
+            meet = OnMap(box);
+            if (!meet.Overlaps(mapBox)) continue;
+            meet.ClampToBounds(mapBox);
+            return true;
+        }
+        meet = default;
         return false;
     }
+
+    /// <summary>One light colour inside the outline, until it is switched off.</summary>
+    public void Flash(bool on) { if (flashing != on) { flashing = on; Show(); } }
 
     /// <summary>Draws the current frame by day or night. Never changes the frame or raises an event.</summary>
     public void Show()
@@ -280,6 +293,7 @@ public sealed class LumaActor : MonoBehaviour
         var f = Current;
         bool night = LumaNight.On;
         body.sprite = night && f.night ? f.night : f.day;
+        if (flashing) body.sprite = LumaFlash.Of(body.sprite);
         Place(body, 0, 0);
         foreach (var held in accessories)
         {

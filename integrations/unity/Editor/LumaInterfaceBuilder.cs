@@ -34,7 +34,7 @@ public static class LumaInterfaceBuilder
         return items;
     }
 
-    static T Save<T>(string root, string folder, string id, Action<T> fill) where T : ScriptableObject
+    internal static T Save<T>(string root, string folder, string id, Action<T> fill) where T : ScriptableObject
     {
         if (!AssetDatabase.IsValidFolder(root + "/" + folder)) AssetDatabase.CreateFolder(root, folder);
         string path = root + "/" + folder + "/" + id + ".asset";

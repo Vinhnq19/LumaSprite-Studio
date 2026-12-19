@@ -31,6 +31,7 @@ public static class LumaPropBuilder
                     milliseconds=s.frames.Select(f=>Math.Max(1,f.durationMs)).ToArray(),
                     interaction=Local(s.interaction), collision=Local(s.hasCollision?s.collision:p.collisionRect)
                 }).ToArray();
+                prop.assetId = p.id;
                 prop.initial = prop.states[0].name;
                 prop.SetState(prop.initial);
                 if (items.TryGetValue(p.id, out var item)) go.AddComponent<LumaPickup>().item = item;

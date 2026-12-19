@@ -138,7 +138,11 @@ public static class LumaSpriteUnityImporter
         }
 
         // 5. Studio collections get Tile assets and a Tilemap prefab. The built-in slices draw their tilesets themselves.
-        if (stableNames) LumaTilemapBuilder.Build(receipt.Manifest, normalizedRoot, physicalDest);
+        if (stableNames)
+        {
+            LumaTilemapBuilder.Build(receipt.Manifest, normalizedRoot, physicalDest);
+            LumaCueBuilder.Build(receipt.Manifest, normalizedRoot);
+        }
 
         // 6. Configure tileset textures (point, uncompressed, readable; parallax uses Repeat wrap).
         foreach (string relPath in receipt.Manifest.fileHashes.Keys)
