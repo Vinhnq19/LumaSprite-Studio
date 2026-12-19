@@ -671,3 +671,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: Antigravity báo hết hạn mức tạo ảnh ngay lần đầu, nên năm ảnh ý tưởng do Codex image_gen tạo, mỗi lần một ảnh. Ảnh cảnh gửi đi không có Ranger. Icon do Claude vẽ lại trên lưới 16×16 vì ảnh ý tưởng ra khoảng 21 ô, không thu nhỏ.
 - State: waiting-owner — chờ Owner chọn kiểu A, B hoặc C.
 - Next: theo kiểu được chọn, vẽ khung 9 mảnh, ô đồ, ô đang chọn, thanh máu, con trỏ, tooltip, hình ngoài cảnh của ba vật phẩm, hai nét mặt chân dung, rồi dừng ở mốc Owner duyệt hình của T16F1.
+
+## 2026-12-19 14:18 · Claude · T16F1
+- Done: Owner chọn kiểu A. Vẽ đủ bộ hình ở `.cache/t16f/final/` (20 PNG và `frames.json`): khung lớn (lề 16), khung nhỏ (lề 8), ô đồ, ô đang chọn, khung và ruột thanh máu, tim, phím, con trỏ, ba icon 16×16, ba hình ngoài cảnh riêng kèm bản đêm, chân dung hai nét mặt. Sáu màn hình mẫu dựng từ chính các mảnh này: `out/review/t16f/ui-*.png`. Mã: `.cache/t16f/ui.ts`, phông `.cache/t16f/font.ts`.
+- Checks: hai khung, mỗi khung 48 cỡ từ nhỏ nhất tới 320×208: góc giữ nguyên pixel, không hở, viền liền. Mọi vật phẩm và chân dung kín viền. Phông đủ 134 chữ có dấu. Pixel lẻ: chân dung 3,8 và 3,9%, đồng xu 5,0 và 6,7%, lọ thuốc 14,8 và 8,8%, chìa khóa 18,5 và 13,8% (icon rồi hình ngoài cảnh, đã tính vào hình chỉ 8 tới 16 px). Không chạy `npm test` vì chưa sửa mã dự án.
+- Notes: khung phải lát (Tiled), không kéo giãn: cạnh và lòng lặp 32 px từ trái và từ trên, góc phải và dưới giữ nguyên. Đồng xu dùng hai màu vàng của đèn nên ban đêm vẫn sáng, chờ Owner quyết.
+- State: waiting-owner — chờ Owner duyệt hình T16F1, và duyệt ba đến bốn câu thoại.
+- Next: khi Owner duyệt, làm T16F2 theo plan (asset `ui` có bốn lề 9 mảnh, phông là asset, vật phẩm nối icon với hình ngoài cảnh).

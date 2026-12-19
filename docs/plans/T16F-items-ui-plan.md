@@ -1,6 +1,6 @@
 # T16F · Vật phẩm và giao diện game Mistfen
 
-Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Đang ở T16F1, ba ảnh mẫu giao diện đã xong, **chờ Owner chọn một kiểu**.
+Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng). T16F1 đã vẽ đủ bộ, **chờ Owner duyệt hình** trước khi làm T16F2.
 
 ## Mục tiêu
 
