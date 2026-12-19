@@ -37,7 +37,7 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T16F1 | [Hình giao diện, phông, vật phẩm, chân dung](../plans/T16F-items-ui-plan.md) | T16F | done | Claude vẽ trên lưới, Codex image_gen tạo ảnh ý tưởng · 2026-12-19 | Owner chọn kiểu A và duyệt hình. Pixel ở `.cache/t16f/final/`, ảnh xem ở `out/review/t16f/`. |
 | T16F2 | [Studio: khung 9 mảnh, phông, icon vật phẩm, gói Unity](../plans/T16F-items-ui-plan.md) | T16F1 | done | Claude viết, Codex review · 2026-12-19 | Production Workspace sửa và xem được khung, phông, icon. Bản nháp Mistfen có 16 tài sản mới (`scripts/mistfen-ui.ts`). |
 | T16F3 | [Unity: khung thoại, túi đồ, HUD, rương phát vật phẩm](../plans/T16F-items-ui-plan.md) | T16F2 | done | Claude viết, Codex review · 2026-12-19 | Owner chơi thử, báo ổn. Bản chơi `.cache/t16f/play/LumaMarsh.exe`. Giữ các số: rương 12 xu, 5 nấc máu, thuốc hồi 2 nấc. |
-| T16G | [Hiệu ứng và âm thanh](../plans/T16G-effects-sound-plan.md) | T16F | waiting-owner | Claude · 2026-12-19 | Plan viết theo phỏng vấn Owner. Chờ duyệt. |
-| T16G1 | [Hình hiệu ứng hai kiểu, tiếng ba bản, trang nghe](../plans/T16G-effects-sound-plan.md) | T16G | blocked | | Làm khi plan được duyệt. Dừng ở mốc Owner chọn. |
+| T16G | [Hiệu ứng và âm thanh](../plans/T16G-effects-sound-plan.md) | T16F | in progress | Claude · 2026-12-19 | Owner duyệt plan và ba đề xuất ngày 19/12/2026. |
+| T16G1 | [Hình hiệu ứng hai kiểu, tiếng ba bản, trang nghe](../plans/T16G-effects-sound-plan.md) | T16G | waiting-owner | Claude · 2026-12-19 | Chờ Owner chọn kiểu hình và tiếng ở `out/review/t16g/nghe.html`. |
 | T16G2 | [Studio: kho tiếng, bảng nối, nghe thử, gói Unity](../plans/T16G-effects-sound-plan.md) | T16G1 | blocked | | |
 | T16G3 | [Unity: phát hiệu ứng và tiếng, khựng khi trúng đòn, bản chơi](../plans/T16G-effects-sound-plan.md) | T16G2 | blocked | | Dừng ở mốc Owner chơi thử. |

@@ -1,6 +1,6 @@
 # T16G · Hiệu ứng và âm thanh Mistfen
 
-Trạng thái: **chờ Owner duyệt plan** (19/12/2026). Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan và ba đề xuất ngày 19/12/2026. T16G1 đã dựng, chờ Owner chọn hình và tiếng.** Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -30,7 +30,7 @@ Nhân vật chạm đất thì có bụi và tiếng, chém trúng thì thấy v
 
 - 244 hiệu ứng viết bằng JavaScript, giấy phép MIT, không phụ thuộc thư viện, chạy được trên Node 26. Cùng hạt giống ra cùng hình.
 - Các tệp hiệu ứng và lõi đã tải để thử không đọc ghi tệp, không gọi mạng.
-- **Dùng:** lõi hạt, mảnh vụn và trọng lực (`src/core/sim.js`, `math.js`, `color.js`, `painter.js`, `fx.js`), cùng cách chia pha: bùng nhanh, tan chậm, khựng khi chạm.
+- **Dùng:** lõi hạt, mảnh vụn và trọng lực (`sim.js`, `math.js`, `color.js`, `painter.js`, `fx.js` trong thư mục core của pixelfx), cùng cách chia pha: bùng nhanh, tan chậm, khựng khi chạm.
 - **Không dùng nguyên hiệu ứng có sẵn.** Đo bảy hiệu ứng gần nhu cầu nhất:
 
 | Vấn đề | Số đo hoặc bằng chứng | Cách xử lý |
@@ -99,12 +99,21 @@ Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố đ�
 | Cùng nhóm (bốn biến thể bước) | Độ to lệch ≤ 2 dB |
 | Dựng lại | Cùng SHA |
 
+**Đã làm (T16G1)**
+
+- Cỡ giữ như bảng hiệu ứng. Thời lượng thật: bước chân 250 ms, nhảy 310, đáp 370, lướt 350, nước 730, tia 210, bùn 380, lấp lánh 340. Kiểu A tối đa 4 màu kể cả viền, kiểu B tối đa 4 màu.
+- Hình: `.cache/t16g/fx.mjs` (lõi pixelfx, chạy bằng `--permission`) ra lưới ở `raw/`, `edit.mjs` giữ các khung sửa tay rồi ghi `fix/`. Chỉ sửa trong `edit.mjs`, vì nó chép lại `raw/` mỗi lần chạy. `stage.ts` đặt vào cảnh, `pack.py` đóng GIF.
+- Tiếng: `synth.mjs` và `sounds.mjs`, 28 tiếng, 102 tệp ở `.cache/t16g/wav/`. Độ to cân theo phần trên 150 Hz. `check-wav.mjs` đo, `mutate.mjs` thử bộ đo bằng tệp hỏng.
+- Trang: `page.html` và `page.mjs` ghép thành một tệp `nghe.html`. `ui-test.mjs` mở trang từ đĩa bằng Chrome và bấm thử.
+- Mốc thời gian dùng lại được ở T16G3: bàn chân chạm đất ở khung 3 và 7 của Run, bụi đặt trước pivot 6 px. Đòn trúng từ 500 ms của Attack. `defeated` ở 580 ms của Defeat.
+- Các script này nằm trong `.cache`, không commit. Ghi nguồn pixelfx vào `THIRD_PARTY_NOTICES.md` khi hình được đưa vào dự án ở T16G2.
+
 **T16G2 · Studio**
 1. Dự án giữ được tiếng: kho tệp WAV theo SHA trong `.pxl/resources/`, kèm tên, giấy phép, nguồn, lặp hay không, âm lượng. Kiểm đầu tệp và giới hạn dung lượng khi nhập. Lưu, mở lại, Undo, xóa.
 2. Bảng nối: sự kiện (và `surface` nếu có) → hiệu ứng, danh sách tiếng, âm lượng, độ lệch cao độ. Một bảng cho cả dự án, có thể ghi đè theo asset.
 3. Production Workspace: xem hiệu ứng, nghe tiếng, sửa bảng nối, phát clip kèm hiệu ứng và tiếng ở đúng khung. Đặt sự kiện vào khung hình ngay tại đây vì hiện chưa có chỗ sửa.
 4. Gói Unity: `sounds/*.wav` và phần `cues` trong manifest, kèm SHA. Gói không có tiếng và hiệu ứng phải giống từng byte với trước.
-5. `scripts/mistfen-vfx.ts` đưa hình và tiếng đã duyệt vào bản nháp Mistfen mới.
+5. Một script mới `mistfen-vfx.ts`, cạnh các script Mistfen khác, đưa hình và tiếng đã duyệt vào bản nháp Mistfen mới.
 6. API cho agent: xem và nối được, không tự duyệt.
 
 **T16G3 · Unity (dừng ở mốc Owner chơi thử)**

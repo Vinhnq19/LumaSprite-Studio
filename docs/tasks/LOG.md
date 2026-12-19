@@ -704,3 +704,11 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` đạt.
 - State: T16G waiting-owner, chờ duyệt plan.
 - Next: Owner duyệt plan, rồi làm T16G1 và dừng ở mốc chọn kiểu hình và tiếng.
+
+## 2026-12-19 19:06 · Claude · T16G1
+- Done: Owner duyệt plan T16G và ba đề xuất. Tải pixelfx đúng commit vào `.cache/pixelfx/`, quét mã: lõi không gọi tệp, mạng hay tiến trình; chạy bằng `node --permission`. Dựng chín clip cho bảy hiệu ứng, hai kiểu A và B, rồi sửa tay các khung nước và bùn kiểu A. Đặt vào `house-5` ngày, đêm, mưa: `out/review/t16g/hinh.html` và `out/review/t16g/hinh/` (84 tệp). Tổng hợp 28 tiếng, mỗi tiếng ba bản, 102 tệp WAV ở `.cache/t16g/wav/`. Trang nghe và chọn: `out/review/t16g/nghe.html`. Plan có mục "Đã làm (T16G1)". Không commit pixel hay tệp tiếng.
+- Checks: hiệu ứng 18/18 đúng cỡ, tối đa 4 màu, bụi và tia 210 tới 380 ms, nước 730 ms. Tiếng 102/102 đạt (đỉnh cao nhất −3,2 dBFS, đầu và cuối bằng 0, chín vòng lặp nối đúng), dựng hai lần ra cùng SHA. Bộ đo chặn đủ 15 tệp cố ý hỏng. Trang nghe mở từ đĩa bằng Chrome: 75 nút tiếng ngắn phát được, 6 cảnh khớp giờ, không yêu cầu mạng. `npm test` 475 ca, 473 đạt, 0 lỗi, 2 TODO cũ. Typecheck đạt. Sửa hai đường dẫn trong plan làm `test/repo-invariants.test.ts` hỏng từ commit `151b76f`.
+- Review: Codex Sol viết khung trang nghe và bộ đo. Codex Astra review chỉ đọc hai lượt, không xem ảnh: 10 điểm, rồi 5 điểm còn lại và 3 điểm mới. Đã sửa hết; các sửa sau lượt hai chỉ có test, Astra chưa xem lại. Sandbox của Codex trên máy này không mở được PowerShell (lỗi 5), nên gửi nội dung qua stdin, Sol ghi tệp bằng apply_patch.
+- Notes: cảnh không có khoảng nước trống nên Ranger rơi trước nhà sàn. Vài cảnh ẩn bụi cây, ông lái đò hoặc rương gốc để thấy hiệu ứng. Chưa ai nghe tiếng: agent chỉ đo.
+- State: waiting-owner — chờ Owner chọn kiểu hình và từng tiếng.
+- Next: Owner mở `out/review/t16g/nghe.html`, chọn, bấm "Chép kết quả" và gửi lại. Chỉ làm lại mục bị đánh dấu, rồi mới tới T16G2.
