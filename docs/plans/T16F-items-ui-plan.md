@@ -1,6 +1,6 @@
 # T16F · Vật phẩm và giao diện game Mistfen
 
-Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng) và đã duyệt hình. T16F1, T16F2, T16F3 xong. **Chờ Owner chơi thử** `.cache/t16f/play/LumaMarsh.exe`.
+Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng) và đã duyệt hình. T16F1, T16F2, T16F3 xong. **Đã đóng 19/12/2026** sau khi Owner chơi thử `.cache/t16f/play/LumaMarsh.exe`.
 
 ## Mục tiêu
 
@@ -66,7 +66,7 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 - `LumaCanvas` vẽ khung và chữ theo đúng quy tắc của Studio. Không dùng SpriteRenderer kiểu Tiled, vì Unity lát từ dưới lên còn Studio lát từ trên xuống.
 - Bản chơi: `marsh/Runtime/MarshInterface.cs`. E tương tác với thứ gần nhất, I mở túi, phím mũi tên chọn ô, E trong túi uống thuốc, R làm lại từ đầu, H bật bảng số đo của T15.
 - Rương phát một chìa và 12 đồng xu. Lọ thuốc nằm trên sàn, một đồng xu nằm trên cỏ, cả hai đặt trong cảnh `house-5` của Studio.
-- Thanh máu có 5 nấc: mỗi lần trúng đòn mất 1, lọ thuốc hồi 2. Owner chưa duyệt các số này, cùng số xu trong rương.
+- Thanh máu có 5 nấc: mỗi lần trúng đòn mất 1, lọ thuốc hồi 2. Owner đã biết các số này cùng số xu trong rương, chơi thử và không yêu cầu đổi.
 - Dựng lại: `pwsh -NoProfile -File integrations/unity/marsh/run-marsh.ps1 -Interface`. Chữ trong `MarshInterface.cs` (bốn câu thoại, mô tả vật phẩm) là nội dung của bản chơi, Studio chưa có chỗ nhập.
 
 ## Kiểm chứng

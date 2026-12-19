@@ -692,3 +692,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Review: Codex chỉ đọc, bốn lượt. Lỗi đáng nhớ: Unity lưu `userData` dạng YAML và làm mất ngoặc vuông ở đầu, nên dấu riêng của bộ nhập chuyển sang nhãn asset. Giữ hai điểm có chủ ý: tự gắn nhãn `LumaSlice` bằng tay thì lần nhập sau gỡ viền; bước Setup ghi đè nhãn của một ảnh trong dự án thử ở `.cache`.
 - State: T16F3 waiting-owner. Chưa push. Số chưa duyệt: rương 12 xu, 5 nấc máu, thuốc hồi 2 nấc.
 - Next: Owner chơi thử `.cache/t16f/play/LumaMarsh.exe`. Đạt thì đóng T16F và lập plan cho task kế tiếp trong lộ trình.
+
+## 2026-12-19 15:56 · Claude · T16F đóng
+- Done: Owner chơi thử, báo ổn và đóng T16F. Cập nhật BOARD, plan, lộ trình, HANDOFF. Không đổi mã.
+- Checks: chạy lại bảy lượt Unity cũ trên mã của `4351571`, đều đạt: `-Actors` 44, `-Atmosphere` 27, marsh 20, measure 35/35, collection-links 6/6, platformer 2/2, courtyard 12/12.
+- State: done — T16F đóng. Chưa push.
+- Next: viết plan T16G (hiệu ứng và âm thanh), dựa trên sự kiện theo khung của `LumaActor.Raised`, rồi chờ Owner duyệt.
