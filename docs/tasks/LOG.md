@@ -664,3 +664,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: khung của hai nhân vật mẫu khớp bản đã duyệt, lệch 0 pixel. test:studio-ui 104/104 (trước hai sửa cuối ở đường MCP), ca Kệ Mẫu chạy lại trên bản cuối đạt. Codex review: hai lỗi ở đường thêm mẫu qua MCP, đã sửa và có test. Kết quả npm test trong bản sao sạch và CI ghi ở tin nhắn bàn giao.
 - State: done — T16E đóng. T16F waiting-owner.
 - Next: Owner duyệt plan T16F và trả lời bảng "Owner cần chốt", rồi làm T16F1 (ba ảnh mẫu giao diện).
+
+## 2026-12-19 14:10 · Claude · T16F1
+- Done: Owner duyệt plan T16F theo cột Đề xuất. Dựng ba kiểu giao diện A, B, C, mỗi kiểu ba màn hình 320×208 (thoại, túi đồ ban đêm, HUD), trong `out/review/t16f/`. Vẽ phông pixel tiếng Việt, chân dung ông lái đò 36×36 và ba icon 16×16. Mã và lưới ở `.cache/t16f/` (`font.ts`, `mock.ts`, `scene.ts`, `portrait/*.txt`), không commit pixel.
+- Checks: phông 196 chữ và số, đủ 134 chữ có dấu, không trùng hình, không đè nét, trong ô 15 hàng. Thoại mẫu vừa 2 dòng ở cả ba kiểu. Tương phản chữ 11,2 tới 12,3, tên người nói ở kiểu B 5,2. Phần giao diện dùng 16 tới 24 màu. Không chạy `npm test` vì chưa sửa mã dự án.
+- Notes: Antigravity báo hết hạn mức tạo ảnh ngay lần đầu, nên năm ảnh ý tưởng do Codex image_gen tạo, mỗi lần một ảnh. Ảnh cảnh gửi đi không có Ranger. Icon do Claude vẽ lại trên lưới 16×16 vì ảnh ý tưởng ra khoảng 21 ô, không thu nhỏ.
+- State: waiting-owner — chờ Owner chọn kiểu A, B hoặc C.
+- Next: theo kiểu được chọn, vẽ khung 9 mảnh, ô đồ, ô đang chọn, thanh máu, con trỏ, tooltip, hình ngoài cảnh của ba vật phẩm, hai nét mặt chân dung, rồi dừng ở mốc Owner duyệt hình của T16F1.

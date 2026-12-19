@@ -1,6 +1,6 @@
 # T16F · Vật phẩm và giao diện game Mistfen
 
-Trạng thái: **plan nháp, chờ Owner duyệt** (19/12/2026). Owner đã chọn T16F làm task tiếp theo. Theo roadmap, task chỉ bắt đầu sau khi Owner duyệt plan và trả lời bảng dưới.
+Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Đang ở T16F1, ba ảnh mẫu giao diện đã xong, **chờ Owner chọn một kiểu**.
 
 ## Mục tiêu
 
@@ -26,7 +26,7 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 ## Việc cần làm
 
 **T16F1 · Hình (dừng ở mốc Owner duyệt hình)**
-1. Ba ảnh mẫu cả màn hình 320×208. Owner chọn một.
+1. Ba ảnh mẫu cả màn hình 320×208. Owner chọn một. Đã dựng ba kiểu cùng vật liệu gỗ bạc và dây thừng, mỗi kiểu ba màn hình: **A** khung ván dày buộc dây ở góc, **B** biển gỗ sáng treo dây (thoại nằm phía trên), **C** viền dây thừng mảnh.
 2. Vẽ khung 9 mảnh, ô đồ, ô đang chọn, thanh máu, con trỏ, tooltip.
 3. Vật phẩm: mỗi món hai hình, một hình ngoài cảnh và một icon riêng. Không thu nhỏ hình ngoài cảnh thành icon.
 4. Chân dung ông lái đò, hai nét mặt (thường và nói).
