@@ -13,7 +13,7 @@ try {
   $assets = Join-Path $project 'Assets'
   $packages = Join-Path $project 'Packages'
   $settings = Join-Path $project 'ProjectSettings'
-  $out = [IO.Path]::GetFullPath('benchmarks/results/run/e83')
+  $out = Join-Path $project 'results'
   $bin = Join-Path $project 'E83Player'
   $exe = Join-Path $bin 'LumaSpriteE83.exe'
   [IO.Directory]::CreateDirectory($out) | Out-Null
@@ -34,8 +34,10 @@ try {
     foreach ($dir in @($assets, $packages, $settings, $bin)) { [IO.Directory]::CreateDirectory($dir) | Out-Null }
     [IO.File]::WriteAllText((Join-Path $settings 'ProjectVersion.txt'), "m_EditorVersion: 6000.3.21f1`nm_EditorVersionWithRevision: 6000.3.21f1 (c02631ffc030)`n")
     [IO.File]::WriteAllText((Join-Path $packages 'manifest.json'), '{"dependencies":{"com.unity.2d.sprite":"1.0.0","com.unity.modules.audio":"1.0.0","com.unity.modules.imageconversion":"1.0.0","com.unity.modules.jsonserialize":"1.0.0","com.unity.modules.tilemap":"1.0.0","com.unity.modules.physics2d":"1.0.0","com.unity.modules.imgui":"1.0.0","com.unity.modules.screencapture":"1.0.0","com.unity.test-framework":"1.6.0"}}')
-    & node scripts/export-e8-runtime.ts --out (Join-Path $assets 'Resources/E8Input')
-    if ($LASTEXITCODE) { throw 'E8 scene export failed.' }
+    # The exported scenes are tracked as a test fixture; the script that made them never was.
+    $scenes = Join-Path $assets 'Resources/E8Input'
+    [IO.Directory]::CreateDirectory($scenes) | Out-Null
+    Copy-Item -Path 'test/fixtures/native-scene-e8/*' -Destination $scenes -Recurse -Force
     foreach ($folder in 'Runtime','Editor','Tests') {
       $from = Join-Path $PSScriptRoot $folder
       foreach ($file in Get-ChildItem -LiteralPath $from -Recurse -File) {
@@ -55,10 +57,10 @@ try {
     foreach ($mode in 'EditMode','PlayMode') {
       $log = Join-Path $project ("e8-" + $mode + ".log")
       $xml = Join-Path $out ($mode + '.xml')
-      Process $Editor ('-batchmode -nographics -projectPath "' + $project + '" -runTests -testPlatform ' + $mode + ' -testFilter E8 -testResults "' + $xml + '" -logFile "' + $log + '"') $log $project 180 ''
+      Process $Editor ('-batchmode -nographics -projectPath "' + $project + '" -runTests -testPlatform ' + $mode + ' -testFilter "E8[A-Za-z]+Tests" -testResults "' + $xml + '" -logFile "' + $log + '"') $log $project 180 ''
       $tests = [xml](Get-Content -LiteralPath $xml -Raw)
-      if ($tests.'test-run'.result -ne 'Passed' -or [int]$tests.'test-run'.passed -lt 1) { throw "Unity $mode verification failed." }
-      Write-Output "$mode PASS $($tests.'test-run'.passed)"
+      if ([int]$tests.'test-run'.failed -ne 0 -or [int]$tests.'test-run'.passed -lt 1) { throw "Unity $mode verification failed." }
+      Write-Output "$mode PASS $($tests.'test-run'.passed), skipped $($tests.'test-run'.skipped)"
     }
   }
   if ($TestsOnly) { return }

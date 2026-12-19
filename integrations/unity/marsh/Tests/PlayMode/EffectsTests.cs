@@ -368,6 +368,15 @@ public sealed class EffectsTests
     }
 
     [Test]
+    public void ActorsAreHeardFromWhereThePlayerStandsNow()
+    {
+        int events = 0;
+        foreach (var actor in boot.Actors) actor.Raised += _ => { events++; Assert.AreEqual(Sim.X, cues.Player.ListenerX); };
+        for (int i = 0; i < 8; i++) { Step(Right, 100); Step(Left, 100); }
+        Assert.Greater(events, 0, "an actor stepped while the player ran");
+    }
+
+    [Test]
     public void TheInterfaceSounds()
     {
         boot.Ui.ToggleBag(); boot.Ui.Pick(1, 0); boot.Ui.Pick(0, -1); boot.Ui.ToggleBag();

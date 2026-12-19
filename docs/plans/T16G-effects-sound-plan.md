@@ -1,6 +1,6 @@
 # T16G · Hiệu ứng và âm thanh Mistfen
 
-Trạng thái: **Owner duyệt plan và ba đề xuất ngày 19/12/2026. T16G1 và T16G2 xong. Tiếp theo: T16G3.** Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan và ba đề xuất ngày 19/12/2026. T16G1, T16G2, T16G3 xong. Owner cho đóng T16G cùng ngày và sẽ chơi thử sau.** Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 

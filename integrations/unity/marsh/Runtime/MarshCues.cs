@@ -123,7 +123,6 @@ public sealed class MarshCues : MonoBehaviour
     void Watch()
     {
         if (sim != boot.View.Sim || boot.View.Sim.Steps <= steps) Sync(boot.View.Sim);
-        Player.ListenerX = sim.X;
         bool entered = sim.State != state || sim.StateSteps < stateSteps, landed = false;
         if (sim.Falls != falls) { if (WaterTop(lastX, lastY) is { } top) Player.Play("splash", lastX, top, sim.Facing); }
         else

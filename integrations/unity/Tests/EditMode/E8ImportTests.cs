@@ -7,6 +7,15 @@ using UnityEngine;
 
 public sealed class E8ImportTests
 {
+    /// <summary>The package the owner exported for E8.4. It lives outside Git, so a machine without it skips what needs it.</summary>
+    static string OwnerZip()
+    {
+        // From .cache/e8-runtime-acceptance, the project these tests run in.
+        string zip = Path.GetFullPath("../e85-studio-zips/e8-mistfen-ferry-landing-day-e84-export.zip");
+        if (!File.Exists(zip)) Assert.Ignore("No owner ZIP at " + zip);
+        return zip;
+    }
+
     [Test]
     public void ImportedAtlasAndForegroundRetainNativeMetrics()
     {
@@ -76,9 +85,7 @@ public sealed class E8ImportTests
     [Test]
     public void StudioZipImporterImportsRealOwnerMistfenZipAtX117()
     {
-        string ownerZip = Path.GetFullPath("../.cache/e85-studio-zips/e8-mistfen-ferry-landing-day-e84-export.zip");
-        if (!File.Exists(ownerZip)) ownerZip = @"D:\LumaSprite-Engine\.cache\e85-studio-zips\e8-mistfen-ferry-landing-day-e84-export.zip";
-        Assert.IsTrue(File.Exists(ownerZip), "Missing Owner E8.4 ZIP: " + ownerZip);
+        string ownerZip = OwnerZip();
         string tempOut = Path.Combine(Path.GetTempPath(), "e85-edit-owner-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -113,7 +120,7 @@ public sealed class E8ImportTests
         Assert.Throws<InvalidDataException>(() => E8StudioZipImporter.ValidateZipEntryPath("/abs/path.json"));
         Assert.Throws<InvalidDataException>(() => E8StudioZipImporter.ValidateZipEntryPath("C:\\win.json"));
 
-        string validZip = @"D:\LumaSprite-Engine\.cache\e85-studio-zips\e8-mistfen-ferry-landing-day-e84-export.zip";
+        string validZip = OwnerZip();
         var entries = E8StudioZipImporter.ReadZip(File.ReadAllBytes(validZip));
         string tmpZip = Path.Combine(Path.GetTempPath(), "e85-neg-" + Guid.NewGuid().ToString("N") + ".zip");
         string tmpDir = Path.Combine(Path.GetTempPath(), "e85-neg-out-" + Guid.NewGuid().ToString("N"));

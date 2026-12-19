@@ -34,7 +34,7 @@ public sealed class MarshBoot : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.V)) { string said = Cues.NextVolume(); if (Ui) Ui.Notice(said); }
             Cues.Advance(Time.deltaTime * 1000);
         }
-        if (!House) return;
+        if (!House) { if (Cues && Input.GetKeyDown(KeyCode.R)) Cues.StartOver(); return; }
         if (Ui) { Ui.ReadKeys(); Ui.Advance(Time.unscaledDeltaTime * 1000); return; }
         // The player goes back to the start later this frame, so an E pressed with it would act from the old place.
         if (Input.GetKeyDown(KeyCode.R)) { foreach (var actor in Actors) actor.ResetActor(); if (Cues) Cues.StartOver(); return; }
@@ -89,6 +89,7 @@ public sealed class MarshBoot : MonoBehaviour
     {
         var sim = View.Sim;
         if (swinger != sim || swing != sim.Swing) { swinger = sim; swing = sim.Swing; struck.Clear(); }
+        if (Cues) Cues.Player.ListenerX = sim.X; // before the actors, whose events are heard from here
         var (x, y, w, h) = sim.HitBox;
         foreach (var actor in Actors)
         {

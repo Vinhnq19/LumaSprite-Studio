@@ -728,3 +728,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: cảnh `house-5` có sàn liền khối nên không rơi xuống nước được. Tiếng và hình nước chỉ được thử trên bản đồ đầm lầy trong bài thử. Không chạy lại `test:studio-ui` vì không sửa mã Studio kể từ lần đạt 106/106. Agent không nghe được, chỉ đo.
 - State: waiting-owner — Owner chơi thử và nghe bản chơi. Hiệu ứng và tiếng chưa duyệt, giấy phép "Chưa rõ". Chưa push.
 - Next: Owner chơi `.cache/t16g/play/LumaMarsh.exe`. Nếu ổn thì đóng T16G rồi sang T17. Nếu muốn đổi tiếng, sửa trong tab Tiếng và sự kiện rồi xuất lại.
+
+## 2026-12-19 21:33 · Claude · T16G đóng
+- Done: Owner cho sửa lỗi còn tồn, đóng T16G và push; Owner chơi thử sau. Phím R xóa hiệu ứng cả ở cảnh không có nhà (`MarshBoot`). Tiếng của cóc và ông lái đò tính theo vị trí Ranger của đúng bước mô phỏng. `integrations/unity/run.ps1` chạy lại được: chép bộ cảnh có sẵn `test/fixtures/native-scene-e8` thay cho script xuất chưa từng có trong Git, chỉ chạy bài E8, ghi kết quả trong `.cache/e8-runtime-acceptance/results`. Cập nhật BOARD, HANDOFF, plan, lộ trình.
+- Checks: `-Effects` PlayMode 79/79 (1 bài mới cho vị trí nghe), Links, Setup, Build PASS. Marsh 20 bài đạt. E8: build, EditMode 5, PlayMode 2, player PASS; 2 bài bỏ qua vì tệp ZIP E8.4 của Owner không còn trên máy. `npm test` 484: 482 đạt, 0 lỗi, 2 TODO cũ. Typecheck đạt. Bản chơi thật: thấy bụi khi lướt, R đưa Ranger về đầu, 0 dòng lỗi.
+- State: done — phần sửa nhỏ này không gửi Codex review. Phím R ở cảnh không có nhà chỉ kiểm bằng đọc mã, vì chưa bản chơi nào dùng cảnh đó. Bùn vẫn dùng tiếng cỏ, cảnh chơi chưa có chỗ rơi xuống nước.
+- Next: phỏng vấn Owner rồi viết plan T17 (lắp màn chơi). Owner có thể còn yêu cầu chỉnh T16G sau khi chơi.
