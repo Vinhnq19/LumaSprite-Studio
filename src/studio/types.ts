@@ -23,6 +23,12 @@ export interface ActionClip {
   travelPx?: number;
   steps?: { frameId: string; px: number }[];
 }
+/** Nine-slice borders in canvas pixels: corners stay, edges and centre repeat (see ui-assets.ts). */
+export interface SliceBorders { left: number; right: number; top: number; bottom: number }
+/** A character of a pixel font is one frame of the asset. The next character starts `advance` px further. */
+export interface FontGlyph { frameId: string; char: string; advance: number }
+/** `baseline` is the canvas row letters stand on, `lineHeight` the distance from one line to the next. */
+export interface PixelFont { lineHeight: number; baseline: number; glyphs: FontGlyph[] }
 export interface AssetMetadata {
   states?: PropState[];
   pivot?: { x: number; y: number };
@@ -31,4 +37,6 @@ export interface AssetMetadata {
   points?: FramePoint[];
   boxes?: FrameBox[];
   actions?: ActionClip[];
+  slice?: SliceBorders;
+  font?: PixelFont;
 }

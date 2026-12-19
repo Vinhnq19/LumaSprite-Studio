@@ -301,6 +301,9 @@ export function removeAssetLibraryAndReferences(
         studio.production.profiles.some(profile => profile.direction.references?.some(ref => idSet.has(ref.assetId)))) {
       throw Error('Asset đang được cảnh hoặc Style Profile sử dụng. Gỡ tham chiếu trước khi xóa.');
     }
+    if (studio.production.assets.some(row => row.iconId !== undefined && idSet.has(row.iconId) && !idSet.has(row.assetId))) {
+      throw Error('Asset đang là icon của một vật phẩm. Chọn icon khác trước khi xóa.');
+    }
     const retiringIds = new Map<string, string>();
     for (const entry of studio.production.assets) {
       if (idSet.has(entry.assetId) && entry.exportId !== undefined) retiringIds.set(entry.assetId, entry.exportId);

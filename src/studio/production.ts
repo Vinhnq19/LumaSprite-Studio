@@ -17,6 +17,8 @@ export interface ProductionAsset {
   exportId?: string;
   ppu?: number;
   origin?: ProductionOrigin;
+  /** Items only: the `ui` asset shown for it in the bag and the HUD. It is drawn on its own, never scaled from the item. */
+  iconId?: string;
 }
 export interface StyleProfile {
   id: string; name: string; direction: ArtDirection; view: string; pixelScale: number; lockPalette: boolean;
@@ -145,6 +147,12 @@ export function sceneAssetRefs(scene: ProductionScene): { id: string; assetId: s
   return [...scene.placements.map(p => pick(p.id, p)),
     ...scene.placements.flatMap(p => (p.accessories ?? []).map((a, i) => pick(`accessory:${i}:${p.id}`, a))),
     ...(scene.backdrop ?? []).map((layer, i) => pick(`backdrop:${i}`, layer))];
+}
+/** The given assets and the icons of the items among them. */
+export function withIcons(production: Production | undefined, ids: Iterable<string>): Set<string> {
+  const all = new Set(ids);
+  for (const { assetId, iconId } of production?.assets ?? []) if (iconId !== undefined && all.has(assetId)) all.add(iconId);
+  return all;
 }
 /** Stored as exports.json beside the project, outside undo and revisions. Claims are newest first and never dropped. */
 export interface ExportLedger { version: 1; assetIds: ExportIdClaim[]; collectionIds: ExportIdClaim[]; records: ExportRecord[] }
@@ -310,12 +318,13 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     return id;
   };
   const assets = dataArray(input.assets, 0, 1000, 'Danh mục asset').map((raw): ProductionAsset => {
-    const v = optionalObject(raw, ['assetId', 'kind', 'profileId', 'approved'], ['exportId', 'ppu', 'origin'], 'Asset sản xuất');
+    const v = optionalObject(raw, ['assetId', 'kind', 'profileId', 'approved'], ['exportId', 'ppu', 'origin', 'iconId'], 'Asset sản xuất');
     if (!productionKinds.includes(v.kind as ProductionKind)) throw Error('Loại asset sản xuất không hợp lệ.');
     return { assetId: assetId(v.assetId), kind: v.kind as ProductionKind, profileId: profileId(v.profileId), approved: v.approved === null ? null : stamp(v.approved),
       ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }),
       ...(Object.hasOwn(v, 'ppu') && { ppu: dataNumber(v.ppu, 1, 512, 'PPU', true) }),
-      ...(Object.hasOwn(v, 'origin') && { origin: readOrigin(v.origin) }) };
+      ...(Object.hasOwn(v, 'origin') && { origin: readOrigin(v.origin) }),
+      ...(Object.hasOwn(v, 'iconId') && { iconId: assetId(v.iconId) }) };
   });
   const collections = dataArray(input.collections, 0, 64, 'Collections').map((raw): AssetCollection => {
     const v = optionalObject(raw, ['id', 'name', 'profileId', 'assets'], ['exportId'], 'Collection');
@@ -354,6 +363,10 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
       ...(backdrop && { backdrop }), ...(Object.hasOwn(v, 'time') && { time: oneOf(v.time, ['day', 'night'] as const, 'Thời điểm') }) };
   });
   dataUnique(assets.map(a => a.assetId), 'Danh mục asset');
+  const kinds = new Map(assets.map(a => [a.assetId, a.kind]));
+  for (const { kind, iconId } of assets) if (iconId !== undefined && (kind !== 'item' || kinds.get(iconId) !== 'ui')) {
+    throw Error('Icon cần là asset loại Giao diện và chỉ gắn vào Vật phẩm. Gỡ icon trước khi đổi loại.');
+  }
   dataUnique(collections.map(c => c.id), 'Collections');
   if (doc) {
     const owners = new Map(assetExportOwners(doc).map(owner => [owner.id, owner]));
@@ -466,6 +479,11 @@ export function assetDependencies(doc: PixelDocument, id: string, collectionId?:
       if (refs.has(asset.id)) uses.push({ kind: 'asset', id: asset.id, name: asset.name });
     }
   }
+  for (const row of data?.assets ?? []) {
+    if (row.iconId === undefined || (row.assetId !== id && row.iconId !== id)) continue;
+    const other = doc.assets.find(asset => asset.id === (row.assetId === id ? row.iconId : row.assetId));
+    if (other) (row.assetId === id ? uses : usedBy).push({ kind: 'asset', id: other.id, name: other.name });
+  }
   const tilesets = new Set<string>(), maps = new Set<string>();
   for (const row of Object.values(studio?.tilesets ?? {})) {
     if (row.assetId !== id) continue;
@@ -517,6 +535,7 @@ export function publishable(
     if (license === 'private') reasons.push(`${label} có giấy phép riêng tư.`);
     if (license === 'other') reasons.push(`Chủ dự án cần xác nhận giấy phép của ${label}.`);
     for (const ref of productionProfile(doc, id, collectionId)?.direction.references ?? []) pending.add(ref.assetId);
+    for (const ref of withIcons(doc.studio?.production, [id])) pending.add(ref);
   }
   return { publishable: reasons.length === 0, reasons };
 }

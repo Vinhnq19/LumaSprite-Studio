@@ -7,7 +7,7 @@ import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds, resolveExportNames,
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
-  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs } from '../../studio/production.ts';
+  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs, withIcons } from '../../studio/production.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
 import { pivotPixel, shownTag, startAction } from '../../studio/actor.ts';
 import { mapPixelSize, mapTileAnimation, renderMapCells } from '../../studio/tilemap-render.ts';
@@ -195,7 +195,7 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
   const collection = doc.studio?.production?.collections.find(c => c.id === collectionId);
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
-  const selected = new Set([...collection.assets, ...(scene ? sceneAssetRefs(scene).map(ref => ref.assetId) : [])]);
+  const selected = withIcons(doc.studio?.production, [...collection.assets, ...(scene ? sceneAssetRefs(scene).map(ref => ref.assetId) : [])]);
   const tilesets = doc.studio?.tilesets ?? {};
   const tilesetIds = scene ? mapTilesetIds(getMap(doc, scene.mapId)) : new Set<string>();
   const allIds = new Set([...selected, ...[...tilesetIds].map(id => tilesets[id].assetId)]);
@@ -210,7 +210,8 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
     effectiveProfiles.set(id, profile);
     const refs = [...new Set(profile.direction.references?.map(ref => ref.assetId))];
     references.set(id, refs);
-    for (const ref of refs) {
+    // A referenced item brings its icon into a Production package; Unity packages hold no references.
+    for (const ref of kind === 'production' ? withIcons(doc.studio?.production, refs) : refs) {
       toVisit.add(ref);
       if (kind === 'production') {
         selected.add(ref);
@@ -232,6 +233,12 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
 
 type PackageSelection = ReturnType<typeof packageSelection>;
 
+/** The interface lies over the scene and has no night. Placed in the scene it is scenery and darkens as the preview does. */
+function unlitAssets({ assets, kinds, scene }: PackageSelection): Set<string> {
+  const inScene = new Set(scene && sceneAssetRefs(scene).map(ref => ref.assetId));
+  return new Set(assets.filter(a => kinds.get(a.id) === 'ui' && !inScene.has(a.id)).map(a => a.id));
+}
+
 function packageIds(doc: PixelDocument, selection: PackageSelection, claims: PackageClaims) {
   return { assetIds: resolveExportIds(doc, selection.allAssets.map(a => a.id), claims.assetIds),
     collectionExportId: resolveCollectionExportId(doc, selection.collection.id, claims.collectionIds) };
@@ -250,6 +257,7 @@ function sourceBlock(doc: PixelDocument, plan: PackageSelection, ids: ReturnType
     return { exportId: ids.assetIds.get(id)!, assetId: id, name, groupId, ...catalog.assets[id].stamp, kind: kinds.get(id)!,
       status: statuses[id], ppu: row?.ppu ?? defaultPpu,
       origin: row?.origin ?? { source: '', author: '', license: 'unknown', note: '' },
+      ...(row?.iconId && { iconId: row.iconId }),
       dependencies, ...publishable(doc, id, statuses, collection.id) };
   }) };
 }
@@ -303,7 +311,9 @@ function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<t
   for (const asset of plan.allAssets) {
     const id = asset.id, exportId = plan.assetIds.get(id)!;
     add(`asset:${id}`, `Asset ${exportId}`, [plan.catalog.assets[id].stamp, exportId, plan.kinds.get(id),
-      rows.get(id)?.ppu ?? defaultPpu, asset.layers.map(({ name, visible }) => [name, visible]), [...plan.references.get(id) ?? []].sort()]);
+      rows.get(id)?.ppu ?? defaultPpu, asset.layers.map(({ name, visible }) => [name, visible]), [...plan.references.get(id) ?? []].sort(),
+      // Joins the hash only when set, so packages from before T16F keep their recorded inputs.
+      ...(rows.get(id)?.iconId ? [{ icon: plan.assetIds.get(rows.get(id)!.iconId!) }] : [])]);
   }
   for (const id of new Set([...plan.references.values()].flat())) {
     add(`dependency:${id}`, `Ảnh tham chiếu ${id}`, plan.catalog.assets[id].stamp);
@@ -321,9 +331,11 @@ function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<t
   const { id, assets } = plan.collection;
   add(`collection:${id}`, `Collection ${plan.collectionExportId}`, [assets, plan.collectionExportId]);
   // Unity packages carry night copies, so their palette is an input even where profiles are not exported.
+  const unlit = kind === 'unity' ? unlitAssets(plan) : new Set<string>();
   if (kind === 'unity') for (const profile of plan.profiles.values()) {
     if (!profile.nightPalette) continue;
-    const users = [...plan.effectiveProfiles].filter(([, p]) => p.id === profile.id).map(([id]) => id).sort();
+    const users = [...plan.effectiveProfiles].filter(([id, p]) => p.id === profile.id && !unlit.has(id)).map(([id]) => id).sort();
+    if (!users.length) continue;
     add(`night:${profile.id}`, `Bảng màu đêm ${profile.name}`, [profile.nightPalette, users]);
   }
   if (kind === 'production') {
@@ -454,8 +466,12 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
   const propsByAsset = new Map<string, ReturnType<typeof unityPropPivot>>();
   // An asset the scene shows only as backdrop travels as a backdrop layer, not as a prop prefab.
   const placed = new Set(scene?.placements.flatMap(p => [p.assetId, ...(p.accessories ?? []).map(a => a.assetId)]));
+  const rows = new Map(doc.studio?.production?.assets.map(row => [row.assetId, row]));
   const actors = new Set(scene?.placements.filter(p => p.role).map(p => p.assetId));
-  const backdropOnly = new Set((scene?.backdrop ?? []).map(b => b.assetId).filter(id => !placed.has(id)));
+  const icons = new Set(assets.flatMap(a => rows.get(a.id)?.iconId ?? []));
+  const backdrops = new Set(scene?.backdrop?.map(b => b.assetId));
+  const backdropOnly = new Set(assets.filter(a => backdrops.has(a.id) && !placed.has(a.id) && !icons.has(a.id) && !a.metadata.slice && !a.metadata.font).map(a => a.id));
+  const unlit = unlitAssets(plan);
   for (const asset of assets) {
     const id = assetIds.get(asset.id)!, kind = kinds.get(asset.id)!;
     if (backdropOnly.has(asset.id) && kind !== 'character' && kind !== 'animation' && kind !== 'tileset') continue;
@@ -463,7 +479,8 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
     if (kind === 'character' || kind === 'animation') characters.push({ id, asset, includeTintBase: false, exportNames, ...(actors.has(asset.id) && { night: true }) });
     else if (kind !== 'tileset') {
       const spec = collectionPropSpec(id, asset);
-      props.push({ id, asset, spec, exportNames });
+      const iconId = rows.get(asset.id)?.iconId;
+      props.push({ id, asset, spec, exportNames, ...(iconId && { icon: assetIds.get(iconId)! }), ...(unlit.has(asset.id) && { unlit: true }) });
       propsByAsset.set(asset.id, unityPropPivot(asset, spec));
     }
   }
@@ -502,9 +519,9 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
     if (names) input.frameNames = names;
     return input;
   });
-  // One night palette for the package: the profiles of its assets must agree on every colour they share.
+  // One night palette for the package: the profiles of the assets that have a night must agree on every colour they share.
   const nightMap = new Map<number, number>();
-  for (const profile of new Set(plan.effectiveProfiles.values())) for (const [day, dark] of profile.nightPalette ?? []) {
+  for (const profile of new Set([...plan.effectiveProfiles].filter(([id]) => !unlit.has(id)).map(([, profile]) => profile))) for (const [day, dark] of profile.nightPalette ?? []) {
     if (nightMap.has(day) && nightMap.get(day) !== dark) throw new StudioError(`Hai Style Profile đổi màu #${day.toString(16).padStart(8, '0')} sang hai màu đêm khác nhau.`, 409);
     nightMap.set(day, dark);
   }

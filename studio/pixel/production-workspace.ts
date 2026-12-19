@@ -2,7 +2,9 @@ import './production.css';
 import { buildRpgPropAsset, RPG_PROP_IDS, RPG_PROP_SPECS, type RpgPropId } from '../../src/studio/rpg-props.ts';
 import { buildMistfenProp, mistfenProps } from '../../src/studio/mistfen-props.ts';
 import { validateMetadata } from '../../src/studio/validation.ts';
-import type { PropRect, PropState } from '../../src/studio/types.ts';
+import type { PropRect, PropState, SliceBorders } from '../../src/studio/types.ts';
+import { layoutText, nineSlice } from '../../src/studio/ui-assets.ts';
+import { Img } from '../../src/studio/raster.ts';
 import { applyLibraryVersion, getAssetLibraryInfo } from '../../src/studio/asset-library.ts';
 import { type PixelAsset, type PixelDocument, uid } from '../../src/studio/pixel/model.ts';
 import { assetDependencies, defaultPpu, emptyProduction, productionKind, productionKinds, productionLimits, productionProfile,
@@ -41,6 +43,9 @@ export class ProductionWorkspace {
   private nightPreview?: ScenePreview;
   private animation = 0;
   private alive = 0;
+  /** Frames read for the interface preview, dropped when the asset or its content changes. */
+  private glyphs = { key: '', pixels: new Map<string, Img>() };
+  private interfaceDraw = 0;
   private readonly nativePanel: NativeScenePanel;
   private get session() { return this.config.session; }
   private get doc() { return this.session.doc!; }
@@ -109,6 +114,40 @@ export class ProductionWorkspace {
               <button type="button" id="prod-test-state">Thử chuyển</button>
               <output id="prod-result"></output>
               <canvas id="prod-state-picture" hidden style="image-rendering:pixelated;max-width:100%"></canvas>
+            </details>
+            <details id="prod-interface" hidden><summary>Khung co giãn, phông chữ và icon</summary>
+              <div id="prod-slice-part">
+                <div class="prod-fields">
+                  <label>Lề trái<input id="prod-slice-left" type="number" min="0" step="1"></label>
+                  <label>Lề phải<input id="prod-slice-right" type="number" min="0" step="1"></label>
+                  <label>Lề trên<input id="prod-slice-top" type="number" min="0" step="1"></label>
+                  <label>Lề dưới<input id="prod-slice-bottom" type="number" min="0" step="1"></label>
+                  <label>Xem ở bề rộng<input id="prod-slice-w" type="number" min="1" max="640" step="1" value="200"></label>
+                  <label>Xem ở bề cao<input id="prod-slice-h" type="number" min="1" max="360" step="1" value="60"></label>
+                </div>
+                <button type="button" id="prod-save-slice">Lưu lề 9 mảnh</button>
+                <p class="hint">Góc giữ nguyên, cạnh và lòng lặp lại. Để trống cả bốn lề nếu hình không co giãn.</p>
+              </div>
+              <div id="prod-font-part">
+                <div class="prod-fields">
+                  <label>Khung<select id="prod-glyph"></select></label>
+                  <label>Chữ của khung (trống để gỡ)<input id="prod-glyph-char" maxlength="8" autocomplete="off" spellcheck="false"></label>
+                  <label>Bề rộng chữ<input id="prod-glyph-advance" type="number" min="0" max="512" step="1"></label>
+                  <label>Cao dòng<input id="prod-line-height" type="number" min="1" max="512" step="1"></label>
+                  <label>Hàng chân chữ<input id="prod-baseline" type="number" min="0" step="1"></label>
+                </div>
+                <button type="button" id="prod-save-font">Lưu phông</button>
+                <div class="prod-fields">
+                  <label>Gõ thử<textarea id="prod-font-text" rows="2" maxlength="400">Sương xuống rồi. Muốn qua đầm thì đợi tôi thắp đèn.</textarea></label>
+                  <label>Bề rộng dòng<input id="prod-font-w" type="number" min="8" max="640" step="1" value="200"></label>
+                </div>
+              </div>
+              <div id="prod-icon-part">
+                <label>Icon trong túi đồ<select id="prod-icon"></select></label>
+                <button type="button" id="prod-save-icon">Lưu icon</button>
+              </div>
+              <output id="prod-interface-note"></output>
+              <div class="prod-interface-view"><canvas id="prod-interface-picture" aria-label="Bản xem giao diện ở lưới pixel gốc" hidden></canvas></div>
             </details>
             <fieldset id="prod-export-fields">
               <legend>Thông tin xuất</legend>
@@ -327,14 +366,12 @@ export class ProductionWorkspace {
       const pixels = await this.session.readFrame(tag.direction==='reverse'?tag.to:tag.from, a);
       if (this.asset!==a || this.value('state')!==tag.id) return;
       this.el('result').textContent=tag.name;
-      const canvas = this.el<HTMLCanvasElement>('state-picture');
-      canvas.width = a.w; canvas.height = a.h; canvas.style.width = Math.min(240,a.w*3)+'px';
-      const ctx=canvas.getContext('2d')!, img=ctx.createImageData(a.w,a.h);
-      const view = new DataView(img.data.buffer);
-      pixels.forEach((ink,i)=>view.setUint32(i*4,ink));
-      ctx.putImageData(img,0,0);
-      canvas.hidden=false;
+      this.picture('state-picture', new Img(a.w, a.h, pixels), Math.min(240,a.w*3));
     });
+    click('save-slice', () => this.saveSlice()); click('save-font', () => this.saveFont()); click('save-icon', () => this.saveIcon());
+    change('glyph', () => this.fillGlyph());
+    for (const name of ['slice-left', 'slice-right', 'slice-top', 'slice-bottom', 'slice-w', 'slice-h', 'font-text', 'font-w', 'icon']) this.el(name).oninput = () => void this.drawInterface();
+    this.el('interface').ontoggle = () => void this.drawInterface();
     click('save-asset', () => this.saveAsset()); click('save-export', () => this.saveAsset());
     click('approve', async () => {
       await this.config.prepare(); await this.refresh();
@@ -444,7 +481,7 @@ export class ProductionWorkspace {
     const { uses, usedBy } = a ? assetDependencies(this.doc, a.id, this.collection?.id) : { uses: [], usedBy: [] };
     this.renderDependencies('dep-uses', uses);
     this.renderDependencies('dep-used-by', usedBy);
-    if (!a) { this.el('asset-info').textContent = ''; this.el('asset-refs').textContent = ''; return; }
+    if (!a) { this.interfaceDraw++; this.el('interface').hidden = true; this.el('asset-info').textContent = ''; this.el('asset-refs').textContent = ''; return; }
     const lib = getAssetLibraryInfo(this.doc, a.id), state = this.catalog?.assets[a.id]?.status ?? 'draft';
     const prof = productionProfile(this.doc, a.id, this.collection?.id);
     this.el('asset-info').textContent = `v${lib.version} · ${a.w}×${a.h} · ${a.frames.length} frame · ${statuses[state]}${prof ? ` · ${prof.name}` : ''}`;
@@ -454,6 +491,7 @@ export class ProductionWorkspace {
     this.select('state',a.tags.map(t=>[t.id,t.name]),'Chọn tag',a.tags.find(t=>t.id===this.value('state'))?.id ?? a.tags[0]?.id ?? '');
     this.fillState();
     this.select('kind', productionKinds.map(k => [k, labels[k]]), 'Chọn loại', productionKind(this.doc, a.id));
+    this.fillInterface();
     this.select('asset-profile', entries, 'Kế thừa collection', row?.profileId ?? '');
     this.el('membership').textContent = this.collection?.assets.includes(a.id) ? 'Gỡ khỏi collection' : 'Thêm vào collection';
   }
@@ -630,6 +668,130 @@ export class ProductionWorkspace {
     const states=[...(asset.metadata.states??[]).filter(t=>t.tagId!==tagId),state];
     validateMetadata({asset:{states}});
     await this.edit('Lưu trạng thái',()=>{asset.metadata.states=states;});
+  }
+
+  private picture(name: string, img: Img, width = img.w): void {
+    const canvas = this.el<HTMLCanvasElement>(name), ctx = canvas.getContext('2d')!;
+    canvas.width = img.w; canvas.height = img.h; canvas.style.width = `${width}px`;
+    const data = ctx.createImageData(img.w, img.h), view = new DataView(data.data.buffer);
+    img.data.forEach((ink, i) => view.setUint32(i * 4, ink));
+    ctx.putImageData(data, 0, 0);
+    canvas.hidden = false;
+  }
+
+  private fillInterface(): void {
+    const asset = this.asset!, kind = productionKind(this.doc, asset.id), { slice, font } = asset.metadata;
+    this.el('interface').hidden = kind !== 'ui' && kind !== 'item';
+    this.el('slice-part').hidden = kind !== 'ui' || !!font;
+    this.el('font-part').hidden = kind !== 'ui' || !!slice;
+    this.el('icon-part').hidden = kind !== 'item';
+    for (const side of ['left', 'right', 'top', 'bottom'] as const) this.field(`slice-${side}`, slice?.[side] ?? '');
+    const chars = new Map(font?.glyphs.map(g => [g.frameId, g.char]));
+    this.select('glyph', asset.frames.map((f, i) => [f.id, `${i + 1}${chars.has(f.id) ? ` · ${chars.get(f.id) === ' ' ? 'dấu cách' : chars.get(f.id)}` : ''}`]), 'Chọn khung');
+    if (!this.value('glyph')) this.field('glyph', asset.frames[0].id);
+    this.field('line-height', font?.lineHeight ?? asset.h); this.field('baseline', font?.baseline ?? asset.h - 1);
+    this.fillGlyph();
+    this.select('icon', this.doc.assets.filter(a => productionKind(this.doc, a.id) === 'ui').map(a => [a.id, `${a.name} · v${getAssetLibraryInfo(this.doc, a.id).version}`]),
+      'Chưa có icon', this.data.assets.find(row => row.assetId === asset.id)?.iconId ?? '');
+    // Never another asset's picture while this one loads.
+    if (this.el('interface-picture').dataset.assetId !== asset.id) { this.el('interface-picture').hidden = true; this.el('interface-note').textContent = ''; }
+    void this.drawInterface();
+  }
+
+  private fillGlyph(): void {
+    const glyph = this.asset?.metadata.font?.glyphs.find(g => g.frameId === this.value('glyph'));
+    this.field('glyph-char', glyph?.char ?? ''); this.field('glyph-advance', glyph?.advance ?? this.asset?.w ?? '');
+  }
+
+  /** The borders typed so far; undefined when all four are empty or 0. */
+  private typedSlice(asset: PixelAsset): SliceBorders | undefined {
+    const side = (name: string) => { const input = this.el<HTMLInputElement>(`slice-${name}`); if (!input.validity.valid) throw Error('Lề là số nguyên không âm.'); return input.value ? input.valueAsNumber : 0; };
+    const slice = { left: side('left'), right: side('right'), top: side('top'), bottom: side('bottom') };
+    if (!(slice.left || slice.right || slice.top || slice.bottom)) return undefined;
+    if (slice.left + slice.right >= asset.w || slice.top + slice.bottom >= asset.h) throw Error('Lề 9 mảnh cần chừa ít nhất 1 px ở giữa khung.');
+    return slice;
+  }
+
+  private async frameImage(asset: PixelAsset, frameId: string): Promise<Img> {
+    const key = `${asset.id}:${this.catalog?.assets[asset.id]?.stamp.sha256 ?? ''}:${this.doc.revision}`;
+    if (asset.id === this.assetId && this.glyphs.key !== key) this.glyphs = { key, pixels: new Map() };
+    const cache = this.glyphs.pixels, id = `${asset.id}:${frameId}`;
+    if (!cache.has(id)) cache.set(id, new Img(asset.w, asset.h, await this.session.readFrame(frameId, asset)));
+    return cache.get(id)!;
+  }
+
+  /** Shows what the fields say now, saved or not. A newer call makes an older one stop. */
+  private async drawInterface(): Promise<void> {
+    const draw = ++this.interfaceDraw, asset = this.asset, details = this.el<HTMLDetailsElement>('interface');
+    if (!asset || details.hidden || !details.open) return;
+    const current = () => draw === this.interfaceDraw && this.dialog.open && this.asset === asset;
+    const note = (value: string) => { this.el('interface-note').textContent = value; };
+    const size = (name: string, low: number, high: number) => Math.min(high, Math.max(low, Math.trunc(this.el<HTMLInputElement>(name).valueAsNumber) || low));
+    const paste = (out: Img, img: Img, left: number, top: number) => {
+      for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+        const ink = img.data[y * img.w + x];
+        if ((ink & 255) && left + x >= 0 && left + x < out.w && top + y >= 0 && top + y < out.h) out.data[(top + y) * out.w + left + x] = ink;
+      }
+    };
+    try {
+      let out: Img, message = '';
+      if (productionKind(this.doc, asset.id) === 'item') {
+        const icon = this.doc.assets.find(a => a.id === this.value('icon'));
+        const images = [await this.frameImage(asset, asset.frames[0].id), ...(icon ? [await this.frameImage(icon, icon.frames[0].id)] : [])];
+        out = new Img(images.reduce((sum, img) => sum + img.w + 4, -4), Math.max(...images.map(img => img.h)));
+        let x = 0;
+        for (const img of images) { paste(out, img, x, out.h - img.h); x += img.w + 4; }
+        message = icon ? 'Trái: hình ngoài cảnh. Phải: icon trong túi đồ.' : 'Vật phẩm chưa có icon.';
+      } else if (asset.metadata.font) {
+        const layout = layoutText(asset.metadata.font, this.value('font-text'), size('font-w', 8, 640));
+        // The canvas cell may reach past the last advance, so leave it room.
+        out = new Img(Math.max(1, layout.width) + asset.w, layout.height + asset.h);
+        for (const g of layout.glyphs) { const img = await this.frameImage(asset, g.frameId); if (!current()) return; paste(out, img, g.x, g.y); }
+        message = layout.missing.length ? `Phông chưa có: ${layout.missing.join(' ')}` : `${layout.lines} dòng, rộng ${layout.width} px`;
+      } else {
+        const img = await this.frameImage(asset, asset.frames[0].id), slice = this.typedSlice(asset);
+        if (!slice) { out = img; message = 'Hình này không co giãn.'; }
+        else {
+          const least = [slice.left + slice.right, slice.top + slice.bottom] as const;
+          const w = Math.max(least[0], size('slice-w', 1, 640)), h = Math.max(least[1], size('slice-h', 1, 360));
+          const sizes = [least, [Math.max(least[0], asset.w), least[1]], [least[0], Math.max(least[1], asset.h)], [w, h]] as const;
+          out = new Img(Math.max(w, sizes.slice(0, 3).reduce((sum, [sw]) => sum + sw + 4, -4)), Math.max(...sizes.slice(0, 3).map(([, sh]) => sh)) + 4 + h);
+          let x = 0;
+          for (const [sw, sh] of sizes.slice(0, 3)) { if (sw && sh) paste(out, nineSlice(img, slice, sw, sh), x, 0); x += sw + 4; }
+          paste(out, nineSlice(img, slice, w, h), 0, out.h - h);
+          message = `Nhỏ nhất ${least[0]}×${least[1]} px, hàng dưới ${w}×${h} px`;
+        }
+      }
+      if (!current()) return;
+      this.picture('interface-picture', out, out.w * 2); this.el('interface-picture').dataset.assetId = asset.id; note(message);
+    } catch (error) {
+      if (!current()) return;
+      this.el('interface-picture').hidden = true; this.el('interface-picture').dataset.assetId = asset.id; note((error as Error).message);
+    }
+  }
+
+  private async saveSlice(): Promise<void> {
+    const asset = this.asset; if (!asset) return;
+    const slice = this.typedSlice(asset);
+    await this.edit('Lưu lề 9 mảnh', () => { if (slice) asset.metadata.slice = { ...asset.metadata.slice, ...slice }; else delete asset.metadata.slice; });
+  }
+
+  private async saveFont(): Promise<void> {
+    const asset = this.asset, frameId = this.value('glyph'); if (!asset || !frameId) throw Error('Chọn khung của chữ.');
+    const raw = this.value('glyph-char').normalize('NFC'), char = raw.trim() || raw.slice(0, 1), old = asset.metadata.font;
+    const glyphs = [...old?.glyphs ?? []], at = glyphs.findIndex(g => g.frameId === frameId), twin = glyphs.find(g => g.char === char && g.frameId !== frameId);
+    if (twin) throw Error(`Chữ “${char}” đã có ở khung ${asset.frames.findIndex(f => f.id === twin.frameId) + 1}.`);
+    // The letter keeps its place and its field order, so saving without a change keeps the approved content.
+    glyphs.splice(at < 0 ? glyphs.length : at, at < 0 ? 0 : 1, ...(char ? [{ ...glyphs[at], frameId, char, advance: this.el<HTMLInputElement>('glyph-advance').valueAsNumber }] : []));
+    const font = { ...old, lineHeight: this.el<HTMLInputElement>('line-height').valueAsNumber, baseline: this.el<HTMLInputElement>('baseline').valueAsNumber, glyphs };
+    if (glyphs.length) validateMetadata({ asset: { font } });
+    if (glyphs.length && font.baseline >= asset.h) throw Error(`Hàng chân chữ phải nhỏ hơn ${asset.h}.`);
+    await this.edit('Lưu phông chữ', () => { if (glyphs.length) asset.metadata.font = font; else delete asset.metadata.font; });
+  }
+
+  private async saveIcon(): Promise<void> {
+    const iconId = this.value('icon');
+    await this.edit('Lưu icon vật phẩm', data => { const row = this.row(data); if (iconId) row.iconId = iconId; else delete row.iconId; });
   }
 
   private fillPlacement(): void {

@@ -1,6 +1,6 @@
 # T16F · Vật phẩm và giao diện game Mistfen
 
-Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng). T16F1 đã vẽ đủ bộ, **chờ Owner duyệt hình** trước khi làm T16F2.
+Trạng thái: **Owner đã duyệt plan** (19/12/2026), cả năm mục làm theo cột Đề xuất. Owner chọn **kiểu A** (ván gỗ bạc buộc dây thừng) và đã duyệt hình. T16F1, T16F2 xong. **Tiếp theo: T16F3 (Unity)**, dừng ở mốc Owner chơi thử.
 
 ## Mục tiêu
 
@@ -15,6 +15,15 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 | Vật phẩm đầu tiên | Chìa khóa, lọ thuốc, đồng xu theo roadmap | Thêm cá đầm lầy và dầu đèn để hợp với ông lái đò |
 | Túi đồ | 12 ô, mở bằng phím I, chọn ô bằng phím mũi tên | Chỉ có thanh nhanh 4 ô, chưa có túi |
 | Nội dung thoại | Ba đến bốn câu do Owner duyệt, bấm E sang câu | Giữ một câu như hiện tại |
+
+**Chốt cùng lúc duyệt hình (19/12/2026), theo đề xuất:**
+- Đồng xu vẫn sáng ban đêm, vì dùng hai màu vàng của đèn. Chìa khóa và lọ thuốc tối theo cảnh.
+- Chìa khóa nằm trong rương và dùng để mở bến đò, nên chú thích của nó là "Mở bến đò. Dùng một lần." (ảnh mẫu còn ghi câu cũ).
+- Bốn câu thoại của ông lái đò, bấm E sang câu:
+  1. "Sương xuống rồi. Muốn qua đầm thì cậu lấy chìa khóa bến trong rương kia đã."
+  2. "Đừng đứng sát mép nước. Cóc đầm đói bụng từ chiều rồi đấy."
+  3. "Lọ thuốc đỏ trên sàn, cậu cứ cầm lấy mà phòng thân."
+  4. "Có chìa khóa rồi thì đợi tôi thắp đèn, ta đi."
 
 ## Đã có, dùng lại
 
@@ -37,6 +46,15 @@ Trong bản chơi Mistfen: lại gần ông lái đò bấm E thì hiện khung 
 2. Phông là một asset: mỗi ký tự có ô và bề rộng riêng. Bản xem gõ thử một câu.
 3. Vật phẩm nối hình ngoài cảnh với icon bằng ID, dùng cùng cơ chế phụ thuộc như phụ kiện của nhân vật.
 4. Gói Unity mang theo lề, phông và cặp vật phẩm. Dự án và gói cũ không đổi một byte.
+
+Đã làm (T16F2), những điều T16F3 cần biết:
+- Khung: `metadata.slice` có bốn lề tính bằng pixel. Quy tắc lát nằm ở `nineSlice` trong `src/studio/ui-assets.ts`: góc giữ nguyên, cạnh và lòng **lặp lại** từ trái và từ trên (kiểu Tiled của Unity, không kéo giãn). Hình khung gồm cả lề trong suốt cho đầu dây: 3 px ở khung lớn, 1 px ở khung nhỏ.
+- Phông: `metadata.font`, mỗi khung hình là một ký tự. `layoutText` cùng file là quy tắc xuống dòng. Dấu của ấ, ế, ố được nhô 1 px sang ô sau.
+- Vật phẩm: `iconId` trên dòng sản xuất. Icon là asset loại `ui`, phải được duyệt, và tự đi theo vật phẩm vào gói. Không ghim phiên bản riêng như phụ kiện, vì cả hai đều phải được duyệt khi xuất.
+- Gói Unity: mỗi dòng `props` có thêm `slice`, `font` (theo tên khung xuất), `icon` (mã của icon), `unlit`.
+- `unlit` nghĩa là không có sheet đêm. Asset loại `ui` không đặt trong cảnh luôn như vậy trong gói có đêm. Đây là ngoại lệ duy nhất của quy tắc "gói cũ không đổi": gói đêm nào từng có asset `ui` ngoài cảnh sẽ mất bản tối của nó. Các bản nháp Mistfen cũ không có trường hợp này.
+- Bộ nhập Unity hiện tại **chưa hiểu `unlit`**, nên chưa nhập được gói của bản nháp mới. Đó là việc đầu tiên của T16F3.
+- Dựng lại bản nháp: `node scripts/mistfen-ui.ts` (đọc `.cache/t16f/final/`, ghi dự án mới vào `.cache/t16f/draft-*`, gói vào `.cache/t16f/unity-in/`).
 
 **T16F3 · Unity**
 1. Bộ nhập dựng Sprite có viền 9 mảnh, phông và dữ liệu vật phẩm. Nhập lại giữ GUID.

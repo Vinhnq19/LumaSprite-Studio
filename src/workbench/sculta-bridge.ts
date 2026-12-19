@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { ensureMannequinLayers, restorePolishCel, snapshotPolishLayer } from '../rig/animator.ts';
 import { MANNEQUIN_DIRECTIONS, MANNEQUIN_LAYERS, rigGroundYForHeight } from '../rig/mannequin.ts';
 import type { RigDirection } from '../rig/mannequin.ts';
-import { celFor, dimensions, newLayer, uid, validateAsset } from '../studio/pixel/model.ts';
+import { celFor, dimensions, newLayer, uid, validateAsset, withoutFrameData } from '../studio/pixel/model.ts';
 import type { PixelAsset, PixelLayer } from '../studio/pixel/model.ts';
 import { renderScultaClipFrames } from './pixel-polish.ts';
 import type { ScultaClipOptions, ScultaEdgeStyle } from './pixel-polish.ts';
@@ -143,15 +143,13 @@ const durations: Readonly<Record<ScultaActionPreset, readonly number[]>> = {
 };
 
 function stageAsset(asset: PixelAsset, replace: boolean): PixelAsset {
-  // Per-frame data and actions belong to the frames and tags a replace throws away.
-  const { points, boxes, actions, ...metadata } = asset.metadata;
   return {
     ...asset,
     layers: asset.layers.map(layer => ({ ...layer, cels: replace ? {} : { ...layer.cels } })),
     frames: replace ? [] : [...asset.frames],
     tags: replace ? [] : [...asset.tags],
     cels: replace ? {} : { ...asset.cels },
-    metadata: { ...(replace ? metadata : asset.metadata), pivot: { x: 0.5, y: rigGroundYForHeight(asset.h) / asset.h } },
+    metadata: { ...(replace ? withoutFrameData(asset.metadata) : asset.metadata), pivot: { x: 0.5, y: rigGroundYForHeight(asset.h) / asset.h } },
   };
 }
 

@@ -4,7 +4,7 @@ import { celFor, composite, newAsset, newDocument, playback, validateDocument } 
 import type { PixelAsset, PixelDocument } from '../../studio/pixel/model.ts';
 import { isUnityName, type ActorRole, type ProductionCatalog, type ProductionKind, type ProductionOrigin, type ProductionStamp,
   type ResolvedExportNames, nightPixels } from '../../studio/production.ts';
-import type { ActorAction, AssetMetadata } from '../../studio/types.ts';
+import type { ActorAction, AssetMetadata, SliceBorders } from '../../studio/types.ts';
 import { actionTravel, pivotPixel } from '../../studio/actor.ts';
 import {
   buildPlatformerParallaxLayers,
@@ -116,6 +116,14 @@ export interface UnityPropManifest {
   frames?: UnityFrameExport[];
   states: UnityClipExport[];
   attributes: TileAttributes;
+  /** Nine-slice borders in px: corners stay, edges and centre repeat from the left and the top. */
+  slice?: SliceBorders;
+  /** One frame per character, keyed by the frame's export name. */
+  font?: { lineHeight: number; baseline: number; glyphs: { frame: string; char: string; advance: number }[] };
+  /** Items: `id` of the prop that is its icon. */
+  icon?: string;
+  /** Interface in a night package: the sheet has no `_night.png` and keeps its colours. */
+  unlit?: true;
 }
 
 export interface UnityStructureManifest {
@@ -157,6 +165,8 @@ export interface PackageSourceAsset extends ProductionStamp {
   status: ProductionCatalog['assets'][string]['status'];
   ppu: number;
   origin: ProductionOrigin;
+  /** The asset shown for this item in the bag. */
+  iconId?: string;
   dependencies: (ProductionStamp & { assetId: string })[];
   publishable: boolean;
   reasons: string[];
@@ -193,7 +203,7 @@ export interface UnityPackageManifest {
   skippedPlacements?: SkippedUnityPlacement[];
   source?: PackageSource;
   backdrop?: UnityBackdropManifest[];
-  /** Every prop sheet, tileset image and backdrop frame has a `<name>_night.png` beside it. */
+  /** Every prop sheet not marked `unlit`, tileset image and backdrop frame has a `<name>_night.png` beside it. */
   night?: true;
   time?: 'day' | 'night';
 }
@@ -213,6 +223,8 @@ export interface UnityPropInput {
   asset: PixelAsset;
   exportNames?: ResolvedExportNames;
   spec?: UnityPropSpec;
+  icon?: string;
+  unlit?: boolean;
 }
 
 type UnityPropSpec = Pick<RpgPropSpec, 'pivotPx' | 'collisionRect' | 'drawClass' | 'hasGlow' | 'destructible' | 'attributes' | 'ySortSplit'>;
@@ -504,15 +516,18 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       ? builtInPropSpec(propInput.id) ?? defaultPropSpec(propInput.asset)
       : collectionPropSpec(propInput.id, propInput.asset));
     // The asset may have been edited since it was built, so it decides everything it stores. The spec only fills gaps.
-    const { name, w, h, metadata: { hitbox } } = propInput.asset;
+    const { name, w, h, metadata: { hitbox, slice, font } } = propInput.asset, unlit = night && propInput.unlit;
     if (spec.ySortSplit && (spec.ySortSplit.splitY <= 0 || spec.ySortSplit.splitY >= h)) {
       throw new Error(`Prop "${propInput.id}" has ySortSplit.splitY ${spec.ySortSplit.splitY}, outside the interior of its ${h}px canvas.`);
     }
     const { sheetImg, normalImg, colorImgs, rects } = packAssetAllFrames(propInput.id, propInput.asset, propInput.exportNames?.frames);
     const sheetPath = `props/${propInput.id}/sheet.png`;
     const normalPath = `props/${propInput.id}/sheet_n.png`;
-    checkNight(propInput.asset, colorImgs);
-    addImage(sheetPath, sheetImg);
+    if (unlit) addPayload(sheetPath, encodePng(sheetImg));
+    else {
+      checkNight(propInput.asset, colorImgs);
+      addImage(sheetPath, sheetImg);
+    }
     addPayload(normalPath, encodePng(normalImg));
 
     let ySortSplit: UnityPropYSortSplit | undefined;
@@ -565,6 +580,11 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
       ...(propInput.exportNames && { frames: allFrames(rects) }),
       states,
       attributes: { ...spec.attributes },
+      ...(slice && { slice: { ...slice } }),
+      ...(font && { font: { lineHeight: font.lineHeight, baseline: font.baseline, glyphs: font.glyphs.map(({ frameId, char, advance }) =>
+        ({ frame: rects[propInput.asset.frames.findIndex(f => f.id === frameId)].name, char, advance })) } }),
+      ...(propInput.icon && { icon: propInput.icon }),
+      ...(unlit && { unlit: true as const }),
     });
   }
 

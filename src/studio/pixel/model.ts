@@ -135,13 +135,15 @@ export function collectCels(a: PixelAsset): void {
   const used = new Set(a.layers.flatMap(l => Object.values(l.cels)));
   for (const id of Object.keys(a.cels)) if (!used.has(id)) delete a.cels[id];
 }
-/** Rewrites every per-frame list (points, boxes, steps) and drops lists that end up empty, so untouched assets keep their exact shape. */
+/** Rewrites the per-frame lists a copied frame takes along (points, boxes, steps) and drops lists that end up empty, so untouched assets keep their exact shape. */
 function mapFrameData(a: PixelAsset, map: <T extends { frameId: string }>(row: T) => T[]): void {
   const m = a.metadata;
   if (m.points) { m.points = m.points.flatMap(map); if (!m.points.length) delete m.points; }
   if (m.boxes) { m.boxes = m.boxes.flatMap(map); if (!m.boxes.length) delete m.boxes; }
   for (const action of m.actions ?? []) if (action.steps) { action.steps = action.steps.flatMap(map); if (!action.steps.length) delete action.steps; }
 }
+/** For code that throws every frame away: the metadata without points, boxes, actions and letters, which would point at nothing. */
+export function withoutFrameData({ points, boxes, actions, font, ...kept }: PixelAsset['metadata']): PixelAsset['metadata'] { return kept; }
 export function duplicateFrame(a: PixelAsset, frameId: string, mode: 'blank' | 'copy' | 'linked'): string {
   if (a.frames.length >= 600) throw new Error('Tối đa 600 frame.');
   const index = a.frames.findIndex(f => f.id === frameId), f = { id: uid(), duration: mode === 'blank' ? 100 : a.frames[index]?.duration ?? 100 };
@@ -179,6 +181,9 @@ export function deleteFrames(a: PixelAsset, ids: string[]): void {
   const events = a.metadata.events?.flatMap(e => { const f = a.frames[e.frame]; const i = keep.findIndex(k => k.id === f?.id); return i < 0 ? [] : [{ ...e, frame: i }]; });
   if (events) a.metadata.events = events;
   mapFrameData(a, row => ids.includes(row.frameId) ? [] : [row]);
+  // Not in mapFrameData: a copied frame is a new picture without a character until it is given one.
+  const { font } = a.metadata;
+  if (font) { font.glyphs = font.glyphs.filter(g => !ids.includes(g.frameId)); if (!font.glyphs.length) delete a.metadata.font; }
   a.frames = keep; for (const l of a.layers) for (const id of ids) delete l.cels[id]; collectCels(a);
 }
 export function unlinkCel(a: PixelAsset, layerId: string, frameId: string): void {
@@ -246,6 +251,23 @@ export function resizeAsset(a: PixelAsset, w: number, h: number, mode: 'canvas' 
       const share = (wanted - given * oldW) / (times * oldW);
       step.px = times > 1 && spare ? Math.floor(share) : Math.max(0, Math.round(share));
       given += step.px * times;
+    }
+  }
+  const { slice, font } = a.metadata;
+  if (slice) {
+    // Scaling copies old pixel floor(x * from / to), so old column c starts at new column ceil(c * to / from).
+    const fit = (start: number, end: number, from: number, to: number, shift: number) => {
+      const near = Math.min(to - 1, Math.max(0, mode === 'canvas' ? start + shift : Math.ceil(start * to / from)));
+      return [near, Math.min(to - 1 - near, Math.max(0, mode === 'canvas' ? end + to - from - shift : to - Math.ceil((from - end) * to / from)))];
+    };
+    [slice.left, slice.right] = fit(slice.left, slice.right, oldW, w, dx); [slice.top, slice.bottom] = fit(slice.top, slice.bottom, oldH, h, dy);
+    if (!(slice.left || slice.right || slice.top || slice.bottom)) delete a.metadata.slice;
+  }
+  if (font) {
+    font.baseline = Math.min(h - 1, Math.max(0, mode === 'canvas' ? font.baseline + dy : scaledPixel(font.baseline, oldH, h)));
+    if (mode === 'scale') {
+      font.lineHeight = Math.min(512, Math.max(1, Math.round(font.lineHeight * h / oldH)));
+      for (const g of font.glyphs) g.advance = Math.min(512, Math.round(g.advance * w / oldW));
     }
   }
   a.w = w; a.h = h;
@@ -513,6 +535,9 @@ export function validateAsset(a: PixelAsset): void {
   const frameIds = new Set(a.frames.map(f => f.id)), { points = [], boxes = [], actions = [] } = a.metadata;
   if ([...points, ...boxes, ...actions.flatMap(row => row.steps ?? [])].some(row => !frameIds.has(row.frameId))) throw Error('Điểm, hộp hoặc quãng đường trỏ tới khung không tồn tại.');
   if (actions.some(row => !a.tags.some(t => t.id === row.tagId))) throw Error('Tag của hành động không tồn tại.');
+  const { slice, font } = a.metadata;
+  if (slice && (slice.left + slice.right >= a.w || slice.top + slice.bottom >= a.h)) throw Error('Lề 9 mảnh cần chừa ít nhất 1 px ở giữa khung.');
+  if (font && (font.baseline >= a.h || font.glyphs.some(g => !frameIds.has(g.frameId)))) throw Error('Phông trỏ tới khung hoặc hàng không tồn tại.');
   if (a.provenance?.batch !== undefined) {
     const targetW = a.provenance.batch.config?.target?.w;
     const targetH = a.provenance.batch.config?.target?.h;

@@ -1,4 +1,4 @@
-import { celFor, newLayer, uid } from '../studio/pixel/model.ts';
+import { celFor, newLayer, uid, withoutFrameData } from '../studio/pixel/model.ts';
 import type { AnimationTag, PixelAsset, PixelFrame, PixelLayer } from '../studio/pixel/model.ts';
 import { squashStretchBuffer } from './rotsprite.ts';
 import { evaluateProceduralOverlay } from './ik.ts';
@@ -296,6 +296,7 @@ export function generateRigCycle(
   const layersByName = ensureMannequinLayers(asset);
 
   if (options.replaceFrames) {
+    asset.metadata = withoutFrameData(asset.metadata);
     asset.frames = [];
     asset.tags = [];
     asset.cels = {};

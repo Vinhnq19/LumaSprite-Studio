@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { composite, wireParse, wireStringify, type PixelDocument } from '../../src/studio/pixel/model.ts';
+import { celFor, composite, duplicateFrame, newAsset, wireParse, wireStringify, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import { decodeTestPng, unzipTestStored } from '../../test/fixtures/image-assertions.ts';
 import { productionRpgFixture, rpgAgentToken, rpgIds, setupRpgProduction } from '../../test/fixtures/production-rpg.ts';
 import { agentPath } from '../../src/studio/agent-contract.ts';
@@ -492,4 +492,58 @@ test('T16C adds layered Mistfen props and saves state areas', async ({page})=>{
   const chest=(await saved()).assets.find(a=>a.name==='Rương')!;
   expect(chest.metadata.states?.find(s=>s.tagId===chest.tags[0].id)?.interaction?.w).toBe(36);
   expect(chest.layers.map(l=>l.name)).toContain('Nắp');
+});
+
+test('T16F2: borders, letters and an item icon are edited, previewed and saved in the library', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const pixels = (name: string, w: number, h: number, frames: number, ink: (x: number, y: number, frame: number) => number) => {
+    const a = newAsset(name, w, h); while (a.frames.length < frames) duplicateFrame(a, a.frames.at(-1)!.id, 'blank');
+    a.frames.forEach((f, i) => { const data = celFor(a, a.layers[0].id, f.id, true)!.data!; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] = ink(x, y, i); });
+    return a;
+  };
+  const panel = pixels('Khung', 8, 8, 1, (x, y) => ((x * 30 << 24 | y * 30 << 16 | 255) >>> 0)), font = pixels('Phông', 5, 7, 2, (x, _y, i) => x < 3 + i ? 0xffffffff : 0);
+  const key = pixels('Chìa khóa', 6, 4, 1, () => 0xff0000ff), icon = pixels('Icon chìa khóa', 10, 10, 1, () => 0x00ff00ff);
+  const { saved } = await seed(page, 0, false, async fixture => { fixture.assets.push(panel, font, key, icon); });
+  await open(page);
+  const names: Record<string, string> = { [panel.id]: 'Khung', [font.id]: 'Phông', [key.id]: 'Chìa khóa', [icon.id]: 'Icon' };
+  const pick = async (id: string, kind: string) => {
+    await page.locator('#prod-search').fill(names[id]); await item(page, id).click();
+    await page.locator('#prod-kind').selectOption(kind); await click(page, 'save-asset');
+  };
+  const note = page.locator('#prod-interface-note'), picture = page.locator('#prod-interface-picture'), ink = (x: number, y: number) => picture.evaluate((c: HTMLCanvasElement, at) => [...c.getContext('2d')!.getImageData(at[0], at[1], 1, 1).data], [x, y]);
+  const meta = async (id: string) => (await saved()).assets.find(a => a.id === id)!.metadata;
+
+  await pick(panel.id, 'ui');
+  await page.locator('#prod-interface summary').click(); await expect(note).toHaveText('Hình này không co giãn.');
+  for (const side of ['left', 'right', 'top', 'bottom']) await page.locator(`#prod-slice-${side}`).fill('2');
+  await page.locator('#prod-slice-w').fill('50'); await page.locator('#prod-slice-h').fill('20');
+  await expect(note).toHaveText('Nhỏ nhất 4×4 px, hàng dưới 50×20 px');   // before saving
+  await expect(picture).toHaveJSProperty('width', 50); await expect(picture).toHaveJSProperty('height', 32);
+  expect(await ink(49, 31)).toEqual([210, 210, 0, 255]); expect(await ink(3, 15)).toEqual([90, 90, 0, 255]);   // far corner, then the repeated part
+  await page.locator('#prod-slice-left').fill('6'); await expect(note).toContainText('chừa ít nhất 1 px');
+  await click(page, 'save-slice'); await expect(page.locator('#prod-error')).toContainText('chừa ít nhất 1 px'); expect((await meta(panel.id)).slice).toBeUndefined();
+  await page.locator('#prod-slice-left').fill('2'); await click(page, 'save-slice');
+  expect((await meta(panel.id)).slice).toEqual({ left: 2, right: 2, top: 2, bottom: 2 });
+  await expect(page.locator('#prod-font-part')).toBeHidden();
+
+  await pick(font.id, 'ui');
+  await page.locator('#prod-glyph-char').fill('ế'); await page.locator('#prod-glyph-advance').fill('4'); await page.locator('#prod-line-height').fill('9'); await click(page, 'save-font');
+  await page.locator('#prod-glyph').selectOption(font.frames[1].id);
+  await page.locator('#prod-glyph-char').fill('ế'); await click(page, 'save-font'); await expect(page.locator('#prod-error')).toContainText('đã có ở khung 1');
+  await page.locator('#prod-glyph-char').fill('b'); await page.locator('#prod-glyph-advance').fill('5'); await click(page, 'save-font');
+  expect((await meta(font.id)).font).toEqual({ lineHeight: 9, baseline: 6, glyphs: [{ frameId: font.frames[0].id, char: 'ế', advance: 4 }, { frameId: font.frames[1].id, char: 'b', advance: 5 }] });
+  await page.locator('#prod-font-text').fill('bế\nb'); await expect(note).toHaveText('2 dòng, rộng 9 px');
+  expect(await ink(3, 0)).toEqual([255, 255, 255, 255]); expect((await ink(4, 0))[3]).toBe(0); expect((await ink(5, 0))[3]).toBe(255); expect((await ink(0, 8))[3]).toBe(0); expect((await ink(0, 9))[3]).toBe(255);
+  await page.locator('#prod-font-text').fill('bx'); await expect(note).toHaveText('Phông chưa có: x');
+
+  await pick(icon.id, 'ui'); await pick(key.id, 'item');
+  await expect(page.locator('#prod-slice-part')).toBeHidden(); await expect(note).toHaveText('Vật phẩm chưa có icon.');
+  await page.locator('#prod-icon').selectOption(icon.id); await expect(note).toContainText('Phải: icon'); await expect(picture).toHaveJSProperty('width', 20);
+  await click(page, 'save-icon');
+  expect((await saved()).studio!.production!.assets.find(a => a.assetId === key.id)!.iconId).toBe(icon.id);
+  await expect(page.locator('#prod-dep-uses')).toContainText('Icon chìa khóa');
+  await page.locator('#prod-search').fill('Icon'); await item(page, icon.id).click();
+  await page.locator('#prod-kind').selectOption('prop'); await click(page, 'save-asset'); await expect(page.locator('#prod-error')).toContainText('Gỡ icon trước khi đổi loại');
+  expect((await saved()).studio!.production!.assets.find(a => a.assetId === icon.id)!.kind).toBe('ui');
+  expect(errors).toEqual([]);
 });

@@ -678,3 +678,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: khung phải lát (Tiled), không kéo giãn: cạnh và lòng lặp 32 px từ trái và từ trên, góc phải và dưới giữ nguyên. Đồng xu dùng hai màu vàng của đèn nên ban đêm vẫn sáng, chờ Owner quyết.
 - State: waiting-owner — chờ Owner duyệt hình T16F1, và duyệt ba đến bốn câu thoại.
 - Next: khi Owner duyệt, làm T16F2 theo plan (asset `ui` có bốn lề 9 mảnh, phông là asset, vật phẩm nối icon với hình ngoài cảnh).
+
+## 2026-12-19 14:47 · Claude · T16F2
+- Done: Owner duyệt hình T16F1. Studio có khung 9 mảnh (`metadata.slice`), phông theo khung hình (`metadata.font`), icon của vật phẩm (`iconId`), kèm chỗ sửa và bản xem trong Production Workspace. Gói Unity mang theo `slice`, `font`, `icon`, `unlit`. Quy tắc lát khung và xuống dòng ở `src/studio/ui-assets.ts`. `scripts/mistfen-ui.ts` tạo bản nháp Mistfen có 16 tài sản mới: `.cache/t16f/draft-H5aXud`, gói ở `.cache/t16f/unity-in/`, bản sao lưu dự án `out/review/t16f/f2/studio.zip`.
+- Checks: `npm test` 475 ca, 473 đạt, 0 lỗi, 2 TODO cũ. `test:studio-ui` 105/105, sau đó đổi một dòng hiển thị lỗi và chạy lại hai ca Production đạt. Typecheck đạt. Năm bản nháp cũ (T16C, T16D, T16E): mọi gói Production và Unity giống từng byte trước và sau. Hai màn hình đã duyệt (thoại ngày, túi đồ đêm) dựng lại từ dự án đã lưu lệch 0 pixel. Đã mở Studio xem khung, phông, icon.
+- Review: Codex chỉ đọc, ba lượt, 14 điểm. Sửa 13, trong đó điểm cuối (xóa thông báo lỗi cũ khi đổi asset) chưa cho Codex xem lại. Giữ một: trong gói đêm, asset `ui` ngoài cảnh không còn bản tối, ghi trong plan.
+- State: T16F2 done. T16F3 ready. Chưa push.
+- Next: T16F3 (Unity). Trước hết cho bộ nhập hiểu `unlit`, vì bộ nhập hiện tại chưa nhập được gói mới. Đọc mục "Đã làm (T16F2)" trong plan.

@@ -60,6 +60,9 @@
   padding: 12px 0;
 }
 
+.prod-interface-view { max-width: 100%; overflow: auto; }
+.prod-interface-view canvas { image-rendering: pixelated; max-width: none; }
+
 .prod-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

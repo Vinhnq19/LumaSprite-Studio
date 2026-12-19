@@ -28,12 +28,28 @@ function validateFrameData({ points, boxes, actions }: AssetMetadata): void {
     for (const a of actions) if (a.steps) unique(a.steps.map(s => s.frameId), 'Quãng đường');
   }
 }
+/** Borders against the canvas and glyph frames against the asset are checked in validateAsset. */
+function validateInterface({ slice, font }: AssetMetadata): void {
+  if (slice !== undefined && (!object(slice) || !onlyKeys(slice, ['left', 'right', 'top', 'bottom']) ||
+    ![slice.left, slice.right, slice.top, slice.bottom].every(n => px(n, 0)) || !(slice.left || slice.right || slice.top || slice.bottom)))
+    throw Error('Lề 9 mảnh cần trái, phải, trên, dưới là số nguyên không âm, ít nhất một lề khác 0.');
+  if (font === undefined) return;
+  if (slice !== undefined) throw Error('Một asset là khung co giãn hoặc phông chữ, không thể là cả hai.');
+  if (!object(font) || !onlyKeys(font, ['lineHeight', 'baseline', 'glyphs']) || !px(font.lineHeight, 1, 512) || !px(font.baseline, 0) ||
+    !Array.isArray(font.glyphs) || !font.glyphs.length || font.glyphs.length > 600 ||
+    font.glyphs.some(g => !object(g) || !onlyKeys(g, ['frameId', 'char', 'advance']) || typeof g.frameId !== 'string' || !px(g.advance, 0, 512) ||
+      typeof g.char !== 'string' || [...g.char].length !== 1 || g.char !== g.char.normalize('NFC') || /[\p{C}\p{M}]/u.test(g.char)))
+    throw Error('Phông cần khoảng cách dòng, hàng chân chữ và danh sách chữ, mỗi chữ một ký tự dựng sẵn (NFC) với bề rộng nguyên.');
+  if (new Set(font.glyphs.map(g => g.char)).size !== font.glyphs.length) throw Error('Một ký tự chỉ có một khung trong phông.');
+  if (new Set(font.glyphs.map(g => g.frameId)).size !== font.glyphs.length) throw Error('Một khung chỉ vẽ một ký tự của phông.');
+}
 export function validateMetadata(metadata: Record<string, AssetMetadata>): void {
   if (!object(metadata)) throw new Error('Metadata cần là một object.');
   for (const value of Object.values(metadata)) {
-    if (!object(value) || Object.keys(value).some((k) => !['pivot', 'hitbox', 'events', 'states', 'points', 'boxes', 'actions'].includes(k)))
-      throw new Error('Metadata hỗ trợ pivot, hitbox, events, states, points, boxes và actions.');
+    if (!object(value) || Object.keys(value).some((k) => !['pivot', 'hitbox', 'events', 'states', 'points', 'boxes', 'actions', 'slice', 'font'].includes(k)))
+      throw new Error('Metadata hỗ trợ pivot, hitbox, events, states, points, boxes, actions, slice và font.');
     validateFrameData(value);
+    validateInterface(value);
     if (value.states !== undefined) {
       const ids = new Set<string>();
       if (!Array.isArray(value.states) || value.states.length > 600) throw Error('Danh sách trạng thái không hợp lệ.');
