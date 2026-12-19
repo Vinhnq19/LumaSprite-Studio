@@ -7,7 +7,8 @@ import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds, resolveExportNames,
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
-  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs, withIcons } from '../../studio/production.ts';
+  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs, withIcons, collectionCues } from '../../studio/production.ts';
+import { soundLimits } from '../../studio/sound.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
 import { pivotPixel, shownTag, startAction } from '../../studio/actor.ts';
 import { mapPixelSize, mapTileAnimation, renderMapCells } from '../../studio/tilemap-render.ts';
@@ -196,6 +197,10 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
   const selected = withIcons(doc.studio?.production, [...collection.assets, ...(scene ? sceneAssetRefs(scene).map(ref => ref.assetId) : [])]);
+  // Only Unity packages play events; their effects travel as props.
+  const cues = kind === 'unity' ? collectionCues(doc.studio?.production, collection, selected) : [];
+  for (const { effectId } of cues) if (effectId !== undefined) selected.add(effectId);
+  const played = new Set(cues.flatMap(cue => cue.sounds)), sounds = (doc.studio?.production?.sounds ?? []).filter(row => played.has(row.id));
   const tilesets = doc.studio?.tilesets ?? {};
   const tilesetIds = scene ? mapTilesetIds(getMap(doc, scene.mapId)) : new Set<string>();
   const allIds = new Set([...selected, ...[...tilesetIds].map(id => tilesets[id].assetId)]);
@@ -227,7 +232,7 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
       if (selected.has(set.assetId) && kinds.get(set.assetId) === 'tileset') tilesetIds.add(set.id);
     }
   }
-  return { collection, scene, selected, profiles, effectiveProfiles, references, assets, allAssets, catalog, tilesetIds, kinds,
+  return { collection, scene, selected, profiles, effectiveProfiles, references, assets, allAssets, catalog, tilesetIds, kinds, cues, sounds,
     pixelFrames: allAssets.reduce((sum, asset) => sum + asset.w * asset.h * asset.frames.length, 0) };
 }
 
@@ -267,16 +272,18 @@ export function productionPackagePlan(
   { kind = 'production', draft = false, ledger = emptyExportLedger() }: { kind?: PackageKind; draft?: boolean; ledger?: PackageClaims } = {},
 ) {
   const selection = packageSelection(doc, collectionId, sceneId, kind);
-  const { catalog, scene, allAssets, tilesetIds, kinds, assets, pixelFrames } = selection;
+  const { catalog, scene, allAssets, tilesetIds, kinds, assets, pixelFrames, sounds } = selection;
   if (!draft) {
     const blocked = new Set(allAssets.filter(a => catalog.assets[a.id].status !== 'approved').map(a => `“${a.name}”`));
     const issues = scene ? sceneSourceIssues(scene, catalog) : [];
     const mapChanged = issues.some(issue => issue.kind === 'map');
     for (const issue of issues) if (issue.kind === 'asset') blocked.add(`“${findAsset(doc, issue.assetId).name}”`);
-    if (blocked.size || mapChanged) {
+    const unheard = sounds.filter(row => row.approved !== row.sha256).map(row => `“${row.name}”`);
+    if (blocked.size || mapChanged || unheard.length) {
       const details = [
         ...(blocked.size ? [`Asset chưa duyệt hoặc đã đổi: ${[...blocked].join(', ')}.`] : []),
         ...(mapChanged ? [`Bản đồ “${getMap(doc, scene!.mapId).name}” đã đổi.`] : []),
+        ...(unheard.length ? [`Tiếng chưa duyệt hoặc đã thay: ${unheard.join(', ')}.`] : []),
       ];
       throw new StudioError(details.join(' '), 409);
     }
@@ -290,6 +297,7 @@ export function productionPackagePlan(
   if (!allAssets.length) throw new StudioError('Gói cần ít nhất một asset.');
   if (allAssets.length > productionLimits.packageAssets) throw new StudioError('Gói tối đa 64 asset.', 413);
   if (pixelFrames > productionLimits.packagePixels) throw new StudioError('Gói vượt ngân sách 8 triệu pixel frame.', 413);
+  if (sounds.reduce((sum, row) => sum + 44 + row.samples * 2, 0) > soundLimits.packageBytes) throw new StudioError('Tiếng trong gói vượt 32 MB.', 413);
   if (kind === 'unity') {
     const atlasAssets = new Set([...tilesetIds].map(id => doc.studio!.tilesets![id].assetId));
     for (const a of assets) {
@@ -330,6 +338,11 @@ function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<t
   }
   const { id, assets } = plan.collection;
   add(`collection:${id}`, `Collection ${plan.collectionExportId}`, [assets, plan.collectionExportId]);
+  // Joins only when the collection carries the table, so packages from before T16G keep their recorded inputs.
+  if (kind === 'unity' && plan.collection.cues) {
+    add('cues', 'Bảng nối sự kiện', plan.cues.map(({ assetId, effectId, ...cue }) => ({ ...cue, ...(assetId !== undefined && { asset: plan.assetIds.get(assetId) }), ...(effectId !== undefined && { effect: plan.assetIds.get(effectId) }) })));
+    for (const row of plan.sounds) add(`sound:${row.id}`, `Tiếng ${row.name}`, [row.sha256, row.name, row.loop, row.origin]);
+  }
   // Unity packages carry night copies, so their palette is an input even where profiles are not exported.
   const unlit = kind === 'unity' ? unlitAssets(plan) : new Set<string>();
   if (kind === 'unity') for (const profile of plan.profiles.values()) {
@@ -468,7 +481,7 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
   const placed = new Set(scene?.placements.flatMap(p => [p.assetId, ...(p.accessories ?? []).map(a => a.assetId)]));
   const rows = new Map(doc.studio?.production?.assets.map(row => [row.assetId, row]));
   const actors = new Set(scene?.placements.filter(p => p.role).map(p => p.assetId));
-  const icons = new Set(assets.flatMap(a => rows.get(a.id)?.iconId ?? []));
+  const icons = new Set([...assets.flatMap(a => rows.get(a.id)?.iconId ?? []), ...plan.cues.flatMap(cue => cue.effectId ?? [])]);
   const backdrops = new Set(scene?.backdrop?.map(b => b.assetId));
   const backdropOnly = new Set(assets.filter(a => backdrops.has(a.id) && !placed.has(a.id) && !icons.has(a.id) && !a.metadata.slice && !a.metadata.font).map(a => a.id));
   const unlit = unlitAssets(plan);
@@ -525,11 +538,16 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
     if (nightMap.has(day) && nightMap.get(day) !== dark) throw new StudioError(`Hai Style Profile đổi màu #${day.toString(16).padStart(8, '0')} sang hai màu đêm khác nhau.`, 409);
     nightMap.set(day, dark);
   }
+  const audio = plan.collection.cues && {
+    sounds: plan.sounds.map(({ id, name, sha256, samples, loop, origin }) => ({ id, name, loop, origin, wav: store.sound(doc.id, sha256, samples) })),
+    cues: plan.cues.map(({ event, surface, assetId, effectId, sounds, gain, pitch }) => ({ event, ...(surface !== undefined && { surface }),
+      ...(assetId !== undefined && { asset: assetIds.get(assetId)! }), ...(effectId !== undefined && { effect: assetIds.get(effectId)! }), sounds, gain, pitch })),
+  };
   let zip: Buffer;
   try {
     ({ zip } = exportUnityPackage({ document: doc, mapId: scene?.mapId, tilesetIds: [...tilesetIds], tileSize, ppu, spawnPx,
       characters, props, instances, packageId, draft, skippedPlacements, source, backdrop,
-      ...(nightMap.size && { night: [...nightMap] }), ...(scene?.time && { time: scene.time }) }));
+      ...(nightMap.size && { night: [...nightMap] }), ...(scene?.time && { time: scene.time }), ...audio }));
   } catch (error) {
     if (error instanceof Error && error.message.includes('bảng màu đêm')) throw new StudioError(error.message, 409);
     throw error;

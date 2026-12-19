@@ -712,3 +712,11 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: cảnh không có khoảng nước trống nên Ranger rơi trước nhà sàn. Vài cảnh ẩn bụi cây, ông lái đò hoặc rương gốc để thấy hiệu ứng. Chưa ai nghe tiếng: agent chỉ đo.
 - State: waiting-owner — chờ Owner chọn kiểu hình và từng tiếng.
 - Next: Owner mở `out/review/t16g/nghe.html`, chọn, bấm "Chép kết quả" và gửi lại. Chỉ làm lại mục bị đánh dấu, rồi mới tới T16G2.
+
+## 2026-12-19 19:58 · Claude · T16G2
+- Done: Owner nghe, thấy các tiếng ổn và giao Claude chọn rồi làm tiếp. Chọn 28 tiếng và kiểu hình A theo số đo (`.cache/t16g/choose.ts`, danh sách ở plan). Studio: kho WAV theo SHA, dấu duyệt tiếng, bảng nối sự kiện (`src/studio/sound.ts`, `production.ts`, `pixel-store.ts`, `pixel-api.ts`), tab Tiếng và sự kiện (`studio/pixel/sound-panel.ts`), gói Unity mang `sounds` và `cues` khi collection bật `cues`, ba lệnh agent `sounds.list`, `cue.set`, `cue.remove`. `scripts/mistfen-vfx.ts` tạo `.cache/t16g/draft-KaLE2K`, gói ở `.cache/t16g/unity-in/`. Ghi nguồn pixelfx trong `THIRD_PARTY_NOTICES.md`. Thêm bản xem trên điện thoại `out/review/t16g/dien-thoai.html`, không có hình Ranger.
+- Checks: `npm test` 484 ca, 482 đạt, 0 lỗi, 2 TODO cũ. Test giao diện 106/106, chạy ba phần song song. Typecheck và build đạt. Gói của năm bản nháp cũ (T16C tới T16F) giống từng byte giữa mã cũ và mã mới. Gói Mistfen mới: 34 tiếng, 31 dòng nối, 9 hiệu ứng, mọi SHA, pivot và thời lượng khớp lưới. Đã mở bản nháp thật trong Studio, phát clip ông lái đò và cóc kèm sự kiện.
+- Review: Codex Astra chỉ đọc, hai lượt: 10 điểm, rồi 4 điểm còn lại và 2 điểm mới. Đã sửa hết; phần sửa sau lượt hai có test nhưng Astra chưa xem lại.
+- Notes: kiểu hình A là lựa chọn tạm vì Owner chỉ nói về tiếng. Hai kiểu đo gần ngang nhau (69,7% và 67,7%). Ở dự án Mistfen, clip đầu tiên mất khoảng 3,7 giây để tải khi máy đang bận. Chưa chạy Unity: bộ nhập hiện tại chưa nhận `.wav`.
+- State: T16G2 done. T16G3 ready. Chưa push. Hiệu ứng và tiếng trong bản nháp đều chưa duyệt, giấy phép "Chưa rõ".
+- Next: T16G3 theo plan và mục "Đã làm (T16G2)": bộ nhập nhận `.wav` và `cues`, bộ phát dùng chung, Ranger báo sự kiện, khựng 50 ms, nền ngày, đêm, mưa, bản chơi. Dừng ở mốc Owner chơi thử.

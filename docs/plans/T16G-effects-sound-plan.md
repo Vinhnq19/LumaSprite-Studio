@@ -1,6 +1,6 @@
 # T16G · Hiệu ứng và âm thanh Mistfen
 
-Trạng thái: **Owner duyệt plan và ba đề xuất ngày 19/12/2026. T16G1 đã dựng, chờ Owner chọn hình và tiếng.** Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan và ba đề xuất ngày 19/12/2026. T16G1 và T16G2 xong. Tiếp theo: T16G3.** Các mục dưới "Owner đã chốt" lấy từ hai lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -108,6 +108,14 @@ Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố đ�
 - Mốc thời gian dùng lại được ở T16G3: bàn chân chạm đất ở khung 3 và 7 của Run, bụi đặt trước pivot 6 px. Đòn trúng từ 500 ms của Attack. `defeated` ở 580 ms của Defeat.
 - Các script này nằm trong `.cache`, không commit. Ghi nguồn pixelfx vào `THIRD_PARTY_NOTICES.md` khi hình được đưa vào dự án ở T16G2.
 
+**Đã chọn (19/12/2026).** Owner nghe và thấy các tiếng ổn, giao Claude tự chọn. Claude chọn theo số đo, không theo cảm nhận (`.cache/t16g/choose.ts`, kết quả ở `picks.json`). Owner đổi lúc nào cũng được.
+
+- Tiếng: bỏ bản phải hạ âm lượng vì đỉnh hoặc quá dài so với chỗ dùng, rồi lấy bản có trung tâm phổ ở giữa.
+  - A: nhảy, đáp gỗ, lướt, trúng đòn, cóc nhảy, cóc kêu, cóc trúng đòn, cửa mở, rương mở, đèn tắt, nhặt đồ, đổi ô, chữ thoại.
+  - B: rơi nước, đèn bật, nhặt xu, uống thuốc, mở túi, đầm ngày, đầm đêm, mưa.
+  - C: bước gỗ, bước cỏ, gậy, đáp cỏ, vung kiếm, cóc tan, cửa đóng.
+- Hình: kiểu **A** (có viền). Owner chưa nói riêng về hình, nên đây là lựa chọn tạm. A có 69,7% pixel nổi trên nền (tương phản từ 1,5), B 67,7%, tính trên ngày, đêm, mưa. Hai kiểu gần ngang nhau, đổi sang B chỉ cần sửa `look` trong `picks.json` rồi chạy lại script.
+
 **T16G2 · Studio**
 1. Dự án giữ được tiếng: kho tệp WAV theo SHA trong `.pxl/resources/`, kèm tên, giấy phép, nguồn, lặp hay không, âm lượng. Kiểm đầu tệp và giới hạn dung lượng khi nhập. Lưu, mở lại, Undo, xóa.
 2. Bảng nối: sự kiện (và `surface` nếu có) → hiệu ứng, danh sách tiếng, âm lượng, độ lệch cao độ. Một bảng cho cả dự án, có thể ghi đè theo asset.
@@ -115,6 +123,17 @@ Tệp WAV PCM 16-bit, mono, 44,1 kHz. Dựng từ mã có hạt giống cố đ�
 4. Gói Unity: `sounds/*.wav` và phần `cues` trong manifest, kèm SHA. Gói không có tiếng và hiệu ứng phải giống từng byte với trước.
 5. Một script mới `mistfen-vfx.ts`, cạnh các script Mistfen khác, đưa hình và tiếng đã duyệt vào bản nháp Mistfen mới.
 6. API cho agent: xem và nối được, không tự duyệt.
+
+**Đã làm (T16G2)**
+
+- `src/studio/sound.ts`: đọc và ghi WAV, luật chọn dòng nối (`findCue`: asset và mặt đất, rồi asset, rồi mặt đất, rồi chung), biến thể không lặp liền (`nextTake`), sự kiện theo thời gian (`eventsBetween`). T16G3 viết lại ba luật này trong C# và đối chiếu.
+- Tiếng nằm ở `.pxl/resources/<sha>.wav`, thông tin ở `production.sounds`, bảng nối ở `production.cues`. Tiếng có dấu duyệt riêng theo SHA: thay tệp là phải duyệt lại. Tệp không còn ai gọi được dọn sau một ngày, kể cả trong lịch sử.
+- Collection có `cues: true` thì gói Unity mang `sounds/*.wav`, `sounds` và `cues` trong manifest. `effect` và `asset` là mã trong gói, hiệu ứng đi như một prop. Năm bản nháp cũ cho gói giống từng byte trước và sau.
+- Không cần luật `unlit` cho tia và lấp lánh: ba màu sáng của chúng đã giữ nguyên trong bảng màu đêm, giống đồng xu. Chỉ viền tối đi một chút.
+- Tab **Tiếng và sự kiện** trong Production Workspace: nhập, nghe, duyệt, thay, xóa tiếng; sửa bảng nối; đặt sự kiện vào khung; phát clip kèm hiệu ứng và tiếng.
+- Agent: `sounds.list`, `cue.set`, `cue.remove`. Không thêm, thay hay duyệt được tiếng.
+- `scripts/mistfen-vfx.ts` tạo bản nháp `.cache/t16g/draft-KaLE2K`: 9 hiệu ứng, 34 tiếng, 31 dòng nối, đều chưa duyệt. Ông lái đò có thêm sự kiện `cane`.
+- Sự kiện game phải tự báo ở T16G3: `step`, `jump`, `land`, `dash`, `slide`, `swing`, `splash`, `hurt` của Ranger; `strike` và `croak` của cóc; `door-open`, `door-close`, `chest-open`, `lamp-on`, `lamp-off`; `pickup`, `pickup-coin`, `potion`, `bag-open`, `slot`, `talk-letter`; `ambient-day`, `ambient-night`, `ambient-rain`.
 
 **T16G3 · Unity (dừng ở mốc Owner chơi thử)**
 1. Bộ nhập nhận `.wav`, kiểm SHA và kích thước, đặt cách nén (ngắn: PCM, nền: Vorbis), giữ GUID khi nhập lại.

@@ -1,6 +1,7 @@
 import { validateArtDirection, type ArtDirection } from './art-direction.ts';
 import { getAssetLibraryInfo } from './asset-library.ts';
 import { MAX_NATIVE_SCENES, validateNativeSceneRecord, type NativeSceneRecord } from './native-scene.ts';
+import { readCues, soundLimits, soundRate, type Cue } from './sound.ts';
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject, dataUnique } from './util/data.ts';
 import type { PixelAsset, PixelDocument } from './pixel/model.ts';
 
@@ -25,7 +26,17 @@ export interface StyleProfile {
   /** Day colour to night colour, packed 0xRRGGBBAA. The only source of night pixels; a colour not listed stops the export. */
   nightPalette?: [number, number][];
 }
-export interface AssetCollection { id: string; name: string; profileId: string | null; assets: string[]; exportId?: string }
+export interface AssetCollection {
+  id: string; name: string; profileId: string | null; assets: string[]; exportId?: string;
+  /** The Unity package of this collection carries the cue table, its sounds and its effects. */
+  cues?: true;
+}
+/** A sound of the project. Its file is named by the hash, so `approved` holds the hash the owner approved. */
+export interface ProductionSound {
+  /** Also the file name in packages, so it stays when the sound is replaced. */
+  id: string;
+  name: string; sha256: string; samples: number; loop: boolean; approved: string | null; origin: ProductionOrigin;
+}
 export const actorRoles = ['npc', 'creature'] as const;
 export type ActorRole = typeof actorRoles[number];
 /** An asset hung on a named point of the actor (metadata.points), in front of or behind the body as the point says. */
@@ -54,6 +65,9 @@ export interface Production {
   collections: AssetCollection[];
   scenes: ProductionScene[];
   nativeScenes?: NativeSceneRecord[];
+  sounds?: ProductionSound[];
+  /** One table for the whole project, see findCue(). */
+  cues?: Cue[];
 }
 export const emptyProduction = (): Production => ({ version: 1, assets: [], profiles: [], collections: [], scenes: [] });
 export const productionLimits = { scenePlacements: 32, accessories: 4, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
@@ -156,6 +170,10 @@ export function withIcons(production: Production | undefined, ids: Iterable<stri
 }
 /** Stored as exports.json beside the project, outside undo and revisions. Claims are newest first and never dropped. */
 export interface ExportLedger { version: 1; assetIds: ExportIdClaim[]; collectionIds: ExportIdClaim[]; records: ExportRecord[] }
+/** The cues a collection's Unity package carries: all of them, less the rows that belong to an asset outside it. */
+export function collectionCues(production: Production | undefined, collection: AssetCollection, assets: ReadonlySet<string>): Cue[] {
+  return collection.cues ? (production?.cues ?? []).filter(cue => cue.assetId === undefined || assets.has(cue.assetId)) : [];
+}
 export type SceneSourceIssue = { kind: 'map'; mapId: string; expected: string; current: string | null }
   | { kind: 'asset'; placementId: string; assetId: string; expected: ProductionStamp; current: ProductionStamp | null; status: 'draft' | 'approved' | 'stale' | 'missing' };
 export function sceneSourceIssues(scene: ProductionScene, catalog: ProductionCatalog): SceneSourceIssue[] {
@@ -285,7 +303,7 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     throw Error('Production: phải là object thuần.');
   }
   const rawObj = value as Record<string, unknown>;
-  const allowedKeys = new Set(['version', 'assets', 'profiles', 'collections', 'scenes', 'nativeScenes']);
+  const allowedKeys = new Set(['version', 'assets', 'profiles', 'collections', 'scenes', 'nativeScenes', 'sounds', 'cues']);
   const requiredKeys = ['version', 'assets', 'profiles', 'collections', 'scenes'] as const;
   for (const key of Reflect.ownKeys(rawObj)) {
     if (typeof key !== 'string' || !allowedKeys.has(key)) throw Error('Production: thuộc tính không được hỗ trợ.');
@@ -327,10 +345,11 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
       ...(Object.hasOwn(v, 'iconId') && { iconId: assetId(v.iconId) }) };
   });
   const collections = dataArray(input.collections, 0, 64, 'Collections').map((raw): AssetCollection => {
-    const v = optionalObject(raw, ['id', 'name', 'profileId', 'assets'], ['exportId'], 'Collection');
+    const v = optionalObject(raw, ['id', 'name', 'profileId', 'assets'], ['exportId', 'cues'], 'Collection');
+    if (Object.hasOwn(v, 'cues') && v.cues !== true) throw Error('Collection: cues chỉ nhận true.');
     return { id: dataId(v.id, 'ID collection'), name: dataName(v.name, 'Tên collection'), profileId: profileId(v.profileId),
       assets: dataUnique(dataArray(v.assets, 0, 256, 'Thành viên collection').map(assetId), 'Thành viên collection'),
-      ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }) };
+      ...(Object.hasOwn(v, 'exportId') && { exportId: readExportId(v.exportId) }), ...(v.cues === true && { cues: true as const }) };
   });
   const scenes = dataArray(input.scenes, 0, 32, 'Scenes').map(raw => {
     const v = optionalObject(raw, ['id', 'name', 'mapId', 'mapSha256', 'placements'], ['backdrop', 'time'], 'Cảnh game');
@@ -379,7 +398,15 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
         validateNativeSceneRecord(entry, doc, doc?.studio?.resources, profileIds))
     : undefined;
   if (nativeScenes) dataUnique(nativeScenes.map(ns => ns.id), 'Native Scenes');
-  return { version: 1, assets, profiles, collections, scenes, ...(nativeScenes !== undefined && { nativeScenes }) };
+  const sounds = rawObj.sounds === undefined ? undefined : dataArray(rawObj.sounds, 0, soundLimits.sounds, 'Kho tiếng').map((raw): ProductionSound => {
+    const v = dataObject(raw, ['id', 'name', 'sha256', 'samples', 'loop', 'approved', 'origin'], 'Tiếng');
+    return { id: readExportId(v.id), name: dataName(v.name, 'Tên tiếng'), sha256: digest(v.sha256), samples: dataNumber(v.samples, 1, soundRate * soundLimits.seconds, 'Số mẫu', true),
+      loop: dataBoolean(v.loop, 'Lặp liền'), approved: v.approved === null ? null : digest(v.approved), origin: readOrigin(v.origin) };
+  });
+  if (sounds) dataUnique(sounds.map(s => s.id), 'Kho tiếng');
+  const cues = rawObj.cues === undefined ? undefined : readCues(rawObj.cues, assetId, new Map(sounds?.map(s => [s.id, s])));
+  for (const { effectId } of cues ?? []) if (effectId !== undefined && kinds.get(effectId) !== 'vfx') throw Error('Hiệu ứng trong bảng nối cần là asset loại Hiệu ứng. Gỡ khỏi bảng nối trước khi đổi loại.');
+  return { version: 1, assets, profiles, collections, scenes, ...(nativeScenes !== undefined && { nativeScenes }), ...(sounds && { sounds }), ...(cues && { cues }) };
 }
 
 function generateExportId(name: string, taken: Set<string>): string {
@@ -464,7 +491,7 @@ export function withExportIds(
 }
 
 export interface AssetDependency {
-  kind: 'asset' | 'profile' | 'tileset' | 'map' | 'scene' | 'collection' | 'nativeScene';
+  kind: 'asset' | 'profile' | 'tileset' | 'map' | 'scene' | 'collection' | 'nativeScene' | 'cue';
   id: string;
   name: string;
 }
@@ -484,6 +511,8 @@ export function assetDependencies(doc: PixelDocument, id: string, collectionId?:
     const other = doc.assets.find(asset => asset.id === (row.assetId === id ? row.iconId : row.assetId));
     if (other) (row.assetId === id ? uses : usedBy).push({ kind: 'asset', id: other.id, name: other.name });
   }
+  const used = (data?.cues ?? []).filter(cue => cue.effectId === id);
+  if (used.length) usedBy.push({ kind: 'cue', id: 'cues', name: [...new Set(used.map(cue => cue.event))].join(', ') });
   const tilesets = new Set<string>(), maps = new Set<string>();
   for (const row of Object.values(studio?.tilesets ?? {})) {
     if (row.assetId !== id) continue;

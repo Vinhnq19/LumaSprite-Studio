@@ -304,6 +304,9 @@ export function removeAssetLibraryAndReferences(
     if (studio.production.assets.some(row => row.iconId !== undefined && idSet.has(row.iconId) && !idSet.has(row.assetId))) {
       throw Error('Asset đang là icon của một vật phẩm. Chọn icon khác trước khi xóa.');
     }
+    if (studio.production.cues?.some(cue => cue.effectId !== undefined && idSet.has(cue.effectId))) {
+      throw Error('Hiệu ứng đang được bảng nối sự kiện dùng. Gỡ khỏi bảng nối trước khi xóa.');
+    }
     const retiringIds = new Map<string, string>();
     for (const entry of studio.production.assets) {
       if (idSet.has(entry.assetId) && entry.exportId !== undefined) retiringIds.set(entry.assetId, entry.exportId);
@@ -313,6 +316,8 @@ export function removeAssetLibraryAndReferences(
       ...production,
       assets: production.assets.filter(entry => !idSet.has(entry.assetId)),
       collections: production.collections.map(collection => ({ ...collection, assets: collection.assets.filter(id => !idSet.has(id)) })),
+      // Rows that belong to a deleted asset go with it.
+      ...(production.cues && { cues: production.cues.filter(cue => cue.assetId === undefined || !idSet.has(cue.assetId)) }),
     };
     modified = true;
   }

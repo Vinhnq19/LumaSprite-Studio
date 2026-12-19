@@ -12,14 +12,15 @@ import { assetDependencies, defaultPpu, emptyProduction, productionKind, product
   type Production, type ProductionAsset, type ProductionKind, type ProductionCatalog, type ScenePlacement } from '../../src/studio/production.ts';
 import { nightScenePreview, renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../src/studio/scene-preview.ts';
 import { NativeScenePanel } from './native-scene-panel.ts';
+import { SoundPanel } from './sound-panel.ts';
 import { api, type Session } from './session.ts';
 
-type Tab = 'library' | 'style' | 'scene' | 'native-scene';
+type Tab = 'library' | 'style' | 'scene' | 'sound' | 'native-scene';
 const labels: Record<ProductionKind, string> = { character: 'Nhân vật', prop: 'Đạo cụ', item: 'Vật phẩm', tileset: 'Tileset', animation: 'Animation', ui: 'Giao diện', vfx: 'Hiệu ứng' };
 const statuses = { draft: 'Bản chỉnh sửa', approved: 'Đã duyệt', stale: 'Nội dung đã đổi' };
 const dependencyLabels: Record<AssetDependency['kind'], string> = {
   asset: 'Asset', profile: 'Style Profile', tileset: 'Tileset', map: 'Bản đồ',
-  scene: 'Cảnh game', collection: 'Collection', nativeScene: 'Scene Engine',
+  scene: 'Cảnh game', collection: 'Collection', nativeScene: 'Scene Engine', cue: 'Bảng nối sự kiện',
 };
 const perPage = 12;
 const options = (entries: [string, string][], label: string) => [new Option(label, ''), ...entries.map(([id, name]) => new Option(name, id))];
@@ -47,6 +48,7 @@ export class ProductionWorkspace {
   private glyphs = { key: '', pixels: new Map<string, Img>() };
   private interfaceDraw = 0;
   private readonly nativePanel: NativeScenePanel;
+  private readonly soundPanel: SoundPanel;
   private get session() { return this.config.session; }
   private get doc() { return this.session.doc!; }
   private get data() { return this.doc.studio?.production ?? emptyProduction(); }
@@ -68,6 +70,7 @@ export class ProductionWorkspace {
         <button id="prod-tab-library" class="mode-tab" type="button">Thư viện</button>
         <button id="prod-tab-style" class="mode-tab" type="button">Phong cách</button>
         <button id="prod-tab-scene" class="mode-tab" type="button">Cảnh game</button>
+        <button id="prod-tab-sound" class="mode-tab" type="button">Tiếng và sự kiện</button>
         <button id="prod-tab-native-scene" class="mode-tab" type="button">Scene Engine (E8.4)</button>
         <button id="prod-undo" type="button">Hoàn tác</button><button id="prod-redo" type="button">Làm lại</button>
       </div>
@@ -225,6 +228,7 @@ export class ProductionWorkspace {
           <div id="prod-stage" data-background="checker"><canvas id="prod-canvas" aria-label="Cảnh game ở lưới pixel gốc" hidden></canvas></div>
         </div>
       </div>
+      <div id="prod-panel-sound" class="prod-panel" hidden></div>
       <div id="prod-panel-native-scene" class="prod-panel" hidden></div>`;
     document.body.append(this.dialog);
     this.nativePanel = new NativeScenePanel(this.el('panel-native-scene'), {
@@ -234,6 +238,12 @@ export class ProductionWorkspace {
       edit: (label, update) => this.edit(label, update),
       message: (value) => this.message(value),
       refresh: () => this.refresh(),
+    });
+    this.soundPanel = new SoundPanel(this.el('panel-sound'), {
+      session: this.config.session,
+      collection: () => this.collection,
+      run: (action) => this.run(action),
+      edit: (label, update) => this.edit(label, update),
     });
     this.bind();
   }
@@ -334,14 +344,14 @@ export class ProductionWorkspace {
       control.onchange = () => { if (!this.busy) action(); };
     };
     this.dialog.addEventListener('cancel', event => { if (this.busy) event.preventDefault(); });
-    this.dialog.onclose = () => this.resetPreview();
+    this.dialog.onclose = () => { this.resetPreview(); this.soundPanel.stop(); };
     click('close', () => this.dialog.close());
-    for (const tab of ['library', 'style', 'scene', 'native-scene'] as const) click(`tab-${tab}`, () => this.showTab(tab));
+    for (const tab of ['library', 'style', 'scene', 'sound', 'native-scene'] as const) click(`tab-${tab}`, () => this.showTab(tab));
     click('undo', () => this.undo(false)); click('redo', () => this.undo(true));
     click('prev', () => { this.page--; this.renderList(); }); click('next', () => { this.page++; this.renderList(); });
     this.el('search').oninput = () => { this.page = 0; this.renderList(); };
     for (const name of ['kind-filter', 'group-filter', 'members-only']) change(name, () => { this.page = 0; this.renderList(); });
-    change('collection', () => { this.page = 0; this.renderLibrary(); });
+    change('collection', () => { this.page = 0; this.renderLibrary(); if (this.tab === 'sound') this.soundPanel.render(); });
     this.select('prop', [
       ...mistfenProps.map((key):[string,string]=>[key,'Mistfen · '+buildMistfenProp(key).name]),
       ...RPG_PROP_IDS.map((key):[string,string]=>[key,RPG_PROP_SPECS[key].name])
@@ -435,7 +445,8 @@ export class ProductionWorkspace {
   private showTab(tab: Tab): void {
     this.tab = tab;
     if (tab !== 'scene') this.stop();
-    for (const name of ['library', 'style', 'scene', 'native-scene'] as const) {
+    if (tab !== 'sound') this.soundPanel.stop();
+    for (const name of ['library', 'style', 'scene', 'sound', 'native-scene'] as const) {
       this.el(`panel-${name}`).hidden = name !== tab;
       this.el(`tab-${name}`).classList.toggle('active', name === tab);
       this.el(`tab-${name}`).setAttribute('aria-pressed', String(name === tab));
@@ -448,6 +459,7 @@ export class ProductionWorkspace {
     this.renderLibrary();
     if (this.tab === 'style') this.renderStyle();
     if (this.tab === 'scene') this.renderScene();
+    if (this.tab === 'sound') this.soundPanel.render();
     if (this.tab === 'native-scene') this.nativePanel.render();
   }
 
@@ -966,6 +978,7 @@ export class ProductionWorkspace {
   resetProject(): void {
     this.catalog = undefined;
     this.nativePanel.reset();
+    this.soundPanel.reset();
     this.resetPreview();
     this.el<HTMLDetailsElement>('history').open = false;
     if (this.dialog.open) this.dialog.close();

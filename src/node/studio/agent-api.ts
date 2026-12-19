@@ -10,6 +10,7 @@ import { emptyProduction, productionKind, productionLimits, sceneSourceIssues, v
 import { dataArray, dataBoolean, dataId, dataName, dataNumber, dataObject } from '../../studio/util/data.ts';
 import { ExternalEngineTransport } from './external-engine-transport.ts';
 import { PixelStore } from './pixel-store.ts';
+import { cueKey, readCuePlace, readCues } from '../../studio/sound.ts';
 import { productionCatalog, productionPackagePlan } from './production-worker.ts';
 import { readExportLedger, recordExport } from './export-ledger.ts';
 import type { ExportResult } from './render-result.ts';
@@ -203,6 +204,25 @@ export class StudioAgentApi {
       case 'scenes.list': {
         const catalog = productionCatalog(d);
         return { scenes: settings.scenes.map(scene => sceneInfo(d, scene, catalog)) };
+      }
+      case 'sounds.list': return { sounds: (settings.sounds ?? []).map(({ approved, ...row }) => ({ ...row, status: approved === row.sha256 ? 'approved' : approved ? 'stale' : 'draft' })),
+        cues: settings.cues ?? [], collections: settings.collections.filter(c => c.cues).map(c => c.id) };
+      case 'cue.set':
+      case 'cue.remove': {
+        // Only the table changes: adding, replacing and approving sounds stays with the owner.
+        const rows = [...settings.cues ?? []], assetId = (raw: unknown) => assetOf(d, dataId(raw, 'ID asset')).id;
+        const place = validate(() => readCuePlace(input, assetId));
+        const index = rows.findIndex(row => cueKey(row) === cueKey(place));
+        if (operation === 'cue.remove') {
+          if (index < 0) throw missing('Bảng nối không có dòng này.');
+          rows.splice(index, 1);
+        } else {
+          const known = new Map(settings.sounds?.map(s => [s.id, s]));
+          const [cue] = validate(() => readCues([input], assetId, known));
+          if (index < 0) rows.push(cue); else rows[index] = cue;
+        }
+        d.studio ??= { version: 1 }; d.studio.production = { ...settings, cues: rows };
+        return this.commit(d, requestId, operation, 'cues');
       }
       case 'style.check': {
         const assetId = assetOf(d, key('assetId')).id, collectionId = optional('collectionId');

@@ -37,6 +37,7 @@ import {
   setTileCollision,
 } from '../../studio/map-commands.ts';
 import type { TileAttributes, TileDrawClass } from '../../studio/tilemaps.ts';
+import { readWav, soundRate } from '../../studio/sound.ts';
 import { generateNormalMap, generateNormalMapFromLayers } from '../../workbench/normal-map.ts';
 import { normalizeTintBaseFrames } from '../../workbench/palette-snapper.ts';
 import { bakeScultaActionSync } from '../../workbench/sculta-bridge.ts';
@@ -206,7 +207,14 @@ export interface UnityPackageManifest {
   /** Every prop sheet not marked `unlit`, tileset image and backdrop frame has a `<name>_night.png` beside it. */
   night?: true;
   time?: 'day' | 'night';
+  /** Both or neither: the collection carries the project's cue table. */
+  sounds?: UnitySoundManifest[];
+  cues?: UnityCueManifest[];
 }
+
+export interface UnitySoundManifest { id: string; name: string; file: string; seconds: number; loop: boolean; origin: ProductionOrigin }
+/** What one event shows and plays. `asset` and `effect` are IDs of this package (an effect is a prop), `sounds` are takes. See findCue() for which row wins. */
+export interface UnityCueManifest { event: string; surface?: string; asset?: string; effect?: string; sounds: string[]; gain: number; pitch: number }
 
 export interface UnityCharacterInput {
   id: string;
@@ -249,6 +257,8 @@ export interface ExportUnityPackageOptions {
   /** Day to night colours. When set, night copies are written; a colour it lacks stops the export. */
   night?: readonly [number, number][];
   time?: 'day' | 'night';
+  sounds?: readonly (Omit<UnitySoundManifest, 'file' | 'seconds'> & { wav: Buffer })[];
+  cues?: readonly UnityCueManifest[];
 }
 
 export interface ExportUnityPackageResult {
@@ -655,6 +665,19 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     addPayload(extra.path, extra.data);
   }
 
+  const soundIds = new Set<string>();
+  const sounds = options.sounds?.map(({ wav, ...row }): UnitySoundManifest => {
+    assertUnityId(row.id, 'sound', soundIds);
+    const file = `sounds/${row.id}.wav`;
+    addPayload(file, wav);
+    return { ...row, file, seconds: readWav(wav).length / soundRate };
+  });
+  for (const cue of options.cues ?? []) {
+    const lost = cue.sounds.find(id => !soundIds.has(id.toLowerCase()));
+    if (lost !== undefined) throw Error(`Bảng nối gọi tiếng “${lost}” không có trong gói Unity.`);
+    if (cue.effect !== undefined && !seenPropIds.has(cue.effect.toLowerCase())) throw Error(`Bảng nối gọi hiệu ứng “${cue.effect}” không có trong gói Unity.`);
+  }
+
   const fileHashes: Record<string, string> = {};
   for (const file of payloadFiles) {
     fileHashes[file.path] = sha256Hex(file.data);
@@ -679,6 +702,8 @@ export function exportUnityPackage(options: ExportUnityPackageOptions): ExportUn
     ...(backdrop.length ? { backdrop } : {}),
     ...(night && { night: true as const }),
     ...(options.time && { time: options.time }),
+    ...(sounds && { sounds }),
+    ...(options.cues && { cues: [...options.cues] }),
   };
 
   const allFiles = [...payloadFiles, { path: 'unity-package.json', data: Buffer.from(JSON.stringify(manifest, null, 2)) }];

@@ -14,6 +14,7 @@ import {
   resourcePixels,
 } from '../../studio/resources.ts';
 import { ResourceBlobStore } from './resource-store.ts';
+import { readWav, writeWav } from '../../studio/sound.ts';
 import { validateMapChunk } from '../../studio/tilemaps.ts';
 import { canonicalJson } from '../../studio/native-scene.ts';
 import { isDeepStrictEqual } from 'node:util';
@@ -39,6 +40,38 @@ export class PixelStore {
       }
     }
     return store;
+  }
+
+  private soundPath(id: string, digest: string): string {
+    if (!/^[a-f0-9]{64}$/.test(digest)) throw new StudioError('Hash của tiếng không hợp lệ.');
+    return safePath(this.dir(id), `.pxl/resources/${digest}.wav`);
+  }
+  /** Stores a WAV under the hash of its samples and plain header. A document may name it from then on. */
+  putSound(id: string, data: Uint8Array): { sha256: string; samples: number } {
+    let wav: Uint8Array, samples: Int16Array;
+    try { samples = readWav(data); wav = writeWav(samples); } catch (error) { throw new StudioError((error as Error).message, 400); }
+    const sha256 = hash(wav), path = this.soundPath(id, sha256);
+    // Written again even when it is there: the new time keeps it from the clean-up until the document is saved.
+    atomic(path, wav);
+    return { sha256, samples: samples.length };
+  }
+  sound(id: string, digest: string, samples?: number): Buffer {
+    return readFileSync(this.checkSound(id, digest, samples));
+  }
+  /** Reads a file again only when its size or time changed: every load of the project checks all its sounds. */
+  private checkSound(id: string, digest: string, samples?: number): string {
+    const path = this.soundPath(id, digest);
+    if (!existsSync(path)) throw new StudioError('Tiếng bị thiếu. Khôi phục từ lịch sử hoặc bản sao lưu.', 409);
+    const s = statSync(path), signature = `${s.mtimeMs}:${s.ctimeMs}:${s.size}`, key = `${id}:wav:${digest}`;
+    if (samples !== undefined && s.size !== 44 + samples * 2) throw new StudioError('Độ dài của tiếng không khớp tệp đã lưu.', 409);
+    if (this.verified.get(key) !== signature) {
+      if (hash(readFileSync(path)) !== digest) throw new StudioError('Tiếng bị hỏng hoặc đổi ngoài app. Khôi phục từ bản sao lưu.', 409);
+      this.verified.set(key, signature); if (this.verified.size > 8192) this.verified.delete(this.verified.keys().next().value!);
+    }
+    return path;
+  }
+  private checkSounds(d: PixelDocument): void {
+    for (const row of d.studio?.production?.sounds ?? []) this.checkSound(d.id, row.sha256, row.samples);
   }
 
   releaseResources(id?: string): void {
@@ -148,6 +181,8 @@ export class PixelStore {
         }
       }
 
+      for (const row of targetDoc.studio?.production?.sounds ?? []) atomic(this.soundPath(newId, row.sha256), this.sound(sourceProjectId, row.sha256, row.samples));
+
       this.write(targetDoc);
       if (existsSync(sourceLedger)) atomic(safePath(targetDir, 'exports.json'), readFileSync(sourceLedger));
       this.snapshot(targetDoc, 'Sao chép dự án');
@@ -186,7 +221,7 @@ export class PixelStore {
     if (exportLedger !== undefined && typeof exportLedger !== 'string') throw new StudioError('Lịch sử xuất trong bản sao lưu không hợp lệ.');
 
     for (const [k, v] of Object.entries(resourceBlobs)) {
-      if (!/^(rgba|mask|tile-index):[a-f0-9]{64}$/.test(k) || typeof v !== 'string') {
+      if (!/^(rgba|mask|tile-index|wav):[a-f0-9]{64}$/.test(k) || typeof v !== 'string') {
         throw new StudioError(`Khóa hoặc dữ liệu blob tài nguyên không hợp lệ: "${k}".`, 400);
       }
     }
@@ -282,6 +317,18 @@ export class PixelStore {
       resData.set(key, { kind: exp.kind, digest: exp.digest, compressed });
     }
 
+    const sounds = new Map<string, Buffer>();
+    for (const doc of [d, ...history.map(h => h.document)]) for (const row of doc.studio?.production?.sounds ?? []) {
+      const b64 = resourceBlobs[`wav:${row.sha256}`];
+      if (typeof b64 !== 'string') throw new StudioError(`Sao lưu thiếu tiếng “${row.name}”.`, 400);
+      const data = Buffer.from(b64, 'base64');
+      if (hash(data) !== row.sha256) throw new StudioError(`Tiếng “${row.name}” trong sao lưu sai checksum.`, 400);
+      let samples: number;
+      try { samples = sounds.has(row.sha256) ? (data.length - 44) / 2 : readWav(data).length; } catch (error) { throw new StudioError(`Tiếng “${row.name}” trong sao lưu: ${(error as Error).message}`, 400); }
+      if (samples !== row.samples || data.length !== 44 + samples * 2) throw new StudioError(`Độ dài của tiếng “${row.name}” trong sao lưu không khớp.`, 400);
+      sounds.set(row.sha256, data);
+    }
+
     const dir = this.dir(id);
     mkdirSync(dir);
     try {
@@ -289,6 +336,7 @@ export class PixelStore {
       for (const { kind, digest, compressed } of resData.values()) {
         atomic(safePath(dir, `.pxl/resources/${digest}.${kind}.z`), compressed);
       }
+      for (const [digest, data] of sounds) atomic(this.soundPath(id, digest), data);
       this.write(d);
       if (exportLedger !== undefined) atomic(safePath(dir, 'exports.json'), exportLedger);
       for (const h of history) {
@@ -354,6 +402,7 @@ export class PixelStore {
           resStore.verify(res.kind, res.blob);
         }
       }
+      this.checkSounds(d);
     }
     const fingerprint = hash(JSON.stringify(d));
     if (envelope.fingerprint !== fingerprint) {
@@ -391,7 +440,7 @@ export class PixelStore {
   }
 
   private write(d: PixelDocument): void {
-    this.validate(d); this.validateStoredMaps(d); const manifest = structuredClone(d), dir = this.dir(d.id);
+    this.validate(d); this.validateStoredMaps(d); this.checkSounds(d); const manifest = structuredClone(d), dir = this.dir(d.id);
     for (const a of manifest.assets) for (const c of Object.values(a.cels)) {
       if (c.data) { const data = deflateSync(bytes(c.data)), digest = hash(data); const path = safePath(dir, `.pxl/cels/${digest}.rgba.z`); if (!existsSync(path)) atomic(path, data); c.blob = digest; delete c.data; }
       else {
@@ -484,6 +533,7 @@ export class PixelStore {
   private collect(id: string): void {
     const usedCels = new Set<string>();
     const usedResourceKeys = new Set<string>();
+    const usedSounds = new Set<string>();
 
     try {
       // A linked owned directory does not establish ownership of its target files.
@@ -508,6 +558,7 @@ export class PixelStore {
           }
         }
       }
+      for (const row of current.studio?.production?.sounds ?? []) usedSounds.add(row.sha256);
 
       const dir = safePath(this.dir(id), '.pxl/pixel-history');
       if (existsSync(dir)) {
@@ -524,6 +575,7 @@ export class PixelStore {
               if (c.blob) usedCels.add(c.blob);
             }
           }
+          for (const row of histDoc.studio?.production?.sounds ?? []) usedSounds.add(row.sha256);
           if (histDoc.studio?.resources) {
             for (const res of Object.values(histDoc.studio.resources)) {
               if (res && res.blob) {
@@ -546,6 +598,12 @@ export class PixelStore {
           const path = join(blobs, n), entry = lstatSync(path, { throwIfNoEntry: false });
           if (entry?.isFile() && !entry.isSymbolicLink() && Date.now() - entry.mtimeMs > 86400000) rmSync(path);
         }
+      }
+      const resources = safePath(this.dir(id), '.pxl/resources');
+      if (existsSync(resources)) for (const n of readdirSync(resources)) {
+        if (!/^[a-f0-9]{64}\.wav$/.test(n) || usedSounds.has(n.slice(0, 64))) continue;
+        const path = join(resources, n), entry = lstatSync(path, { throwIfNoEntry: false });
+        if (entry?.isFile() && !entry.isSymbolicLink() && Date.now() - entry.mtimeMs > 86400000) rmSync(path);
       }
       const resStore = this.resourceStore(id);
       resStore.collect(usedResourceKeys);

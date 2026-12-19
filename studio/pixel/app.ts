@@ -655,8 +655,8 @@ input('project-import').onchange = safe(async () => {
   const history = await Promise.all(files.filter(f => /\/\.pxl\/pixel-history\/[\w-]+\.json$/.test(f.webkitRelativePath)).slice(-20).map(async f => JSON.parse(await f.text())));
   const blobs: Record<string, string> = {}; for (const file of files.filter(f => /\/\.pxl\/cels\/[a-f0-9]{64}\.rgba\.z$/.test(f.webkitRelativePath))) { const digest = file.name.slice(0, 64), data = new Uint8Array(await file.arrayBuffer()); let text = ''; for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192)); blobs[digest] = btoa(text); }
   const resourceBlobs: Record<string, string> = {};
-  for (const file of files.filter(f => /(?:^|\/)\.pxl\/resources\/[a-f0-9]{64}\.(rgba|mask|tile-index)\.z$/.test(f.webkitRelativePath))) {
-    const match = file.name.match(/^([a-f0-9]{64})\.(rgba|mask|tile-index)\.z$/);
+  for (const file of files.filter(f => /(?:^|\/)\.pxl\/resources\/[a-f0-9]{64}\.(?:(?:rgba|mask|tile-index)\.z|wav)$/.test(f.webkitRelativePath))) {
+    const match = file.name.match(/^([a-f0-9]{64})\.(rgba|mask|tile-index|wav)(?:\.z)?$/);
     if (match) {
       const digest = match[1], kind = match[2];
       const data = new Uint8Array(await file.arrayBuffer());

@@ -231,6 +231,18 @@ export function pixelApi(root: string, pool: RenderPool, emit: (event: unknown) 
       json(res, item);
       return true;
     }
+    if (action === 'sound') {
+      if (req.method === 'POST') {
+        const { data } = await b();
+        if (typeof data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new StudioError('Tệp âm thanh không hợp lệ.');
+        json(res, store.putSound(id, Buffer.from(data, 'base64')), 201);
+      } else if (req.method === 'GET') {
+        // Undo can name an older sound before its document is saved; the folder belongs to this project.
+        const wav = store.sound(id, url.searchParams.get('sha256') ?? '');
+        res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'private, max-age=600' }); res.end(wav);
+      } else throw new StudioError('Method không được phép.', 405);
+      return true;
+    }
     if (action === 'history') {
       if (req.method === 'GET') json(res, store.history(id));
       else if (req.method === 'POST') { const input = await b(); const saved = store.restore(id, input.revision, input.snapshot); observe(saved); emit({ type: 'pixel-saved', projectId: id, revision: saved.revision }); json(res, saved); }

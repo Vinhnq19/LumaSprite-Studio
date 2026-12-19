@@ -14,6 +14,7 @@ export const agentOperations = {
   'scenes.list': { access: 'read', fields: [] },
   'animations.list': { access: 'read', fields: [] },
   'tilemaps.list': { access: 'read', fields: [] },
+  'sounds.list': { access: 'read', fields: [] },
   'history.list': { access: 'read', fields: [] },
   'package.plan': { access: 'read', fields: ['collectionId', 'sceneId'] },
   'package.start': { access: 'local-job', fields: ['collectionId', 'sceneId'] },
@@ -29,6 +30,8 @@ export const agentOperations = {
   'collection.selectVersion': { access: 'mutation', fields: ['collectionId', 'assetId', 'replacementId'] },
   'asset.assignProfile': { access: 'mutation', fields: ['assetId', 'profileId'] },
   'scene.place': { access: 'mutation', fields: ['sceneId', 'placementId', 'assetId', 'tagId', 'x', 'y'], optional: ['role', 'range', 'accessories'] },
+  'cue.set': { access: 'mutation', fields: ['event', 'sounds', 'gain', 'pitch'], optional: ['surface', 'assetId', 'effectId'] },
+  'cue.remove': { access: 'mutation', fields: ['event'], optional: ['surface', 'assetId'] },
   'project.rollback': { access: 'mutation', fields: ['snapshotId'] },
 } as const;
 export type AgentOperation = keyof typeof agentOperations;
