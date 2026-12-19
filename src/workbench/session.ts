@@ -23,6 +23,7 @@ import {
   type PixelLayer,
   removeTag,
 } from '../studio/pixel/model.ts';
+import { removeAssetLibraryAndReferences } from '../studio/asset-library.ts';
 import { buildStarterAsset, buildStarterDocument, fileStarterAsset, type StarterKitId } from '../studio/pixel/starter-kits.ts';
 import { Img, toHex } from '../studio/raster.ts';
 import type { Point } from '../studio/pixel/tools.ts';
@@ -1004,6 +1005,8 @@ export class WorkbenchEngine {
           targetAsset.name = name;
         } else if (action === 'delete') {
           if (doc.assets.length <= 1) throw new Error('Cần giữ ít nhất 1 asset trong dự án.');
+          const cleaned = removeAssetLibraryAndReferences(doc, [targetAsset.id]);
+          if (cleaned.studio) doc.studio = cleaned.studio;
           doc.assets = doc.assets.filter(a => a.id !== targetAsset!.id);
           targetAsset = doc.assets[0];
         } else if (action === 'resize') {

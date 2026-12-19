@@ -143,6 +143,12 @@ test('An agent adds samples the way the shelf does', async () => {
   validateDocument(doc);
   assert.deepEqual(Object.values(doc.studio!.tilesets!).map(set => set.assetId), doc.assets.slice(1, 3).map(a => a.id));
   assert.deepEqual(doc.assets.slice(1).map(a => doc.studio!.library![a.id].kind), ['tileset', 'tileset', 'character']);
+  // Deleting one takes its library entry along; a tileset in use is refused, as in the app.
+  await engine.execute('manage_asset', { projectId, action: 'delete', asset: doc.assets[3].id });
+  const left = new PixelStore(root).load(projectId, true);
+  validateDocument(left);
+  assert.deepEqual([left.assets.length, left.studio!.library![doc.assets[3].id]], [3, undefined]);
+  await assert.rejects(async () => engine.execute('manage_asset', { projectId, action: 'delete', asset: doc.assets[1].id }), /đang được tileset/);
   await assert.rejects(async () => engine.execute('manage_asset', { projectId, action: 'add', name: 'cũ', kitId: 'hero-48-4dir' }), /Không tìm thấy mẫu/);
 });
 
