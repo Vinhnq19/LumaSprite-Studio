@@ -1,6 +1,6 @@
 # T17 · Lắp đoạn chơi Mistfen hai khu
 
-Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 và T17A2 xong, T17B chờ Owner duyệt bố cục. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". **T17 đóng ngày 20/12/2026** sau khi Owner chơi thử và duyệt. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -157,7 +157,7 @@ Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ b
 5. `run-marsh.ps1 -Areas`, dùng `.cache/t17`, bản chơi `LumaMarsh.exe` trong `.cache/t17/play`. Các lượt cũ vẫn chạy với cảnh cũ.
 6. **Dừng:** Owner chơi thử cả ngày lẫn đêm.
 
-**Đã làm (T17A3), chờ Owner chơi thử**
+**Đã làm (T17A3), Owner chơi thử và duyệt ngày 20/12/2026**
 
 - Bản chơi: `.cache/t17/play/LumaMarsh.exe`, dựng lại bằng `pwsh integrations/unity/marsh/run-marsh.ps1 -Areas`. Bản nháp: `.cache/t17/draft-2ZaNZv`.
 - `MarshStage.cs` giữ luật của đoạn chơi và đếm theo bước mô phỏng 10 ms, nên không phụ thuộc FPS. Khu đã qua được giữ nguyên và ngủ, không ghi rồi dựng lại từng trạng thái như plan viết. Kết quả như nhau, mã ít hơn.
@@ -176,6 +176,12 @@ Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ b
 **T17A4 · Đóng:** sửa theo góp ý, quay lượt chơi ngày và đêm kèm nhật ký sự kiện (chỉ giữ cục bộ), cập nhật tài liệu.
 
 T17A2 có thể chạy trong lúc chờ Owner chọn ở T17A1, trừ mục 5. Mỗi bước một commit, không push khi Owner chưa yêu cầu.
+
+**Đã làm (T17A4)**
+
+- Quay bằng Play Mode một lượt ngày và một lượt đêm, 247 khung mỗi lượt, 10 hình/giây, kèm 88 dòng sự kiện có giờ, khu, máu, xu, chìa. Nằm ở `.cache/t17/film/` (`day.gif`, `night.gif`, `events.txt`), có hình Ranger nên chỉ giữ cục bộ.
+- Quay lại: đặt `LUMA_STAGE_FILM` là thư mục nhận hình rồi chạy `run-marsh.ps1 -Areas -Filter FilmOfTheWholeStage`.
+- Owner không yêu cầu sửa gì sau khi chơi.
 
 ## Phân vai
 

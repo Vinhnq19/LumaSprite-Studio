@@ -774,3 +774,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: Codex Astra review hai lượt, sửa 15 trong 20 điểm, các sửa lượt hai chưa xem lại. Owner dặn lỗi không ảnh hưởng task thì bỏ qua. Không chạy `test:studio-ui` vì giao diện Studio không đổi.
 - State: waiting-owner — chờ Owner chơi thử. Chưa push.
 - Next: Owner duyệt thì làm T17A4 (quay lượt chơi, đóng tài liệu). Sau đó T17C hoặc T18.
+
+## 2026-12-20 11:17 · Claude · T17 đóng
+- Done: Owner chơi thử và duyệt. T17A4: quay lượt chơi ngày và đêm kèm nhật ký sự kiện trong `.cache/t17/film/` (cục bộ), thêm bài `FilmOfTheWholeStage`, đóng tài liệu T17.
+- Checks: bài kiểm đoạn chơi 23/23 (gồm bài quay). Test tài liệu đạt. Không dựng lại bản chơi vì chỉ đổi mã bài kiểm.
+- State: done. Chưa push.
+- Next: Owner chọn T17C (nhân vật khác dáng Ranger) hoặc T18 (đóng gói). Cả hai cần phỏng vấn và plan trước.

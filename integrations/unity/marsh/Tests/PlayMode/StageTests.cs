@@ -153,13 +153,17 @@ public sealed partial class StageTests
         {
             var before = last;
             var held = Stage.Playing ? Toward(x, ref last) : None;
-            boot.View.Advance(1.0 / fps, held, held & ~before);
+            Frame(fps, held, held & ~before);
         }
-        for (int i = 0; i < fps / 4; i++) boot.View.Advance(1.0 / fps, None, None);
+        for (int i = 0; i < fps / 4; i++) Frame(fps, None, None);
         Assert.AreEqual(x, Sim.X, 8, $"{Stage.Area}: reached the column on foot, life {Ui.Life}");
     }
 
-    void Wait(double seconds, int fps) { for (int i = 0; i < seconds * fps; i++) boot.View.Advance(1.0 / fps, None, None); }
+    void Wait(double seconds, int fps) { for (int i = 0; i < seconds * fps; i++) Frame(fps, None, None); }
+
+    /// <summary>Set while a run is filmed: called after every frame.</summary>
+    Action<int> film;
+    void Frame(int fps, MeasureButtons held, MeasureButtons pressed) { boot.View.Advance(1.0 / fps, held, pressed); film?.Invoke(fps); }
 
     string AllTheWay(int fps, bool night)
     {
@@ -236,6 +240,39 @@ public sealed partial class StageTests
                 Assert.IsFalse(Directory.Exists(folder), name);
             }
             finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        }
+    }
+
+    /// <summary>The whole way as pictures, ten a second, and the list of what happened. Holds Ranger: local only.</summary>
+    [Test]
+    public void FilmOfTheWholeStage()
+    {
+        string folder = Environment.GetEnvironmentVariable("LUMA_STAGE_FILM") ?? "";
+        if (folder == "") Assert.Ignore("Set LUMA_STAGE_FILM to a folder");
+        foreach (bool night in new[] { false, true })
+        {
+            Cleanup();
+            Open();
+            string here = Path.Combine(folder, night ? "night" : "day");
+            Directory.CreateDirectory(here);
+            var log = new List<string>();
+            boot.Cues.Player.Played += (cue, take) =>
+                log.Add($"{Stage.Steps / 100.0:F2}s {Stage.Area} x {Sim.X:F0} {cue.eventName} {cue.surface} {cue.asset} | life {Ui.Life} coins {Ui.Bag.Count(Ui.Coin)} key {Ui.Bag.Count(Ui.Key)}");
+            int frame = 0;
+            film = fps =>
+            {
+                float ms = 1000f / fps;
+                Ui.Advance(ms); boot.Cues.Advance(ms);
+                foreach (var prop in boot.Props) prop.Advance(ms);
+                if (frame++ % 3 != 0) return;
+                boot.Backdrop.CameraLeftPx = boot.View.CameraLeft; boot.Backdrop.Apply(); Stage.Draw(); Ui.Draw();
+                var t = boot.View.Capture();
+                File.WriteAllBytes(Path.Combine(here, $"{frame / 3:0000}.png"), t.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(t);
+            };
+            try { log.Add(AllTheWay(30, night)); } finally { film = null; }
+            File.WriteAllLines(Path.Combine(here, "events.txt"), log);
+            Assert.Greater(frame, 600);
         }
     }
 
