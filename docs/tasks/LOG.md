@@ -767,3 +767,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: chưa đi thử bằng nhân vật thật. Bộ kiểm chỉ tính bậc, khoảng nước và chỗ đứng.
 - State: waiting-owner — chờ Owner duyệt bố cục hai khu. Chưa push.
 - Next: Owner duyệt thì làm T17A3 (Unity đọc `link`, đổi khu, nhớ trạng thái, luật chơi, bản chơi).
+
+## 2026-12-20 10:52 · Claude, Neon Orchestrator · T17A3
+- Done: Owner duyệt bố cục hai khu. Unity đọc chỗ nối cửa (`LumaDoor`), `MarshStage.cs` giữ luật đoạn chơi (đổi khu, nhớ trạng thái, chìa, máu, hồi lại, bảng kết), `run-marsh.ps1 -Areas`, `scripts/mistfen-areas-check.ts`. Sửa ba lỗi gặp khi thử: kẹt ở chân dốc khu 1 (đổi dốc thành bậc), đèn đích ngoài tầm với, thứ tự vẽ đạo cụ. Bản chơi `.cache/t17/play/LumaMarsh.exe`.
+- Checks: `-Areas` 22/22, mọi lượt Unity cũ đạt với số ca như trước. `npm test` 494 ca, 492 đạt, 0 lỗi, 2 TODO cũ (chạy trước khi đổi dốc thành bậc, sau đó chạy lại test bố cục 6/6 và test tài liệu). Typecheck đạt. Bản chơi thật 0 dòng lỗi.
+- Notes: Codex Astra review hai lượt, sửa 15 trong 20 điểm, các sửa lượt hai chưa xem lại. Owner dặn lỗi không ảnh hưởng task thì bỏ qua. Không chạy `test:studio-ui` vì giao diện Studio không đổi.
+- State: waiting-owner — chờ Owner chơi thử. Chưa push.
+- Next: Owner duyệt thì làm T17A4 (quay lượt chơi, đóng tài liệu). Sau đó T17C hoặc T18.

@@ -92,14 +92,60 @@ public static class MarshBuild
         return count;
     }
 
+    /// <summary>T17: two scenes of one collection, each in its own package, live in one folder. Either may come first or come again.</summary>
+    static void ImportAreas(string one, string two)
+    {
+        const string village = "Assets/Resources/LumaSprite/village-draft";
+        // Every file and every sprite a level could point at. What is inside a prefab belongs to the importer.
+        Dictionary<string, string> Keys() => AssetDatabase.FindAssets("", new[] { village }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !AssetDatabase.IsValidFolder(p)).Distinct()
+            .SelectMany(p => p.EndsWith(".prefab", StringComparison.Ordinal) ? new[] { AssetDatabase.LoadMainAssetAtPath(p) } : AssetDatabase.LoadAllAssetsAtPath(p)).Where(o => o)
+            .GroupBy(o => AssetDatabase.GetAssetPath(o) + "/" + o.GetType().Name + "/" + o.name)
+            .ToDictionary(g => g.Key, g => string.Join(",", g.Select(o => { AssetDatabase.TryGetGUIDAndLocalFileIdentifier(o, out string guid, out long id); return guid + ":" + id; }).OrderBy(k => k, StringComparer.Ordinal)));
+        GameObject Map(string id) => AssetDatabase.LoadAssetAtPath<GameObject>(village + "/Maps/" + id + ".prefab");
+        string Picture(string id) => string.Join("|", Map(id).GetComponentsInChildren<Transform>(true).Select(t => $"{t.name} {t.localPosition}")) + Cells(Map(id)) + "|" +
+            string.Join(",", Map(id).GetComponentsInChildren<Tilemap>(true).SelectMany(t => { var all = new List<string>(); foreach (var c in t.cellBounds.allPositionsWithin) if (t.HasTile(c)) all.Add(c + t.GetTile(c).name); return all; }));
+        LumaDoor Door(string id) => Map(id).transform.Find("boathouse").GetComponent<LumaDoor>();
+        void Whole(LumaPackageManifestData package, string id)
+        {
+            var map = Map(id);
+            Check(map && map.GetComponentsInChildren<LumaStateProp>().Length == package.instances.Count(i => i.kind == "prop") && map.GetComponentsInChildren<LumaActor>().Length == package.instances.Count(i => i.kind == "actor"), id + " has every prop and actor");
+        }
+
+        if (AssetDatabase.IsValidFolder(village)) AssetDatabase.DeleteAsset(village);
+        // From nothing, the second area first.
+        var b = LumaSpriteUnityImporter.ImportPackage(two).Manifest;
+        Whole(b, "area-2");
+        string second = Picture("area-2");
+        var a = LumaSpriteUnityImporter.ImportPackage(one).Manifest;
+        Whole(a, "area-1"); Whole(b, "area-2");
+        Check(Picture("area-2") == second, "Area 2 keeps every cell and thing when area 1 comes");
+        string first = Picture("area-1");
+        var keys = Keys();
+        Check(keys.Count > 200, "Assets to compare: " + keys.Count);
+        foreach (string package in new[] { one, two, one, one, two })
+        {
+            LumaSpriteUnityImporter.ImportPackage(package);
+            var now = Keys();
+            Check(now.Count == keys.Count && keys.All(k => now[k.Key] == k.Value), "Same assets and IDs after " + Path.GetFileName(package));
+            Check(Picture("area-1") == first && Picture("area-2") == second, "Both areas unchanged after " + Path.GetFileName(package));
+        }
+        var key = AssetDatabase.LoadAssetAtPath<LumaItem>(village + "/Items/mistfen-key.asset");
+        Check(key && Door("area-1") is { map: "area-2", to: "boathouse" } there && there.item == key, "The boathouse leads to area 2 and wants the key");
+        Check(Door("area-2") is { map: "area-1", to: "boathouse" } back && !back.item, "The way back is open");
+        Check(Map("area-1").GetComponentsInChildren<LumaDoor>().Length == 1 && Map("area-2").GetComponentsInChildren<LumaDoor>().Length == 1, "No other door leads away");
+    }
+
     /// <summary>Puts the first package back and prepares the playable scene.</summary>
     public static void Setup() => Run("LUMA_MARSH_SETUP_PASS", () =>
     {
-        LumaSpriteUnityImporter.ImportPackage(Path.Combine(Arg("-luma-in"), "marsh-1.zip"));
+        string first = Path.Combine(Arg("-luma-in"), "area-1.zip"), marsh = Path.Combine(Arg("-luma-in"), "marsh-1.zip");
+        bool areas = File.Exists(first);
+        if (!areas) LumaSpriteUnityImporter.ImportPackage(marsh);
         LumaMeasure.MeasureBuild.Setup();
         PlayerSettings.productName = "LumaMarsh";
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var boot = new GameObject("Luma Marsh").AddComponent<MarshBoot>();
+        if (areas) { ImportAreas(first, Path.Combine(Arg("-luma-in"), "area-2.zip")); boot.Areas = true; }
         string house = Path.Combine(Arg("-luma-in"),"house-5.zip");
         if (File.Exists(house))
         {

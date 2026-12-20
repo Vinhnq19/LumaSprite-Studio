@@ -101,6 +101,8 @@ public sealed class LumaInstanceData
     public string role, action;
     public int range;
     public List<LumaHeldData> accessories = new List<LumaHeldData>();
+    /// <summary>A door of a scene (T17): the map behind it, the door that receives the player there, and the item that opens it. Empty for anything else.</summary>
+    public string linkMap = "", linkTo = "", linkItem = "";
 }
 
 public sealed class LumaPackageManifestData
@@ -802,6 +804,14 @@ public static class LumaSpritePackage
                 };
                 foreach (var held in Objects(inst, "accessories"))
                     data.accessories.Add(new LumaHeldData { refId = OptStr(held, "refId"), point = OptStr(held, "point"), state = OptStr(held, "state") });
+                if (inst.ContainsKey("link"))
+                {
+                    var link = Json.Obj(inst, "link");
+                    (data.linkMap, data.linkTo, data.linkItem) = (OptStr(link, "map"), OptStr(link, "to"), OptStr(link, "item"));
+                    E8Assets.Check(data.kind == "prop" && data.id != "" && data.linkMap != "" && data.linkTo != "", "INVALID_DOOR_LINK " + data.id);
+                    ValidateSafeIdentifier(data.linkMap, "link.map");
+                    E8Assets.Check(data.linkItem == "" || m.props.Exists(p => p.id == data.linkItem && p.icon != ""), "INVALID_DOOR_ITEM " + data.id + ":" + data.linkItem);
+                }
                 m.instances.Add(data);
             }
         }

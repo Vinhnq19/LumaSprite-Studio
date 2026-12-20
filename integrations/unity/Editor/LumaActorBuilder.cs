@@ -67,7 +67,7 @@ public static class LumaActorBuilder
             {
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[i.refId], scene.transform);
                 go.name = i.id;
-                go.transform.localPosition = new Vector3(i.x / ppu, (map.height * map.tileSize - i.y) / ppu, 0);
+                go.transform.localPosition = new Vector3(i.x / ppu, (map.height * map.tileSize - i.y) / ppu, LumaPropBuilder.Depth(manifest, i));
                 var actor = go.GetComponent<LumaActor>();
                 actor.role = i.role;
                 actor.startAction = i.action;

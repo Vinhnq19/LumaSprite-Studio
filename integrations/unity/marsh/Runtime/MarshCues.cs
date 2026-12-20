@@ -24,6 +24,7 @@ public sealed class MarshCues : MonoBehaviour
     MeasureManifest data;
     Tilemap[] maps;
     readonly Dictionary<LumaActor, int> silence = new Dictionary<LumaActor, int>();
+    readonly HashSet<GameObject> known = new HashSet<GameObject>();
     readonly System.Random random = new System.Random();
     int volume;
 
@@ -48,24 +49,26 @@ public sealed class MarshCues : MonoBehaviour
         cues.Player.Table = table;
         if (!FindAnyObjectByType<AudioListener>()) go.AddComponent<AudioListener>();
         AudioListener.volume = cues.Volume;
-        // The topmost tile under a foot is the one that sounds.
-        cues.maps = boot.Map.GetComponentsInChildren<Tilemap>().OrderByDescending(m => m.GetComponent<TilemapRenderer>().sortingOrder).ToArray();
-        foreach (var actor in boot.Actors)
-        {
-            var who = actor;
-            who.Raised += name => cues.At(who, name);
-            cues.silence[who] = cues.Pause();
-        }
-        foreach (var prop in boot.Props)
-        {
-            var what = prop;
-            what.Turned += now => cues.Turned(what, now);
-        }
+        cues.Rebind();
         cues.Sync(boot.View.Sim);
         cues.Player.ListenerX = cues.sim.X;
         boot.View.Stepped += cues.Watch;
         cues.Beds();
         return cues;
+    }
+
+    /// <summary>The map has changed. Its actors and props are listened to from the first visit on.</summary>
+    public void Rebind()
+    {
+        // The topmost tile under a foot is the one that sounds.
+        maps = boot.Map.GetComponentsInChildren<Tilemap>().OrderByDescending(m => m.GetComponent<TilemapRenderer>().sortingOrder).ToArray();
+        Player.Clear(false);
+        if (known.Add(boot.Map))
+        {
+            foreach (var actor in boot.Actors) { var who = actor; who.Raised += name => At(who, name); }
+            foreach (var prop in boot.Props) { var what = prop; what.Turned += now => Turned(what, now); }
+        }
+        foreach (var actor in boot.Actors) { actor.Flash(false); silence[actor] = Pause(); }
     }
 
     void OnDestroy()
@@ -101,10 +104,10 @@ public sealed class MarshCues : MonoBehaviour
     void Turned(LumaStateProp prop, string now)
     {
         // The sound belongs to the start of the movement; a door that has come to rest says "opened", which no row answers.
-        string name = prop.name + "-" + now switch { "opening" => "open", "closing" => "close", "open" => "opened", _ => now };
+        string name = prop.assetId + "-" + now switch { "opening" => "open", "closing" => "close", "open" => "opened", _ => now };
         Vector2 at = prop.transform.localPosition * 32;
         // Over the open chest, not at its foot.
-        Player.Play(name, at.x, at.y + (prop.name == "chest" ? 18 : 0), 1, Ground(at.x, at.y - 1), prop.assetId);
+        Player.Play(name, at.x, at.y + (prop.assetId == "chest" ? 18 : 0), 1, Ground(at.x, at.y - 1), prop.assetId);
     }
 
     // ---- the player, after every simulation step
@@ -208,6 +211,8 @@ public sealed class MarshCues : MonoBehaviour
         Player.SetBed("ambient-day", !LumaNight.On);
         Player.SetBed("ambient-night", LumaNight.On);
         Player.SetBed("ambient-rain", LumaBackdrop.Rain);
+        Player.SetBed("music-day", !LumaNight.On);
+        Player.SetBed("music-night", LumaNight.On);
     }
 
     public void Advance(float ms)

@@ -137,10 +137,10 @@ public sealed class LumaCuePlayer : MonoBehaviour
     /// <summary>Night pictures at once after a switch, without moving time.</summary>
     public void Redraw() { foreach (var e in effects) if (e.on) Draw(e); }
 
-    /// <summary>Takes every effect and short sound away, for a new start. Beds go on.</summary>
-    public void Clear()
+    /// <summary>Takes every effect and short sound away, for a new start. Beds go on, and through a door the sounds ring out too.</summary>
+    public void Clear(bool sounds = true)
     {
         foreach (var e in effects) e.on = e.image.enabled = false;
-        foreach (var v in voices) v.source.Stop();
+        if (sounds) foreach (var v in voices) v.source.Stop();
     }
 }

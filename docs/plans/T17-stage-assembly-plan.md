@@ -133,7 +133,7 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 
 Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ bản đồ trống trong dự án Mistfen. Phép thử từ dự án trống chuyển sang T18, khi đã có gói hoàn chỉnh.
 
-**Đã làm (T17B), chờ Owner duyệt bố cục**
+**Đã làm (T17B), Owner duyệt bố cục ngày 20/12/2026**
 
 | Mục | Số liệu |
 |---|---|
@@ -156,6 +156,22 @@ Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ b
 4. Cửa khóa và chìa, cóc chạm gây Hurt, rơi nước mất máu, Death và hồi lại, bảng kết, lời thoại mới. Không sửa luật chuyển động của `MeasureSim`.
 5. `run-marsh.ps1 -Areas`, dùng `.cache/t17`, bản chơi `LumaMarsh.exe` trong `.cache/t17/play`. Các lượt cũ vẫn chạy với cảnh cũ.
 6. **Dừng:** Owner chơi thử cả ngày lẫn đêm.
+
+**Đã làm (T17A3), chờ Owner chơi thử**
+
+- Bản chơi: `.cache/t17/play/LumaMarsh.exe`, dựng lại bằng `pwsh integrations/unity/marsh/run-marsh.ps1 -Areas`. Bản nháp: `.cache/t17/draft-2ZaNZv`.
+- `MarshStage.cs` giữ luật của đoạn chơi và đếm theo bước mô phỏng 10 ms, nên không phụ thuộc FPS. Khu đã qua được giữ nguyên và ngủ, không ghi rồi dựng lại từng trạng thái như plan viết. Kết quả như nhau, mã ít hơn.
+- `LumaDoor` trong prefab bản đồ mang `map`, `to`, `item` của cửa. `scripts/mistfen-areas-check.ts` xuất hai gói và 36 ảnh Studio để so.
+- **Đổi bố cục so với ảnh đã duyệt:** dốc bùn trước nhà bến khu 1 thành bậc 8 px. Chân dốc chạm ngay bậc nhà làm Ranger kẹt tư thế cúi vĩnh viễn. Bản chơi thật lộ ra lỗi này. `checkArea` đã có luật chặn.
+- **Với tay:** đèn treo ở nhà kiểu 5 cao hơn sàn 16 px, Ranger nhảy được 15 px nên không thắp được đèn đích. Nay vật cao tới 16 px bấm E được từ dưới sàn, cả ở cảnh nhà T16.
+- **Thứ tự vẽ:** đạo cụ của bản đồ nhiều lớp từng vẽ đè lên người, đạo cụ chồng nhau vẽ lộn thứ tự. Nay theo Studio.
+- Clip Hurt dùng bản A (400 ms). Owner chưa chọn giữa A và B cho Ranger.
+- Kiểm: `-Areas` 22/22. Nhập hai gói theo hai thứ tự và nhập lại năm lần, 1.710 tài sản giữ ID. 36 ảnh khớp Studio, sương lệch tối đa 1 mức màu do card màn hình làm tròn. Đi hết hai khu ngày và đêm ở 30 và 144 FPS cho cùng kết quả: 18 xu, 0 chìa, đèn sáng, 23 giây khi chạy thẳng. Qua cửa hơn 50 lần trạng thái không đổi.
+- Các lượt Unity cũ đạt, số ca như trước: effects 79, interface 58, actors 44, atmosphere 27, house 23, marsh 20, measure 35/35, links, courtyard, platformer.
+- Bản chơi thật: gửi phím từ cửa nhà đầu qua hai nơi có nước, hạ cóc, mở rương, mở khóa, sang khu 2, đổi đêm. Có tiếng, 0 dòng lỗi. Lượt này dừng trước đèn đích vì phím gửi theo giờ; phần thắp đèn và bảng kết kiểm bằng Play Mode.
+- Codex Astra review hai lượt, 20 điểm: sửa 15, giữ 5 (V, H, F3, Esc dùng được lúc tối; cửa thường không khóa phím; một gói không biết gói kia; với tay áp cho cả cảnh cũ; hết máu đúng lúc màn đang tối thì ngã ở khu mới). Các sửa của lượt hai chưa gửi xem lại.
+- Neon viết 11 bài luật chơi. Lượt đầu dừng vì đọc quá 20 lần mà chưa ghi tệp, lượt gọi tiếp viết xong trong 4 phút. Tốn khoảng 1% tuần. Claude sửa tọa độ nước và thêm bài.
+- Chưa chạy lại `test:studio-ui` vì giao diện Studio không đổi.
 
 **T17A4 · Đóng:** sửa theo góp ý, quay lượt chơi ngày và đêm kèm nhật ký sự kiện (chỉ giữ cục bộ), cập nhật tài liệu.
 

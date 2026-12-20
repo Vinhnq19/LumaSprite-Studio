@@ -9,13 +9,15 @@ using UnityEngine.Tilemaps;
 [DefaultExecutionOrder(-10)]
 public sealed class MarshBoot : MonoBehaviour
 {
-    public const string MapPath = "LumaSprite/mistfen-marsh/Maps/mistfen-marsh";
+    public const string MapPath = "LumaSprite/mistfen-marsh/Maps/mistfen-marsh", Village = "LumaSprite/village-draft";
     public const int StartX = 40;
     public bool ManualStep, House;
     /// <summary>The house with the interface of T16F: talk, bag, HUD and items. Needs a package that brings them.</summary>
     public bool Interface;
     /// <summary>Effects, sounds and the freeze of a blow (T16G). Needs a package with a cue table.</summary>
     public bool Effects;
+    /// <summary>The finished stage of two areas joined by a door (T17). Brings the interface and the effects with it.</summary>
+    public bool Areas;
     /// <summary>How near the player must stand to talk, and how far away the talk ends, in pixels.</summary>
     public const int TalkReach = 28, TalkBreak = 48;
     /// <summary>Shown by the play builds before T16F; the interface has the approved lines.</summary>
@@ -35,7 +37,7 @@ public sealed class MarshBoot : MonoBehaviour
             Cues.Advance(Time.deltaTime * 1000);
         }
         if (!House) { if (Cues && Input.GetKeyDown(KeyCode.R)) Cues.StartOver(); return; }
-        if (Ui) { Ui.ReadKeys(); Ui.Advance(Time.unscaledDeltaTime * 1000); return; }
+        if (Ui) { if (Stage) Stage.ReadKeys(); else Ui.ReadKeys(); Ui.Advance(Time.unscaledDeltaTime * 1000); return; }
         // The player goes back to the start later this frame, so an E pressed with it would act from the old place.
         if (Input.GetKeyDown(KeyCode.R)) { foreach (var actor in Actors) actor.ResetActor(); if (Cues) Cues.StartOver(); return; }
         var point = new Vector2((float)View.Sim.X,(float)View.Sim.Y+1)/32;
@@ -83,6 +85,7 @@ public sealed class MarshBoot : MonoBehaviour
     public LumaStateProp[] Props => props;
     public MarshInterface Ui { get; private set; }
     public MarshCues Cues { get; private set; }
+    public MarshStage Stage { get; private set; }
 
     /// <summary>Runs after each simulation step, so actors and blows do not depend on the frame rate.</summary>
     void StepActors()
@@ -116,6 +119,7 @@ public sealed class MarshBoot : MonoBehaviour
             Backdrop.Apply();
         }
         if (Cues) Cues.Player.Redraw();
+        if (Stage) Stage.Draw();
         if (Ui) Ui.Draw(); // after the night switch, which flying items follow
     }
 
@@ -123,22 +127,49 @@ public sealed class MarshBoot : MonoBehaviour
     public MeasureTerrain Terrain { get; private set; }
     public GameObject Map { get; private set; }
 
+    public GameObject LoadMap(string path)
+    {
+        var prefab = Resources.Load<GameObject>(path);
+        if (prefab == null) throw new InvalidOperationException("Missing map prefab " + path);
+        var map = Instantiate(prefab, transform, false);
+        map.name = prefab.name;
+        foreach (var actor in map.GetComponentsInChildren<LumaActor>()) actor.ManualStep = true;
+        return map;
+    }
+
+    /// <summary>Everything that asks for the map, its things and its ground gets this one from now on.</summary>
+    void Use(GameObject map, int startX)
+    {
+        Map = map;
+        props = map.GetComponentsInChildren<LumaStateProp>();
+        Actors = map.GetComponentsInChildren<LumaActor>();
+        Backdrop = map.GetComponent<LumaBackdrop>();
+        Terrain = ReadTerrain(map, startX);
+    }
+
+    /// <summary>Puts the player into another map, standing still at a column.</summary>
+    public void Enter(GameObject map, int startX)
+    {
+        Use(map, startX);
+        View.Terrain = Terrain;
+        View.Select(View.Actor);
+        LumaNight.Set(View.Night); // this map slept through every switch since the last visit
+        Ui.Rebind();
+        if (Cues) Cues.Rebind();
+    }
+
     void Awake()
     {
-        var prefab = Resources.Load<GameObject>(House ? "LumaSprite/village-draft/Maps/house-5" : MapPath);
-        if (prefab == null) throw new InvalidOperationException("Missing map prefab " + MapPath);
-        Map = Instantiate(prefab, transform, false);
-        props = Map.GetComponentsInChildren<LumaStateProp>();
-        Actors = Map.GetComponentsInChildren<LumaActor>();
-        foreach (var actor in Actors) actor.ManualStep = true;
-        Terrain = ReadTerrain(Map, StartX);
+        if (Areas) House = Interface = Effects = true;
+        var first = LoadMap(Areas ? MarshStage.MapOf(MarshStage.First) : House ? Village + "/Maps/house-5" : MapPath);
+        Use(first, Areas ? MarshStage.ColumnOf(first, MarshStage.Home) : StartX);
         var go = new GameObject("View");
         go.SetActive(false);
         go.transform.SetParent(transform, false);
         View = go.AddComponent<MeasureView>();
         View.Terrain = Terrain;
         View.House = House;
-        Backdrop = Map.GetComponent<LumaBackdrop>();
+        View.Game = Areas;
         View.OwnBackdrop = Backdrop;
         View.Night = Backdrop ? Backdrop.startsAtNight : !House;
         LumaBackdrop.Rain = false;
@@ -147,8 +178,9 @@ public sealed class MarshBoot : MonoBehaviour
         go.SetActive(true);
         View.Stepped += StepActors;
         View.Sim.AuthoredJump = View.Sim.Anticipation = View.Sim.Links = View.Sim.StepUp = true;
-        if (Interface) Ui = MarshInterface.Create(this, "LumaSprite/village-draft");
-        if (Effects) Cues = MarshCues.Create(this, "LumaSprite/village-draft");
+        if (Interface) Ui = MarshInterface.Create(this, Village);
+        if (Effects) Cues = MarshCues.Create(this, Village);
+        if (Areas) Stage = MarshStage.Create(this);
     }
 
     /// <summary>Reads only what the importer put in the Tilemaps, so a wrong import shows up as wrong movement.</summary>

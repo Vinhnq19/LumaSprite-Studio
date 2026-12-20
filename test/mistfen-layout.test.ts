@@ -71,8 +71,8 @@ test('T17: floors computes column heights and water gaps for area-1', () => {
   assert.deepEqual(col[15], [168, 160]);
   assert.equal(col[23], null);
   assert.equal(col[24], null);
-  assert.deepEqual(col[34], [160, 168]);
-  assert.deepEqual(col[35], [168, 176]);
+  assert.deepEqual(col[34], [168, 168]);
+  assert.deepEqual(put(area, 10, 34, '34') && floors(area).slice(34, 36), [[160, 168], [168, 176]]);
 });
 
 test('T17: checkArea reports broken grids', () => {
@@ -152,4 +152,10 @@ test('T17: checkArea reports misplaced things', () => {
   const tooMany = smallArea();
   tooMany.things = Array.from({ length: 33 }, (_, i) => ({ id: `coin-${i}`, asset: 'mistfen-coin', x: i * 10, y: 176 }));
   hasIssue(tooMany, /Có 33 vật, tối đa 32/);
+});
+
+test('T17A3: a slope may not run down into a higher step', () => {
+  hasIssue(put(put(smallArea(), 10, 4, 'gg34'), 10, 8, '-'), /Cột 7 sang 8: chân dốc/);
+  hasIssue(put(put(smallArea(), 10, 4, '-'), 10, 5, '12gg'), /Cột 4 sang 5: chân dốc/);
+  assert.deepEqual(checkArea(put(smallArea(), 10, 4, '-.12gg34.-')), []);
 });

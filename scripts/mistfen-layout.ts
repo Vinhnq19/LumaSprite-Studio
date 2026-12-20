@@ -111,6 +111,8 @@ export function checkArea(area: Area): string[] {
     if (!f) return;
     const before = floor[last], gap = (x - last - 1) * N;
     if (before && Math.abs(f[0] - before[1]) > 8) issues.push(`Cột ${last} sang ${x}: cao lệch ${Math.abs(f[0] - before[1])} px, tối đa 8.`);
+    // Between a slope and a higher step the body touches both and has no room to stand up (T17A3).
+    if (before && gap === 0 && (before[1] > before[0] && f[0] < before[1] || f[0] > f[1] && before[1] < f[0])) issues.push(`Cột ${last} sang ${x}: chân dốc chạm ngay bậc cao hơn, Ranger kẹt ở đó. Chừa một cột phẳng hoặc dùng “-”.`);
     if (before && gap > MaxGap) issues.push(`Cột ${last + 1} tới ${x - 1}: nước rộng ${gap} px, tối đa ${MaxGap}.`);
     last = x;
   });

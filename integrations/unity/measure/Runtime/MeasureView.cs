@@ -15,6 +15,8 @@ namespace LumaMeasure
         /// <summary>Left edge of the camera in map pixels, set every frame.</summary>
         public int CameraLeft { get; private set; }
         public string InteractionHint;
+        /// <summary>A finished game (T17): it reads R and N itself, and the keys that only measure are off.</summary>
+        public bool Game;
         /// <summary>After every simulation step, so a short strike frame is never skipped between two pictures.</summary>
         public event Action Stepped;
         SpriteRenderer mistfen;
@@ -59,7 +61,9 @@ namespace LumaMeasure
         public bool Frozen => frozen > 0;
         int frozen;
         bool thawed;
-        MeasureButtons lastHeld;
+        MeasureButtons lastHeld, forced;
+        /// <summary>The game presses a button for one step, for example Hurt when something touches the player.</summary>
+        public void Force(MeasureButtons button) => forced |= button;
         bool shownNight;
         int cap, demoIndex, demoLeft;
         double accumulatedMs, droppedMs, fpsSeconds;
@@ -225,13 +229,16 @@ namespace LumaMeasure
 
         void ReadInput(out MeasureButtons held, out MeasureButtons pressed)
         {
-            if (Input.GetKeyDown(KeyCode.R)) { Sim.Reset(); ClearInput(); }
-            if (Input.GetKeyDown(KeyCode.Tab)) Select(Actor == "Ranger" ? "Knight" : "Ranger");
-            if (Input.GetKeyDown(KeyCode.N)) SetNight(!Night);
-            if (Input.GetKeyDown(KeyCode.K) && Actor == "Ranger") Sim.Links = !Sim.Links;
-            if (Input.GetKeyDown(KeyCode.G)) Sim.AuthoredJump = !Sim.AuthoredJump;
-            if (Input.GetKeyDown(KeyCode.L)) Sim.Anticipation = !Sim.Anticipation;
-            if (Terrain != null && Input.GetKeyDown(KeyCode.B)) Sim.StepUp = !Sim.StepUp;
+            if (!Game)
+            {
+                if (Input.GetKeyDown(KeyCode.R)) { Sim.Reset(); ClearInput(); }
+                if (Input.GetKeyDown(KeyCode.Tab)) Select(Actor == "Ranger" ? "Knight" : "Ranger");
+                if (Input.GetKeyDown(KeyCode.N)) SetNight(!Night);
+                if (Input.GetKeyDown(KeyCode.K) && Actor == "Ranger") Sim.Links = !Sim.Links;
+                if (Input.GetKeyDown(KeyCode.G)) Sim.AuthoredJump = !Sim.AuthoredJump;
+                if (Input.GetKeyDown(KeyCode.L)) Sim.Anticipation = !Sim.Anticipation;
+                if (Terrain != null && Input.GetKeyDown(KeyCode.B)) Sim.StepUp = !Sim.StepUp;
+            }
             if (Terrain == null && Input.GetKeyDown(KeyCode.F2)) StartDemo();
             if (Input.GetKeyDown(KeyCode.F3)) SetFrameCap((cap + 1) % Caps.Length);
             if (Input.GetKeyDown(KeyCode.H)) DebugHud = !DebugHud;
@@ -241,6 +248,7 @@ namespace LumaMeasure
             if (InputLocked) return;
             foreach (var binding in Keys)
             {
+                if (Game && binding.button >= Hurt) continue;
                 if (Input.GetKey(binding.key)) held |= binding.button;
                 if (Input.GetKeyDown(binding.key)) pressed |= binding.button;
             }
@@ -248,6 +256,8 @@ namespace LumaMeasure
 
         public void Step(MeasureButtons held)
         {
+            held |= forced;
+            forced = None;
             Sim.Step(held);
             Stepped?.Invoke();
         }
@@ -313,7 +323,7 @@ namespace LumaMeasure
 
         void ClearInput()
         {
-            pending = lastHeld = None;
+            pending = lastHeld = forced = None;
             thawed = false;
             frozen = 0;
             accumulatedMs = 0;
@@ -368,9 +378,9 @@ namespace LumaMeasure
                     $"{fps:F1} FPS ({FrameCapName(cap)})  |  {Actor}  |  {Sim.State}  |  {HudClip()} / khung {Sim.Frame}\n" +
                     $"Đêm {OnOff(Night)}  ·  Nối {OnOff(Actor == "Ranger" && Sim.Links)}  ·  Nhảy gốc {OnOff(Sim.AuthoredJump)}  ·  Lấy đà {OnOff(Sim.Anticipation)}  ·  Bỏ {droppedMs:F1} ms\n" +
                     "A/D hoặc ←/→ Chạy  ·  Space Nhảy  ·  S/↓ Cúi  ·  Shift Lướt  ·  C Trượt  ·  J Đánh\n" +
-                    (Terrain == null || House ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm{(OwnBackdrop ? "  ·  M Mưa" : "")}\n" +
+                    (Game ? "E Tương tác  ·  I Túi đồ  ·  R Chơi lại  ·  N Ngày/đêm  ·  M Mưa  ·  V Âm lượng  ·  F3 FPS  ·  H HUD  ·  Esc Thoát" : (Terrain == null || House ? "E Tương tác" : "S+Space Xuống bến") + $"  ·  1 Hurt A  ·  2 Hurt B{(Sim.HasHurtAuto ? "" : " (thiếu clip)")}  ·  3 Chết  ·  R Đặt lại  ·  Tab Nhân vật  ·  N Ngày/đêm{(OwnBackdrop ? "  ·  M Mưa" : "")}\n" +
                     "K Nối  ·  G Nhảy gốc  ·  L Lấy đà  ·  " + (Terrain == null ? "F2 Demo" : $"B Tự bước bậc 8 px: {OnOff(Sim.StepUp)}") + "  ·  F3 FPS  ·  H HUD  ·  Esc Thoát\n" +
-                    (House ? InteractionHint : Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM"));
+                    (House ? InteractionHint : Terrain == null ? "Hình có nhãn TẠM không phải asset" : "Nền lâu đài và trăng là hình TẠM")));
             }
             GUI.color = color;
         }

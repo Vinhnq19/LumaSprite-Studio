@@ -53,5 +53,12 @@ public sealed class LumaBag
         return true;
     }
 
+    /// <summary>Takes one piece of an item, wherever it lies.</summary>
+    public bool Take(LumaItem item)
+    {
+        int at = Array.FindIndex(places, p => item && p.item == item);
+        return at >= 0 && TakeOne(at);
+    }
+
     public void Clear() => Array.Clear(places, 0, Places);
 }

@@ -4,6 +4,7 @@
 # -Actors adds the ferryman, the bog toad and the hand lamp from the newest T16E draft (scripts/mistfen-actors.ts) in .cache/t16e.
 # -Interface adds the talk, bag, HUD and items of the newest T16F draft (scripts/mistfen-ui.ts) in .cache/t16f.
 # -Effects adds the effects, sounds and cue table of the newest T16G draft (scripts/mistfen-vfx.ts) in .cache/t16g.
+# -Areas builds the stage of two areas from the newest T17 draft (scripts/mistfen-areas.ts) in .cache/t17 and runs only its tests.
 # All players contain Ranger pixels. Keep them local.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
@@ -13,6 +14,7 @@ param(
   [switch]$Actors,
   [switch]$Interface,
   [switch]$Effects,
+  [switch]$Areas,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
@@ -23,7 +25,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
-  $root = Join-Path $repo $(if ($Effects) { '.cache/t16g' } elseif ($Interface) { '.cache/t16f' } elseif ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
+  $root = Join-Path $repo $(if ($Areas) { '.cache/t17' } elseif ($Effects) { '.cache/t16g' } elseif ($Interface) { '.cache/t16f' } elseif ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
   $results = Join-Path $root $(if ($Filter) { 'results-partial' } else { 'results' })
@@ -34,12 +36,17 @@ try {
   # The Workbench build hashes every approved sheet and track, then rewrites sources.json from them.
   & node --experimental-strip-types scripts/animation-workbench.ts build | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'An approved T14 source changed.' }
-  & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data $(if ($Actors) { '--night' })
+  & node --experimental-strip-types integrations/unity/measure/export-data.ts --out $data $(if ($Actors -or $Areas) { '--night' })
   if ($LASTEXITCODE -ne 0) { throw 'T15 data export failed.' }
-  & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House -or $Atmosphere -or $Actors) { "house" } else { "marsh" }) | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'Marsh export failed.' }
+  if (-not $Areas) {
+    & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-terrain.ts unity $(if ($House -or $Atmosphere -or $Actors) { "house" } else { "marsh" }) | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Marsh export failed.' }
+  }
 
-  if ($Actors) {
+  if ($Areas) {
+    & node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/mistfen-areas-check.ts
+    if ($LASTEXITCODE -ne 0) { throw 'Area export failed.' }
+  } elseif ($Actors) {
     # The draft the owner reviews is only read, never built again, so its asset IDs stay.
     if (-not (Test-Path (Join-Path $root 'draft-*'))) {
       & node --experimental-strip-types $(if ($Effects) { 'scripts/mistfen-vfx.ts' } elseif ($Interface) { 'scripts/mistfen-ui.ts' } else { 'scripts/mistfen-actors.ts' })
@@ -105,7 +112,7 @@ try {
     $script:unityExit = $job.ExitCode
   }
 
-  if (-not $SkipTests -and -not $Filter) {
+  if (-not $SkipTests -and -not $Filter -and -not $Areas) { # the links of both areas are checked in Setup
     Invoke-Unity "-quit -executeMethod MarshBuild.Links -luma-in `"$inputs`"" 'links' 1500 'LUMA_MARSH_LINKS_PASS'
     Write-Output 'Links PASS'
   }
@@ -118,7 +125,7 @@ try {
     $xml = Join-Path $results 'playmode.xml'
     $env:LUMA_MARSH_OUT = $results
     $env:LUMA_MARSH_IN = $inputs
-    $select = if ($Filter) { " -testFilter `"$Filter`"" } else { '' }
+    $select = if ($Filter) { " -testFilter `"$Filter`"" } elseif ($Areas) { ' -testFilter StageTests' } else { '' }
     Invoke-Unity "-runTests -testPlatform PlayMode -assemblyNames LumaMarsh.PlayMode -testResults `"$xml`"$select" 'playmode' 900 ''
     if (-not (Test-Path -LiteralPath $xml)) {
       Select-String -LiteralPath (Join-Path $results 'playmode.log') -Pattern 'error CS|Exception' | Select-Object -First 25 | ForEach-Object Line
