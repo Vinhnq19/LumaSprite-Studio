@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistfen · LumaSprite Studio</title>
+<meta name="description" content="Màn chơi Mistfen, hình và tiếng làm bằng LumaSprite Studio. A short platformer level made with LumaSprite Studio.">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --ink: #e8e3d0; --dim: #9fa998; --line: #33413f; --lamp: #e7b45a; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #10181b; color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  #stage { position: relative; flex: 1; min-height: 0; background: #000; }
+  #game { display: block; width: 100%; height: 100%; outline: none; }
+  #wait { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; padding: 20px; text-align: center; background: #10181b; }
+  #wait[hidden] { display: none; }
+  #wait p { margin: 0; max-width: 46ch; }
+  progress { width: min(320px, 70vw); height: 8px; accent-color: var(--lamp); }
+  button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+  button:hover { border-color: var(--lamp); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  #start { border-color: var(--lamp); padding: 9px 26px; }
+  footer { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  footer b { color: var(--ink); font-weight: 600; }
+  footer span { white-space: nowrap; }
+  footer .end { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+  a { color: var(--lamp); }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" tabindex="0"></canvas>
+  <div id="wait">
+    <p id="say" role="status"></p>
+    <progress id="bar" max="1" value="0"></progress>
+    <button id="start" hidden></button>
+  </div>
+</main>
+<footer>
+  <span><b>A D</b> / <b>← →</b> <i data-t="move"></i></span>
+  <span><b>Space</b> <i data-t="jump"></i></span>
+  <span><b>J</b> <i data-t="hit"></i></span>
+  <span><b>Shift</b> <i data-t="dash"></i></span>
+  <span><b>C</b> <i data-t="slide"></i></span>
+  <span><b>E</b> <i data-t="use"></i></span>
+  <span><b>I</b> <i data-t="bag"></i></span>
+  <span><b>N</b> <i data-t="night"></i></span>
+  <span><b>V</b> <i data-t="volume"></i></span>
+  <span><b>R</b> <i data-t="again"></i></span>
+  <span class="end"><button id="full"></button><button id="lang"></button><a href="https://github.com/Vinhnq19/LumaSprite-Studio">LumaSprite Studio</a></span>
+</footer>
+<script>
+const words = {
+  vi: { move: 'đi', jump: 'nhảy', hit: 'đánh', dash: 'lướt', slide: 'trượt', use: 'nói, mở, nhặt', bag: 'túi đồ', night: 'ngày đêm', volume: 'âm lượng', again: 'chơi lại',
+    load: 'Đang tải màn chơi', start: 'Bắt đầu', full: 'Toàn màn hình', other: 'English', keys: 'Game cần bàn phím. Hãy mở trang này trên máy tính.',
+    failed: 'Không mở được game. Trình duyệt cần bật WebGL 2. Tải lại trang để thử lần nữa.' },
+  en: { move: 'move', jump: 'jump', hit: 'attack', dash: 'dash', slide: 'slide', use: 'talk, open, take', bag: 'bag', night: 'day or night', volume: 'volume', again: 'restart',
+    load: 'Loading the level', start: 'Start', full: 'Full screen', other: 'Tiếng Việt', keys: 'The game needs a keyboard. Please open this page on a computer.',
+    failed: 'The game could not start. The browser needs WebGL 2. Reload the page to try again.' }
+};
+const at = id => document.getElementById(id);
+let lang = new URLSearchParams(location.search).get('lang') || (navigator.language.startsWith('vi') ? 'vi' : 'en'), state = 'load', game;
+if (!words[lang]) lang = 'en';
+const noKeys = matchMedia('(pointer: coarse) and (hover: none)').matches;
+function show() {
+  const w = words[lang];
+  document.documentElement.lang = lang;
+  for (const part of document.querySelectorAll('[data-t]')) part.textContent = w[part.dataset.t];
+  at('start').textContent = w.start; at('full').textContent = w.full; at('lang').textContent = w.other;
+  at('say').textContent = state === 'failed' ? w.failed : noKeys ? w.keys : state === 'ready' ? 'Mistfen' : w.load;
+  at('bar').hidden = state !== 'load'; at('start').hidden = state !== 'ready';
+}
+const fail = error => { console.error(error); state = 'failed'; at('wait').hidden = false; show(); };
+at('lang').onclick = () => { lang = lang === 'vi' ? 'en' : 'vi'; show(); at('game').focus(); };
+at('full').onclick = () => { at('stage').requestFullscreen?.(); at('game').focus(); };
+// The click lets the browser play sound, so the music starts with the player.
+at('start').onclick = () => { at('wait').hidden = true; at('game').focus(); };
+show();
+const build = 'Build/play-web', loader = document.createElement('script');
+loader.src = build + '.loader.js';
+loader.onerror = fail;
+loader.onload = () => createUnityInstance(at('game'), {
+  dataUrl: build + '.data.unityweb', frameworkUrl: build + '.framework.js.unityweb', codeUrl: build + '.wasm.unityweb',
+  streamingAssetsUrl: 'StreamingAssets', companyName: 'LumaSprite', productName: 'Mistfen', productVersion: '1.1.0',
+  matchWebGLToDOMSize: true, showBanner: (text, type) => { if (type === 'error') fail(text); }
+}, part => { at('bar').value = part; }).then(made => { game = made; state = 'ready'; show(); if (!noKeys) at('start').focus(); }, fail);
+document.body.append(loader);
+</script>
+</body>
+</html>
