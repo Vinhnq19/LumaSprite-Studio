@@ -94,3 +94,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: Từ bản khôi phục: Setup PASS, PlayMode 22/23 (bài quay phim bỏ qua), bản web 16,6 MB dựng đạt. Chơi thử trên link công khai: đi, nhảy, đổi đêm, túi đồ, không có lỗi console. Chưa chơi hết màn và chưa nghe tiếng trên web. `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Typecheck đạt.
 - State: done.
 - Next: Owner chơi thử và nghe tiếng trên web, rồi chọn việc tiếp theo.
+
+## 2026-12-20 16:44 · Helium, Claude · T22
+- Done: Owner đóng T21 và yêu cầu dọn dữ liệu trên máy, duyệt mức dọn mạnh (gồm kết quả test và gói dựng trong t16e, t16f, t16g). Helium (`gemini-helium-medium`, một lượt) lập danh sách. Claude đối chiếu với mã và zip sao lưu, giữ lại các gói `unity-in` chỉ tạo một lần. Xóa bản nháp và bản thử cũ của T17, trang nghe thử, video tham chiếu, ffmpeg, `.cache/keys`, `.cache/pixelfx`, ảnh duyệt Balanced Knight và bản dựng lạc trong thư mục studio. Dự án từ 1.149 MB còn 426 MB.
+- Checks: sau khi xóa, dựng lại dự án Unity từ đầu: Setup PASS, PlayMode 22/23 (bài quay phim bỏ qua). `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Typecheck đạt.
+- Notes: phần đã xóa chỉ còn trong `LumaSprite-sao-luu-2026-12-20.zip`, đừng ghi đè tệp đó.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo.
