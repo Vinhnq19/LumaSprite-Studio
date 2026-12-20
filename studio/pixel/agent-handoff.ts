@@ -1,4 +1,5 @@
 // T16A2: gives the open layer to agents, and takes their draft back as one undo step.
+import { withLanguage } from '../i18n/language.ts';
 import { applyReturn, planReturn, returnNewBytes, returnUnlinks, type ReturnPlan } from '../../src/studio/agent-return.ts';
 import { composite, type Cel, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import type { Img } from '../../src/studio/raster.ts';
@@ -73,7 +74,7 @@ export class AgentHandoff {
     }
     const { url } = await json<{ url: string }>('/api/studio/agent-source', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ projectId: session.doc.id, assetId: asset.id, layerId: layer.id, revision: session.doc.revision, ...(crop && { crop }), ...(selected && { selected }) }) });
-    location.href = url;
+    location.href = withLanguage(url);
   }
 
   /** Called once at start-up. The work page sends the draft's name in the address. */

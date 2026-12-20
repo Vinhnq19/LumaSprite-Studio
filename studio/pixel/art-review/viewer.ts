@@ -1,3 +1,4 @@
+import { t } from '../../i18n/language.ts';
 import {
   computeFrameDiff,
   computeIntegerFitZoom,
@@ -582,7 +583,7 @@ export class ComparisonViewer {
       ctx.fillStyle = '#8fa0b5';
       ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(slot === 'baseline' ? 'Chưa nạp A — Baseline' : 'Chưa nạp B — Candidate', canvasW / 2, canvasH / 2);
+      ctx.fillText(t(slot === 'baseline' ? 'Chưa nạp A — Baseline' : 'Chưa nạp B — Candidate'), canvasW / 2, canvasH / 2);
       ctx.textAlign = 'left';
       return undefined;
     }
@@ -665,7 +666,7 @@ export class ComparisonViewer {
         ctx.fillStyle = '#8fa0b5';
         ctx.font = '12px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Cần nạp cả A (Baseline) và B (Candidate) để xem Pixel Diff.', canvasW / 2, canvasH / 2);
+        ctx.fillText(t('Cần nạp cả A (Baseline) và B (Candidate) để xem Pixel Diff.'), canvasW / 2, canvasH / 2);
         ctx.textAlign = 'left';
         return undefined;
       }
@@ -716,7 +717,7 @@ export class ComparisonViewer {
       ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        activeSlot === 'baseline' ? 'Chưa nạp A — Baseline' : 'Chưa nạp B — Candidate',
+        t(activeSlot === 'baseline' ? 'Chưa nạp A — Baseline' : 'Chưa nạp B — Candidate'),
         canvasW / 2,
         canvasH / 2,
       );

@@ -82,3 +82,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: `npm test` 489 ca, 485 đạt, 2 TODO, 2 ca đếm cứng số công cụ MCP đã sửa từ 24 thành 26 rồi chạy lại đạt. Typecheck và build đạt. Thử qua MCP thật trên bản sao của game: đào hố 4×3 ô giữa khu 1, mép đất tự ghép.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-20 16:40 · Helium, Claude · T20
+- Done: Owner yêu cầu bản tiếng Anh cho README và Studio. Helium dịch 3.335 câu (sáu gói) và `README.en.md`. Claude viết phần chuyển ngôn ngữ (`studio/i18n/`), script gom chữ (`scripts/studio-words.ts`), bổ sung khoảng 50 câu ghép và rút ngắn vài nhãn bị tràn. Nút VI/EN trên thanh trên cùng, mặc định vẫn là tiếng Việt.
+- Checks: `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Test giao diện 108/108. Typecheck và build đạt. Gom 3.190 chữ từng hiện ra khi chạy test giao diện rồi thử dịch: chữ Việt còn lại gần như toàn tên do người dùng đặt.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo.

@@ -1,8 +1,8 @@
 # LumaSprite Studio
 
-Xưởng làm asset pixel art cho game 2D, chạy ngay trên máy bạn: vẽ, làm animation, ghép tilemap, quản lý phiên bản rồi xuất gói sang Unity. Agent (Claude Code, Codex, Antigravity) có thể cùng sửa hình, bạn là người duyệt.
+Tiếng Việt · [English](README.en.md)
 
-*Local-first pixel art studio for 2D game assets: pixel editor, animation timeline, tilemaps, versioned asset library and Unity export, with AI agents as co-editors.*
+Xưởng làm asset pixel art cho game 2D, chạy ngay trên máy bạn: vẽ, làm animation, ghép tilemap, quản lý phiên bản rồi xuất gói sang Unity. Agent (Claude Code, Codex, Antigravity) có thể cùng sửa hình, bạn là người duyệt.
 
 ![Cảnh đầm Mistfen ban ngày rồi ban đêm có mưa: nhà sàn, ông lái đò cầm đèn và cóc đầm](docs/brand/mistfen-scene.gif)
 
@@ -55,7 +55,7 @@ npm ci
 npm run studio
 ```
 
-Mở địa chỉ hiện trong terminal, mặc định là `http://127.0.0.1:4321/`. Trên Windows có thể chạy [start-studio.bat](start-studio.bat) sau khi `npm ci`, trình duyệt sẽ tự mở.
+Mở địa chỉ hiện trong terminal, mặc định là `http://127.0.0.1:4321/`. Trên Windows có thể chạy [start-studio.bat](start-studio.bat) sau khi `npm ci`, trình duyệt sẽ tự mở. Bấm **EN** trên thanh trên cùng để đổi giao diện sang tiếng Anh.
 
 Dự án lưu trong thư mục `projects/` của nơi bạn chạy lệnh. Đổi chỗ lưu hoặc cổng:
 

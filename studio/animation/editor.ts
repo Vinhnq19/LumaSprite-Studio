@@ -1,3 +1,4 @@
+import {languageSwitch,setupLanguage} from '../i18n/language.ts';
 import {draftFor,replay,type Edit,type Draft,type Source} from '../../src/workbench/animation-edit.ts';
 import type {Point} from '../../src/rig/retarget-motion.ts';
 import type {Rect} from '../../src/workbench/layer-shift.ts';
@@ -945,3 +946,4 @@ const [firstActor,firstClip]=asked.split('/');
 if(known)actor.value=firstActor;
 actor.onchange=()=>list();clip.onchange=init;list(known?firstClip:undefined);requestAnimationFrame(tick);
 initAgentPanel(host);
+$('language').innerHTML=languageSwitch;setupLanguage();

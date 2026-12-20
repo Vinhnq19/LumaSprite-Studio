@@ -56,6 +56,8 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 - Codex runs via the `codex` MCP server (`gpt-6.2-sol` writes, `gpt-6.2-astra` reviews read-only; sandbox blocks child processes, so re-run `npm test` yourself). Put long briefs in `.cache/briefs/<name>.md`.
 - On Windows, tests deleting folders a child process may hold must `await rm` from `node:fs/promises` (`rmSync` ignores `maxRetries` on Node 22/24).
 
+- **Two languages:** the Studio is written in Vietnamese. `studio/i18n/language.ts` swaps the texts on the page for the English ones in `studio/i18n/en.json` (EN button, or `?lang=en`). After adding or changing a Vietnamese text in `studio/` or `src/`, run `node scripts/studio-words.ts` to list what has no English and add it to `en.json`; `test/studio-english.test.ts` fails otherwise. Text drawn on a canvas needs `t()`. Keep `README.md` and `README.en.md` in step. CLI and MCP messages are Vietnamese only.
+
 ## 5. The Mistfen game in Unity
 
 - **Source:** `integrations/unity/marsh`, `integrations/unity/measure` (Runtime and Editor are used by `marsh`), and `scripts/mistfen-*`.
@@ -67,7 +69,7 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 
 ## 6. Next steps (where to resume)
 
-T18 (cleanup) and T19 (licences, map tools for agents) are done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup), T19 (licences, map tools for agents) and T20 (English Studio and README) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
 - Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.

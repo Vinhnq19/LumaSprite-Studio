@@ -61,9 +61,10 @@ details{padding:10px;color:#b1bfcd}summary{cursor:pointer}a{color:var(--mint)}#j
   #inspector article+article{border-left:none;border-top:1px solid var(--edge)}
 }
 .still [data-tool=joint],.still #pose,.still #move-label,.still #rig-label,.still #timing-row,.still #track,body:not(.still) .still-only{display:none!important}#tiled{image-rendering:pixelated}
+.language-switcher{display:inline-flex;gap:2px}
 </style>
 <main>
-<header><strong><i></i>Animation Workbench</strong><small>T14</small>
+<header><strong><i></i>Animation Workbench</strong><small>T14</small><span id=language></span>
 <select id=actor aria-label="Nhân vật"></select><select id=clip aria-label="Clip"></select>
 <span id=label></span><label class="file push">Mở nháp<input type=file accept=".json" id=open hidden></label>
 <button id=return class=still-only>Đưa về Xưởng Vẽ</button><button id=save>Lưu nháp JSON</button><button id=png>Xuất sheet PNG</button></header>
