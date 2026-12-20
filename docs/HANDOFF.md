@@ -63,13 +63,16 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 - **Source:** `integrations/unity/marsh`, `integrations/unity/measure` (Runtime and Editor are used by `marsh`), and `scripts/mistfen-*`.
 - **Build & test:** `pwsh -NoProfile -File integrations/unity/marsh/run-marsh.ps1 -Areas`. Requires Unity `6000.3.21f1` and local data in `.cache/t16c` through `.cache/t17` (not in git, so a fresh clone cannot build the game).
 - **Play build:** `.cache/t17/play/LumaMarsh.exe`. **One Unity Editor at a time** (the PC is short of RAM).
+- **Backup:** the local data (`.cache`, `out`, `projects`, character media) is in no repository. The owner keeps `LumaSprite-sao-luu-2026-12-20.zip` outside the repo, with a git bundle, checksums and `khoi-phuc.ps1`. Restore with that script only: the game build takes the newest `draft-*` folder by its time, which a plain unzip loses. It holds Ranger art, so it is never published. Make a new one after work that adds local sources.
+- **Browser build:** `run-marsh.ps1 -Areas -Web` writes `.cache/t17/play-web` (needs Web Build Support in the Unity Hub). The page is `integrations/unity/marsh/web/index.html`. The published copy is the single commit of the branch `gh-pages`, served at https://vinhnq19.github.io/LumaSprite-Studio/. The owner approved publishing this build with its Ranger art and sounds (2026-12-20).
+- **Release:** pushing a tag `v*` runs `.github/workflows/release.yml`, which publishes `docs/releases/<tag>.md`.
 - **Film a run:** set `LUMA_STAGE_FILM=<folder>` and pass `-Filter FilmOfTheWholeStage`.
 - **Stage rules:** two scrolling areas joined by the boathouse door (`house-6`); the chest key opens it, lighting the lamp in area 2 ends the stage. Studio keeps layout and door links; Unity keeps the rules. State lives only in memory during play, never on disk.
 - **Runtime notes:** `LumaActor` plays clips without an Animator, advancing on the 10 ms simulation step and raising each frame event once (`Raised`); blows are tested after every step. NPCs rest two Idle passes, turn, then walk. A clip with `stepPx` (the toad's hop) only starts if it lands inside `range`. The J strike box is derived from weapon columns beyond Idle in the two longest-reaching frames. Doors lead where their Studio link says (`LumaDoor`).
 
 ## 6. Next steps (where to resume)
 
-T18 (cleanup), T19 (licences, map tools for agents) and T20 (English Studio and README) are done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) and T21 (backup, browser demo, v1.1.0) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
 - Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.

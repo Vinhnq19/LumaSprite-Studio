@@ -88,3 +88,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Test giao diện 108/108. Typecheck và build đạt. Gom 3.190 chữ từng hiện ra khi chạy test giao diện rồi thử dịch: chữ Việt còn lại gần như toàn tên do người dùng đặt.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-20 16:25 · Claude · T21
+- Done: Gói sao lưu ngoài repo kèm `khoi-phuc.ps1`. Bản đóng đầu tiên sót 6 khung Warrior và mất giờ thư mục `draft-*` nên dựng game ra sai bản, đã sửa cả hai. Thêm `run-marsh.ps1 -Web`, trang chơi `integrations/unity/marsh/web/index.html`, chặn Esc thoát game trên web. Owner cho đăng công khai bản web có hình Ranger và tiếng. Đăng ở nhánh `gh-pages`, https://vinhnq19.github.io/LumaSprite-Studio/. Thêm `release.yml`, ghi chú `docs/releases/v1.1.0.md`, đổi phiên bản 1.1.0.
+- Checks: Từ bản khôi phục: Setup PASS, PlayMode 22/23 (bài quay phim bỏ qua), bản web 16,6 MB dựng đạt. Chơi thử trên link công khai: đi, nhảy, đổi đêm, túi đồ, không có lỗi console. Chưa chơi hết màn và chưa nghe tiếng trên web. `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Typecheck đạt.
+- State: done.
+- Next: Owner chơi thử và nghe tiếng trên web, rồi chọn việc tiếp theo.

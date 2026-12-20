@@ -242,7 +242,8 @@ namespace LumaMeasure
             if (Terrain == null && Input.GetKeyDown(KeyCode.F2)) StartDemo();
             if (Input.GetKeyDown(KeyCode.F3)) SetFrameCap((cap + 1) % Caps.Length);
             if (Input.GetKeyDown(KeyCode.H)) DebugHud = !DebugHud;
-            if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+            // In a browser Esc leaves full screen, and quitting would only freeze the page.
+            if (Input.GetKeyDown(KeyCode.Escape) && Application.platform != RuntimePlatform.WebGLPlayer) Application.Quit();
 
             held = pressed = None;
             if (InputLocked) return;

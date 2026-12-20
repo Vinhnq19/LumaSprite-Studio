@@ -1,6 +1,6 @@
 {
   "name": "lumasprite-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first pixel art studio for 2D game assets: pixel editor, animation timeline, tilemaps, versioned asset library and Unity export, with AI agents as co-editors.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

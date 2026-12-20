@@ -5,7 +5,8 @@
 # -Interface adds the talk, bag, HUD and items of the newest T16F draft (scripts/mistfen-ui.ts) in .cache/t16f.
 # -Effects adds the effects, sounds and cue table of the newest T16G draft (scripts/mistfen-vfx.ts) in .cache/t16g.
 # -Areas builds the stage of two areas from the newest T17 draft (scripts/mistfen-areas.ts) in .cache/t17 and runs only its tests.
-# All players contain Ranger pixels. Keep them local.
+# -Web builds the browser player into play-web instead of the Windows one. It needs Web Build Support in the Unity Hub.
+# All players contain Ranger pixels. Keep them local until the owner releases one.
 param(
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe',
   [string]$Filter = '',
@@ -15,6 +16,7 @@ param(
   [switch]$Interface,
   [switch]$Effects,
   [switch]$Areas,
+  [switch]$Web,
   [switch]$SkipTests,
   [switch]$SkipBuild
 )
@@ -25,6 +27,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Push-Location $repo
 try {
   if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
+  if ($Web -and -not (Test-Path -LiteralPath (Join-Path (Split-Path $Editor) 'Data/PlaybackEngines/WebGLSupport'))) { throw 'WEB_SUPPORT_NOT_INSTALLED: add Web Build Support to this Editor in the Unity Hub.' }
   $root = Join-Path $repo $(if ($Areas) { '.cache/t17' } elseif ($Effects) { '.cache/t16g' } elseif ($Interface) { '.cache/t16f' } elseif ($Actors) { '.cache/t16e' } elseif ($Atmosphere) { '.cache/t16d' } elseif ($House) { '.cache/t16c' } else { '.cache/t16b' })
   $project = Join-Path $root 'unity'
   # A filtered run never mixes with the full results that report.py reads.
@@ -140,8 +143,17 @@ try {
   }
 
   if (-not $SkipBuild -and -not $Filter) {
-    $exe = Join-Path $root 'play/LumaMarsh.exe'
-    Invoke-Unity "-quit -executeMethod MarshBuild.Build -luma-out `"$exe`"" 'build' 900 'LUMA_MARSH_BUILD_PASS'
-    Write-Output "Build PASS $exe"
+    if ($Web) {
+      $site = Join-Path $root 'play-web'
+      Invoke-Unity "-quit -buildTarget WebGL -executeMethod MarshBuild.BuildWeb -luma-out `"$site`"" 'build-web' 3000 'LUMA_MARSH_WEB_PASS'
+      # Unity names the build files after the folder; the page in the repo expects play-web.
+      Remove-Item -LiteralPath (Join-Path $site 'TemplateData') -Recurse -Force -ErrorAction SilentlyContinue
+      Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'web/index.html') -Destination $site -Force
+      Write-Output "Web build PASS $site"
+    } else {
+      $exe = Join-Path $root 'play/LumaMarsh.exe'
+      Invoke-Unity "-quit -executeMethod MarshBuild.Build -luma-out `"$exe`"" 'build' 900 'LUMA_MARSH_BUILD_PASS'
+      Write-Output "Build PASS $exe"
+    }
   }
 } finally { Pop-Location }

@@ -30,6 +30,8 @@ Open the Studio to see these samples on the **Sample Shelf**:
 
 ## Playable in Unity
 
+**[Play it in the browser](https://vinhnq19.github.io/LumaSprite-Studio/)** (needs a computer with a keyboard)
+
 ![One playthrough: the stilt-house area by day, then through the dockhouse door to the second area at night](docs/brand/mistfen-play.gif)
 
 This is a real 23-second capture of the Mistfen level in Unity. Every image was exported from the Studio.
@@ -42,7 +44,7 @@ This is a real 23-second capture of the Mistfen level in Unity. Every image was 
 - Light the lantern on the far shore to finish the level, showing time and coin count.
 - Day and night, rain, fog, animated water, music, footsteps, and hit effects; HUD, inventory, and prompts are drawn with the Studio UI kit.
 
-The game code lives in `integrations/unity/marsh`; the art and audio data are only on the project owner's machine, so a fresh clone cannot rebuild the game yet.
+The game code lives in `integrations/unity/marsh`, and `run-marsh.ps1 -Areas -Web` builds the browser version; the art and audio data are only on the project owner's machine, so a fresh clone cannot rebuild the game yet.
 
 ## Getting started
 

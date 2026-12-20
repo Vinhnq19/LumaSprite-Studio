@@ -30,6 +30,8 @@ Mở Studio là thấy ngay các mẫu này trên **Kệ Mẫu**:
 
 ## Chơi được trong Unity
 
+**[Chơi thử trong trình duyệt](https://vinhnq19.github.io/LumaSprite-Studio/)** (cần máy tính có bàn phím)
+
 ![Một lượt chơi: khu nhà sàn ban ngày, qua cửa nhà bến sang khu hai ban đêm](docs/brand/mistfen-play.gif)
 
 Đây là đoạn quay thật màn chơi Mistfen trong Unity, dài 23 giây, mọi hình ảnh đều xuất từ Studio.
@@ -42,7 +44,7 @@ Mở Studio là thấy ngay các mẫu này trên **Kệ Mẫu**:
 - Thắp đèn ở bờ bên kia là xong màn, hiện thời gian và số xu.
 - Ngày và đêm, mưa, sương, nước động, nhạc nền, tiếng bước chân và hiệu ứng trúng đòn; HUD, túi đồ và lời nhắc vẽ bằng bộ giao diện của Studio.
 
-Mã game nằm ở `integrations/unity/marsh`; dữ liệu hình và tiếng chỉ có trên máy của chủ dự án nên bản clone mới chưa dựng lại được game.
+Mã game nằm ở `integrations/unity/marsh`, bản web dựng bằng `run-marsh.ps1 -Areas -Web`; dữ liệu hình và tiếng chỉ có trên máy của chủ dự án nên bản clone mới chưa dựng lại được game.
 
 ## Bắt đầu
 

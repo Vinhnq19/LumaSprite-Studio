@@ -280,4 +280,22 @@ public static class MarshBuild
             { scenes = new[] { ScenePath }, locationPathName = output, target = BuildTarget.StandaloneWindows64, options = BuildOptions.None });
         Check(report.summary.result == BuildResult.Succeeded, "Windows player");
     });
+
+    /// <summary>The browser player. Static hosts send no Content-Encoding, so the page carries its own decompressor.</summary>
+    public static void BuildWeb() => Run("LUMA_MARSH_WEB_PASS", () =>
+    {
+        Check(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL), "Web Build Support is installed");
+        PlayerSettings.productName = "Mistfen";
+        PlayerSettings.defaultWebScreenWidth = 960;
+        PlayerSettings.defaultWebScreenHeight = 540;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+        string output = Arg("-luma-out");
+        Directory.CreateDirectory(output);
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            { scenes = new[] { ScenePath }, locationPathName = output, targetGroup = BuildTargetGroup.WebGL, target = BuildTarget.WebGL, options = BuildOptions.None });
+        Check(report.summary.result == BuildResult.Succeeded, "Web player");
+    });
 }

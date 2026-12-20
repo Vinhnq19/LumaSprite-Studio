@@ -35,3 +35,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T18 | Dọn dự án, trưng bày game | Helium, Claude · 2026-12-20 | done: 163 old files, 21 GB local data removed |
 | T19 | Giấy phép, lệnh sửa bản đồ cho agent | Claude · 2026-12-20 | done: MIT + Commons Clause, get_map, edit_map |
 | T20 | Studio và README tiếng Anh | Helium, Claude · 2026-12-20 | done: 3,335 texts, EN button, README.en.md |
+| T21 | Sao lưu dữ liệu, bản chơi web, phát hành v1.1.0 | Claude · 2026-12-20 | done: backup with restore script, GitHub Pages demo, release workflow |
