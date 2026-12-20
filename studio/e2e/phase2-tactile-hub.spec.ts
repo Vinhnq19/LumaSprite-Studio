@@ -12,7 +12,7 @@ test('Phase 2: Project Hub boot, Base Kit creation, view switching, 3 themes & C
   await expect(page.locator('#hub-status-sse')).toBeVisible();
   await expect(page.locator('#hub-status-mcp')).toBeVisible();
   await expect(page.locator('#hub-status-blender')).toBeVisible();
-  await expect(page.locator('.hub-kit-card')).toHaveCount(5);
+  await expect(page.locator('.hub-kit-card')).toHaveCount(6);
   await expect(page.locator('.kit-preview-canvas').first()).toHaveCSS('image-rendering', 'pixelated');
 
   // 2. Create a project from a sample

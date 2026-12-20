@@ -806,3 +806,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: test tài liệu 25/25 đạt. Không chạy toàn bộ `npm test` vì chỉ đổi tài liệu.
 - State: done. Chưa push.
 - Next: phỏng vấn và viết plan T18 (đóng gói và kiểm chứng, gồm phép thử dựng khu từ dự án trống).
+
+## 2026-12-20 15:00 · Claude · T17C lên showcase
+- Done: Owner yêu cầu đưa thợ rèn lên showcase và lưu bài học. Mẫu `smith-64-side` trên Kệ Mẫu, ba GIF và ảnh Kệ Mẫu mới trong README. Mã khớp và mảnh vẽ ở `docs/tasks/T17C/`. Bài học ở mục 8 skill `sprite-pipeline` và `docs/lessons/animation.md`.
+- Checks: 28 khung dựng lại khớp từng pixel với bản Owner duyệt. `npm test` 496 ca, 494 đạt, 0 lỗi, 2 TODO. Typecheck đạt. E2E Kệ Mẫu 2/2.
+- State: done. Giấy phép thợ rèn ghi "Chưa có giấy phép". Đã push theo lời Owner.
+- Next: phỏng vấn và viết plan T18.

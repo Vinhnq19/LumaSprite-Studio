@@ -155,6 +155,7 @@
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 14px;
 }
+.hub-kits-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 
 .hub-kit-card,
 .hub-project-card {

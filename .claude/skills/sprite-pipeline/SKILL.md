@@ -209,3 +209,16 @@ node scripts/animate.ts "$run/standard/master/master.png" --size 42 --margin 1 -
 Với run hoặc attack, thay đường dẫn master bằng thư mục key và `--preset run` hoặc `attack`, tách bộ phận cho từng key (`parts-NN.txt`). Nếu đầu vào đã là frame ở size đích (grid đã sửa tay), bỏ `--size` và `--materials`.
 
 Lệnh in số màu, % pixel lẻ, số lỗ kín và số mảnh rời của từng frame so với key, và dừng lỗi khi có màu mới, hai frame liền nhau giống hệt, hoặc frame bị **TORN** (một bộ phận tách khỏi phần đứng yên): sửa nhãn ở chỗ đó rồi chạy lại. Kết quả `NN.png`, `NN.txt`, `durations.json`, `sheet.png` dùng thẳng cho `stage-still.ts` và vòng mù. Muốn đổi nhịp thì sao chép preset thành file mới và truyền `--preset <file.json>`; chỉ đổi theo kết quả vòng mù của chủ dự án, không theo cảm nhận của agent.
+
+## 8. Nhân vật mới có chạy và nhảy: dựng theo khớp (bài học T17C, 20/12/2026)
+
+Áp cho nhân vật chưa có tư thế Blender. Mẫu chạy được: `docs/tasks/T17C/` (`rig.py` vẽ tay chân theo khớp, `pieces.txt` giữ đầu và thân, `build.py` xuất mẫu Studio và GIF). Chép thư mục này, đổi `pieces.txt`, cỡ khớp, màu và `CLIPS`.
+
+1. **Thứ tự.** Duyệt hình đứng yên, rồi dựng ba clip Idle, Run, Jump cho Owner xem trước khi mở thêm clip.
+2. **Chỉ vẽ tay phần ít biến dạng:** đầu và thân. Mảnh thân không có viền và không có tay. Vẽ cả phần bị tay che, vì lúc chạy sẽ lộ.
+3. **Tay, chân, vũ khí do mã vẽ từ khớp.** Đừng vẽ vài mảnh tay chân rồi đổi qua lại: Owner đã trả lại cả ba clip vì cách này.
+4. **Viền vẽ sau cùng quanh cả người.** Chỗ tay đè thân dùng tông tối của chính vật liệu. Quanh vai không vẽ đường ngăn để tay áo liền với áo.
+5. **Đo trước khi ghi số vào đề bài.** Tổng đùi và cẳng chân bằng khoảng hông tới cổ chân lúc đứng cộng 10–25%. Khi chạy nhìn ngang, hai hông cách nhau khoảng 3 px, lúc đứng 8 px.
+6. **Chân chạm sàn** đặt bằng tọa độ bàn chân (IK), lùi đều mỗi khung. Nắm tay dùng một khuôn tròn cố định, đặt vào tâm pixel để không rung.
+7. **Run 10 khung, Jump 10 khung** ở cỡ 64 đủ mượt. Đo: 0 pixel hở viền, 0 mảnh rời, 0 khung trùng, pixel lẻ dưới 8%. Số đo đạt không có nghĩa là chuyển động đạt. Xem từng khung phóng to và chờ Owner.
+8. **Giao Neon:** `gemini-4-neon-medium` viết mã khớp và vẽ mảnh tới khoảng 24×25 tốt, 27–155 giây mỗi lượt. Đừng giao viết lại cả hình lớn, Neon đếm lệch cột. `gemini-pro-orchestrator-neon` từng chạy 15 phút không trả gì.

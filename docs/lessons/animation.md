@@ -30,6 +30,10 @@ Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các m�
 | Crouch khó tách các mảng khi hạ thấp | Găng, ngực và gối dồn về cùng vùng | C1 C2 giữ cao 32 px ở 2–4 và rộng 30 px | Đổi góc khuỷu, thu tay về trước ngực, giữ đai và mép vai rõ khi các lớp giao nhau. |
 | Dash và Slide dừng đột ngột | Nhịp gốc kết thúc ngay khi thân dựng lên | BR1 BR2 đo nén và hồi ở ba khung nối | Hãm chân, dồn vai, cho khăn theo sau, tách lớp bụi và gió để đối chiếu thân. |
 | Death lồi đầu gối ở 8–11 | Giữ gối xa cao cố định y=33, miếng giáp nhô khỏi chân | Bản duyệt hạ gối tới y=44, D4 đạt, D3 trượt | Duỗi chân dần và thu miếng giáp theo hướng chân. Ghi ngoại lệ riêng của clip, giữ D3 gốc. |
+| Run và Jump giật, tay như sắp đứt khỏi thân (thợ rèn T17C bản 1) | Chỉ có 3–4 mảnh tay chân vẽ rời rồi đổi qua lại, mỗi mảnh mang viền đen riêng | Đếm số tư thế tay khác nhau trong clip. 10/22 khung hở viền, số pixel lẻ vẫn đạt nên không báo được lỗi này | Dựng tay chân theo khớp vai, khuỷu, hông, gối, nội suy qua từng khung. Không vẽ đường ngăn trong bán kính 4,5 px quanh vai |
+| Viền thân vuông vức | Mảnh thân có cạnh đứng dài và đường đen dọc bên trong | Tìm cạnh đứng thẳng dài hơn 5 hàng ở biên thân | Vẽ mảnh thân không viền, để mã vẽ một viền quanh cả người sau cùng. Đường ngăn trong thân dùng tông tối của chính vật liệu |
+| Đứng như ngồi xổm | Tổng chiều dài đùi và cẳng chân gấp đôi khoảng hông tới cổ chân | Bản lỗi dài 15 px trên khoảng cách 8 px | Lấy tổng dài hơn khoảng cách lúc đứng 10–25% |
+| Mảng tạp dề thành cục nâu nhô sau lưng | Tạp dề vẽ vòng hết lưng, tĩnh thì tay che, chạy thì lộ | Xem thân không có tay | Tạp dề chỉ phủ mặt trước, sau lưng là áo và quần |
 
 ## Quyết định cần giữ
 

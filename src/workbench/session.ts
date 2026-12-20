@@ -146,7 +146,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
   },
   {
     name: 'create_project',
-    description: 'Tạo dự án pixel mới (trống, từ khuôn CC0 mannequin-64-4dir hoặc từ mẫu của dự án: ranger-96-side, ferryman-64-side, bog-toad-48-side, mistfen-chest-32, mistfen-grass-16) và trả về thông tin projectId, assetId, layers, frames.',
+    description: 'Tạo dự án pixel mới (trống, từ khuôn CC0 mannequin-64-4dir hoặc từ mẫu của dự án: ranger-96-side, ferryman-64-side, smith-64-side, bog-toad-48-side, mistfen-chest-32, mistfen-grass-16) và trả về thông tin projectId, assetId, layers, frames.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -156,7 +156,7 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
         background: { type: ['string', 'number'] },
         kitId: {
           type: 'string',
-          enum: ['ranger-96-side', 'mannequin-64-4dir', 'ferryman-64-side', 'bog-toad-48-side', 'mistfen-chest-32', 'mistfen-grass-16'],
+          enum: ['ranger-96-side', 'mannequin-64-4dir', 'ferryman-64-side', 'smith-64-side', 'bog-toad-48-side', 'mistfen-chest-32', 'mistfen-grass-16'],
         },
       },
       required: ['name'],

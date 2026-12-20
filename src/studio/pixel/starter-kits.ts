@@ -20,11 +20,13 @@ import {
 import { defaultPalette } from './palette.ts';
 import { BOG_TOAD, FERRYMAN, HAND_LAMP, MISTFEN_GRASS, type SampleActor, type SamplePicture } from './mistfen-samples.ts';
 import { RANGER_CLIPS, RANGER_PALETTE, RANGER_SIZE } from './ranger-sample.ts';
+import { SMITH_CLIPS, SMITH_PALETTE, SMITH_SIZE } from './smith-sample.ts';
 
 export type StarterKitId =
   | 'ranger-96-side'
   | 'mannequin-64-4dir'
   | 'ferryman-64-side'
+  | 'smith-64-side'
   | 'bog-toad-48-side'
   | 'mistfen-chest-32'
   | 'mistfen-grass-16';
@@ -83,6 +85,18 @@ export const STARTER_KITS: readonly StarterKitMeta[] = [
     description: 'NPC của đầm Mistfen: đứng, đi và nói. Có sẵn điểm chân, điểm tay và sự kiện bước chân cho Unity.',
   },
   {
+    id: 'smith-64-side',
+    title: 'Thợ Rèn Đầm · 64×64',
+    subtitle: `Nhìn ngang · ${SMITH_CLIPS.length} clip, dáng thấp đậm`,
+    category: 'character',
+    w: SMITH_SIZE.w,
+    h: SMITH_SIZE.h,
+    frameCount: SMITH_CLIPS.reduce((n, clip) => n + clip.frames.length, 0),
+    layerCount: 1,
+    badge: `64×64 · ${SMITH_CLIPS.length} clip`,
+    description: 'Đứng thở, chạy và nhảy. Tay chân dựng theo khớp nên búa và vai đi liền nhau qua từng khung.',
+  },
+  {
     id: 'bog-toad-48-side',
     title: 'Cóc Đầm · 48×40',
     subtitle: 'Sinh vật · 3 clip, hộp trúng đòn',
@@ -108,7 +122,7 @@ export const STARTER_KITS: readonly StarterKitMeta[] = [
   },
   {
     id: 'mistfen-grass-16',
-    title: 'Đất Phủ Cỏ Mistfen · 16×16',
+    title: 'Đất Phủ Cỏ · 16×16',
     subtitle: '48 ô · tự ghép cạnh và góc',
     category: 'tileset',
     w: MISTFEN_GRASS.w,
@@ -184,19 +198,20 @@ function paintRuns(data: Uint32Array, text: string, palette: readonly number[]):
   }
 }
 
-function buildRangerAsset(): PixelAsset {
-  const { w, h, pivot } = RANGER_SIZE;
-  const layer = newLayer('ranger', 'image');
+/** A sample with one layer and one tag per clip. */
+function buildClipSample(name: string, layerName: string, size: typeof RANGER_SIZE | typeof SMITH_SIZE, palette: readonly number[], clips: typeof RANGER_CLIPS | typeof SMITH_CLIPS): PixelAsset {
+  const { w, h, pivot } = size;
+  const layer = newLayer(layerName, 'image');
   const asset: PixelAsset = {
-    id: uid(), name: 'Forest Ranger', w, h, palette: [...RANGER_PALETTE], layers: [layer], frames: [], cels: {}, tags: [],
+    id: uid(), name, w, h, palette: [...palette], layers: [layer], frames: [], cels: {}, tags: [],
     metadata: { pivot: { x: pivot[0] / w, y: pivot[1] / h } },
   };
-  for (const clip of RANGER_CLIPS) {
+  for (const clip of clips) {
     const frames: PixelFrame[] = clip.ms.map(duration => ({ id: uid(), duration }));
     asset.frames.push(...frames);
     asset.tags.push({ id: uid(), name: clip.name, from: frames[0].id, to: frames.at(-1)!.id, direction: 'forward', loop: clip.loop });
     clip.frames.forEach((text, i) => {
-      paintRuns(celFor(asset, layer.id, frames[i].id, true)!.data!, text, RANGER_PALETTE);
+      paintRuns(celFor(asset, layer.id, frames[i].id, true)!.data!, text, palette);
     });
   }
   return asset;
@@ -255,7 +270,8 @@ export function tilesetPreview(atlas: PixelAsset): { w: number; h: number; data:
 }
 
 export function buildStarterAsset(kitId: StarterKitId): PixelAsset {
-  if (kitId === 'ranger-96-side') return buildRangerAsset();
+  if (kitId === 'ranger-96-side') return buildClipSample('Forest Ranger', 'ranger', RANGER_SIZE, RANGER_PALETTE, RANGER_CLIPS);
+  if (kitId === 'smith-64-side') return buildClipSample('Thợ rèn đầm', 'Thợ rèn đầm', SMITH_SIZE, SMITH_PALETTE, SMITH_CLIPS);
   if (kitId === 'ferryman-64-side') return buildSampleActor(FERRYMAN, HAND_LAMP);
   if (kitId === 'bog-toad-48-side') return buildSampleActor(BOG_TOAD);
   if (kitId === 'mistfen-chest-32') return buildMistfenProp('chest');

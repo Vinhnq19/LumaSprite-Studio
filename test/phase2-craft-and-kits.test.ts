@@ -11,6 +11,7 @@ import {
   tilesetPreview,
 } from '../src/studio/pixel/starter-kits.ts';
 import { RANGER_PALETTE, RANGER_SHA256 } from '../src/studio/pixel/ranger-sample.ts';
+import { SMITH_SHA256 } from '../src/studio/pixel/smith-sample.ts';
 import { celFor, composite, validateDocument, wireParse, type PixelAsset } from '../src/studio/pixel/model.ts';
 import { PixelStore } from '../src/node/studio/pixel-store.ts';
 import { serveStudio } from '../src/node/studio/server.ts';
@@ -91,7 +92,7 @@ test('Craft Linter: detects jaggies, banding, orphans, night-contrast without mu
 });
 
 test('Starter Kits: all kits pass validateDocument with non-empty frames and metadata', () => {
-  assert.equal(STARTER_KITS.filter(kit => !kit.hidden).length, 5);
+  assert.equal(STARTER_KITS.filter(kit => !kit.hidden).length, 6);
   for (const meta of STARTER_KITS) {
     const doc = buildStarterDocument(meta.id);
     validateDocument(doc);
@@ -150,6 +151,14 @@ test('An agent adds samples the way the shelf does', async () => {
   assert.deepEqual([left.assets.length, left.studio!.library![doc.assets[3].id]], [3, undefined]);
   await assert.rejects(async () => engine.execute('manage_asset', { projectId, action: 'delete', asset: doc.assets[1].id }), /đang được tileset/);
   await assert.rejects(async () => engine.execute('manage_asset', { projectId, action: 'add', name: 'cũ', kitId: 'hero-48-4dir' }), /Không tìm thấy mẫu/);
+});
+
+test('The marsh blacksmith on the shelf is the one the owner approved in T17C', () => {
+  const asset = buildStarterDocument('smith-64-side').assets[0], digest = createHash('sha256');
+  for (const frame of asset.frames) digest.update(new Uint8Array(composite(asset, frame.id).data.slice().buffer));
+  assert.equal(digest.digest('hex'), SMITH_SHA256);
+  assert.equal(SMITH_SHA256, '1eb642f646b4bc83ebde5287e3ad9321ee9f9601885182af2e162e56dfc6e597');
+  assert.deepEqual(asset.tags.map(t => [t.name, t.loop]), [['Idle', true], ['Run', true], ['Jump', false]]);
 });
 
 test('Forest Ranger replaces the knight on the shelf with the approved frames, clip for clip', () => {

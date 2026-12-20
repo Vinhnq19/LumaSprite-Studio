@@ -13,6 +13,7 @@ Cảnh trên dựng hoàn toàn trong Studio: địa hình tự ghép ô, nhà s
 | | | | |
 |---|---|---|---|
 | **Ông lái đò** · 64×64 | ![Đứng](docs/brand/ferryman-idle.gif) | ![Đi](docs/brand/ferryman-walk.gif) | ![Nói](docs/brand/ferryman-talk.gif) |
+| **Thợ rèn đầm** · 64×64 | ![Đứng thở](docs/brand/smith-idle.gif) | ![Chạy](docs/brand/smith-run.gif) | ![Nhảy](docs/brand/smith-jump.gif) |
 | **Cóc đầm** · 48×40 | ![Nhảy](docs/brand/bog-toad-move.gif) | ![Trúng đòn](docs/brand/bog-toad-react.gif) | ![Gục](docs/brand/bog-toad-defeat.gif) |
 | **Forest Ranger** · 96×64 | ![Đứng](docs/brand/ranger-idle.gif) | ![Chạy](docs/brand/ranger-run.gif) | ![Đánh](docs/brand/ranger-attack.gif) |
 
@@ -23,7 +24,7 @@ Cảnh trên dựng hoàn toàn trong Studio: địa hình tự ghép ô, nhà s
 
 Mở Studio là thấy ngay các mẫu này trên **Kệ Mẫu**:
 
-![Sảnh Dự Án với Kệ Mẫu: Forest Ranger, ông lái đò, cóc đầm, rương và đất phủ cỏ](docs/brand/studio-shelf.png)
+![Sảnh Dự Án với Kệ Mẫu: Forest Ranger, ông lái đò, thợ rèn đầm, cóc đầm, rương và đất phủ cỏ](docs/brand/studio-shelf.png)
 
 ![Xưởng Vẽ đang mở ông lái đò: canvas, bảng màu, layer và khung hình](docs/brand/studio-editor.png)
 
