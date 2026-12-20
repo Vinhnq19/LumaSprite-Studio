@@ -1,6 +1,6 @@
 # T17 · Lắp đoạn chơi Mistfen hai khu
 
-Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 và T17A2 xong. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 và T17A2 xong, T17B chờ Owner duyệt bố cục. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -132,6 +132,22 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 5. **Dừng:** Owner xem ảnh hai khu, ngày và đêm, rồi duyệt bố cục.
 
 Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ bản đồ trống trong dự án Mistfen. Phép thử từ dự án trống chuyển sang T18, khi đã có gói hoàn chỉnh.
+
+**Đã làm (T17B), chờ Owner duyệt bố cục**
+
+| Mục | Số liệu |
+|---|---|
+| Người dựng | Neon Orchestrator, chỉ nhận chữ: luật, tệp khu 1 làm mẫu, đề bài. Không nhận ảnh nào |
+| Thời gian | 13 phút 15 giây, một lượt gọi. Không có vòng sửa |
+| Hạn mức | Khoảng 1% tuần của nhóm Gemini, từ 21% xuống 20% |
+| Lỗi bộ kiểm báo, số chỗ Claude sửa tay | 0 và 0 |
+| Dùng lại | 9 loại đạo cụ, vật phẩm và sinh vật, 5 tileset, 7 lớp nền |
+| Phải vẽ mới | 0 |
+
+- Khu 2 rộng 48 ô (768 px, 2,4 màn hình), 16 vật: nhà bến, vũng nước nông, leo hai bậc lên y 144, bến 5 ô trên nước sâu, nhảy qua 2 ô nước, bùn có cóc, nhà thứ hai với đèn tắt (`goal-lamp`).
+- Thử thay: sửa tay 3 ô trang trí và dời một đồng xu, rồi đổi cỏ của khu 2 thành bùn (20 ô đất cùng các bậc) và đổi biển thành thùng. Phần sửa tay còn nguyên, khu 1 xuất ra giống từng byte. Bản thử nằm ở `out/review/t17/area-2-doi-bun.png`, không đưa vào bản nháp.
+- Ảnh hai khu: `out/review/t17/hai-khu.png` (2×) và `area-*-ngay.png`, `area-*-dem.png`, `area-*-mua.png` (1×). Bản nháp mới nhất: `.cache/t17/draft-JZHYd3`.
+- Chạy `node scripts/mistfen-areas.ts` lần nữa thì ra bản nháp mới từ tệp chữ, không mang theo phần sửa tay trong Studio.
 
 **T17A3 · Unity: đoạn chơi (dừng ở mốc Owner chơi thử)**
 1. Bộ nhập đọc `link` và gắn vào cửa trong prefab bản đồ. Thử nhập hai cảnh, nhập lại, đổi thứ tự nhập: GUID giữ nguyên, bản đồ kia còn nguyên.

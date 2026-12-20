@@ -760,3 +760,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Review: Neon Orchestrator viết test bố cục (5/5 đạt ngay lần đầu, khoảng 1% hạn mức tuần). Codex Astra review chỉ đọc hai lượt: 12 điểm, sửa 8, giữ 4 có lý do; lượt hai còn một điểm về test đã sửa, một điểm báo nhầm, một điểm không sửa vì đã có phép so khác.
 - State: T17A2 done. T17B in progress. Chưa push.
 - Next: nhận tệp khu 2 của Neon, chạy `node scripts/mistfen-layout.ts scripts/mistfen-areas/area-2.txt`, dựng ảnh, thử đổi một vật liệu và một đạo cụ, rồi dừng cho Owner xem bố cục.
+
+## 2026-12-20 09:57 · Claude, Neon Orchestrator · T17B
+- Done: Neon dựng khu 2 từ đề bài bằng chữ (`scripts/mistfen-areas/area-2.txt`), một lượt, không gửi ảnh. Claude kiểm, dựng bản nháp `.cache/t17/draft-JZHYd3`, xuất hai gói và ảnh ngày, đêm, mưa. Thử đổi cỏ thành bùn và biển thành thùng ở khu 2 trên bản sao.
+- Checks: bộ kiểm bố cục đạt ngay lượt đầu, test bố cục 5/5. Thử thay: nét sửa tay và vật đã dời còn nguyên, khu 1 giống từng byte. Số liệu ở plan: 13 phút 15 giây, khoảng 1% hạn mức tuần, 9 loại vật dùng lại, 0 vẽ mới, 0 chỗ sửa tay. Test tài liệu đạt 25/25. Không chạy lại `npm test` đầy đủ vì chỉ đổi tệp bố cục.
+- Notes: chưa đi thử bằng nhân vật thật. Bộ kiểm chỉ tính bậc, khoảng nước và chỗ đứng.
+- State: waiting-owner — chờ Owner duyệt bố cục hai khu. Chưa push.
+- Next: Owner duyệt thì làm T17A3 (Unity đọc `link`, đổi khu, nhớ trạng thái, luật chơi, bản chơi).
