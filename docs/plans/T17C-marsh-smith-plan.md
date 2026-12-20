@@ -54,6 +54,15 @@ Người lớn chuẩn của dự án cao 56 px. Nhân vật này thấp đậm 
 - Neon: tám lượt chữ, một lượt hết 15 phút không trả gì (bản Orchestrator), hai lượt trả lại để sửa. Bản nhẹ và vừa trả lời trong 33 tới 226 giây. Hạn mức Gemini từ 14% xuống 10% tuần, cả task dùng 8%.
 - Claude đụng vào hình một lần: ghép lại nửa mặt của bản render gốc sau khi Neon viết lệch cột. Không vẽ pixel mới.
 
+### Vòng sửa theo góp ý của Owner (20/12/2026)
+
+Owner yêu cầu: thân bỏ viền vuông vức, mắt bớt một pixel trắng, tay chân chạy và nhảy mượt hơn, tay lúc nhảy không được như sắp rời thân. Cách cũ đổi qua lại 3–4 mảnh tay chân vẽ rời nên bị giật.
+
+- Neon vẽ lại thân (`anim/body.txt`, 24×23, không có viền trong mảnh) và viết `rig.py`: tay chân dựng theo khớp vai, khuỷu, hông, gối, viền vẽ quanh cả người sau cùng. `build2.py` dựng khung và đo.
+- Idle 8 khung/1.360 ms, Run 10 khung/640 ms, Jump 10 khung/740 ms. 0 pixel hở viền, 0 mảnh rời, 0 khung trùng, pixel lẻ cao nhất 3,1%, 14 màu. Chân chạm sàn lùi đều 4 px mỗi khung (62,5 px/s).
+- Năm lượt gọi Neon, 27–155 giây mỗi lượt. Lỗi đề bài của Claude: ghi chân dài 15 px trong khi hông cách cổ chân 8 px, phải trả lại một vòng. Claude bỏ một pixel trắng ở mắt theo đúng lời Owner.
+- Bản cũ giữ ở `.cache/t17c/v1/`.
+
 ## Giao Neon
 
 - Việc chữ và lưới qua `agy_task.py write`, mỗi gói 1–4 tệp, `--max-tools` thấp, đề bài nói rõ ghi tệp ngay. Ảnh gọi `agy` trực tiếp, mỗi lượt một ảnh.

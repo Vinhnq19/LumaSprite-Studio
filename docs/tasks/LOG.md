@@ -793,3 +793,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: còn hở viền 1–3 px dưới râu ở 10 khung, chưa có màu đêm. Bản Neon Orchestrator một lần hết 15 phút không trả gì, việc vẽ lưới nên dùng `gemini-4-neon-medium`.
 - State: waiting-owner — chờ duyệt ba clip. Gemini còn 10% tuần. Chưa push.
 - Next: sửa theo góp ý hoặc đóng T17C, rồi plan T18.
+
+## 2026-12-20 14:00 · Neon, Claude · T17C vòng sửa 1
+- Done: Owner trả lại cả ba clip. Neon vẽ lại thân và viết `rig.py` dựng tay chân theo khớp, thay mảnh vẽ rời. Trang duyệt `out/review/t17c/index.html` đã cập nhật.
+- Checks: `build2.py` 28 khung, 0 hở viền, 0 mảnh rời, 0 trùng, pixel lẻ cao nhất 3,1%. Trang duyệt mở bằng Chrome 0 lỗi. Không chạy `npm test` vì chỉ đổi tài liệu.
+- Notes: năm lượt Neon, Gemini còn 12% tuần. Chưa có màu đêm cho nhân vật.
+- State: waiting-owner — chờ duyệt lại ba clip. Chưa push.
+- Next: sửa tiếp hoặc đóng T17C, rồi plan T18.
