@@ -2,6 +2,7 @@
   "name": "lumasprite-studio",
   "version": "1.0.0",
   "description": "Local-first pixel art studio for 2D game assets: pixel editor, animation timeline, tilemaps, versioned asset library and Unity export, with AI agents as co-editors.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {
     "lumasprite": "./bin/lumasprite.js"
@@ -17,6 +18,8 @@
     "scripts/launch-studio.js",
     "scripts/mock-external-engine.mjs",
     "start-studio.bat",
+    "LICENSE",
+    "LICENSE-ART.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/AGENT_GUIDE.md",
     "docs/brand/lumasprite.png",

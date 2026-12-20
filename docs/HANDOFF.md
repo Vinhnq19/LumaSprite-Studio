@@ -22,7 +22,7 @@
 | **Character proportions** (2026-12-19, T16E) | New side-view adults follow the ferryman's proportions at 56 px hat to sole (ferryman 60, Ranger ~53): head with hat ~1/3 height, face ≥ 8 px high and 9 px wide. Approved characters keep their size. Choose canvas separately with 2 px free after the widest frame; enlarge canvas, never shrink the figure. See `sprite-pipeline` skill, "Chuẩn tỉ lệ nhân vật". |
 | **T17C limb drawing** (2026-12-20) | New characters draw limbs from joints (`sprite-pipeline` skill, section 8; reference rig in [`docs/tasks/T17C/rig.py`](tasks/T17C/rig.py)). |
 | **Unity game bar** (2026-12-20) | Good enough to show; faults that do not affect the task may stay. |
-| **Licences** | Set origin and license per asset; never guess one. Unsettled assets stay `"Chưa rõ"` / `"Chưa có giấy phép"` until the owner decides. |
+| **Licences** (2026-12-20) | Code: MIT with Commons Clause (use and change freely, do not sell it), [`LICENSE`](../LICENSE). Project art and sounds: all rights reserved, [`LICENSE-ART.md`](../LICENSE-ART.md). Knight base and old RPG props: CC0. Set origin and licence per asset and never guess one; a new asset stays `"Chưa rõ"` until the owner decides. |
 | **Antigravity routing** (2026-12-20) | Call Antigravity only through `agy_task.py` with small packets. Codex Sol takes over only when the weekly quota is gone. |
 | **Git** | One commit per phase straight to `main`, ending with a `Co-Authored-By` line. Do not push unless the owner asks. |
 
@@ -67,10 +67,10 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 
 ## 6. Next steps (where to resume)
 
-T18 cleanup is done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup) and T19 (licences, map tools for agents) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
-- Asset licences remain `"Chưa rõ"` / `"Chưa có giấy phép"` until the owner decides.
+- Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.
 - The marsh blacksmith (`smith-64-side`) has no night colours and is not in Unity yet.
-- Agents have no command to edit map cells.
+- Agents edit map cells with `get_map` / `edit_map` (MCP), but have no command to place props and characters in a scene.
 - Studio has no place to enter talk lines or item descriptions (currently in `MarshInterface.cs`).

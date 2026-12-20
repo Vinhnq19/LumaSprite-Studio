@@ -96,6 +96,8 @@ Studio có máy chủ MCP để agent đọc và vẽ từng pixel, kiểm nét 
 }
 ```
 
+Agent cũng đọc và sửa được bản đồ ghép ô: nhờ "đào một cái hố giữa khu 1", agent đặt lại ô, mép đất tự ghép, rồi xem ảnh kết quả.
+
 Công cụ MCP ghi thẳng vào dự án, không qua bước duyệt. Nên **Sao lưu ZIP** trước khi giao việc lớn.
 
 Muốn duyệt trước khi ghi thì giao việc ngay trong Xưởng Vẽ:
@@ -130,6 +132,8 @@ Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đ
 
 ## Giấy phép và báo lỗi
 
-Repo chưa công bố giấy phép cho mã nguồn. Các mẫu trên Kệ Mẫu và hình trong trang này (Forest Ranger, ông lái đò, thợ rèn đầm, cóc đầm, đạo cụ, tile và nền Mistfen) là hình của dự án: bạn xem và thử trong Studio được, nhưng chưa được phép dùng lại trong sản phẩm khác. Khuôn hiệp sĩ 64×64 và bộ đạo cụ RPG cũ là CC0. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**Mã nguồn:** MIT kèm Commons Clause ([LICENSE](LICENSE)). Bạn được dùng, sửa và chia sẻ miễn phí, kể cả dùng Studio để làm game của mình, nhưng không được bán Studio hay dịch vụ dựa trên nó.
+
+**Hình và tiếng:** giữ mọi quyền ([LICENSE-ART.md](LICENSE-ART.md)). Các mẫu trên Kệ Mẫu và hình trong trang này (Forest Ranger, ông lái đò, thợ rèn đầm, cóc đầm, đạo cụ, tile và nền Mistfen) là hình của dự án: bạn xem và thử trong Studio được, nhưng không được dùng lại trong sản phẩm khác. Hình bạn tự vẽ bằng Studio là của bạn. Khuôn hiệp sĩ 64×64 và bộ đạo cụ RPG cũ là CC0. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

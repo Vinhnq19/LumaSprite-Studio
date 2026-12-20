@@ -11,6 +11,14 @@ Luôn giữ thứ tự **đọc chính xác → khóa bảng màu → kiểm l�
 3. **Kiểm tra chất lượng nét bằng `lint_craft`** (xem thêm `measureLineRegularity` trong `src/studio/pixel/craft-linter.ts`) và tỉa nhẹ viền thừa bằng `clean_mixels` (`thinOutline: true` giữ nguyên nhánh 1 px).
 4. **Nghiệm thu bằng `render_inspection`** hoặc xuất GIF/PNG trước khi chốt.
 
+### Sửa bản đồ ghép ô
+
+1. `get_map` không tham số: danh sách bản đồ, layer, tileset. `get_map` với `tileset`: ID, va chạm và vị trí từng ô trong ảnh. `get_map` với `map` (thêm `x, y, w, h` nếu chỉ cần một vùng): mỗi layer là các hàng ký tự kèm ảnh.
+2. Ký tự: `.` trống, `#` đất tự ghép cạnh (chỉ ở layer `autotile`), ký tự khác tra trong `legend`. Dấu cách trong `rows` là giữ nguyên ô đó.
+3. `edit_map` với `action: "paint"`: gửi `rows` từ góc `x, y`, hoặc `cells` là các khối chữ nhật với `tile` là ID, `"terrain"` hoặc `"empty"`. Không tự chọn ID mép đất, Studio tính lại. Một lệnh là một revision. Sai một ô thì không ô nào đổi.
+4. Đất và cỏ thường nằm ở hai layer: đào hố thì xóa ở cả hai. Xem ảnh trả về để kiểm, rồi kiểm đồ vật còn chỗ đứng không.
+5. Cảnh trong Sản xuất giữ bản bản đồ đã xác nhận. Sau khi sửa, chủ dự án bấm xác nhận cập nhật bản đồ trong cảnh.
+
 ### Khi được giao việc từ Studio (T16A2)
 
 Chủ dự án có thể giao một layer qua cầu nối thay vì để agent ghi thẳng bằng MCP. Gói việc ghi rõ layer, vùng, khung và bảng màu được dùng. Chỉ gửi lệnh `paint`, màu `0` là tẩy. Nếu gói có phần "Selection" thì chỉ được vẽ ở chỗ ghi `#`, vẽ ra ngoài sẽ bị từ chối. Phần "Reference" là ảnh ghép mọi layer, chỉ để xem. Với tile, pixel ở mép vẫn phải khớp ô bên cạnh. Chi tiết: [T16A2](tasks/T16A2-agent-props-tiles.md).

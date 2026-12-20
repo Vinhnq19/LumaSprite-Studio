@@ -76,3 +76,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: giữ `run-courtyard.ps1`, `run-platformer.ps1`, `run-collection-links.ps1` vì đó là test của bộ nhập Unity. Giữ `out/review` vì mã game đọc nguồn từ đó. Bản cũ ở tag `truoc-don-dep`.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-20 15:40 · Claude · T19
+- Done: Owner chốt giấy phép: mã được dùng và sửa, không được bán (MIT kèm Commons Clause), hình và tiếng giữ mọi quyền. Thêm hai lệnh MCP `get_map` và `edit_map` (`src/workbench/map-tools.ts`), hướng dẫn ở `docs/AGENT_GUIDE.md`.
+- Checks: `npm test` 489 ca, 485 đạt, 2 TODO, 2 ca đếm cứng số công cụ MCP đã sửa từ 24 thành 26 rồi chạy lại đạt. Typecheck và build đạt. Thử qua MCP thật trên bản sao của game: đào hố 4×3 ô giữa khu 1, mép đất tự ghép.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo.

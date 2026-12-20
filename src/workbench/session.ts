@@ -43,6 +43,7 @@ import {
 } from './sculta-bridge.ts';
 import { SCULTA_FRAME_COUNTS } from './sculta-rasterizer.ts';
 import { generateNormalMapFromLayers } from './normal-map.ts';
+import { drawMap, editMap, findMap, listMaps, MAX_AGENT_CELLS, readMap, readTileset } from './map-tools.ts';
 import type { PaletteLock } from './palette-snapper.ts';
 import {
   cleanMixels,
@@ -169,6 +170,63 @@ export const WORKBENCH_TOOL_DEFINITIONS: readonly WorkbenchToolDefinition[] = [
       type: 'object',
       properties: { projectId: { type: 'string' } },
       required: ['projectId'],
+    },
+  },
+  {
+    name: 'get_map',
+    description: 'Đọc bản đồ ghép ô. Không truyền gì: liệt kê bản đồ, layer, tileset. Có tileset: ID từng ô kèm ảnh. Có map: mỗi layer là các hàng ký tự kèm legend và ảnh của vùng. Dấu chấm là trống, # là đất tự ghép cạnh, ký tự khác tra trong legend.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        map: { type: 'string', description: 'ID hoặc tên bản đồ' },
+        tileset: { type: 'string', description: 'ID hoặc tên tileset cần xem ô' },
+        layer: { type: 'string', description: 'ID hoặc tên layer, bỏ trống để đọc mọi layer' },
+        x: { type: 'integer', minimum: 0 },
+        y: { type: 'integer', minimum: 0 },
+        w: { type: 'integer', minimum: 1 },
+        h: { type: 'integer', minimum: 1 },
+        includeImage: { type: 'boolean', description: 'Kèm ảnh vùng đang đọc, mặc định true' },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'edit_map',
+    description: 'Sửa bản đồ ghép ô. paint: đặt ô bằng rows (hàng ký tự từ góc x, y, dùng cùng ký tự với get_map, dấu cách là giữ nguyên) hoặc cells (khối chữ nhật), cạnh đất tự ghép lại, lỗi một ô thì không ô nào đổi. create: tạo bản đồ. add_layer: thêm layer. Trả về vùng vừa sửa và ảnh.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        action: { type: 'string', enum: ['paint', 'create', 'add_layer'] },
+        map: { type: 'string', description: 'ID hoặc tên bản đồ (paint, add_layer)' },
+        layer: { type: 'string', description: 'ID hoặc tên layer (paint)' },
+        x: { type: 'integer', minimum: 0, description: 'Cột của ký tự đầu trong rows' },
+        y: { type: 'integer', minimum: 0, description: 'Hàng của ký tự đầu trong rows' },
+        rows: { type: 'array', items: { type: 'string' } },
+        legend: { type: 'object', description: 'Ký tự sang ID ô, "terrain" hoặc "empty"' },
+        cells: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              x: { type: 'integer', minimum: 0 },
+              y: { type: 'integer', minimum: 0 },
+              w: { type: 'integer', minimum: 1 },
+              h: { type: 'integer', minimum: 1 },
+              tile: { type: ['integer', 'string'], description: 'ID ô, "terrain" hoặc "empty"' },
+            },
+            required: ['x', 'y', 'tile'],
+          },
+        },
+        tileset: { type: 'string', description: 'ID hoặc tên tileset (create, add_layer)' },
+        name: { type: 'string', description: 'Tên bản đồ hoặc layer mới' },
+        w: { type: 'integer', minimum: 1, description: 'Số cột (create)' },
+        h: { type: 'integer', minimum: 1, description: 'Số hàng (create)' },
+        mode: { type: 'string', enum: ['autotile', 'regular'] },
+        includeImage: { type: 'boolean', description: 'Kèm ảnh vùng vừa sửa, mặc định true' },
+      },
+      required: ['projectId', 'action'],
     },
   },
   {
@@ -694,6 +752,9 @@ function summarizeAsset(asset: PixelAsset): Record<string, unknown> {
   };
 }
 
+const picture = (label: string, draw: () => Img, args: Record<string, unknown>): Pick<WorkbenchResult, 'images'> =>
+  args.includeImage === false ? {} : { images: [{ label, mimeType: 'image/png', dataBase64: encodePng(draw()).toString('base64') }] };
+
 export class WorkbenchEngine {
   readonly root: string;
   private readonly store: PixelStore;
@@ -704,6 +765,16 @@ export class WorkbenchEngine {
     mkdirSync(this.root, { recursive: true });
     this.store = new PixelStore(this.root);
     this.studioPort = options.studioPort ?? Number(process.env.LUMASPRITE_STUDIO_PORT || 4321);
+  }
+
+  /** The store keeps map cells apart from the project; this brings in the ones of a single map. */
+  private loadMap(projectId: string, ref: unknown): PixelDocument {
+    const doc = this.store.load(projectId, true);
+    if (ref !== undefined) for (const layer of findMap(doc, ref).layers) for (const id of Object.values(layer.chunks)) {
+      const cells = doc.studio!.resources![id];
+      if (cells.blob) cells.data = this.store.resourceStore(doc.id).read({ ...cells, blob: cells.blob });
+    }
+    return doc;
   }
 
   private resolveAsset(doc: PixelDocument, ref?: unknown): PixelAsset {
@@ -975,8 +1046,35 @@ export class WorkbenchEngine {
           name: doc.name,
           revision: doc.revision,
           assets: doc.assets.map(summarizeAsset),
+          ...(doc.studio?.mapIndex && { maps: Object.values(doc.studio.mapIndex).map(m => ({ id: m.id, name: m.name, w: m.w, h: m.h })) }),
         },
       };
+    }
+
+    if (op === 'get_map') {
+      const doc = this.loadMap(projectId, args.map);
+      if (args.tileset !== undefined) {
+        const { img, data } = readTileset(doc, args.tileset);
+        return { data: { projectId: doc.id, revision: doc.revision, ...data }, ...picture('tileset', () => img, args) };
+      }
+      if (args.map === undefined) return { data: { projectId: doc.id, revision: doc.revision, ...listMaps(doc) } };
+      const { map, area, data } = readMap(doc, args);
+      return { data: { projectId: doc.id, revision: doc.revision, ...data }, ...picture('map-region', () => drawMap(doc, map.id, area), args) };
+    }
+
+    if (op === 'edit_map') {
+      let doc = this.loadMap(projectId, args.action === 'create' ? undefined : args.map);
+      const action = String(args.action ?? '');
+      const { map, area, changed, layerId } = editMap(doc, args);
+      if (action !== 'paint' || changed) {
+        validateDocument(doc);
+        this.store.save(doc.id, doc.revision, doc, `Workbench edit_map (${action})`);
+        doc = this.loadMap(projectId, map.id);
+        await this.notifyStudio({ type: 'pixel-saved', projectId: doc.id, revision: doc.revision });
+        await this.notifyStudio({ type: 'workbench-op', op, action, projectId: doc.id, revision: doc.revision, mapId: map.id });
+      }
+      const read = area.w * area.h <= MAX_AGENT_CELLS ? readMap(doc, { map: map.id, layer: layerId, ...area }).data : { map: { id: map.id, name: map.name, w: map.w, h: map.h }, layerId };
+      return { data: { projectId: doc.id, revision: doc.revision, changed, ...read }, ...(action === 'paint' && picture('map-region', () => drawMap(doc, map.id, area), args)) };
     }
 
     if (op === 'manage_asset') {

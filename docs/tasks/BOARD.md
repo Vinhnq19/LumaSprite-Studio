@@ -33,3 +33,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T17 | Lắp đoạn chơi Mistfen hai khu | Claude, Neon, Codex · 2026-12-20 | done: two areas, boat, music, stage approved |
 | T17C | Nhân vật khác dáng Ranger: thợ rèn đầm | Neon, Claude · 2026-12-20 | done: design A idle, run, jump approved |
 | T18 | Dọn dự án, trưng bày game | Helium, Claude · 2026-12-20 | done: 163 old files, 21 GB local data removed |
+| T19 | Giấy phép, lệnh sửa bản đồ cho agent | Claude · 2026-12-20 | done: MIT + Commons Clause, get_map, edit_map |
