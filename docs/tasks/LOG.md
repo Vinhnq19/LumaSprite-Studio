@@ -780,3 +780,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: bài kiểm đoạn chơi 23/23 (gồm bài quay). Test tài liệu đạt. Không dựng lại bản chơi vì chỉ đổi mã bài kiểm.
 - State: done. Chưa push.
 - Next: Owner chọn T17C (nhân vật khác dáng Ranger) hoặc T18 (đóng gói). Cả hai cần phỏng vấn và plan trước.
+
+## 2026-12-20 11:42 · Neon Orchestrator, Claude · T17C1
+- Done: Owner chọn thợ rèn đầm thấp đậm, dựng từ concept, duyệt hình trước, kết quả là ba clip và trang duyệt, Neon làm toàn bộ phần sáng tạo. Neon viết ba thiết kế và nhóm màu, Antigravity tạo ba ảnh. Plan `docs/plans/T17C-marsh-smith-plan.md`, trang chọn `out/review/t17c/chon-hinh.png`.
+- Checks: ba master ô đều 8 px. Ở 48 px: 13, 9, 12 màu, pixel lẻ 2,84%, 2,41%, 3,38%. Nhóm màu đủ, không trùng. Đầu và mặt cả ba nhỏ hơn chuẩn tỉ lệ.
+- State: waiting-owner — chờ chọn hướng. Gemini còn 14% tuần. Chưa push.
+- Next: tạo lại concept hướng được chọn với đầu khoảng 1/3 chiều cao, rồi bản tĩnh T17C2.
