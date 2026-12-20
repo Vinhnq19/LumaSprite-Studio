@@ -166,7 +166,7 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**The owner approved the T17 [plan](plans/T17-stage-assembly-plan.md)** on 2026-12-20. No code, art or scene exists yet. Start with T17A1; the plan ends with a ready prompt for it.
+**The owner approved the T17 [plan](plans/T17-stage-assembly-plan.md)** on 2026-12-20. T17A1 (two boats, mud and lock sounds, music) is built in `.cache/t17` and waits for the owner to choose on `out/review/t17/nghe.html`. T17A2 can start meanwhile, except for taking in that art and sound.
   - Two scrolling areas joined by the door of a boathouse (the `house-6` building). The key from the chest opens it, and lighting the lamp in the second area ends the stage.
   - Studio keeps the layout and the door links, Unity keeps the rules. State is remembered during play only, never on disk.
   - The second area is built from text only by Antigravity's Neon Orchestrator, in small packets through `agy_task.py`; Codex Sol takes over only when the weekly quota is gone (owner, 2026-12-20). The rules for these calls are in the plan under "Phân vai". That is the T17B reuse test. T17C became a task of its own after T17.

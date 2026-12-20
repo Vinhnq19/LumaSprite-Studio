@@ -746,3 +746,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` và `test/repo-invariants.test.ts` đạt 25/25. Hạn mức lúc này: Gemini còn 22% tuần và 100% của 5 giờ, Codex còn 29% tuần theo lần chạy gần nhất.
 - State: T17A1 và T17A2 ready. Chưa push.
 - Next: làm T17A1 bằng prompt ở cuối plan, dừng ở mốc Owner chọn con đò, tiếng, nhạc.
+
+## 2026-12-20 09:21 · Claude · T17A1
+- Done: hai con đò dựng trên lưới (bốn khung, ngày, đêm, mưa, hai chỗ buộc), tiếng bước bùn, đáp bùn, cửa khóa, mở khóa, ba bản nhạc có phần ngày và đêm, trang chọn `out/review/t17/nghe.html`. Script và tệp tiếng ở `.cache/t17`, không commit. Không gọi agent khác. Không sửa mã dự án, không sửa `.cache/t16e` tới `.cache/t16g`.
+- Checks: 27/27 tệp tiếng đạt, dựng hai lần cùng SHA, bộ đo chặn 18/18 ca cố ý hỏng. Nhạc nhỏ hơn nền đầm 4,3 tới 4,7 dB, nốt lệch tối đa 1,1 cent. Con đò: 0 màu ngoài bảng, pixel lẻ 6,5% và 4,6%, cọc đứng yên ở cả bốn khung. Trang mở từ đĩa bằng Chrome: 12 bản tiếng ngắn và 6 đoạn nhạc phát được, chuyển ngày đêm, chép, tải lại, 0 lỗi, 0 yêu cầu mạng, không tràn ở 380 px. Test tài liệu đạt 25/25. Không chạy `npm test` đầy đủ hay Unity vì chưa sửa mã.
+- Notes: agent không nghe được, chỉ đo. Không có review độc lập.
+- State: waiting-owner — chờ Owner chọn con đò, từng tiếng và nhạc. Chưa push.
+- Next: Owner gửi lại kết quả chép từ trang. Chỉ làm lại mục bị đánh dấu. T17A2 có thể bắt đầu trước, trừ phần đưa hình và tiếng vào.

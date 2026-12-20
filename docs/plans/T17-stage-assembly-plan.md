@@ -1,6 +1,6 @@
 # T17 · Lắp đoạn chơi Mistfen hai khu
 
-Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 sẵn sàng. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 đã dựng xong, chờ Owner chọn. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -95,6 +95,16 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 4. Trang nghe `nghe.html` trong `out/review/t17/`, mở thẳng từ đĩa, nghe được nhạc chồng lên nền đầm ngày, đêm và mưa.
 5. Kiểm số đo theo bảng kiểm tiếng của plan T16G. Nhạc đo thêm: nhỏ hơn nền đầm ít nhất 3 dB.
 6. **Dừng:** Owner chọn hình con đò, từng tiếng và nhạc.
+
+**Đã làm (T17A1), chờ Owner chọn**
+
+- Con đò: ô 112×56, mớn nước ở hàng 48, bốn khung 450 ms, thân dời tối đa 1 px, cọc buộc đứng yên. **A** thuyền ba lá mui trần (mái chèo, lưới, giỏ cá), 13 màu, 6,5% pixel lẻ. **B** đò có mui lá phủ rêu, 16 màu, 4,6% pixel lẻ. Chỉ dùng màu trong bảng Mistfen, màu nào cũng có màu đêm.
+- Ảnh cả cảnh 320×208 ở `out/review/t17/hinh/`: ngày, đêm, mưa, hai chỗ buộc (sau bến trên nước sâu, cạnh bến trên nước nông). Không có Ranger. Nước trong ảnh đứng yên vì dùng bản đồ T16B.
+- Buộc sau bến thì lớp bến gỗ phải vẽ đè lên đạo cụ mà vẫn giữ va chạm. Việc này làm ở T17A2. Không đặt con đò lấp vào khoảng trống giữa hai bến, vì trông như chỗ đứng được.
+- Tiếng: bước bùn (bốn biến thể), đáp bùn, cửa khóa, mở khóa. Nhạc: bản ngày 24 giây, bản đêm 30 giây, cùng giai điệu, thấp hơn 5 nửa cung. Tổng 27 tệp ở `.cache/t17/wav/`.
+- Số đo: 27/27 đạt, dựng lại cùng SHA. Nốt nhạc lệch tối đa 1,1 cent. Nhạc nhỏ hơn nền đầm 4,3 tới 4,7 dB tính cả đoạn. Với nhạc, bộ đo bỏ luật "hai đầu vòng lặp to ngang nhau" vì nhạc có khoảng lặng, vẫn giữ luật nối không có tiếng "tách".
+- Trang chọn: `out/review/t17/nghe.html`, 28 MB, mở thẳng từ đĩa. Có thanh chỉnh mức nhạc so với đề xuất, kết quả chép kèm số này.
+- Script nằm ở `.cache/t17`: `boat.ts`, `stage.ts`, `sounds.mjs`, `page.mjs`, `ui-test.mjs`. Không commit.
 
 **T17A2 · Studio: nối cửa và khu 1**
 1. `ScenePlacement.link`: cảnh đích, vật đón ở cảnh đích, vật phẩm cần có (tùy chọn). Kiểm: đích tồn tại, vật cần có nằm trong collection. Trường vắng thì không ghi khóa, để dự án và gói cũ giống từng byte.
