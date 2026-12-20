@@ -1,0 +1,178 @@
+# T17 · Lắp đoạn chơi Mistfen hai khu
+
+Trạng thái: **chờ Owner duyệt plan** (20/12/2026). Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày. Mục "Đề xuất của Claude" chưa được hỏi riêng, duyệt plan là đồng ý.
+
+## Mục tiêu
+
+Ranger rời nhà sàn, nói chuyện với ông lái đò, đi qua bến gỗ, tránh hoặc đánh cóc, mở rương lấy chìa, mở nhà bến, sang khu thứ hai và thắp ngọn đèn bờ bên kia. HUD cập nhật theo. Đi qua cửa rồi quay lại thì mọi thứ vẫn như lúc rời đi. Chơi lại được ban đêm.
+
+Bố cục và chỗ nối cửa sửa trong Studio, xuất lại là bản chơi đổi theo.
+
+## Owner đã chốt
+
+| Mục | Lựa chọn |
+|---|---|
+| Bố cục | Hai khu, mỗi khu cuộn ngang khoảng hai màn hình |
+| Cửa nối | Cửa của nhà bến: ngôi nhà lớn kiểu `house-6` và cửa đã có từ T16C. Không vẽ cổng mới |
+| Chuyển màn | Tối dần rồi sáng lại, khoảng 0,25 giây mỗi chiều, khóa phím trong lúc đó |
+| Mục tiêu | Rương ở khu 1 cho chìa. Chìa mở nhà bến và mất sau khi dùng. Thắp đèn ở nhà thứ hai thì hiện bảng kết: số xu, thời gian, chơi lại ban đêm |
+| Mất máu | Chạm cóc và rơi nước sâu, mỗi lần 1 nấc. Sau khi bị cóc chạm, khoảng 1 giây không mất máu thêm |
+| Hết máu | Phát Death, tối dần, đứng lại ở lối vào khu đang chơi với đầy máu. Giữ túi đồ, rương và cửa đã mở |
+| Nhớ khi qua cửa | Tất cả: máu, túi, rương, cửa, đèn, đồ đã nhặt, cóc đã tan, ngày/đêm, mưa. Chỉ nhớ trong lúc chơi |
+| Ngày/đêm | Phím N đổi lúc nào cũng được và không mất tiến độ. Bảng kết mời chơi lại từ đầu vào ban đêm |
+| Nơi lắp | Bản đồ, vị trí và nối cửa ở Studio. Luật chơi ở Unity |
+| Tiếng mới | Bước và đáp trên bùn, cửa khóa, mở khóa, nhạc nền |
+| Nhạc | Thưa và chậm, vài nốt dây gảy và hơi sáo, nhỏ hơn tiếng đầm. Một giai điệu, bản đêm chậm và trầm hơn. Ba bản A/B/C để chọn |
+| Hình mới | Con đò buộc ở bến khu 1, trang trí, nhấp nhô 1 px. Không đứng lên được, không chắn đường |
+| Lời thoại | Câu 4 đổi thành "Có chìa rồi thì mở nhà bến cuối bờ mà qua. Sang bên kia thắp giùm tôi ngọn đèn." Khi đã có chìa, ông chỉ nói: "Chìa đó mở nhà bến cuối bờ đấy. Nhớ thắp đèn bên kia giùm tôi." |
+| T17B | Khu 2 chính là bài thử: Codex Sol dựng từ cùng bộ asset |
+| T17C | Tách thành task riêng, làm sau T17 |
+
+**Đề xuất của Claude:**
+- Khu 1 rộng khoảng 48 ô (768 px, 2,4 màn hình), vì riêng hai ngôi nhà đã chiếm 26 ô. Khu 2 từ 40 tới 48 ô.
+- Nhạc dài tối đa 30 giây mỗi bản. Lúc hỏi Claude ghi 30–45 giây, nhưng Studio đang giới hạn 30 giây một tiếng. Giữ giới hạn này thì không phải sửa mã.
+- Cửa nhà bến: bấm E một lần thì mở rồi tự bước vào. Chưa có chìa thì có tiếng khóa và dòng "Cửa khóa. Cần chìa khóa bến."
+- Cửa nhà sàn đầu tiên chỉ đóng mở như hiện nay. Ranger bắt đầu ngay trước cửa đó.
+- Rơi nước luôn mất 1 nấc, kể cả trong 1 giây vừa bị cóc chạm.
+- Bảng kết dùng khung có sẵn, ghi "Đèn đã sáng.", số xu, thời gian, "E · Chơi lại ban đêm" (đang đêm thì là "ban ngày") và "R · Chơi lại".
+- Tắt các phím thử của bài đo trong đoạn chơi (1, 2, 3, K, G, L, B, Tab). Giữ E, I, J, N, M, V, H, R, Esc.
+- Ông lái đò và cóc còn sống đứng lại chỗ ban đầu khi vào lại khu. Chỉ nhớ con nào đã tan.
+
+## Dự án mã nguồn mở đã xem
+
+Đọc mã ngày 20/12/2026, chỉ lấy ý, không chép mã.
+
+| Dự án | Giấy phép | Cách làm | Dùng gì |
+|---|---|---|---|
+| [Metroidvania System](https://github.com/KoBeWi/Metroidvania-System) (Godot) | MIT | Gỡ phòng cũ, nạp phòng mới, dời nhân vật. Vật đã nhặt được ghi theo ID, vào lại phòng thì vật tự hỏi "tôi đã bị lấy chưa" | Nhớ theo ID của từng vật trong cảnh |
+| [Open Project 1](https://github.com/UnityTechnologies/open-project-1) (Unity) | Apache-2.0 | Cửa ra ghi khu đích và lối đi, lối vào tương ứng đón nhân vật. Mờ dần khi đổi cảnh | Cặp cửa ra, cửa vào và làm mờ |
+
+Không dùng cách nạp nhiều Scene của Open Project 1 (Addressables, kênh sự kiện ScriptableObject). Hai khu nhỏ chỉ cần thay prefab bản đồ trong cùng một Scene, như `MarshBoot` đang nạp một bản đồ.
+
+## Đã có, dùng lại
+
+- **Địa hình:** cỏ, bùn, dốc, bậc 8 px, bến gỗ, nước nông, nước sâu, nước động (T16B, T16D). Bản đồ đầm lầy 60 ô đã chứng minh cuộn ba màn hình và rơi nước.
+- **Nhà:** hai kiểu `house-5` và `house-6`, đã lưu thành mẫu dán cao đúng 13 ô.
+- **Đạo cụ, vật phẩm:** cửa, rương, đèn, thùng, biển, cây, bụi, chìa, lọ thuốc, đồng xu.
+- **Nhân vật:** ông lái đò (Idle, Walk, Talk), cóc (Move, React, Defeat) có hộp trúng theo khung. Ranger có clip Hurt và Death.
+- **Nền:** bảy lớp, sương, mưa, bản đêm, đi theo từng cảnh.
+- **Giao diện:** khung thoại, túi 12 ô, HUD, dòng báo ngắn (`MarshInterface.Notice`).
+- **Hiệu ứng, tiếng:** 9 hiệu ứng, 34 tiếng, 34 dòng nối. Nước bắn và tiếng rơi nước đã có, chưa gặp trong cảnh chơi. Nền chuyển dần trong 1,5 giây (`LumaCuePlayer.SetBed`).
+- **Gói Unity:** mỗi gói mang một cảnh. Các cảnh cùng collection vào chung thư mục và có prefab bản đồ riêng. Đọc mã thấy bộ nhập không xóa bản đồ cũ, nhưng chưa có bài thử nhập hai cảnh cạnh nhau.
+
+## Còn thiếu
+
+| Thiếu | Hiện trạng |
+|---|---|
+| Cảnh rộng có nhà | `house-5` đúng một màn hình, sàn liền khối nên không rơi nước được |
+| Nối cửa | `ScenePlacement` chưa có trường nào. Cửa chỉ đổi hình |
+| Đổi khu | `MarshBoot` dựng một bản đồ lúc khởi động. `MarshInterface` và `MarshCues` giữ sẵn danh sách vật của bản đồ đó |
+| Nhớ trạng thái | Chưa có. `LumaStateProp.SetState` đặt lại được trạng thái mà không phát tiếng. Cóc chưa có cách dựng thẳng ở trạng thái đã tan |
+| Hai cửa trong một khu | Mã bản chơi nhận ra cửa, rương, đèn bằng tên vật trong cảnh. Phải chuyển sang mã asset |
+| Cóc gây hại, hồi lại, bảng kết | Chưa có |
+| Agent dựng bản đồ | Agent API chỉ có `scene.place`, không sửa được ô bản đồ |
+
+## Cách lắp bản đồ
+
+Mỗi khu là một tệp chữ: lưới ký tự cho ô đất, nước, bến, cùng danh sách vật và tọa độ. Một script mới `mistfen-areas.ts` đọc tệp, dán mẫu nhà, tạo bản đồ và cảnh trong bản sao của bản nháp T16G mới nhất, rồi xuất hai gói. Nhờ vậy Codex dựng khu 2 chỉ bằng chữ, không cần xem ảnh và không cần chạy lệnh. Sau khi tạo, bản đồ mở và sửa được trong Studio như mọi bản đồ khác.
+
+```text
+KHU 1 (~48 ô)
+[nhà sàn + ông lái đò + lọ thuốc]--bờ, xu--[bến gỗ ~nước sâu~ con đò]--bùn, cóc--[rương]--[NHÀ BẾN, cửa khóa]
+
+KHU 2 (40-48 ô)
+[nhà bến, cửa về]--dốc, xu--~nước sâu~--bùn, cóc--[nhà thứ hai, đèn tắt] = đích
+```
+
+Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng bậc 8 px hoặc dốc, nhảy cao 15 px. Khoảng nước phải nhảy qua tối đa 48 px, đo lại trong Unity trước khi chốt. Mỗi cảnh tối đa 32 vật.
+
+## Việc cần làm
+
+**T17A1 · Con đò, tiếng mới, nhạc (dừng ở mốc Owner chọn)**
+1. Con đò dựng trên lưới, bảng màu Mistfen, có bản đêm, hai tới bốn khung nhấp nhô 1 px. Hai phương án hình. Đặt thử cạnh bến ở 1× và phóng to, ngày, đêm và mưa.
+2. Tiếng bằng bộ tổng hợp của T16G (`synth.mjs`, `sounds.mjs` trong `.cache/t16g`): bốn biến thể bước bùn, một tiếng đáp bùn, cửa khóa, mở khóa. Mỗi tiếng ba bản A/B/C.
+3. Nhạc: ba bản A/B/C, mỗi bản có phần ngày và phần đêm, lặp liền.
+4. Trang nghe `nghe.html` trong `out/review/t17/`, mở thẳng từ đĩa, nghe được nhạc chồng lên nền đầm ngày, đêm và mưa.
+5. Kiểm số đo theo bảng kiểm tiếng của plan T16G. Nhạc đo thêm: nhỏ hơn nền đầm ít nhất 3 dB.
+6. **Dừng:** Owner chọn hình con đò, từng tiếng và nhạc.
+
+**T17A2 · Studio: nối cửa và khu 1**
+1. `ScenePlacement.link`: cảnh đích, vật đón ở cảnh đích, vật phẩm cần có (tùy chọn). Kiểm: đích tồn tại, vật cần có nằm trong collection. Trường vắng thì không ghi khóa, để dự án và gói cũ giống từng byte.
+2. Production Workspace có chỗ chọn cửa dẫn đi đâu và cần chìa nào. `scene.place` nhận trường này.
+3. Gói Unity mang `link`. Đổi `link` làm bản xuất cũ bị báo cũ.
+4. Script và tệp chữ của khu 1. Ảnh cả khu, ngày và đêm, không có Ranger.
+5. Đưa con đò, tiếng và nhạc đã chọn vào bản nháp, thêm dòng nối cho bùn, khóa và nhạc.
+
+**T17B · Khu 2 do Codex Sol dựng (dừng ở mốc Owner xem bố cục)**
+1. Claude viết đề bài bằng chữ: bảng ký tự, kích thước và va chạm từng mảnh, luật bố cục, tệp khu 1 làm mẫu. Không gửi ảnh nào.
+2. Sol viết tệp chữ khu 2. Claude chạy script và bộ kiểm, gửi lỗi lại bằng chữ. Tối đa ba vòng, sau đó Claude sửa phần còn lại và ghi rõ.
+3. Thử thay: đổi một vật liệu đất và một đạo cụ ở khu 2, xuất lại. Khu 1 và phần sửa tay phải giữ nguyên.
+4. Ghi thời gian, số vòng, số asset dùng lại, số phải vẽ mới, số lỗi sửa tay.
+5. **Dừng:** Owner xem ảnh hai khu, ngày và đêm, rồi duyệt bố cục.
+
+Lộ trình ghi T17B "từ dự án trống". Ở đây Sol bắt đầu từ bản đồ trống trong dự án Mistfen. Phép thử từ dự án trống chuyển sang T18, khi đã có gói hoàn chỉnh.
+
+**T17A3 · Unity: đoạn chơi (dừng ở mốc Owner chơi thử)**
+1. Bộ nhập đọc `link` và gắn vào cửa trong prefab bản đồ. Thử nhập hai cảnh, nhập lại, đổi thứ tự nhập: GUID giữ nguyên, bản đồ kia còn nguyên.
+2. Đổi khu: tối dần, ghi trạng thái khu cũ, thay bản đồ, đặt lại trạng thái khu mới không kèm tiếng hay hiệu ứng, đặt Ranger trước cửa đón, sáng lại. Nhạc và nền kêu liên tục.
+3. Trạng thái nhớ theo khu và ID vật trong cảnh. Máu, túi đồ, ngày/đêm, mưa và đồng hồ dùng chung cho cả hai khu.
+4. Cửa khóa và chìa, cóc chạm gây Hurt, rơi nước mất máu, Death và hồi lại, bảng kết, lời thoại mới. Không sửa luật chuyển động của `MeasureSim`.
+5. `run-marsh.ps1 -Areas`, dùng `.cache/t17`, bản chơi `LumaMarsh.exe` trong `.cache/t17/play`. Các lượt cũ vẫn chạy với cảnh cũ.
+6. **Dừng:** Owner chơi thử cả ngày lẫn đêm.
+
+**T17A4 · Đóng:** sửa theo góp ý, quay lượt chơi ngày và đêm kèm nhật ký sự kiện (chỉ giữ cục bộ), cập nhật tài liệu.
+
+T17A2 có thể chạy trong lúc chờ Owner chọn ở T17A1, trừ mục 5. Mỗi bước một commit, không push khi Owner chưa yêu cầu.
+
+## Phân vai
+
+Claude dựng hình, tiếng, mã Studio và Unity, và chạy mọi bài kiểm. Codex Sol làm khu 2 và có thể viết bộ kiểm bố cục. Codex Astra review chỉ đọc sau T17A2 và T17A3, và xem lại cả các bản sửa. Không cần Antigravity. Không gửi ảnh Ranger, Warrior hay bản chơi cho agent nào.
+
+## Kiểm chứng
+
+- **Đi hết được:** một lượt phím ghi sẵn chạy trong Unity từ nhà sàn tới bảng kết, ngày và đêm, ở 30 và 144 FPS, cho cùng kết quả. Một lượt khác đi ngược về khu 1.
+- **Rương và chìa:** chìa phát đúng một lần dù qua cửa, đổi đêm hay chết giữa chừng. Cửa đã mở không đòi chìa lại. Không có cách nào kẹt vì mất chìa.
+- **Nhớ trạng thái:** qua lại cửa 50 lần, so toàn bộ trạng thái trước và sau. Số nguồn tiếng, hiệu ứng và vật trong cảnh không tăng dần.
+- **Lúc đang tối:** bấm E, R, N, I, J trong lúc chuyển khu không làm chuyển hai lần hay mất đồ.
+- **Máu:** đứng yên trong cóc 3 giây thì mất đúng theo nhịp 1 giây. Cóc đang trúng đòn hoặc đã tan không gây hại. Rơi nước ở nấc cuối thì Death rồi hồi đúng chỗ.
+- **Bố cục:** mọi chỗ đổi cao không quá 8 px, trừ mép nước. Không hở mép khi cuộn, nền phủ kín cả bề rộng khu.
+- **Hình:** ảnh hai khu trong Unity khớp bản xem Studio, lệch 0 pixel, ngày và đêm. Màu con đò đều có trong bảng đêm.
+- **Tiếng:** bước trên bùn ra tiếng bùn. Nhạc không ngắt khi đổi khu, chuyển dần khi bấm N, tắt theo phím V.
+- **Không hỏng cái cũ:** gói của các bản nháp T16C tới T16G giống từng byte. Chạy lại `-Effects`, `-Interface`, `-Actors`, marsh, measure. `npm test`, typecheck, `test:studio-ui`.
+- **Bản chơi thật:** mở, đi hết một lượt, chụp, 0 dòng lỗi.
+
+Agent không nghe được và không chấm hình. Đẹp, hay, vừa tay là do Owner quyết.
+
+## Rủi ro
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Giao diện, tiếng và nhân vật còn giữ vật của khu cũ sau khi đổi khu | Mỗi phần có một hàm gắn lại vào bản đồ mới. Bài thử qua lại 50 lần |
+| Phím R, N, Tab đi qua `MeasureView`, không theo khóa phím hiện có | Khóa riêng các phím này trong lúc chuyển khu |
+| Cóc chạm liên tục làm Ranger kẹt trong clip Hurt | 1 giây miễn thương phải dài hơn clip Hurt. Đo clip trước khi chốt số |
+| Nhạc tổng hợp không hợp ý | Làm ở bước đầu tiên. Nếu cả ba bản không đạt sau hai vòng, hỏi Owner có bỏ nhạc khỏi T17 không |
+| Khu 2 của Sol không đạt | Tối đa ba vòng, Claude hoàn thiện. Kết quả vẫn là số liệu có ích cho T18 |
+| Máy ít RAM | Mỗi lúc một Unity Editor. Không chạy song song với test giao diện |
+
+## Ngoài phạm vi
+
+Lưu xuống đĩa, màn hình tiêu đề, cài đặt, bản đồ nhỏ, kẻ địch mới, cóc đuổi theo, nội thất nhà, nhiệm vụ, thoại rẽ nhánh, đi đò. Công cụ vẽ bản đồ mới trong Studio. Nhân vật mới (T17C). Quyết định giấy phép: mọi asset giữ "Chưa rõ" tới khi Owner quyết.
+
+Không commit pixel hay tệp tiếng. Không xóa `.cache/t16e`, `.cache/t16f`, `.cache/t16g`.
+
+## Prompt bắt đầu T17A1
+
+```text
+Dự án LumaSprite-Studio (D:\LumaSprite-Studio, nhánh main). Trả lời tôi bằng tiếng Việt, ngắn gọn.
+
+Đọc AGENTS.md, docs/HANDOFF.md mục 1 và 6, docs/tasks/BOARD.md, 5 mục cuối của docs/tasks/LOG.md, docs/plans/T17-stage-assembly-plan.md, và mục "Danh sách tiếng", bảng kiểm tiếng, "Đã làm (T16G1)" trong docs/plans/T16G-effects-sound-plan.md.
+
+Tôi đã duyệt plan T17. Làm T17A1 rồi dừng ở mốc tôi chọn:
+1. Con đò buộc ở bến: hai phương án, dựng trên lưới, bảng màu Mistfen, có bản đêm, nhấp nhô 1 px. Ảnh đặt cạnh bến ở 1x và phóng to, ngày, đêm, mưa.
+2. Tiếng bước bùn (bốn biến thể), đáp bùn, cửa khóa, mở khóa. Mỗi tiếng ba bản A/B/C.
+3. Nhạc nền thưa và chậm, ba bản A/B/C, mỗi bản có phần ngày và đêm, tối đa 30 giây, lặp liền.
+4. Trang nghe out/review/t17/nghe.html mở thẳng từ đĩa, có nghe nhạc chồng lên nền đầm, nút chọn và chép kết quả.
+5. Kiểm số đo theo plan, cập nhật BOARD và LOG, commit tài liệu, không push.
+
+Quy tắc: hình do Claude dựng trên lưới, không dùng model tạo ảnh. Tiếng tổng hợp bằng mã, không tải bản thu, không dùng mô hình AI. Chép script từ .cache/t16g sang .cache/t17 rồi sửa, không sửa hay xóa .cache/t16e, t16f, t16g. Không commit pixel hay tệp tiếng. Không gửi ảnh Ranger hay Warrior cho agent khác. Không tự nhận xét đẹp hay hay, chỉ báo số đo. Giấy phép giữ "Chưa rõ". Chưa làm T17A2.
+```

@@ -734,3 +734,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: `-Effects` PlayMode 79/79 (1 bài mới cho vị trí nghe), Links, Setup, Build PASS. Marsh 20 bài đạt. E8: build, EditMode 5, PlayMode 2, player PASS; 2 bài bỏ qua vì tệp ZIP E8.4 của Owner không còn trên máy. `npm test` 484: 482 đạt, 0 lỗi, 2 TODO cũ. Typecheck đạt. Bản chơi thật: thấy bụi khi lướt, R đưa Ranger về đầu, 0 dòng lỗi.
 - State: done — phần sửa nhỏ này không gửi Codex review. Phím R ở cảnh không có nhà chỉ kiểm bằng đọc mã, vì chưa bản chơi nào dùng cảnh đó. Bùn vẫn dùng tiếng cỏ, cảnh chơi chưa có chỗ rơi xuống nước.
 - Next: phỏng vấn Owner rồi viết plan T17 (lắp màn chơi). Owner có thể còn yêu cầu chỉnh T16G sau khi chơi.
+
+## 2026-12-20 09:10 · Claude · plan T17
+- Done: Owner đã chơi thử và duyệt T16G. Khảo sát phần có sẵn từ T16B tới T16G, đọc cách đổi phòng và nhớ trạng thái của Metroidvania System (MIT) và Open Project 1 (Apache-2.0), không chép mã. Phỏng vấn Owner bốn lượt, viết `docs/plans/T17-stage-assembly-plan.md`. Cập nhật BOARD, HANDOFF, lộ trình, trạng thái plan T16G. Không viết mã, không vẽ, không dựng cảnh, không gọi agent khác.
+- Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` và `test/repo-invariants.test.ts` đạt 25/25. Không chạy test khác hay Unity.
+- State: waiting-owner — chờ Owner duyệt plan T17. Các điểm Claude tự đề xuất nằm riêng trong plan. Chưa push.
+- Next: Owner duyệt plan, rồi làm T17A1 bằng prompt ở cuối plan và dừng ở mốc chọn con đò, tiếng, nhạc.
