@@ -800,3 +800,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: năm lượt Neon, Gemini còn 12% tuần. Chưa có màu đêm cho nhân vật.
 - State: waiting-owner — chờ duyệt lại ba clip. Chưa push.
 - Next: sửa tiếp hoặc đóng T17C, rồi plan T18.
+
+## 2026-12-20 14:20 · Claude · T17C đóng
+- Done: Owner duyệt ba clip bản 2 ("Đạt, đóng T17C"). Cập nhật plan, BOARD, HANDOFF, roadmap.
+- Checks: test tài liệu 25/25 đạt. Không chạy toàn bộ `npm test` vì chỉ đổi tài liệu.
+- State: done. Chưa push.
+- Next: phỏng vấn và viết plan T18 (đóng gói và kiểm chứng, gồm phép thử dựng khu từ dự án trống).

@@ -1,6 +1,6 @@
 # T17C · Nhân vật khác dáng Ranger: thợ rèn đầm
 
-Trạng thái: **ba clip xong, chờ Owner duyệt chuyển động**. Owner trả lời phỏng vấn ngày 20/12/2026.
+Trạng thái: **đã đóng, Owner duyệt ba clip bản 2 ngày 20/12/2026**. Owner trả lời phỏng vấn ngày 20/12/2026.
 
 ## Owner đã chốt
 
@@ -62,6 +62,8 @@ Owner yêu cầu: thân bỏ viền vuông vức, mắt bớt một pixel trắn
 - Idle 8 khung/1.360 ms, Run 10 khung/640 ms, Jump 10 khung/740 ms. 0 pixel hở viền, 0 mảnh rời, 0 khung trùng, pixel lẻ cao nhất 3,1%, 14 màu. Chân chạm sàn lùi đều 4 px mỗi khung (62,5 px/s).
 - Năm lượt gọi Neon, 27–155 giây mỗi lượt. Lỗi đề bài của Claude: ghi chân dài 15 px trong khi hông cách cổ chân 8 px, phải trả lại một vòng. Claude bỏ một pixel trắng ở mắt theo đúng lời Owner.
 - Bản cũ giữ ở `.cache/t17c/v1/`.
+- **Owner duyệt bản này và đóng T17C.** Bản được duyệt là `.cache/t17c/anim/{idle,run,jump}/`, dựng lại bằng `build2.py`. Chưa đưa vào Unity, chưa có màu đêm.
+- Bài học: với clip chạy và nhảy, dựng tay chân theo khớp ngay từ đầu, không đổi qua lại vài mảnh vẽ rời.
 
 ## Giao Neon
 
