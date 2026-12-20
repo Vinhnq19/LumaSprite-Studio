@@ -28,6 +28,22 @@ Mở Studio là thấy ngay các mẫu này trên **Kệ Mẫu**:
 
 ![Xưởng Vẽ đang mở ông lái đò: canvas, bảng màu, layer và khung hình](docs/brand/studio-editor.png)
 
+## Chơi được trong Unity
+
+![Một lượt chơi: khu nhà sàn ban ngày, qua cửa nhà bến sang khu hai ban đêm](docs/brand/mistfen-play.gif)
+
+Đây là đoạn quay thật màn chơi Mistfen trong Unity, dài 23 giây, mọi hình ảnh đều xuất từ Studio.
+
+- Hai khu cuộn ngang nối qua cửa nhà bến, những gì đã làm vẫn giữ nguyên khi quay lại.
+- Chạy, nhảy, đánh, tự bước lên bậc 8 px và dốc.
+- Trò chuyện với ông lái đò.
+- Cóc đầm biết nhảy, gây sát thương và có thể bị đánh bại.
+- Rương cho xu và chìa khóa, chìa mở cửa nhà bến, nhặt được xu và bình thuốc.
+- Thắp đèn ở bờ bên kia là xong màn, hiện thời gian và số xu.
+- Ngày và đêm, mưa, sương, nước động, nhạc nền, tiếng bước chân và hiệu ứng trúng đòn; HUD, túi đồ và lời nhắc vẽ bằng bộ giao diện của Studio.
+
+Mã game nằm ở `integrations/unity/marsh`; dữ liệu hình và tiếng chỉ có trên máy của chủ dự án nên bản clone mới chưa dựng lại được game.
+
 ## Bắt đầu
 
 Cần Node.js 22.18 trở lên.
@@ -103,17 +119,17 @@ Quy trình chi tiết: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md). Các lệnh k
 
 Mã nguồn: `src/` (lõi và máy chủ), `studio/` (giao diện), `integrations/unity/` (bộ nhập Unity), `scripts/` (công cụ dòng lệnh), `test/`.
 
-Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đó [bảng công việc](docs/tasks/BOARD.md) và [lộ trình](docs/plans/T14.6-T18-game-asset-roadmap.md).
+Agent làm việc trong repo này đọc [AGENTS.md](AGENTS.md) trước, sau đó [bảng công việc](docs/tasks/BOARD.md) và [bàn giao](docs/HANDOFF.md).
 
 ## Giới hạn hiện tại
 
-- Mới tập trung vào game nhìn ngang. Đã có bộ địa hình đầm lầy Mistfen. [Nhà sàn và đạo cụ Mistfen](docs/tasks/T16C-handoff.md) có hai bản đồ mẫu, kệ đạo cụ, trạng thái và bản chơi thử Unity. [Nền và không khí](docs/tasks/T16D-handoff.md) thêm nền nhiều lớp, sương, mưa, nước động và bản đêm. [Nhân vật và sinh vật](docs/plans/T16E-characters-creatures-plan.md) đã có một NPC và một con cóc. Vật phẩm, khung thoại, hiệu ứng và âm thanh chưa có.
+- Mới tập trung vào game nhìn ngang. Bộ Mistfen đã có địa hình, [nhà sàn và đạo cụ](docs/tasks/T16C-handoff.md), nền nhiều lớp, hai NPC và một sinh vật, vật phẩm, giao diện, hiệu ứng và âm thanh. Thợ rèn đầm chưa có bản đêm và chưa đưa vào Unity.
 - Mỗi lần chỉ giao agent được một layer, vùng tối đa 128×128 px. Agent sửa pixel, không thêm khung hay đổi pivot.
 - Tilemap trong Unity có ô động (nước Mistfen), và mới thử với bộ render mặc định.
 - Điểm gắn, hộp và hành động của nhân vật đặt bằng script hoặc Agent API, chưa có công cụ trong Xưởng Vẽ.
 
 ## Giấy phép và báo lỗi
 
-Repo chưa công bố giấy phép cho mã nguồn. Các mẫu trên Kệ Mẫu và hình trong trang này (Forest Ranger, ông lái đò, cóc đầm, đạo cụ, tile và nền Mistfen) là hình của dự án: bạn xem và thử trong Studio được, nhưng chưa được phép dùng lại trong sản phẩm khác. Khuôn hiệp sĩ 64×64 và bộ đạo cụ RPG cũ là CC0. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Repo chưa công bố giấy phép cho mã nguồn. Các mẫu trên Kệ Mẫu và hình trong trang này (Forest Ranger, ông lái đò, thợ rèn đầm, cóc đầm, đạo cụ, tile và nền Mistfen) là hình của dự án: bạn xem và thử trong Studio được, nhưng chưa được phép dùng lại trong sản phẩm khác. Khuôn hiệp sĩ 64×64 và bộ đạo cụ RPG cũ là CC0. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Khi báo lỗi bảo mật, kèm phiên bản Node, hệ điều hành, các bước tái hiện và che token hay dữ liệu cá nhân.

@@ -1,5 +1,0 @@
-- Pose plan (~3 min) and silhouette (~15 min). Moved the tucked knee forward to open the passing pose and redrew the blade arc clear of the helmet.
-- Three value masses and material finish (~5 min). Held the helmet drawing fixed and used the steel, navy, crimson and brown ramps.
-- Secondary motion (~3 min). Added a trailing hem, plume lift after each down pose, and a shallow blade angle through the forward swing.
-- Repaint (~6 min). Addressed twins across the two steps with distinct near-side recovery shapes on 04–07. Reset the support sole and airborne toe-off rows.
-- Open questions exercised: two airborne beats (03 and 07), one-pixel torso bob, and a plume and hem that follow the down pose.

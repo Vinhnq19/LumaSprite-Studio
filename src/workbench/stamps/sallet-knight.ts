@@ -16,7 +16,7 @@ const c = {
   a: skin[0], n: skin[1], f: skin[2], u: skin[3],
   e: eyes[2],
 };
-// Value pass (see docs/reports/quality-64/warrior-gap-analysis.md): helmet and breastplate steel sit one ramp step
+// Value pass: helmet and breastplate steel sit one ramp step
 // darker so the figure keeps a dark anchor; the 'p' glint and the face stay bright as the focal accents.
 const helmColors = { ...c, d: steel[0], s: steel[1], l: steel[2], w: steel[3] };
 const plateColors = { ...c, d: steel[0], s: steel[1], l: steel[2], w: steel[3] };

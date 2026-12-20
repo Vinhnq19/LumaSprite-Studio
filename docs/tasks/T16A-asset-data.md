@@ -1,6 +1,6 @@
 # T16A · Dữ liệu chung và đường xuất Unity
 
-Trạng thái: xong. Owner đóng task qua chat ngày 16/12/2026. Owner duyệt [plan](../plans/T16A-asset-data-plan.md) ngày 16/12/2026.
+Trạng thái: xong. Owner đóng task qua chat ngày 16/12/2026. Owner duyệt plan ngày 16/12/2026.
 
 Phần agent đề xuất sửa đạo cụ và tile đã tách thành T16A2, cần plan riêng. Không dùng Gemini hay Antigravity.
 
@@ -36,7 +36,7 @@ Không đổi cách tính SHA của asset và bản đồ, nên trạng thái du
 | 3 | Bản xuất cũ | PASS | Sửa một pixel rương thì "Đã cũ", sửa asset ngoài gói thì không |
 | 4 | Nháp | PASS | Bị chặn 409 kèm tên. Nháp vào thư mục riêng, mọi tệp và `.meta` của bản chính giữ nguyên |
 | 5 | Dự án cũ | PASS | Dự án do mã `e72a8a1` tạo: mở, lưu, sao lưu không mất gì, vẫn giữ trạng thái duyệt |
-| 6 | `scripts/asset-audit.ts` | PASS | S2 hết. Ma trận vẫn 28 PASS, 2 FAIL, 18 NOT_RUN, không ô nào đổi |
+| 6 | `asset-audit` | PASS | S2 hết. Ma trận vẫn 28 PASS, 2 FAIL, 18 NOT_RUN, không ô nào đổi |
 | 7 | Kiểm tra chung | PASS | typecheck và build exit 0. Node 406/408 và 2 todo cũ. e2e 90/90. Courtyard 6/6 và 6/6, Platformer 1/1 và 1/1. Đã mở bản build, bấm xuất thật: bản nháp bị chặn, xuất nháp ra ZIP, lịch sử hiện đúng |
 
 Baseline trước khi sửa: Node 363/365 và 2 todo, e2e 89/89.

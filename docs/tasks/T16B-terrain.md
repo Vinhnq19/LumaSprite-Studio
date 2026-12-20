@@ -1,6 +1,6 @@
 # T16B · Địa hình Mistfen
 
-Trạng thái: xong. Owner duyệt [plan](../plans/T16B-terrain-plan.md) ngày 16/12/2026. Claude tự làm, Antigravity chỉ tạo ảnh mẫu. Không có review độc lập.
+Trạng thái: xong. Owner duyệt plan ngày 16/12/2026. Claude tự làm, Antigravity chỉ tạo ảnh mẫu. Không có review độc lập.
 
 | Mốc | Trạng thái |
 |---|---|

@@ -1,6 +1,6 @@
 # Animation trong LumaSprite Studio
 
-Mục tiêu của bộ T11 là giúp agent chuyển nhịp, tạo hướng dẫn tư thế và xuất chính xác các lưới do artist vẽ. Dùng Balanced Knight làm mẫu. Ba động tác Forest Ranger minh họa phần can thiệp của artist. Đọc [kết quả thử và giới hạn](T11-results.md) trước khi dùng cho dự án riêng.
+Mục tiêu của bộ chuyển động là giúp agent chuyển nhịp, tạo hướng dẫn tư thế và xuất chính xác các lưới do artist vẽ. Dùng Balanced Knight làm mẫu. Ba động tác Forest Ranger minh họa phần can thiệp của artist. Ghi chép T11 cũ nằm ở tag git `truoc-don-dep`.
 
 ## Bắt đầu
 
@@ -69,15 +69,11 @@ Sao chép cấu trúc một JSON trong `assets/animation-library/`. Thay tên, s
 - Chạy kiểm thử chuyển cùng profile trước khi đổi nhân vật. Không dùng lịch 6 khung Idle làm điều kiện mặc định cho 8 khung. Không áp mốc chân y53 của Knight lên Ranger.
 - Handoff gồm phiên bản, SHA, số đo, ngoại lệ, bản trước/sau, clip thật, lựa chọn trống và link dễ mở. Đặt waiting-owner nếu còn chờ duyệt.
 
-## Phát lại và xử lý lỗi
+## Kiểm thử và xử lý lỗi
 
 ```powershell
 node --test test/retarget-motion.test.ts
 & $bl -b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/motion-scene.py -- audit assets
-# Sau khi giải nén ZIP ở một checkout Studio mới
-& $py -I -B docs/tasks/T11/replay.py $bl
 ```
 
-Replay kiểm SHA trước khi dựng. Dùng thư mục demo mới, xuất 78 khung Knight và 40 khung Ranger, so phép chiếu và sheet. Kiểm lịch sử Knight trả mã 1 khi còn ngoại lệ, replay chỉ chấp nhận đúng danh sách trong manifest. Các bước khác phải trả 0. Thiếu nguồn thì đối chiếu manifest và khôi phục từ ZIP. Nếu sai canvas, khớp hay pha chân, sửa nguồn rồi dựng lại ở thư mục mới. Không pad, crop hoặc nới ngưỡng để qua bài kiểm.
-
-Trên máy giữ cache gốc, `docs/tasks/T11/collect.py` nhập lại nguồn có kiểm SHA. `docs/tasks/T11/bundle.py <đường-dẫn-zip-mới>` tạo gói bàn giao. Hai lệnh này chỉ phục vụ lưu trữ tại Studio gốc.
+Nếu sai canvas, khớp hay pha chân, sửa nguồn rồi dựng lại ở thư mục mới. Không pad, crop hoặc nới ngưỡng để qua bài kiểm. Các script phát lại và đóng gói T11 cũ đã bị xóa khi dọn dẹp (còn trong tag git `truoc-don-dep`).

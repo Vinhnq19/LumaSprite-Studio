@@ -1,6 +1,6 @@
 # T16A2 · Agent đề xuất sửa đạo cụ và tile
 
-Trạng thái: xong. Owner duyệt [plan](../plans/T16A2-agent-prop-tile-plan.md) ngày 16/12/2026. Claude viết, Antigravity `gemini-4-carbon-high` review chỉ đọc.
+Trạng thái: xong. Owner duyệt plan ngày 16/12/2026. Claude viết, Antigravity `gemini-4-carbon-high` review chỉ đọc.
 
 ## Cách dùng
 

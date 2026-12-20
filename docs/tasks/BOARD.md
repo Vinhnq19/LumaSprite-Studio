@@ -3,47 +3,33 @@
 States: `ready` · `in progress` · `waiting-owner` · `blocked` · `done`. One row per task; the task file has the details.
 Agents: update your row at the start and end of every session (see AGENTS.md).
 
-| ID | Task | Needs | State | Agent · date | Result |
-|---|---|---|---|---|---|
-| T01 | [Blind round: knight still vs Warrior vs hand-painted](T01-still-blind-round.md) | — | done | Claude (project thread) · 2026-12-13 | **pass**: Knight beat E1 2–0, tied Warrior 2 ties, tied Chibi; [report](../reports/quality-64/pairwise-still-02.md) |
-| T02 | [pixel-harmony: one shared palette for a whole clip](T02-clip-shared-palette.md) | — | done | Claude (project thread) · 2026-12-13 | `render-clip` + `harmonizeClip()`; 5 new tests; both sprite-pipeline SKILL.md copies have the render-clip step (PR #4) |
-| T03 | [Animate idle from the master](T03-animate-idle.md) | T01 pass, T02 done | done | Claude (project thread) · 2026-12-13 | **approved by owner** (GIF review): v2c = v2b motion + new sword colours; frames in `assets/characters/red-plume-knight/idle/` |
-| T04 | [Phase B: approved clips into the Unity exporter](T04-phase-b-export.md) | T03 approved by owner | ready | | idle approved; run/attack follow later |
-| T05 | [One animation pipeline for every character](T05-generic-animate.md) | T02 done | done | Claude (project thread) · 2026-12-13 | `scripts/animate.ts`: auto parts + presets idle/run/attack; idle checked on knight 42/64/128 and Amber 42/64 (0 new colours, 0 torn). Run/attack wait for pose keys (T06/T07) |
-| T08 | [Balanced Knight · Run và Jump](T08-balanced-knight.md) | T02, T05 | done | Codex · 2026-12-13 | Chủ dự án chấm (GIF, không mù): Blender run 4/4 cao nhất, jump 2D = Blender 3/3, phim yếu nhất. Giữ Blender → T09 |
-| T09 | [Balanced Knight · sửa Run và Jump từ Blender](T09-balanced-knight-blender-fix.md) | T08 | waiting-owner | Codex · 2026-12-13 | Run PASS 14/14, Jump PASS 12/12. Xem thêm cảnh chạy → nhảy → chạy ở đầu `out/review/balanced-knight-02/index.html`. |
-| T10 | [Balanced Knight · nhịp chuyển động](T10-balanced-knight-rhythm.md) | T09 | done | Codex · 2026-12-14 | Chủ dự án duyệt Hurt B qua chat. Giữ nguyên ngoại lệ H1 H2 và nguồn đã duyệt. |
-| T11 | [Animation Toolkit · Knight và Forest Ranger](T11-animation-toolkit.md) | T10 | done | Codex · 2026-12-15 | Đã duyệt Idle R4 và Run R2. Hurt ngang nhau. [Kết quả và gói bổ sung](../animation/T11-results.md). |
-| T13 | [Forest Ranger và chuyển trạng thái · gồm T12](T13-ranger.md) | T11 | done | Codex · 2026-12-15 | Đã duyệt sáu clip và chuyển trạng thái. Hurt ngang nhau. |
-| T14 | [Animation Workbench](T14-workbench.md) | T13 | done | Codex · 2026-12-15 | Mở out/review/t14/index.html. T15 mới đề xuất, chưa chạy Unity. |
-| T14.5 | [Chỉnh animation cùng ba agent trong Studio](T14.5-agents.md) | T14 | done | Claude, Antigravity viết · Codex Astra review · 2026-12-15 | Ba phương án thật ghép và hoàn tác đúng. Cả ba agent chạy trực tiếp được. Phân vai và giết cầu nối PASS trên mã cuối. Chủ dự án duyệt qua chat ngày 15/12/2026. |
-| T14.5.1 | [Gom mảng màu khi sửa ảnh](T14.5.1-colour-tidy.md) | T14.5 | done | Claude · 2026-12-15 | Nút, cọ và ô khi nhập PNG. Mặc định mức Vừa do chủ dự án chọn. |
-| T14.6B | [Kiểm kê đường đi của từng loại asset](T14.6-reliability-audit.md) | T14.5 | done | Claude, Antigravity viết · Codex, Gemini review · 2026-12-16 | 28 PASS, 2 FAIL, 18 NOT_RUN. Sửa gói Unity bỏ qua pivot, tên và va chạm đã chỉnh của đạo cụ. |
-| T14.6A | [Độ tin cậy của cầu nối agent](T14.6-reliability-audit.md) | T14.6B | done | Claude, Codex, Antigravity viết, review chéo · 2026-12-16 | Lọc môi trường, chuyển dự phòng cho bước dùng mã, hỏi trước khi đè nét, tải và nạp nét chưa lưu. Ba agent thật chạy đạt. |
-| T14.6C | [Thử sửa rương với agent thật](T14.6-reliability-audit.md) | T14.6A | done | Claude, Codex viết · Gemini review · 2026-12-16 | Antigravity và Codex thật sửa nắp rương, đạt 8/8. Qua bộ chuyển tạm, hỗ trợ chính thức ở T16A. |
-| T15 | [Đo tỷ lệ và chuyển động trong Unity](T15-unity-measure.md) | T14.6C | done | Codex, Claude viết, review chéo · 2026-12-16 | Owner duyệt tỷ lệ và cảm giác điều khiển. Nhảy mức gốc 15/13 px, có lấy đà, bật khung nối. Đổi độ cao bằng bậc 8 px và dốc, thử ở T16B. |
-| T16A | [Dữ liệu chung và đường xuất Unity](T16A-asset-data.md) | T15 | done | Claude, Codex viết, review chéo · 2026-12-16 | Xuất gói Unity từ Studio, đổi tên hay thay phiên bản vẫn giữ liên kết, tách nháp, báo bản xuất cũ. Bảy mục kiểm chứng PASS. Owner giữ Ranger ở giấy phép "Chưa rõ". Owner đóng task ngày 16/12/2026. |
-| T16B | [Địa hình Mistfen: bùn, cỏ, nước, bến gỗ, dốc](T16B-terrain.md) | T16A | done | Claude · 2026-12-16 | Owner duyệt hình và chọn tự bước lên bậc 8 px. Tileset Studio thành Tilemap có va chạm trong Unity, hình khớp 0 pixel lệch. Không có review độc lập. |
-| T16A2 | [Agent đề xuất sửa đạo cụ và tile](T16A2-agent-props-tiles.md) | T16B | done | Claude viết, Antigravity Carbon và Codex review · 2026-12-16 | Giao một layer hoặc vài ô tile cho agent từ Xưởng Vẽ, nhận về đúng layer trong một bước Hoàn tác. Codex và Claude thật chạy đạt. Ma trận 30 PASS, 0 FAIL. Codex Astra xác nhận các bản sửa cuối. |
-| T16C | [Nhà sàn và đạo cụ Mistfen](../plans/T16C-building-props-plan.md) | T16A2 | done | Codex · 2026-12-17 | Owner yêu cầu đóng sau kiểm tra kỹ thuật. Studio 103/103, Unity 23/23. [Bàn giao](T16C-handoff.md). |
-| T16D | [Nền và không khí Mistfen](../plans/T16D-background-atmosphere-plan.md) | T16C | done | Claude điều phối, Codex tạo ảnh và review · 2026-12-18 | Hướng A. Owner yêu cầu đóng sau kiểm tra kỹ thuật ngày 18/12/2026. Asset nền vẫn là nháp. [Bàn giao](T16D-handoff.md). |
-| T16D1a | [Dữ liệu nền, thời điểm, bảng màu đêm](../plans/T16D-background-atmosphere-plan.md) | T16D | done | Claude viết, Codex review · 2026-12-18 | Kiểm dữ liệu, phụ thuộc, dấu xuất, cách ly nháp. 11 test mới, npm test 438 đạt. |
-| T16D1b | [Bản xem cảnh có nền, nước động, ngày/đêm](../plans/T16D-background-atmosphere-plan.md) | T16D1a | done | Claude viết, Codex review · 2026-12-18 | Đêm, Mưa, Camera trong Studio. Cảnh Mistfen có nền ở out/review/t16d/step3/studio.zip, chờ Owner duyệt asset. npm test 444 đạt. |
-| T16D2 | [Unity: nền, nước động, đêm, bản chơi](T16D-handoff.md) | T16D1b | done | Claude viết, Codex review · 2026-12-18 | PlayMode 27/27, Build PASS. Bản chơi .cache/t16d/play/LumaMarsh.exe, N đêm, M mưa. |
-| T16E | [Nhân vật và sinh vật Mistfen](../plans/T16E-characters-creatures-plan.md) | T16D | done | Claude điều phối, Antigravity và Codex tạo ảnh, Codex review · 2026-12-19 | Owner chơi thử và đóng ngày 19/12/2026. Bản chơi `.cache/t16e/play/LumaMarsh.exe`. Mẫu đưa lên Kệ Mẫu và README. |
-| T16E1 | [Studio: điểm, hộp, hành động, nhân vật trong cảnh, gói Unity](../plans/T16E-characters-creatures-plan.md) | T16E | done | Claude viết, Codex review · 2026-12-19 | Cảnh Mistfen có ông lái đò cầm đèn và cóc đầm, ngày và đêm, ở `out/review/t16e/e1/`. Dự án và gói cũ không đổi một byte. |
-| T16E2 | [Unity: nhân vật, phụ kiện, hành vi, bản chơi](../plans/T16E-characters-creatures-plan.md) | T16E1 | done | Claude, Codex review · 2026-12-19 | Owner đã chơi thử `.cache/t16e/play/LumaMarsh.exe` (dựng lại bằng `run-marsh.ps1 -Actors`). Unity 44/44; hồi quy T16D, T16B, T15, T16A, Platformer, Courtyard đạt. |
-| T16F | [Vật phẩm và giao diện game](../plans/T16F-items-ui-plan.md) | T16E | done | Claude · 2026-12-19 | Owner chơi thử và đóng. Plan, hình kiểu A và bản chơi đều đã duyệt. |
-| T16F1 | [Hình giao diện, phông, vật phẩm, chân dung](../plans/T16F-items-ui-plan.md) | T16F | done | Claude vẽ trên lưới, Codex image_gen tạo ảnh ý tưởng · 2026-12-19 | Owner chọn kiểu A và duyệt hình. Pixel ở `.cache/t16f/final/`, ảnh xem ở `out/review/t16f/`. |
-| T16F2 | [Studio: khung 9 mảnh, phông, icon vật phẩm, gói Unity](../plans/T16F-items-ui-plan.md) | T16F1 | done | Claude viết, Codex review · 2026-12-19 | Production Workspace sửa và xem được khung, phông, icon. Bản nháp Mistfen có 16 tài sản mới (`scripts/mistfen-ui.ts`). |
-| T16F3 | [Unity: khung thoại, túi đồ, HUD, rương phát vật phẩm](../plans/T16F-items-ui-plan.md) | T16F2 | done | Claude viết, Codex review · 2026-12-19 | Owner chơi thử, báo ổn. Bản chơi `.cache/t16f/play/LumaMarsh.exe`. Giữ các số: rương 12 xu, 5 nấc máu, thuốc hồi 2 nấc. |
-| T16G | [Hiệu ứng và âm thanh](../plans/T16G-effects-sound-plan.md) | T16F | done | Claude · 2026-12-19 | Owner duyệt plan và ba đề xuất ngày 19/12/2026. |
-| T16G1 | [Hình hiệu ứng hai kiểu, tiếng ba bản, trang nghe](../plans/T16G-effects-sound-plan.md) | T16G | done | Claude · 2026-12-19 | Owner thấy các tiếng ổn và giao Claude chọn. Chọn theo số đo, danh sách ở plan. |
-| T16G2 | [Studio: kho tiếng, bảng nối, nghe thử, gói Unity](../plans/T16G-effects-sound-plan.md) | T16G1 | done | Claude · 2026-12-19 | Kho tiếng, bảng nối, tab Tiếng và sự kiện, gói Unity, bản nháp Mistfen mới. |
-| T16G3 | [Unity: phát hiệu ứng và tiếng, khựng khi trúng đòn, bản chơi](../plans/T16G-effects-sound-plan.md) | T16G2 | done | Claude · 2026-12-19 | Owner đã chơi thử và duyệt. Bản chơi `.cache/t16g/play/LumaMarsh.exe`. |
-| T17 | [Lắp đoạn chơi Mistfen hai khu](../plans/T17-stage-assembly-plan.md) | T16G | done | Claude · 2026-12-20 | Owner chơi thử và duyệt ngày 20/12/2026. Bản chơi `.cache/t17/play/LumaMarsh.exe`. |
-| T17A1 | [Con đò, tiếng bùn và khóa, nhạc nền](../plans/T17-stage-assembly-plan.md) | T17 | done | Claude · 2026-12-20 | Owner chọn đò A, nhạc B, bước bùn C, đáp bùn A, cửa khóa A, mở khóa C. |
-| T17A2 | [Studio: nối cửa, khu 1](../plans/T17-stage-assembly-plan.md) | T17 | done | Claude, Neon viết test, Codex review · 2026-12-20 | Nối cửa trong Studio và gói Unity, khu 1 rộng 51 ô, con đò, tiếng và nhạc trong bản nháp mới. |
-| T17B | [Khu 2 do Neon Orchestrator dựng từ cùng bộ asset](../plans/T17-stage-assembly-plan.md) | T17A2 | done | Neon Orchestrator, Claude · 2026-12-20 | Khu 2 đạt bộ kiểm ngay lượt đầu, 0 asset vẽ mới. Owner duyệt bố cục. |
-| T17A3 | [Unity: đổi khu, giữ trạng thái, luật chơi, bản chơi](../plans/T17-stage-assembly-plan.md) | T17A1, T17B | done | Claude, Neon viết test, Codex review · 2026-12-20 | Owner chơi thử và duyệt. T17A4 (quay lượt chơi, đóng tài liệu) xong cùng ngày. |
-| T17C | [Nhân vật khác dáng Ranger: thợ rèn đầm](../plans/T17C-marsh-smith-plan.md) | T17 | done | Neon dựng, Claude đo và báo cáo · 2026-12-20 | Owner chọn hướng A. Idle, Run, Jump đã sửa theo góp ý vòng 1 (thân, mắt, tay chân theo khớp). Owner duyệt và đóng. |
+Old task files are preserved at git tag `truoc-don-dep`.
+
+| ID | Task | Agent · date | Result |
+|---|---|---|---|
+| T01 | Blind round: knight still vs Warrior vs hand-painted | Claude · 2026-12-13 | pass: beat E1 2–0, tied Warrior and Chibi |
+| T02 | pixel-harmony: one shared palette for a whole clip | Claude · 2026-12-13 | done: render-clip, harmonizeClip(), 5 tests |
+| T03 | Animate idle from the master | Claude · 2026-12-13 | done: owner approved v2c idle |
+| T05 | One animation pipeline for every character | Claude · 2026-12-13 | done: scripts/animate.ts idle presets verified |
+| T08 | Balanced Knight · Run và Jump | Codex · 2026-12-13 | done: owner kept Blender run and jump |
+| T10 | Balanced Knight · nhịp chuyển động | Codex · 2026-12-14 | done: owner approved Hurt B |
+| T11 | Animation Toolkit · Knight và Forest Ranger | Codex · 2026-12-15 | done: approved Idle R4, Run R2; Hurt tied |
+| T13 | Forest Ranger và chuyển trạng thái · gồm T12 | Codex · 2026-12-15 | done: approved six clips and transitions |
+| T14 | Animation Workbench | Codex · 2026-12-15 | done: workbench ready for review |
+| T14.5 | Chỉnh animation cùng ba agent trong Studio | Claude, Antigravity, Codex · 2026-12-15 | done: three-agent edits merge, undo; owner approved |
+| T14.5.1 | Gom mảng màu khi sửa ảnh | Claude · 2026-12-15 | done: colour tidy tool; owner picked Medium |
+| T14.6A | Độ tin cậy của cầu nối agent | Claude, Codex, Antigravity · 2026-12-16 | done: env filter, fallback, unsaved guards passed |
+| T14.6B | Kiểm kê đường đi của từng loại asset | Claude, Antigravity, Codex, Gemini · 2026-12-16 | done: 28 PASS; fixed prop export metadata |
+| T14.6C | Thử sửa rương với agent thật | Claude, Codex, Gemini · 2026-12-16 | done: real agents edited chest lid, 8/8 |
+| T15 | Đo tỷ lệ và chuyển động trong Unity | Codex, Claude · 2026-12-16 | done: owner approved scale, jump, 8 px steps |
+| T16A | Dữ liệu chung và đường xuất Unity | Claude, Codex · 2026-12-16 | done: stable export IDs, drafts, stale warning |
+| T16A2 | Agent đề xuất sửa đạo cụ và tile | Claude, Antigravity, Codex · 2026-12-16 | done: one-layer handoff, 30 PASS, 0 FAIL |
+| T16B | Địa hình Mistfen: bùn, cỏ, nước, bến gỗ, dốc | Claude · 2026-12-16 | done: owner approved terrain; 0 px mismatch |
+| T16C | Nhà sàn và đạo cụ Mistfen | Codex · 2026-12-17 | done: Studio 103/103, Unity 23/23 |
+| T16D | Nền và không khí Mistfen | Claude, Codex · 2026-12-18 | done: backdrop, fog, rain, animated water, night |
+| T16E | Nhân vật và sinh vật Mistfen | Claude, Antigravity, Codex · 2026-12-19 | done: ferryman, bog toad, play build approved |
+| T16F | Vật phẩm và giao diện game | Claude, Codex · 2026-12-19 | done: style A UI, chest, HUD approved |
+| T16G | Hiệu ứng và âm thanh | Claude · 2026-12-19 | done: cue table, effects, sounds approved |
+| T17 | Lắp đoạn chơi Mistfen hai khu | Claude, Neon, Codex · 2026-12-20 | done: two areas, boat, music, stage approved |
+| T17C | Nhân vật khác dáng Ranger: thợ rèn đầm | Neon, Claude · 2026-12-20 | done: design A idle, run, jump approved |
+| T18 | Dọn dự án, trưng bày game | Helium, Claude · 2026-12-20 | done: 163 old files, 21 GB local data removed |

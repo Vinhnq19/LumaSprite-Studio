@@ -49,7 +49,7 @@ or sprite commit.
    Check ≤8% lone pixels, a continuous outline, clear eyes and readable shapes at 1×.
    At ≤40 px keep 1–2 tones per material, about 14 colours or fewer, and remove decorative trim.
    Combine concepts, 1× and zoomed views on light and dark backgrounds in
-   `out/review/<name>-sheet.png`. Use `pairwise-review.ts` for the owner's blind round.
+   `out/review/<name>-sheet.png`. The owner judges it on a review page, side by side.
 
 ## Small metal ramps
 
