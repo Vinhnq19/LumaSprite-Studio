@@ -1,6 +1,6 @@
 # T17C · Nhân vật khác dáng Ranger: thợ rèn đầm
 
-Trạng thái: **đang làm, dừng ở mốc Owner chọn hình**. Owner trả lời phỏng vấn ngày 20/12/2026.
+Trạng thái: **ba clip xong, chờ Owner duyệt chuyển động**. Owner trả lời phỏng vấn ngày 20/12/2026.
 
 ## Owner đã chốt
 
@@ -22,7 +22,7 @@ Người lớn chuẩn của dự án cao 56 px. Nhân vật này thấp đậm 
 2. **T17C2 · Bản tĩnh.** Neon nhóm màu và sửa lưới hướng đã chọn. Claude đo theo bảng chuẩn của `sprite-pipeline`.
 3. **T17C3 · Chuyển động.** Idle, Run, Jump. Một bảng màu, cùng canvas và pivot. Claude đo nhiễu, trượt chân, lề canvas, mảnh rời. Trang duyệt có GIF và đặt cạnh Ranger. **Dừng: Owner duyệt.**
 
-**Đã làm (T17C1), chờ Owner chọn**
+**Đã làm (T17C1), Owner chọn hướng A ngày 20/12/2026**
 
 - Trang chọn: `out/review/t17c/chon-hinh.png`. Tệp làm việc ở `.cache/t17c/` (`a`, `b`, `c`), không commit.
 - Cả ba master sạch, ô đều 8 px, cao 104–108 hàng. Forge từ chối vì sát ngưỡng ô, nên dùng `npc_master.py` của T16E.
@@ -35,6 +35,24 @@ Người lớn chuẩn của dự án cao 56 px. Nhân vật này thấp đậm 
 
 - **Chưa đạt chuẩn tỉ lệ, cả ba:** đầu khoảng 1/5 chiều cao thay vì 1/3, mặt từ lông mày tới miệng khoảng 5 px ở cỡ 48 trong khi chuẩn tối thiểu là 8. Vì vậy mắt mất khi thu nhỏ. Theo `sprite-pipeline` phải tạo lại concept của hướng được chọn với đầu to hơn, không phóng riêng cái đầu.
 - Neon: hai lượt chữ (293 và 519 giây), ba ảnh trong khoảng 3 phút, 0 lượt lỗi, 0 lần trả lại. Hạn mức Gemini từ 18% xuống 14% tuần. Claude không sửa pixel nào.
+
+**Đã làm (T17C2, T17C3), chờ Owner duyệt**
+
+- Trang duyệt: `out/review/t17c/index.html` (có Ranger, chỉ giữ trên máy). Bản xem nhanh không có Ranger: `out/review/t17c/tho-ren.gif`. Khung hình ở `.cache/t17c/anim/`.
+- Concept đầu to: Antigravity hết hạn mức tạo ảnh, nên Owner cho Codex tạo đúng một ảnh bằng nguyên prompt của Neon.
+- Bản tĩnh: 36×48 px, 14 màu, pixel lẻ 1,24%, viền kín. Đầu 19 px (chuẩn 1/3 chiều cao là 16), mặt 9 px, mắt 3 px.
+- Chuyển động ghép từ mảnh: Neon vẽ thân, sáu thế tay, tám thế chân bằng chữ, rồi đặt vị trí từng khung. `compose.py` và `build.py` chỉ ghép và đo.
+
+| Clip | Khung | Dài | Pixel lẻ cao nhất | Lề trái, trên, phải (canvas 64×64, pivot 32, 58) |
+|---|---|---|---|---|
+| Idle | 6 | 1.360 ms | 1,2% | 15, 9, 13 |
+| Run | 8 | 640 ms | 2,2% | 11, 9, 6 |
+| Jump | 8 | 740 ms | 3,3% | 10, 7, 5 |
+
+- Không khung nào có mảnh rời hay trùng khung trước. Chân trụ lùi đều 5 px mỗi khung, ứng với 62,5 px/giây; Ranger chạy 100 px/giây.
+- Còn lại: 10 trong 22 khung hở viền 1–3 px dưới râu. Chưa có bảng màu đêm cho nhân vật này.
+- Neon: tám lượt chữ, một lượt hết 15 phút không trả gì (bản Orchestrator), hai lượt trả lại để sửa. Bản nhẹ và vừa trả lời trong 33 tới 226 giây. Hạn mức Gemini từ 14% xuống 10% tuần, cả task dùng 8%.
+- Claude đụng vào hình một lần: ghép lại nửa mặt của bản render gốc sau khi Neon viết lệch cột. Không vẽ pixel mới.
 
 ## Giao Neon
 

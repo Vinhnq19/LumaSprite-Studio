@@ -786,3 +786,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: ba master ô đều 8 px. Ở 48 px: 13, 9, 12 màu, pixel lẻ 2,84%, 2,41%, 3,38%. Nhóm màu đủ, không trùng. Đầu và mặt cả ba nhỏ hơn chuẩn tỉ lệ.
 - State: waiting-owner — chờ chọn hướng. Gemini còn 14% tuần. Chưa push.
 - Next: tạo lại concept hướng được chọn với đầu khoảng 1/3 chiều cao, rồi bản tĩnh T17C2.
+
+## 2026-12-20 12:21 · Neon, Claude · T17C2, T17C3
+- Done: Owner chọn hướng A. Neon viết prompt đầu to, nhóm màu, sửa lưới, vẽ 15 mảnh và đặt nhịp Idle, Run, Jump. Codex tạo một ảnh concept vì Antigravity hết hạn mức ảnh (Owner đồng ý). Trang duyệt `out/review/t17c/index.html`.
+- Checks: số đo từng clip ở plan T17C. Pixel lẻ cao nhất 3,3%, 0 mảnh rời, chân trụ không trượt. Trang duyệt mở bằng Chrome 0 lỗi. Không chạy `npm test` vì chỉ đổi tài liệu.
+- Notes: còn hở viền 1–3 px dưới râu ở 10 khung, chưa có màu đêm. Bản Neon Orchestrator một lần hết 15 phút không trả gì, việc vẽ lưới nên dùng `gemini-4-neon-medium`.
+- State: waiting-owner — chờ duyệt ba clip. Gemini còn 10% tuần. Chưa push.
+- Next: sửa theo góp ý hoặc đóng T17C, rồi plan T18.
