@@ -298,7 +298,7 @@ export class StudioAgentApi {
         if (index < 0 && scene.placements.length >= productionLimits.scenePlacements) throw limit('Cảnh đã đạt giới hạn placement.');
         const x = validate(() => dataNumber(input.x, -4096, 8192, 'X', true)), y = validate(() => dataNumber(input.y, -4096, 8192, 'Y', true));
         // A saved row keeps what the request does not name; null removes a field.
-        const { role, range, accessories, ...old } = scene.placements[index] ?? {};
+        const { role, range, accessories, link, ...old } = scene.placements[index] ?? {};
         const given = <T>(name: string, value: T, read: (raw: unknown) => T) => {
           const next = Object.hasOwn(input, name) ? input[name] === null ? undefined : read(input[name]) : value;
           return next === undefined ? {} : { [name]: next };
@@ -311,11 +311,13 @@ export class StudioAgentApi {
             if (state.status !== 'approved') throw source('Phụ kiện cần được duyệt trong Studio.');
             if (v.tagId !== null && !held.tags.some(t => t.id === v.tagId)) throw missing('Tag của phụ kiện không tồn tại.');
             return { assetId: held.id, tagId: v.tagId as string | null, stamp: state.stamp, point: validate(() => dataId(v.point, 'Tên điểm')) };
-          })) };
+          })), ...given('link', link, raw => raw as typeof link) };
         const lost = (row as ScenePlacement).accessories?.find(held => !a.metadata.points?.some(p => p.name === held.point));
         if (lost) throw missing(`Nhân vật không có điểm “${lost.point}”.`);
-        validate(() => validateProduction({ ...settings, scenes: settings.scenes.map(s => s === scene ? { ...s, placements: [row] } : s) }));
-        if (index < 0) scene.placements.push(row); else scene.placements[index] = row;
+        // All placements, since a door of any scene may lead here.
+        const placements = index < 0 ? [...scene.placements, row] : scene.placements.map((p, i) => i === index ? row : p);
+        validate(() => validateProduction({ ...settings, scenes: settings.scenes.map(s => s === scene ? { ...s, placements } : s) }));
+        scene.placements = placements;
         return this.commit(d, requestId, operation, id);
       }
       case 'project.rollback': {

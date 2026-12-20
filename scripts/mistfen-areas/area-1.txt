@@ -1,0 +1,39 @@
+# Khu 1 · Nhà sàn và bến đò. Bảng ký tự và luật ở đầu scripts/mistfen-layout.ts.
+id area-1
+name Khu 1 · Nhà sàn và bến đò
+house 5 1
+house 6 36
+
+grid
+...................................................
+...................................................
+...................................................
+...................................................
+...................................................
+...................................................
+...................................................
+...................................................
+...................................................
+...............................t...................
+..............12g==+===~~==mmmmmmm34...............
+gg~~~~~~~~~~gggggwwwwwwwwwwmmmmmmmmmm~~~~~~~~~~~~mm
+ggwwwwwwwwwwgggggwwwwwwwwwwmmmmmmmmmmwwwwwwwwwwwwmm
+
+things
+tree       tree                212 176
+home       door                112 160
+lamp       lamp                168 144  state=on
+barrel     barrel              148 160
+potion     mistfen-potion      166 160
+bush       bush                8   176  front state=round
+coin       mistfen-coin        220 176
+boat       mistfen-ferry-boat  316 171
+ferryman   mistfen-ferryman    312 159  npc range=32 holds=mistfen-hand-lamp@hand
+coin-2     mistfen-coin        424 160
+toad       mistfen-bog-toad    476 159  creature range=24
+chest      chest               526 160
+boathouse  door                688 160  to=area-2/boathouse key=mistfen-key
+barrel-2   barrel              725 160
+lamp-2     lamp                616 160  state=on
+coin-3     mistfen-coin        760 160
+bush-2     bush                804 176  front state=reeds

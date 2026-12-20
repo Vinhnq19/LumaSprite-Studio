@@ -7,7 +7,7 @@ import { canonicalJson } from '../../studio/native-scene.ts';
 import { composite, playback, wireStringify, type PixelAsset, type PixelDocument } from '../../studio/pixel/model.ts';
 import { defaultPpu, productionKind, productionLimits, productionProfile, publishable, resolveCollectionExportId, resolveExportIds, resolveExportNames,
   sameStamp, sceneSourceIssues, type ExportInput, type ExportLedger, type ExportRecord, type ProductionCatalog,
-  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs, withIcons, collectionCues } from '../../studio/production.ts';
+  type ProductionScene, type ProductionStamp, type ResolvedExportNames, type StyleProfile, exportClipClaims, sceneAssetRefs, sceneKeyItems, withIcons, collectionCues } from '../../studio/production.ts';
 import { soundLimits } from '../../studio/sound.ts';
 import { renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../studio/scene-preview.ts';
 import { pivotPixel, shownTag, startAction } from '../../studio/actor.ts';
@@ -64,7 +64,7 @@ export function productionCatalog(doc: PixelDocument): ProductionCatalog {
   const settings = doc.studio?.production;
   const approvals = new Map(settings?.assets.map(entry => [entry.assetId, entry.approved]));
   const stamps = new Map(doc.assets.map(asset => [asset.id, versionOf(doc, asset)]));
-  const placements = new Set(settings?.scenes.flatMap(scene => sceneAssetRefs(scene).map(ref => ref.assetId)));
+  const placements = new Set(settings?.scenes.flatMap(scene => [...sceneAssetRefs(scene).map(ref => ref.assetId), ...sceneKeyItems(scene)]));
   return {
     revision: doc.revision,
     assets: Object.fromEntries(doc.assets.map(asset => {
@@ -163,7 +163,7 @@ function scenePreview(store: PixelStore, doc: PixelDocument, scene: ProductionSc
   const terrainLayers = map.layers.some(l => l.visible && l.drawClass === 'overhead') ? 2 : 1;
   const trackPixels = sequences.reduce((sum, item) => sum + item.asset.w * item.asset.h * item.frames.length,
     w * h * terrainLayers * (tileAnimation ? tileAnimation.frames + 1 : 1));
-  if (trackPixels > productionLimits.scenePixels) throw Error('Cảnh vượt ngân sách 2 triệu pixel preview.');
+  if (trackPixels > productionLimits.scenePixels) throw Error('Cảnh vượt ngân sách 3 triệu pixel preview.');
   store.hydrate(doc, (asset, frame) => wanted.get(asset.id)?.has(frame) ?? false);
   const tracks = sequences.map(({ asset, frames, loop }) => {
     const raster = new Map<string, Uint32Array>();
@@ -196,7 +196,7 @@ function packageSelection(doc: PixelDocument, collectionId: string, sceneId: str
   const collection = doc.studio?.production?.collections.find(c => c.id === collectionId);
   if (!collection) throw new StudioError('Collection không tồn tại.', 404);
   const scene = sceneId ? findScene(doc, sceneId) : undefined;
-  const selected = withIcons(doc.studio?.production, [...collection.assets, ...(scene ? sceneAssetRefs(scene).map(ref => ref.assetId) : [])]);
+  const selected = withIcons(doc.studio?.production, [...collection.assets, ...(scene ? [...sceneAssetRefs(scene).map(ref => ref.assetId), ...sceneKeyItems(scene)] : [])]);
   // Only Unity packages play events; their effects travel as props.
   const cues = kind === 'unity' ? collectionCues(doc.studio?.production, collection, selected) : [];
   for (const { effectId } of cues) if (effectId !== undefined) selected.add(effectId);
@@ -335,6 +335,9 @@ function packageInputs(doc: PixelDocument, plan: PackageSelection & ReturnType<t
     add(`map:${mapId}`, `Bản đồ ${getMap(doc, mapId).name}`, plan.catalog.maps[mapId]);
     // Backdrop and time join the hash only when set, so scenes from before T16D keep their recorded inputs.
     add(`scene:${id}`, `Cảnh ${name}`, [mapId, placements, ...(backdrop ? [{ backdrop }] : []), ...(time ? [{ time }] : [])]);
+    // A door names the map it leads to, which belongs to the other scene. Joins only when there is a door.
+    const doors = placements.flatMap(p => p.link ? [[p.id, findScene(doc, p.link.sceneId).mapId]] : []);
+    if (doors.length) add(`links:${id}`, `Nối cửa của cảnh ${name}`, doors);
   }
   const { id, assets } = plan.collection;
   add(`collection:${id}`, `Collection ${plan.collectionExportId}`, [assets, plan.collectionExportId]);
@@ -500,7 +503,8 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
   const instances: UnitySceneInstance[] = [], skippedPlacements: SkippedUnityPlacement[] = [];
   let spawnPx: { x: number; y: number } | undefined;
   for (const placement of scene?.placements ?? []) {
-    const { id, assetId, x, y } = placement, kind = kinds.get(assetId), pivot = propsByAsset.get(assetId);
+    const { id, assetId, x, y, link } = placement, kind = kinds.get(assetId), pivot = propsByAsset.get(assetId);
+    if (link && !pivot) throw new StudioError(`“${findAsset(doc, assetId).name}” làm cửa nối nên cần là đạo cụ.`, 409);
     if (placement.role) {
       const asset = findAsset(doc, assetId), action = startAction(asset, placement.role, placement.tagId), own = pivotPixel(asset), previewPivot = asset.metadata.pivot ?? { x: 0, y: 0 };
       if (kind !== 'character' && kind !== 'animation') throw new StudioError(`“${asset.name}” có vai trò trong cảnh nên cần là nhân vật hoặc animation.`, 409);
@@ -520,7 +524,8 @@ function packageUnity(store: PixelStore, doc: PixelDocument, plan: NamedPackageP
       const tag = asset.tags.find(t => t.id === placement.tagId);
       const state = tag && (plan.exportNames.get(assetId)?.clips.get(tag.id) ?? tag.name);
       instances.push({ id, kind: 'prop', ...(state ? {state} : {}), ...(placement.front ? {front:true} : {}), refId: assetIds.get(assetId)!,
-        x: Math.round(x - previewPivot.x * asset.w) + pivot.x, y: Math.round(y - previewPivot.y * asset.h) + pivot.y });
+        x: Math.round(x - previewPivot.x * asset.w) + pivot.x, y: Math.round(y - previewPivot.y * asset.h) + pivot.y,
+        ...(link && { link: { map: findScene(doc, link.sceneId).mapId, to: link.placementId, ...(link.itemId !== undefined && { item: assetIds.get(link.itemId)! }) } }) });
     } else if (kind === 'character' && !spawnPx) spawnPx = { x, y };
     else skippedPlacements.push({ placementId: id, assetId,
       reason: kind === 'character' ? 'Gói Unity chỉ có một điểm xuất hiện.' : 'Loại asset này không có bố trí tương ứng trong Unity.' });

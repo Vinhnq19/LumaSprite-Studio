@@ -151,6 +151,8 @@ export interface UnitySceneInstance {
   refId: string;
   x: number;
   y: number;
+  /** Doors: the map behind it, the instance the player comes out at, and the item (a prop of this package) that opens it. */
+  link?: { map: string; to: string; item?: string };
   destructible?: boolean;
   lightColor?: string;
   lightRadius?: number;

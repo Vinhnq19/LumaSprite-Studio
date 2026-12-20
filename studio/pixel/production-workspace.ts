@@ -7,7 +7,7 @@ import { layoutText, nineSlice } from '../../src/studio/ui-assets.ts';
 import { Img } from '../../src/studio/raster.ts';
 import { applyLibraryVersion, getAssetLibraryInfo } from '../../src/studio/asset-library.ts';
 import { type PixelAsset, type PixelDocument, uid } from '../../src/studio/pixel/model.ts';
-import { assetDependencies, defaultPpu, emptyProduction, productionKind, productionKinds, productionLimits, productionProfile,
+import { assetDependencies, defaultPpu, emptyProduction, isDoorKind, productionKind, productionKinds, productionLimits, productionProfile,
   readExportId, sameStamp, sceneSourceIssues, withExportIds, type AssetDependency, type ExportRecord, type ProductionLicense,
   type Production, type ProductionAsset, type ProductionKind, type ProductionCatalog, type ScenePlacement } from '../../src/studio/production.ts';
 import { nightScenePreview, renderSceneFrame, sceneFrameIndices, type ScenePreview } from '../../src/studio/scene-preview.ts';
@@ -213,6 +213,9 @@ export class ProductionWorkspace {
           <div class="prod-fields"><label>X pivot<input type="number" id="prod-x" value="0" min="-4096" max="8192"></label><label>Y pivot<input type="number" id="prod-y" value="0" min="-4096" max="8192"></label></div>
           <div class="row wrap"><button id="prod-save-placement" class="primary" type="button">Lưu bố trí</button><button id="prod-remove-placement" type="button">Gỡ sprite</button></div>
           <div class="row wrap"><button id="prod-lower" type="button">Xuống lớp</button><button id="prod-raise" type="button">Lên lớp</button><button id="prod-open-sprite" type="button">Chỉnh sprite nguồn</button></div>
+          <label>Cửa dẫn tới<select id="prod-link"></select></label>
+          <label>Mở bằng vật phẩm<select id="prod-link-item"></select></label>
+          <div class="row wrap"><button id="prod-save-link" type="button">Lưu nối cửa</button></div>
         </div>
         <div class="prod-content">
           <div class="prod-view-controls">
@@ -424,6 +427,7 @@ export class ProductionWorkspace {
     });
     click('open-map', async () => { const id = this.scene?.mapId ?? (this.value('map') || undefined); this.dialog.close(); await this.config.openMap(id); });
     click('save-placement', () => this.place());
+    click('save-link', () => this.saveLink());
     click('remove-placement', () => this.edit('Gỡ sprite khỏi cảnh', () => {
       if (this.scene && this.placement) this.scene.placements = this.scene.placements.filter(p => p.id !== this.placement?.id);
     }));
@@ -610,7 +614,7 @@ export class ProductionWorkspace {
       return [p.id, `${index + 1}. ${a?.name} · v${p.stamp.version}${state?.status !== 'approved' || !sameStamp(state.stamp, p.stamp) ? ' · Cần chọn lại' : ''}`];
     }) ?? [], 'Bố trí mới');
     this.el('scene-info').textContent = scene
-      ? `${scene.name} · ${scene.placements.length}/${productionLimits.scenePlacements} sprite · Map tối đa ${productionLimits.sceneSide}×${productionLimits.sceneSide} · 2 triệu pixel preview` : 'Tạo cảnh từ một bản đồ đã lưu.';
+      ? `${scene.name} · ${scene.placements.length}/${productionLimits.scenePlacements} sprite · Map tối đa ${productionLimits.sceneSide}×${productionLimits.sceneSide} · 3 triệu pixel preview` : 'Tạo cảnh từ một bản đồ đã lưu.';
     const list = this.el('scene-issues');
     const issues = scene && this.catalog ? sceneSourceIssues(scene, this.catalog) : [];
     list.hidden = !issues.length; list.replaceChildren();
@@ -814,6 +818,28 @@ export class ProductionWorkspace {
     this.el<HTMLInputElement>('front').checked=!!row?.front;
     this.fillTags(row?.tagId ?? '');
     for (const name of ['lower', 'raise', 'remove-placement']) this.el<HTMLButtonElement>(name).disabled = !row;
+    // A door is a prop and leads to a prop of another scene.
+    const door = (p: ScenePlacement) => !p.role && isDoorKind(productionKind(this.doc, p.assetId));
+    const names = new Map(this.doc.assets.map(a => [a.id, a.name])), link = row?.link;
+    this.select('link', this.data.scenes.flatMap(s => s.placements.flatMap((p, i) => s === this.scene || !door(p) ? [] : [[JSON.stringify([s.id, p.id]), `${s.name} · ${i + 1}. ${names.get(p.assetId)}`]])),
+      'Không dẫn đi đâu', link ? JSON.stringify([link.sceneId, link.placementId]) : '');
+    this.select('link-item', this.data.assets.filter(a => a.kind === 'item').map(a => [a.assetId, names.get(a.assetId)!]), 'Không cần chìa', link?.itemId ?? '');
+    const closed = !row || !door(row);
+    for (const name of ['link', 'link-item']) this.el<HTMLSelectElement>(name).disabled = closed;
+    this.el<HTMLButtonElement>('save-link').disabled = closed;
+  }
+
+  /** Apart from the placement form: a door can be joined while its picture is still a draft. */
+  private async saveLink(): Promise<void> {
+    const id = this.placement?.id, target = this.value('link'), itemId = this.value('link-item');
+    if (!id) throw Error('Chọn một bố trí đã lưu.');
+    if (!target && itemId) throw Error('Chọn nơi cửa dẫn tới trước khi chọn chìa.');
+    const [sceneId, placementId] = target ? JSON.parse(target) as [string, string] : [];
+    await this.edit('Lưu nối cửa', () => {
+      const row = this.placement!;
+      if (sceneId && placementId) row.link = { sceneId, placementId, ...(itemId && { itemId }) }; else delete row.link;
+    });
+    this.field('placement', id); this.fillPlacement();
   }
 
   private fillTags(initial = ''): void {
@@ -834,7 +860,7 @@ export class ProductionWorkspace {
     await this.config.prepare(); await this.refresh();
     const assetId = this.value('sprite'), selected = this.catalog?.assets[assetId], old = this.placement;
     if (selected?.status !== 'approved') throw Error('Chỉ bố trí asset có nội dung đã duyệt.');
-    const { front: _front, ...kept } = old ?? {};   // role, range and accessories have no field here and survive a save
+    const { front: _front, ...kept } = old ?? {};   // role, range, accessories and link are not in this form and survive a save
     const placement: ScenePlacement = { ...kept, ...(this.el<HTMLInputElement>('front').checked?{front:true}:{}), id: old?.id ?? uid(), assetId, tagId: this.value('tag') || null, stamp: selected.stamp,
       x: this.el<HTMLInputElement>('x').valueAsNumber, y: this.el<HTMLInputElement>('y').valueAsNumber };
     await this.edit('Lưu bố trí cảnh', () => {

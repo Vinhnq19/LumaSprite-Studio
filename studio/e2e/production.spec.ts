@@ -476,6 +476,32 @@ test('T16E1: saving a placement keeps its role and accessories, and a re-approve
   expect({ ...after, accessories: null }).toEqual({ ...before, x: 100, accessories: null });
 });
 
+test('T17A2: a door is joined to another scene, keeps its key through a placement save, and is cut again', async ({ page }) => {
+  const { saved } = await seed(page);
+  const headers = { origin: new URL(page.url()).origin, 'content-type': 'application/json' }, doc = await saved();
+  setupRpgProduction(doc);
+  const data = doc.studio!.production!, [scene] = data.scenes, door = scene.placements.find(p => p.assetId === rpgIds.sword)!;
+  data.assets.find(a => a.assetId === rpgIds.potion)!.kind = 'item';
+  data.scenes.push({ ...structuredClone(scene), id: 'shore', name: 'Bờ kia', placements: [{ ...structuredClone(door), id: 'way-in' }] });
+  const response = await page.request.put(`/api/pixel/projects/${doc.id}`, { headers, data: wireStringify({ revision: doc.revision, document: doc }) });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const gate = async () => (await saved()).studio!.production!.scenes[0].placements.find(p => p.id === door.id)!;
+  await page.reload(); await open(page); await click(page, 'tab-scene'); await page.locator('#prod-scene-id').selectOption('village');
+  await expect(page.locator('#prod-save-link')).toBeDisabled();
+  await page.locator('#prod-placement').selectOption(door.id);
+  await page.locator('#prod-link-item').selectOption(rpgIds.potion); await click(page, 'save-link');
+  await expect(page.locator('#prod-error')).toContainText('Chọn nơi cửa dẫn tới');
+  await page.locator('#prod-link').selectOption({ label: `Bờ kia · 1. ${doc.assets.find(a => a.id === rpgIds.sword)!.name}` }); await page.locator('#prod-link-item').selectOption(rpgIds.potion);
+  await click(page, 'save-link');
+  const link = { sceneId: 'shore', placementId: 'way-in', itemId: rpgIds.potion };
+  await expect.poll(gate).toEqual({ ...door, link });
+  await page.locator('#prod-x').fill('100'); await click(page, 'save-placement');
+  await expect.poll(gate).toEqual({ ...door, x: 100, link });
+  await expect(page.locator('#prod-link-item')).toHaveValue(rpgIds.potion);
+  await page.locator('#prod-link').selectOption(''); await page.locator('#prod-link-item').selectOption(''); await click(page, 'save-link');
+  await expect.poll(gate).toEqual({ ...door, x: 100 });
+});
+
 test('T16C adds layered Mistfen props and saves state areas', async ({page})=>{
   const {saved}=await seed(page);
   await open(page);

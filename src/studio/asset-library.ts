@@ -1,6 +1,6 @@
 import type { PixelDocument, PixelAsset } from './pixel/model.ts';
 import { uid } from './pixel/model.ts';
-import { sceneAssetRefs, withExportIds } from './production.ts';
+import { sceneAssetRefs, sceneKeyItems, withExportIds } from './production.ts';
 
 export type LibraryKind = 'character' | 'object' | 'tileset';
 
@@ -297,7 +297,7 @@ export function removeAssetLibraryAndReferences(
   const studio: import('./art-direction.ts').StudioExtension = { ...doc.studio };
   let modified = false;
   if (studio.production) {
-    if (studio.production.scenes.some(scene => sceneAssetRefs(scene).some(ref => idSet.has(ref.assetId))) ||
+    if (studio.production.scenes.some(scene => [...sceneAssetRefs(scene).map(ref => ref.assetId), ...sceneKeyItems(scene)].some(id => idSet.has(id))) ||
         studio.production.profiles.some(profile => profile.direction.references?.some(ref => idSet.has(ref.assetId)))) {
       throw Error('Asset đang được cảnh hoặc Style Profile sử dụng. Gỡ tham chiếu trước khi xóa.');
     }

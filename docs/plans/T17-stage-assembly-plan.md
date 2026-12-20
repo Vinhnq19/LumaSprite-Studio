@@ -1,6 +1,6 @@
 # T17 · Lắp đoạn chơi Mistfen hai khu
 
-Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 đã dựng xong, chờ Owner chọn. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
+Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 và T17A2 xong. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -74,7 +74,7 @@ Không dùng cách nạp nhiều Scene của Open Project 1 (Addressables, kênh
 
 ## Cách lắp bản đồ
 
-Mỗi khu là một tệp chữ: lưới ký tự cho ô đất, nước, bến, cùng danh sách vật và tọa độ. Một script mới `mistfen-areas.ts` đọc tệp, dán mẫu nhà, tạo bản đồ và cảnh trong bản sao của bản nháp T16G mới nhất, rồi xuất hai gói. Nhờ vậy agent khác dựng được khu 2 chỉ bằng chữ, không cần xem ảnh và không cần chạy lệnh. Sau khi tạo, bản đồ mở và sửa được trong Studio như mọi bản đồ khác.
+Mỗi khu là một tệp chữ: lưới ký tự cho ô đất, nước, bến, cùng danh sách vật và tọa độ. Script `scripts/mistfen-areas.ts` đọc tệp, dán mẫu nhà, tạo bản đồ và cảnh trong bản sao của bản nháp T16G mới nhất, rồi xuất hai gói. Nhờ vậy agent khác dựng được khu 2 chỉ bằng chữ, không cần xem ảnh và không cần chạy lệnh. Sau khi tạo, bản đồ mở và sửa được trong Studio như mọi bản đồ khác.
 
 ```text
 KHU 1 (~48 ô)
@@ -96,8 +96,9 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 5. Kiểm số đo theo bảng kiểm tiếng của plan T16G. Nhạc đo thêm: nhỏ hơn nền đầm ít nhất 3 dB.
 6. **Dừng:** Owner chọn hình con đò, từng tiếng và nhạc.
 
-**Đã làm (T17A1), chờ Owner chọn**
+**Đã làm (T17A1)**
 
+- **Owner đã chọn (20/12/2026):** con đò **A**, nhạc **B**, bước bùn **C**, đáp bùn **A**, cửa khóa **A**, mở khóa **C**, mức nhạc như đề xuất. Lựa chọn nằm ở `.cache/t17/picks.json`.
 - Con đò: ô 112×56, mớn nước ở hàng 48, bốn khung 450 ms, thân dời tối đa 1 px, cọc buộc đứng yên. **A** thuyền ba lá mui trần (mái chèo, lưới, giỏ cá), 13 màu, 6,5% pixel lẻ. **B** đò có mui lá phủ rêu, 16 màu, 4,6% pixel lẻ. Chỉ dùng màu trong bảng Mistfen, màu nào cũng có màu đêm.
 - Ảnh cả cảnh 320×208 ở `out/review/t17/hinh/`: ngày, đêm, mưa, hai chỗ buộc (sau bến trên nước sâu, cạnh bến trên nước nông). Không có Ranger. Nước trong ảnh đứng yên vì dùng bản đồ T16B.
 - Buộc sau bến thì lớp bến gỗ phải vẽ đè lên đạo cụ mà vẫn giữ va chạm. Việc này làm ở T17A2. Không đặt con đò lấp vào khoảng trống giữa hai bến, vì trông như chỗ đứng được.
@@ -112,6 +113,16 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 3. Gói Unity mang `link`. Đổi `link` làm bản xuất cũ bị báo cũ.
 4. Script và tệp chữ của khu 1. Ảnh cả khu, ngày và đêm, không có Ranger.
 5. Đưa con đò, tiếng và nhạc đã chọn vào bản nháp, thêm dòng nối cho bùn, khóa và nhạc.
+
+**Đã làm (T17A2)**
+
+- `ScenePlacement.link`: `sceneId`, `placementId`, `itemId` (tùy chọn). Cửa và nơi ra đều phải là đạo cụ, ở hai cảnh khác nhau. Chìa phải là vật phẩm, tự đi theo vào gói và không xóa được khi cửa còn cần. Không xóa được cảnh hay vật mà một cửa đang dẫn tới.
+- Production Workspace, tab cảnh: chọn **Cửa dẫn tới**, **Mở bằng vật phẩm** rồi bấm **Lưu nối cửa**. Nút này tách khỏi "Lưu bố trí" nên dùng được cả khi asset chưa duyệt. Agent đặt qua `link` của `scene.place`.
+- Gói Unity: mỗi cửa có `link: { map, to, item }`. `map` là mã bản đồ sau cửa, `to` là mã vật đón, `item` là mã chìa trong gói.
+- Giới hạn pixel xem trước của một cảnh tăng từ 2 lên 3 triệu, vì khu rộng có nước động vượt mức cũ.
+- `scripts/mistfen-layout.ts` giữ bảng ký tự, đọc tệp và kiểm bố cục (`node scripts/mistfen-layout.ts <tệp>`). Nó báo cột, hàng và lý do: bậc cao quá 8 px, nước rộng quá 48 px, vật không đứng trên sàn, cửa dẫn tới nơi không có. `scripts/mistfen-areas.ts` dựng cả hai khu, đưa con đò, 9 tệp tiếng và 6 dòng nối vào bản nháp mới trong `.cache/t17`, xuất gói ở `.cache/t17/unity-in/` và ảnh ở `out/review/t17/`.
+- Khu 1 rộng 51 ô (816 px, khoảng 2,5 màn hình), 17 vật. Ông lái đò đứng trên bến cạnh con đò, không phải trước nhà như hình phác trong plan. Nước, bến và cọc nằm ở lớp trên để con đò nổi sau bến.
+- Bước trên bùn vẫn dùng bụi của cỏ ướt như trước, chỉ đổi tiếng.
 
 **T17B · Khu 2 do Neon Orchestrator dựng (dừng ở mốc Owner xem bố cục)**
 1. Claude viết đề bài bằng chữ: bảng ký tự, kích thước và va chạm từng mảnh, luật bố cục, tệp khu 1 làm mẫu. Không gửi ảnh nào.

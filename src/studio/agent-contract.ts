@@ -29,7 +29,7 @@ export const agentOperations = {
   'collection.membership': { access: 'mutation', fields: ['collectionId', 'assetId', 'include'] },
   'collection.selectVersion': { access: 'mutation', fields: ['collectionId', 'assetId', 'replacementId'] },
   'asset.assignProfile': { access: 'mutation', fields: ['assetId', 'profileId'] },
-  'scene.place': { access: 'mutation', fields: ['sceneId', 'placementId', 'assetId', 'tagId', 'x', 'y'], optional: ['role', 'range', 'accessories'] },
+  'scene.place': { access: 'mutation', fields: ['sceneId', 'placementId', 'assetId', 'tagId', 'x', 'y'], optional: ['role', 'range', 'accessories', 'link'] },
   'cue.set': { access: 'mutation', fields: ['event', 'sounds', 'gain', 'pitch'], optional: ['surface', 'assetId', 'effectId'] },
   'cue.remove': { access: 'mutation', fields: ['event'], optional: ['surface', 'assetId'] },
   'project.rollback': { access: 'mutation', fields: ['snapshotId'] },

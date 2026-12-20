@@ -41,6 +41,8 @@ export const actorRoles = ['npc', 'creature'] as const;
 export type ActorRole = typeof actorRoles[number];
 /** An asset hung on a named point of the actor (metadata.points), in front of or behind the body as the point says. */
 export interface SceneAccessory { assetId: string; stamp: ProductionStamp; tagId: string | null; point: string }
+/** Where a door leads: a placement of another scene, where the player comes out. `itemId` is the item that opens it and is used up. */
+export interface SceneLink { sceneId: string; placementId: string; itemId?: string }
 export interface ScenePlacement {
   front?: boolean; id: string; assetId: string; tagId: string | null; x: number; y: number; stamp: ProductionStamp;
   /** A placed character without a role is the player's spawn point. */
@@ -48,6 +50,7 @@ export interface ScenePlacement {
   /** How far the actor walks to each side of x, in px. */
   range?: number;
   accessories?: SceneAccessory[];
+  link?: SceneLink;
 }
 /** One parallax layer behind (or with `front`, in front of) the scene, back to front. */
 export interface BackdropLayer {
@@ -70,7 +73,7 @@ export interface Production {
   cues?: Cue[];
 }
 export const emptyProduction = (): Production => ({ version: 1, assets: [], profiles: [], collections: [], scenes: [] });
-export const productionLimits = { scenePlacements: 32, accessories: 4, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 2_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
+export const productionLimits = { scenePlacements: 32, accessories: 4, backdropLayers: 12, nightColours: 256, sceneSide: 1024, scenePixels: 3_000_000, packageAssets: 64, packagePixels: 8_000_000 } as const;
 export interface ProductionCatalog {
   revision: number;
   assets: Record<string, { stamp: ProductionStamp; status: 'draft' | 'approved' | 'stale'; used: boolean }>;
@@ -161,6 +164,12 @@ export function sceneAssetRefs(scene: ProductionScene): { id: string; assetId: s
   return [...scene.placements.map(p => pick(p.id, p)),
     ...scene.placements.flatMap(p => (p.accessories ?? []).map((a, i) => pick(`accessory:${i}:${p.id}`, a))),
     ...(scene.backdrop ?? []).map((layer, i) => pick(`backdrop:${i}`, layer))];
+}
+/** What stands in a Unity scene as an instance: characters become actors or the spawn point, tilesets nothing. Unknown passes. */
+export const isDoorKind = (kind: ProductionKind | undefined): boolean => !kind || !['character', 'animation', 'tileset'].includes(kind);
+/** Items that open the doors of a scene. They are not drawn in it, so they carry no stamp. */
+export function sceneKeyItems(scene: ProductionScene): string[] {
+  return scene.placements.flatMap(p => p.link?.itemId ?? []);
 }
 /** The given assets and the icons of the items among them. */
 export function withIcons(production: Production | undefined, ids: Iterable<string>): Set<string> {
@@ -298,6 +307,11 @@ function collectionExportOwner({ id, name }: AssetCollection): ExportOwner {
   return { id, name, groupId: id };
 }
 
+function readLink(value: unknown, assetId: (raw: unknown) => string): SceneLink {
+  const v = optionalObject(value, ['sceneId', 'placementId'], ['itemId'], 'Nối cửa');
+  return { sceneId: dataId(v.sceneId, 'ID cảnh đích'), placementId: dataId(v.placementId, 'ID nơi ra'), ...(Object.hasOwn(v, 'itemId') && { itemId: assetId(v.itemId) }) };
+}
+
 export function validateProduction(value: unknown, doc?: PixelDocument, maps = doc?.studio?.mapIndex): Production {
   if (!value || typeof value !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
     throw Error('Production: phải là object thuần.');
@@ -356,8 +370,9 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
     const mapId = dataId(v.mapId, 'ID map');
     if (doc && !(maps && Object.hasOwn(maps, mapId))) throw Error('Bản đồ còn được cảnh tham chiếu hoặc không tồn tại.');
     const placements = dataArray(v.placements, 0, productionLimits.scenePlacements, 'Bố trí cảnh').map(rawPlacement => {
-      const p = optionalObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp'], ['front', 'role', 'range', 'accessories'], 'Sprite trong cảnh');
+      const p = optionalObject(rawPlacement, ['id', 'assetId', 'tagId', 'x', 'y', 'stamp'], ['front', 'role', 'range', 'accessories', 'link'], 'Sprite trong cảnh');
       if (!Object.hasOwn(p, 'role') && (Object.hasOwn(p, 'range') || Object.hasOwn(p, 'accessories'))) throw Error('Tầm đi và phụ kiện cần vai trò npc hoặc creature.');
+      if (Object.hasOwn(p, 'role') && Object.hasOwn(p, 'link')) throw Error('Nhân vật có vai trò không làm cửa nối được.');
       return { id: dataId(p.id, 'ID bố trí'), assetId: assetId(p.assetId), stamp: stamp(p.stamp),
         ...(p.front === undefined ? {} : { front: dataBoolean(p.front, 'Lớp trước') }),
         tagId: p.tagId === null ? null : dataId(p.tagId, 'ID tag'), x: dataNumber(p.x, -4096, 8192, 'X', true), y: dataNumber(p.y, -4096, 8192, 'Y', true),
@@ -366,7 +381,8 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
         ...(Object.hasOwn(p, 'accessories') && { accessories: dataArray(p.accessories, 1, productionLimits.accessories, 'Phụ kiện').map(raw => {
           const a = dataObject(raw, ['assetId', 'stamp', 'tagId', 'point'], 'Phụ kiện');
           return { assetId: assetId(a.assetId), stamp: stamp(a.stamp), tagId: a.tagId === null ? null : dataId(a.tagId, 'ID tag'), point: dataId(a.point, 'Tên điểm') };
-        }) }) };
+        }) }),
+        ...(Object.hasOwn(p, 'link') && { link: readLink(p.link, assetId) }) };
     });
     dataUnique(placements.map(p => p.id), 'Bố trí cảnh');
     const backdrop = Object.hasOwn(v, 'backdrop') ? dataArray(v.backdrop, 0, productionLimits.backdropLayers, 'Nền cảnh').map(rawLayer => {
@@ -393,6 +409,13 @@ export function validateProduction(value: unknown, doc?: PixelDocument, maps = d
   }
   indexExportIds(collections, collectionExportOwner, row => row.exportId);
   dataUnique(scenes.map(s => s.id), 'Scenes');
+  for (const scene of scenes) for (const { id, assetId, link } of scene.placements as ScenePlacement[]) if (link) {
+    const target = scenes.find(s => s.id === link.sceneId)?.placements.find(p => p.id === link.placementId) as ScenePlacement | undefined;
+    if (!target) throw Error(`Cửa “${id}” của cảnh “${scene.name}” dẫn tới nơi không còn. Gỡ hoặc đổi nối cửa trước.`);
+    if (link.sceneId === scene.id) throw Error(`Cửa “${id}” của cảnh “${scene.name}” cần dẫn sang một cảnh khác.`);
+    for (const end of [assetId, target.assetId]) if (target.role || !isDoorKind(kinds.get(end) ?? (doc && productionKind(doc, end)))) throw Error(`Cửa “${id}” của cảnh “${scene.name}” và nơi nó dẫn tới cần là đạo cụ. Gỡ nối cửa trước khi đổi loại.`);
+    if (link.itemId !== undefined && kinds.get(link.itemId) !== 'item') throw Error('Chìa của cửa cần là asset loại Vật phẩm. Gỡ khỏi cửa trước khi đổi loại.');
+  }
   const nativeScenes = rawObj.nativeScenes !== undefined
     ? dataArray(rawObj.nativeScenes, 0, MAX_NATIVE_SCENES, 'Native Scenes').map(entry =>
         validateNativeSceneRecord(entry, doc, doc?.studio?.resources, profileIds))
@@ -525,7 +548,7 @@ export function assetDependencies(doc: PixelDocument, id: string, collectionId?:
     usedBy.push({ kind: 'map', id: row.id, name: row.name });
   }
   for (const row of data?.scenes ?? []) {
-    if (maps.has(row.mapId) || sceneAssetRefs(row).some(ref => ref.assetId === id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
+    if (maps.has(row.mapId) || sceneAssetRefs(row).some(ref => ref.assetId === id) || sceneKeyItems(row).includes(id)) usedBy.push({ kind: 'scene', id: row.id, name: row.name });
   }
   for (const row of data?.collections ?? []) {
     if (row.assets.includes(id)) usedBy.push({ kind: 'collection', id: row.id, name: row.name });

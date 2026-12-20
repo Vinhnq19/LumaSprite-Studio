@@ -753,3 +753,10 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Notes: agent không nghe được, chỉ đo. Không có review độc lập.
 - State: waiting-owner — chờ Owner chọn con đò, từng tiếng và nhạc. Chưa push.
 - Next: Owner gửi lại kết quả chép từ trang. Chỉ làm lại mục bị đánh dấu. T17A2 có thể bắt đầu trước, trừ phần đưa hình và tiếng vào.
+
+## 2026-12-20 09:50 · Claude · T17A2
+- Done: Owner chọn đò A, nhạc B, bước bùn C, đáp bùn A, cửa khóa A, mở khóa C. Nối cửa giữa hai cảnh trong dữ liệu Studio, Production Workspace, `scene.place` và gói Unity (`src/studio/production.ts`, `src/node/studio/production-worker.ts`, `studio/pixel/production-workspace.ts`). Bộ đọc và kiểm bố cục bằng chữ `scripts/mistfen-layout.ts`, script dựng `scripts/mistfen-areas.ts`, khu 1 ở `scripts/mistfen-areas/area-1.txt`. Bản nháp mới trong `.cache/t17`, gói ở `.cache/t17/unity-in/`, ảnh ở `out/review/t17/area-1-*.png`. Khu 2 trong commit này chỉ là khung trống để cửa có nơi dẫn tới.
+- Checks: `npm test` 494 ca, 492 đạt, 0 lỗi, 2 TODO cũ. Typecheck đạt. Test giao diện 107 ca: 105 đạt, 2 ca của `agent-layer.spec.ts` quá 5 giây khi máy chạy ba phần cùng hai agent; chạy lại riêng thì đạt. 41 gói của sáu bản nháp T16C tới T16G giống từng byte giữa mã cũ và mã mới. Chưa chạy Unity: bộ nhập chưa đọc `link`.
+- Review: Neon Orchestrator viết test bố cục (5/5 đạt ngay lần đầu, khoảng 1% hạn mức tuần). Codex Astra review chỉ đọc hai lượt: 12 điểm, sửa 8, giữ 4 có lý do; lượt hai còn một điểm về test đã sửa, một điểm báo nhầm, một điểm không sửa vì đã có phép so khác.
+- State: T17A2 done. T17B in progress. Chưa push.
+- Next: nhận tệp khu 2 của Neon, chạy `node scripts/mistfen-layout.ts scripts/mistfen-areas/area-2.txt`, dựng ảnh, thử đổi một vật liệu và một đạo cụ, rồi dừng cho Owner xem bố cục.
