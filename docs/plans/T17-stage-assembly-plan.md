@@ -1,6 +1,6 @@
 # T17 · Lắp đoạn chơi Mistfen hai khu
 
-Trạng thái: **chờ Owner duyệt plan** (20/12/2026). Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày. Mục "Đề xuất của Claude" chưa được hỏi riêng, duyệt plan là đồng ý.
+Trạng thái: **Owner duyệt plan ngày 20/12/2026**, gồm cả mục "Đề xuất của Claude". Cùng lúc Owner đổi phần việc của Codex Sol sang Neon Orchestrator, xem mục "Phân vai". T17A1 sẵn sàng. Mục "Owner đã chốt" lấy từ bốn lượt phỏng vấn cùng ngày.
 
 ## Mục tiêu
 
@@ -25,10 +25,10 @@ Bố cục và chỗ nối cửa sửa trong Studio, xuất lại là bản chơ
 | Nhạc | Thưa và chậm, vài nốt dây gảy và hơi sáo, nhỏ hơn tiếng đầm. Một giai điệu, bản đêm chậm và trầm hơn. Ba bản A/B/C để chọn |
 | Hình mới | Con đò buộc ở bến khu 1, trang trí, nhấp nhô 1 px. Không đứng lên được, không chắn đường |
 | Lời thoại | Câu 4 đổi thành "Có chìa rồi thì mở nhà bến cuối bờ mà qua. Sang bên kia thắp giùm tôi ngọn đèn." Khi đã có chìa, ông chỉ nói: "Chìa đó mở nhà bến cuối bờ đấy. Nhớ thắp đèn bên kia giùm tôi." |
-| T17B | Khu 2 chính là bài thử: Codex Sol dựng từ cùng bộ asset |
+| T17B | Khu 2 chính là bài thử: Neon Orchestrator dựng từ cùng bộ asset, hết hạn mức mới chuyển cho Codex Sol |
 | T17C | Tách thành task riêng, làm sau T17 |
 
-**Đề xuất của Claude:**
+**Đề xuất của Claude, đã duyệt cùng plan:**
 - Khu 1 rộng khoảng 48 ô (768 px, 2,4 màn hình), vì riêng hai ngôi nhà đã chiếm 26 ô. Khu 2 từ 40 tới 48 ô.
 - Nhạc dài tối đa 30 giây mỗi bản. Lúc hỏi Claude ghi 30–45 giây, nhưng Studio đang giới hạn 30 giây một tiếng. Giữ giới hạn này thì không phải sửa mã.
 - Cửa nhà bến: bấm E một lần thì mở rồi tự bước vào. Chưa có chìa thì có tiếng khóa và dòng "Cửa khóa. Cần chìa khóa bến."
@@ -74,7 +74,7 @@ Không dùng cách nạp nhiều Scene của Open Project 1 (Addressables, kênh
 
 ## Cách lắp bản đồ
 
-Mỗi khu là một tệp chữ: lưới ký tự cho ô đất, nước, bến, cùng danh sách vật và tọa độ. Một script mới `mistfen-areas.ts` đọc tệp, dán mẫu nhà, tạo bản đồ và cảnh trong bản sao của bản nháp T16G mới nhất, rồi xuất hai gói. Nhờ vậy Codex dựng khu 2 chỉ bằng chữ, không cần xem ảnh và không cần chạy lệnh. Sau khi tạo, bản đồ mở và sửa được trong Studio như mọi bản đồ khác.
+Mỗi khu là một tệp chữ: lưới ký tự cho ô đất, nước, bến, cùng danh sách vật và tọa độ. Một script mới `mistfen-areas.ts` đọc tệp, dán mẫu nhà, tạo bản đồ và cảnh trong bản sao của bản nháp T16G mới nhất, rồi xuất hai gói. Nhờ vậy agent khác dựng được khu 2 chỉ bằng chữ, không cần xem ảnh và không cần chạy lệnh. Sau khi tạo, bản đồ mở và sửa được trong Studio như mọi bản đồ khác.
 
 ```text
 KHU 1 (~48 ô)
@@ -103,14 +103,14 @@ Luật bố cục lấy từ T15 và T16B: cao 13 ô, đổi độ cao bằng b�
 4. Script và tệp chữ của khu 1. Ảnh cả khu, ngày và đêm, không có Ranger.
 5. Đưa con đò, tiếng và nhạc đã chọn vào bản nháp, thêm dòng nối cho bùn, khóa và nhạc.
 
-**T17B · Khu 2 do Codex Sol dựng (dừng ở mốc Owner xem bố cục)**
+**T17B · Khu 2 do Neon Orchestrator dựng (dừng ở mốc Owner xem bố cục)**
 1. Claude viết đề bài bằng chữ: bảng ký tự, kích thước và va chạm từng mảnh, luật bố cục, tệp khu 1 làm mẫu. Không gửi ảnh nào.
-2. Sol viết tệp chữ khu 2. Claude chạy script và bộ kiểm, gửi lỗi lại bằng chữ. Tối đa ba vòng, sau đó Claude sửa phần còn lại và ghi rõ.
+2. Neon viết tệp chữ khu 2. Claude chạy script và bộ kiểm, gửi lỗi lại bằng chữ trong cùng cuộc trò chuyện. Tối đa ba vòng, sau đó Claude sửa phần còn lại và ghi rõ.
 3. Thử thay: đổi một vật liệu đất và một đạo cụ ở khu 2, xuất lại. Khu 1 và phần sửa tay phải giữ nguyên.
-4. Ghi thời gian, số vòng, số asset dùng lại, số phải vẽ mới, số lỗi sửa tay.
+4. Ghi thời gian, số vòng, hạn mức đã dùng, số asset dùng lại, số phải vẽ mới, số lỗi sửa tay.
 5. **Dừng:** Owner xem ảnh hai khu, ngày và đêm, rồi duyệt bố cục.
 
-Lộ trình ghi T17B "từ dự án trống". Ở đây Sol bắt đầu từ bản đồ trống trong dự án Mistfen. Phép thử từ dự án trống chuyển sang T18, khi đã có gói hoàn chỉnh.
+Lộ trình ghi T17B "từ dự án trống". Ở đây Neon bắt đầu từ bản đồ trống trong dự án Mistfen. Phép thử từ dự án trống chuyển sang T18, khi đã có gói hoàn chỉnh.
 
 **T17A3 · Unity: đoạn chơi (dừng ở mốc Owner chơi thử)**
 1. Bộ nhập đọc `link` và gắn vào cửa trong prefab bản đồ. Thử nhập hai cảnh, nhập lại, đổi thứ tự nhập: GUID giữ nguyên, bản đồ kia còn nguyên.
@@ -126,7 +126,16 @@ T17A2 có thể chạy trong lúc chờ Owner chọn ở T17A1, trừ mục 5. M
 
 ## Phân vai
 
-Claude dựng hình, tiếng, mã Studio và Unity, và chạy mọi bài kiểm. Codex Sol làm khu 2 và có thể viết bộ kiểm bố cục. Codex Astra review chỉ đọc sau T17A2 và T17A3, và xem lại cả các bản sửa. Không cần Antigravity. Không gửi ảnh Ranger, Warrior hay bản chơi cho agent nào.
+Claude dựng hình, tiếng, mã Studio và Unity, và chạy mọi bài kiểm. Neon Orchestrator của Antigravity làm khu 2 và có thể viết bộ kiểm bố cục. Codex Astra review chỉ đọc sau T17A2 và T17A3, và xem lại cả các bản sửa. Không gửi ảnh Ranger, Warrior hay bản chơi cho agent nào.
+
+**Giao việc cho Neon sao cho ít tốn token:**
+- Chỉ gọi qua `agy_task.py write` với `--model gemini-pro-orchestrator-neon`. Không gọi agent mặc định, không giao yêu cầu mở.
+- Trước mỗi lượt chạy `quota.py` và ghi lại số, vì `agy_task.py` chỉ tự chặn theo hạn mức 5 giờ, không xem hạn mức tuần. Ngày 20/12/2026 nhóm Gemini còn 22% tuần và 100% của 5 giờ.
+- Xem cỡ gói bằng `--dry` trước. Mỗi gói 1–4 tệp, chỉ gửi đoạn cần, không gửi cả plan hay cả mã nguồn.
+- Đề bài nêu đủ tệp được sửa, luật, ví dụ và cách báo lại ngắn. Claude làm xong bảng ký tự, tệp khu 1 và bộ kiểm cơ bản rồi mới giao.
+- Một việc một cuộc trò chuyện. Vòng sửa dùng `--resume` và chỉ gửi danh sách lỗi.
+- Model này có thể nghĩ hơn 10 phút không báo gì, nên đặt `--timeout 1800` và chạy nền. Lượt nào dừng giữa chừng thì xem tệp và hạn mức trước, không gọi lại ngay.
+- Hạn mức 5 giờ cạn thì chờ. Hạn mức tuần hết thì mới chuyển phần còn lại sang Codex Sol, và ghi vào LOG.
 
 ## Kiểm chứng
 
@@ -151,7 +160,8 @@ Agent không nghe được và không chấm hình. Đẹp, hay, vừa tay là d
 | Phím R, N, Tab đi qua `MeasureView`, không theo khóa phím hiện có | Khóa riêng các phím này trong lúc chuyển khu |
 | Cóc chạm liên tục làm Ranger kẹt trong clip Hurt | 1 giây miễn thương phải dài hơn clip Hurt. Đo clip trước khi chốt số |
 | Nhạc tổng hợp không hợp ý | Làm ở bước đầu tiên. Nếu cả ba bản không đạt sau hai vòng, hỏi Owner có bỏ nhạc khỏi T17 không |
-| Khu 2 của Sol không đạt | Tối đa ba vòng, Claude hoàn thiện. Kết quả vẫn là số liệu có ích cho T18 |
+| Khu 2 của Neon không đạt | Tối đa ba vòng, Claude hoàn thiện. Kết quả vẫn là số liệu có ích cho T18 |
+| Hạn mức tuần của Gemini hết giữa T17B | Neon lưu tệp khu 2 ngay ở vòng đầu. Sol nhận tiếp từ tệp đó, cùng đề bài |
 | Máy ít RAM | Mỗi lúc một Unity Editor. Không chạy song song với test giao diện |
 
 ## Ngoài phạm vi
@@ -174,5 +184,5 @@ Tôi đã duyệt plan T17. Làm T17A1 rồi dừng ở mốc tôi chọn:
 4. Trang nghe out/review/t17/nghe.html mở thẳng từ đĩa, có nghe nhạc chồng lên nền đầm, nút chọn và chép kết quả.
 5. Kiểm số đo theo plan, cập nhật BOARD và LOG, commit tài liệu, không push.
 
-Quy tắc: hình do Claude dựng trên lưới, không dùng model tạo ảnh. Tiếng tổng hợp bằng mã, không tải bản thu, không dùng mô hình AI. Chép script từ .cache/t16g sang .cache/t17 rồi sửa, không sửa hay xóa .cache/t16e, t16f, t16g. Không commit pixel hay tệp tiếng. Không gửi ảnh Ranger hay Warrior cho agent khác. Không tự nhận xét đẹp hay hay, chỉ báo số đo. Giấy phép giữ "Chưa rõ". Chưa làm T17A2.
+Quy tắc: hình do Claude dựng trên lưới, không dùng model tạo ảnh. Tiếng tổng hợp bằng mã, không tải bản thu, không dùng mô hình AI. Chép script từ .cache/t16g sang .cache/t17 rồi sửa, không sửa hay xóa .cache/t16e, t16f, t16g. Không commit pixel hay tệp tiếng. Không gửi ảnh Ranger hay Warrior cho agent khác. T17A1 do Claude tự làm, không cần gọi agent khác. Nếu cần người làm hộ thì dùng Neon Orchestrator theo mục "Phân vai", hết hạn mức tuần mới dùng Sol. Không tự nhận xét đẹp hay hay, chỉ báo số đo. Giấy phép giữ "Chưa rõ". Chưa làm T17A2.
 ```

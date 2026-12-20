@@ -41,9 +41,9 @@ Agents: update your row at the start and end of every session (see AGENTS.md).
 | T16G1 | [Hình hiệu ứng hai kiểu, tiếng ba bản, trang nghe](../plans/T16G-effects-sound-plan.md) | T16G | done | Claude · 2026-12-19 | Owner thấy các tiếng ổn và giao Claude chọn. Chọn theo số đo, danh sách ở plan. |
 | T16G2 | [Studio: kho tiếng, bảng nối, nghe thử, gói Unity](../plans/T16G-effects-sound-plan.md) | T16G1 | done | Claude · 2026-12-19 | Kho tiếng, bảng nối, tab Tiếng và sự kiện, gói Unity, bản nháp Mistfen mới. |
 | T16G3 | [Unity: phát hiệu ứng và tiếng, khựng khi trúng đòn, bản chơi](../plans/T16G-effects-sound-plan.md) | T16G2 | done | Claude · 2026-12-19 | Owner đã chơi thử và duyệt. Bản chơi `.cache/t16g/play/LumaMarsh.exe`. |
-| T17 | [Lắp đoạn chơi Mistfen hai khu](../plans/T17-stage-assembly-plan.md) | T16G | waiting-owner | Claude · 2026-12-20 | Đã phỏng vấn Owner và viết plan. Chờ duyệt plan. |
-| T17A1 | [Con đò, tiếng bùn và khóa, nhạc nền](../plans/T17-stage-assembly-plan.md) | T17 | blocked | | Chờ duyệt plan. Dừng ở mốc Owner chọn. |
-| T17A2 | [Studio: nối cửa, khu 1](../plans/T17-stage-assembly-plan.md) | T17 | blocked | | Làm được trong lúc chờ chọn ở T17A1, trừ phần đưa hình và tiếng vào. |
-| T17B | [Khu 2 do Codex Sol dựng từ cùng bộ asset](../plans/T17-stage-assembly-plan.md) | T17A2 | blocked | | Dừng ở mốc Owner xem bố cục. |
+| T17 | [Lắp đoạn chơi Mistfen hai khu](../plans/T17-stage-assembly-plan.md) | T16G | in progress | Claude · 2026-12-20 | Owner duyệt plan ngày 20/12/2026. Việc làm hộ giao Neon Orchestrator, hết hạn mức mới dùng Sol. |
+| T17A1 | [Con đò, tiếng bùn và khóa, nhạc nền](../plans/T17-stage-assembly-plan.md) | T17 | ready | | Prompt bắt đầu ở cuối plan. Dừng ở mốc Owner chọn. |
+| T17A2 | [Studio: nối cửa, khu 1](../plans/T17-stage-assembly-plan.md) | T17 | ready | | Làm được trong lúc chờ chọn ở T17A1, trừ phần đưa hình và tiếng vào. |
+| T17B | [Khu 2 do Neon Orchestrator dựng từ cùng bộ asset](../plans/T17-stage-assembly-plan.md) | T17A2 | blocked | | Dừng ở mốc Owner xem bố cục. |
 | T17A3 | [Unity: đổi khu, giữ trạng thái, luật chơi, bản chơi](../plans/T17-stage-assembly-plan.md) | T17A1, T17B | blocked | | Dừng ở mốc Owner chơi thử. |
 | T17C | [Nhân vật khác dáng Ranger](../plans/T14.6-T18-game-asset-roadmap.md) | T17 | blocked | | Owner tách thành task riêng, làm sau T17. Chưa có plan. |

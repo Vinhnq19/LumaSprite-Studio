@@ -740,3 +740,9 @@ Trước phép chiếu ở từng khung Blender 14, 15, 16, 17 (A 4–7) và 21�
 - Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` và `test/repo-invariants.test.ts` đạt 25/25. Không chạy test khác hay Unity.
 - State: waiting-owner — chờ Owner duyệt plan T17. Các điểm Claude tự đề xuất nằm riêng trong plan. Chưa push.
 - Next: Owner duyệt plan, rồi làm T17A1 bằng prompt ở cuối plan và dừng ở mốc chọn con đò, tiếng, nhạc.
+
+## 2026-12-20 09:12 · Claude · T17 được duyệt
+- Done: Owner duyệt plan T17 và đổi phần việc của Codex Sol sang Neon Orchestrator, hết hạn mức mới quay về Sol. Plan thêm cách giao việc ít tốn token. Cập nhật BOARD, HANDOFF, lộ trình. Chưa gọi Neon.
+- Checks: chỉ đổi tài liệu. `test/agent-links.test.ts` và `test/repo-invariants.test.ts` đạt 25/25. Hạn mức lúc này: Gemini còn 22% tuần và 100% của 5 giờ, Codex còn 29% tuần theo lần chạy gần nhất.
+- State: T17A1 và T17A2 ready. Chưa push.
+- Next: làm T17A1 bằng prompt ở cuối plan, dừng ở mốc Owner chọn con đò, tiếng, nhạc.

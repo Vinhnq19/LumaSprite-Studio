@@ -2,7 +2,7 @@
 
 > Updated 2026-12-20. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 >
-> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16G are done. T16C and T16D were closed by the owner after technical checks, T16E and T16F after play tests. The owner has since played T16G and approved it. The [T17 plan](plans/T17-stage-assembly-plan.md) (stage assembly) is written and waits for the owner's approval. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
+> **Now:** work follows the [T14.6–T18 roadmap](plans/T14.6-T18-game-asset-roadmap.md). T14.6 to T16G are done. T16C and T16D were closed by the owner after technical checks, T16E and T16F after play tests. The owner has since played T16G and approved it. The [T17 plan](plans/T17-stage-assembly-plan.md) (stage assembly) was approved on 2026-12-20. Resume at §6. The status below, §0 and parts of §3 to §5 describe the character-quality work before that roadmap.
 >
 > **Status on 2026-12-13:** the side-view platformer pipeline (Milestones 0–6, Flagship C1–C8) is complete. Phase A now uses **ImageGen master + pixel-harmony + manual agent touch-ups**. The owner judges art in blind pairwise rounds.
 >
@@ -166,10 +166,10 @@ Codex runs through the `codex` MCP server: `gpt-6.2-sol` writes, `gpt-6.2-astra`
 
 ## 6. Next steps (where to resume)
 
-**T17 waits for the owner to approve its [plan](plans/T17-stage-assembly-plan.md)** (2026-12-20, written after four interview rounds). No code, art or scene exists yet. Once approved, start with T17A1; the plan ends with a ready prompt for it.
+**The owner approved the T17 [plan](plans/T17-stage-assembly-plan.md)** on 2026-12-20. No code, art or scene exists yet. Start with T17A1; the plan ends with a ready prompt for it.
   - Two scrolling areas joined by the door of a boathouse (the `house-6` building). The key from the chest opens it, and lighting the lamp in the second area ends the stage.
   - Studio keeps the layout and the door links, Unity keeps the rules. State is remembered during play only, never on disk.
-  - The second area is built by Codex Sol from text only. That is the T17B reuse test. T17C became a task of its own after T17.
+  - The second area is built from text only by Antigravity's Neon Orchestrator, in small packets through `agy_task.py`; Codex Sol takes over only when the weekly quota is gone (owner, 2026-12-20). The rules for these calls are in the plan under "Phân vai". That is the T17B reuse test. T17C became a task of its own after T17.
   - Found while surveying: agents have no command that edits map cells, a Studio sound lasts 30 seconds at most, and the play build finds doors, chests and lamps by placement name, which breaks with two doors in one area.
 
 **T16D is closed** (2026-12-18, owner's request after technical checks). Backdrop, fog, rain, animated water and night copies run in Studio and Unity; see the [T16D handoff](tasks/T16D-handoff.md) for the play build, rebuild commands and limits. The new backdrop assets are still drafts with licence "Chưa rõ". No play-test feedback from the owner yet.
