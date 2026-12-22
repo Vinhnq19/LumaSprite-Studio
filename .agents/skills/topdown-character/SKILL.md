@@ -99,6 +99,18 @@ Trong game, dời nhân vật đúng `groundPxPerSecond` thì chân không trư�
 
 Báo cáo cho Owner: đường dẫn `index.html`, bảng số đo, phần sửa tay, điểm chưa làm. Owner chấm.
 
+## 6. Vào Studio và Unity (sau khi Owner duyệt hình)
+
+```powershell
+node scripts/topdown8-studio.ts "out/review/<tên>" --name "<Tên>" --id <mã xuất> --zip "out/review/<tên>/<tên>-unity.zip" --source "<nguồn hình>"
+```
+
+Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng một tag (`idle-S` … `walk-SW`), có collection và mã xuất. Không ghi đè dự án trùng tên. Asset để "chưa duyệt" và giấy phép "Chưa rõ", nên gói là bản nháp (`-draft`). Owner duyệt trong Sản xuất rồi mới xuất bản chính.
+
+Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 0.5) thì chân mới không trượt. Chưa có va chạm và thứ tự vẽ theo Y, game tự thêm. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
+
+Kiểm: `pwsh -File integrations/unity/run-topdown.ps1 -Zip <gói>` (mỗi lần một Unity Editor).
+
 ## Chưa có
 
 Chạy, tấn công, vũ khí, đồ mặc lệch bên. Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.

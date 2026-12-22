@@ -1,0 +1,53 @@
+# Imports a package made by scripts/topdown8-studio.ts into a real Unity project, then walks the character in 8 directions.
+param(
+  [Parameter(Mandatory)][string]$Zip,
+  [string]$Out = '.cache/t24',
+  [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe'
+)
+$ErrorActionPreference = 'Stop'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+Push-Location $repo
+try {
+  if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "UNITY_RUNTIME_NOT_AVAILABLE: Missing Unity Editor at $Editor" }
+  if (Get-Process Unity -ErrorAction SilentlyContinue) { throw 'A Unity Editor is already open. This PC runs one at a time.' }
+  $package = (Resolve-Path -LiteralPath $Zip).Path
+  $results = Join-Path $repo $Out
+  $project = Join-Path $results 'unity-project'
+  $assets = Join-Path $project 'Assets'
+  foreach ($dir in $assets, "$project/Packages", "$project/ProjectSettings") { [IO.Directory]::CreateDirectory($dir) | Out-Null }
+  [IO.File]::WriteAllText("$project/ProjectSettings/ProjectVersion.txt", "m_EditorVersion: 6000.3.21f1`nm_EditorVersionWithRevision: 6000.3.21f1 (c02631ffc030)`n")
+  $packages = [ordered]@{
+    'com.unity.2d.sprite' = '1.0.0'; 'com.unity.2d.tilemap' = '1.0.0'; 'com.unity.render-pipelines.universal' = '17.3.0'
+    'com.unity.test-framework' = '1.6.0'
+  }
+  foreach ($module in 'audio', 'imageconversion', 'jsonserialize', 'tilemap', 'physics2d', 'imgui', 'screencapture') { $packages["com.unity.modules.$module"] = '1.0.0' }
+  [IO.File]::WriteAllText("$project/Packages/manifest.json", (@{ dependencies = $packages } | ConvertTo-Json))
+  foreach ($folder in 'Runtime', 'Editor') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $assets -Recurse -Force }
+  # Only the top-down tests: the other tests need their own packages.
+  foreach ($file in 'EditMode/E8EditMode.asmdef', 'EditMode/LumaTopdownImportTests.cs', 'PlayMode/E8PlayMode.asmdef', 'PlayMode/LumaTopdownPlayModeTests.cs') {
+    $dest = Join-Path $assets "Tests/$file"
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest)) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Tests/$file") -Destination $dest -Force
+  }
+
+  $env:LUMA_TOPDOWN_ZIP = $package
+  $env:LUMA_TOPDOWN_SHOT = Join-Path $results 'unity-shot.png'
+  foreach ($mode in 'EditMode', 'PlayMode') {
+    $log = Join-Path $results "$mode.log"
+    $xml = Join-Path $results "$mode.xml"
+    if (Test-Path -LiteralPath $xml) { Remove-Item -LiteralPath $xml }
+    $job = Start-Process -FilePath $Editor -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -projectPath `"$project`" -runTests -testPlatform $mode -testCategory LumaTopdown -testResults `"$xml`" -logFile `"$log`""
+    if (-not $job.WaitForExit(900000)) { Stop-Process -Id $job.Id -Force; throw "Unity timed out: $log" }
+    if (-not (Test-Path -LiteralPath $xml)) {
+      Select-String -LiteralPath $log -Pattern 'error CS|Exception' | Select-Object -First 20 | ForEach-Object Line
+      throw "Unity made no results (exit $($job.ExitCode)): $log"
+    }
+    $run = ([xml](Get-Content -LiteralPath $xml -Raw)).'test-run'
+    foreach ($case in $run.SelectNodes('//test-case')) {
+      Write-Output "$($case.result) $($case.name)"
+      if ($case.failure) { Write-Output $case.failure.message.InnerText }
+    }
+    if ($run.result -ne 'Passed' -or [int]$run.passed -eq 0 -or $run.passed -ne $run.total) { throw "$mode $($run.result) $($run.passed)/$($run.total): $log" }
+    Write-Output "$mode PASS $($run.passed)/$($run.total)"
+  }
+} finally { $env:LUMA_TOPDOWN_ZIP = $null; $env:LUMA_TOPDOWN_SHOT = $null; Pop-Location }

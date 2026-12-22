@@ -113,3 +113,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: không đổi mã sau lần kiểm trước.
 - State: done. Chưa push. Hình, hồ sơ khớp và script vẽ thân của courier chỉ có trên máy, ở `.cache/sprites/topdown-test` (nguồn) và `out/review/topdown-courier` (bản duyệt), đừng xóa khi dọn dữ liệu.
 - Next: Owner chọn việc tiếp theo: nhập courier vào Studio/Unity, hoặc thêm clip chạy và tấn công.
+
+## 2026-12-22 10:46 · Claude · T24
+- Done: Owner bảo đưa courier vào Studio và Unity. Thêm `scripts/topdown8-studio.ts` (dự án Studio mới, 16 tag, collection, gói Unity), `LumaTopdownActor.cs`, `LumaTopdownBuilder.cs` (trình nhập tự tạo prefab), test nhập và PlayMode, `integrations/unity/run-topdown.ps1`, `test/topdown8-studio.test.ts`, mục 6 trong skill. Dự án thật: `projects/2efb5997-1345-45d9-8490-83e55ae8b1df`, gói `out/review/topdown-courier/courier-unity.zip`.
+- Checks: Unity 6000.3.21f1: EditMode 1/1, PlayMode 3/3 (clip, tốc độ và vị trí ở 8 hướng, rẽ hướng giữ nhịp chân, ảnh chụp). `npm test` 493 ca, 491 đạt, 0 lỗi, 2 TODO. Typecheck đạt. Đã mở dự án trong Studio. Chưa dựng lại game Mistfen; chưa thử phím bấm thật trong Unity.
+- State: done. Chưa push. Asset chưa duyệt trong Sản xuất, giấy phép "Chưa rõ", nên gói là bản nháp.
+- Next: Owner duyệt asset và chọn giấy phép trong Sản xuất, rồi chọn clip tiếp theo (chạy, tấn công) hoặc va chạm và thứ tự vẽ theo Y.

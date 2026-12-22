@@ -38,3 +38,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T21 | Sao lưu dữ liệu, bản chơi web, phát hành v1.1.0 | Claude · 2026-12-20 | done: backup with restore script, GitHub Pages demo, release workflow |
 | T22 | Dọn dữ liệu trên máy | Helium, Claude · 2026-12-20 | done: 1,149 MB to 426 MB, game rebuild checked |
 | T23 | Nhân vật top-down 8 hướng | Claude · 2026-12-22 | done: skill topdown-character, scripts/topdown8.py; owner approved courier idle and walk |
+| T24 | Courier vào Studio và Unity | Claude · 2026-12-22 | done: 16 clips in Studio, prefab walks in 8 directions, Unity 4/4; package is a draft until the owner approves |
