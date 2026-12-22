@@ -231,3 +231,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 416 khung trong Studio khớp hình đã chọn, 0 pixel lệch. Unity EditMode 1/1 và PlayMode 12/12 với mỗi nhân vật, không sửa mã Unity. `art-check` đạt cả 8 nhân vật. Typecheck, `art-check.test.ts`, `topdown8-studio.test.ts` đạt; `npm test` đầy đủ chạy ở T37 (496/498, 2 TODO).
 - State: done. Chưa push. GIF courier trong README vẫn là bản cũ. Bản sao lưu 2026-12-22 chưa có courier v6 và thợ mỏ v4.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-22 14:31 · Claude · T39
+- Done: Owner yêu cầu thay GIF courier, sao lưu mới và push. Dựng lại `docs/brand/courier-walk.gif`, `courier-run.gif`, `courier-attack.gif`, `courier-8-directions.gif` từ courier v6, cùng khung cắt, độ phóng và nhịp như T32. README không phải sửa.
+- Checks: giải mã bốn GIF, mọi khung khớp hình đã duyệt, thời lượng khớp bản cũ.
+- State: done.
+- Next: T40, sao lưu và push.
