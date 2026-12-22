@@ -96,6 +96,7 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 - Cả hai cần canvas lớn hơn: mẫu dùng `"canvas": [96, 96], "offset": [16, 9], "pivot": [48, 68]` cho mọi clip, và `"neck": 30` (hàng nối đầu với thân trên still, dùng cho `lean`).
 - `duty` là phần chu kỳ bàn chân chạm đất, dưới 0.5 thì có pha bay. Muốn chạy nhanh thì giảm `duty`, đừng tăng `stride`: bước quá dài làm chân kéo giãn khi chạy lên xuống. `air` vung chân thêm trên không, chỉ thấy khi nhìn ngang.
 - Chém cần `"sword": {"blade": 17, "arm": 8, "tilt": 0.75}` và màu `steel`, `steel_dark`, `guard`, `trail`, `trail_dark`. `sweep` là góc kiếm mỗi khung: 0 thẳng phía trước, 90 bên phải nhân vật.
+- Thêm `"hit": 2` vào `attack`: khung kiếm chạm (đếm từ 0). Studio lưu thành sự kiện `hit`.
 - Góc nào kiếm khuất sau người thì đặt `sweep` riêng trong `views`, và `raise` để nâng tay. Mẫu: E `[120, 70, -5, -35, -40, -25]`, NE `[120, 75, 0, -15, -20, -10]` với `raise` 5, N `raise` 12.
 
 ## 5. Dựng, kiểm, giao
@@ -122,6 +123,8 @@ Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng m
 
 Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 1) thì chân mới không trượt. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
 
+**Chạy và đánh.** Có đủ 8 hướng `run` và `attack` thì prefab dùng được luôn: giữ Shift để chạy, J để đánh, hoặc gán `Run` và gọi `Attack()`. Khi đánh nhân vật đứng lại. Sự kiện `Hit` báo đúng khung kiếm chạm, `Ahead(16)` cho điểm trước mặt để tìm mục tiêu (mẫu: `integrations/unity/topdown/Runtime/TopdownYard.cs`, chém vỡ thùng). Tốc độ chạy đi theo hành động `move` trong Studio.
+
 **Va chạm.** Bàn chân là một hình viên nhộng 16×6 px quanh pivot. Nhân vật dừng trước ô chặn của bản đồ, hộp va chạm của đạo cụ và nhân vật `LumaTopdownActor` khác, đi chéo thì trượt dọc theo cạnh. Bỏ qua trigger và sàn một chiều của game nhìn ngang. `obstacles` chọn lớp vật lý được chặn, `Blocked` cho biết bước vừa rồi có vướng, `Teleport` đặt nhân vật tới chỗ mới. Lớp bản đồ phải bật va chạm và ô phải là "solid" trong Studio.
 
 **Trước hay sau.** Ai có chân thấp hơn trên màn hình thì vẽ đè lên. Khi gói có nhân vật top-down, trình nhập tự gắn `LumaTopdownSort` cho đạo cụ có hộp va chạm. Đạo cụ không có hộp va chạm (thảm, vết bẩn) luôn nằm dưới chân. Phần cao của tường và mái đặt ở lớp bản đồ "overhead". Tự thêm vật vào cảnh thì gắn `LumaTopdownSort` và đặt sorting order 10. Camera giữ cách sắp mặc định.
@@ -136,4 +139,4 @@ pwsh -File integrations/unity/run-topdown.ps1 -Zip .cache/t25/yard.zip -Play   #
 
 ## Chưa có
 
-Đồ mặc lệch bên. Ở NW, W, SW kiếm nằm ở tay trái vì là bản lật gương. Unity chưa phát `run` và `attack` (mới có trong hình và trang xem). Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.
+Đồ mặc lệch bên. Ở NW, W, SW kiếm nằm ở tay trái vì là bản lật gương. Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.

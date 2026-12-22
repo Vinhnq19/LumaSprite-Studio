@@ -24,6 +24,7 @@ public sealed class TopdownYard : MonoBehaviour
         Wall(-0.5f, h / 2, 1, h + 2);
         Wall(w + 0.5f, h / 2, 1, h + 2);
         Wall(w / 2, -0.5f, w + 2, 1);
+        actor.Hit += Strike;
         Restart();
 
         view = new RenderTexture(size.x, size.y, 24) { filterMode = FilterMode.Point };
@@ -49,6 +50,14 @@ public sealed class TopdownYard : MonoBehaviour
         var box = new GameObject("Edge").AddComponent<BoxCollider2D>();
         box.transform.position = new Vector3(x, y, 0);
         box.size = new Vector2(w, h);
+    }
+
+    /// <summary>A barrel in front of the sword breaks.</summary>
+    void Strike()
+    {
+        foreach (var other in Physics2D.OverlapCircleAll(actor.Ahead(16), 14f / actor.ppu))
+            if (other.TryGetComponent<LumaStateProp>(out var prop) && prop.Current == "intact") prop.SetState("broken");
+        if (trace) Debug.Log("YARD hit " + string.Join(",", Array.ConvertAll(FindObjectsByType<LumaStateProp>(FindObjectsSortMode.None), p => p.assetId + "=" + p.Current)));
     }
 
     void Restart() => actor.Teleport((Vector2)start / actor.ppu);
@@ -78,6 +87,6 @@ public sealed class TopdownYard : MonoBehaviour
         GUI.DrawTexture(picture, view, ScaleMode.StretchToFill, false);
         text ??= new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
         GUI.Label(new Rect(0, Screen.height - Bar, Screen.width, Bar),
-            "WASD hoặc phím mũi tên: đi    R: về chỗ cũ    Esc: thoát", text);
+            "WASD hoặc phím mũi tên: đi    Shift: chạy    J: chém    R: về chỗ cũ    Esc: thoát", text);
     }
 }

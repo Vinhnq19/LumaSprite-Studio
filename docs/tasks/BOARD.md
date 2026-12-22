@@ -42,4 +42,5 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T25 | Va chạm và thứ tự vẽ cho nhân vật top-down | Claude · 2026-12-22 | done: walls, props and characters block, slide along edges, drawn by foot; Unity 11/11 |
 | T26 | Bản chơi thử top-down trên máy | Claude · 2026-12-22 | done: owner played and chose 1.5x, same speed up and sideways |
 | T27 | Nhịp chân courier theo tốc độ đã chọn | Claude · 2026-12-22 | done: owner approved walk v2, 50 px/s in every direction; Studio project updated |
-| T28 | Courier chạy và chém | Claude · 2026-12-22 | waiting-owner: run (100 px/s) and sword cut in 8 directions, review page with Shift and J |
+| T28 | Courier chạy và chém | Claude · 2026-12-22 | done: owner approved run (100 px/s) and sword cut in 8 directions |
+| T29 | Chạy và chém trong Studio và Unity | Claude · 2026-12-22 | done: Studio r3 with 32 clips, Unity actor runs, attacks and reports the hit; Unity 13/13 |

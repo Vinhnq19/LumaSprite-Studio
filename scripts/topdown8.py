@@ -428,6 +428,8 @@ def main():
                 sheet.paste(Image.fromarray(g), (i * rig.w, r * rig.h))
         sheet.save(out / f'{c}.png')
         m = {'sheet': f'{c}.png', 'ms': spec['ms'], 'loop': spec.get('loop', True), 'rows': ORDER}
+        if 'hit' in spec:  # the frame in which an attack lands
+            m['hit'] = spec['hit']
         if spec.get('stride'):  # ground speed at which planted feet do not slide
             step = 2 * spec['stride'] / spec.get('duty', 0.5) / n
             m['worldPxPerFrame'] = step

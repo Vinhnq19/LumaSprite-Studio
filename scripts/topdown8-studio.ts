@@ -15,7 +15,7 @@ import { productionRequest } from '../src/node/studio/production-worker.ts';
 import { celFor, composite, duplicateFrame, newAsset, newDocument, uid, validateAsset, type PixelAsset, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { emptyProduction } from '../src/studio/production.ts';
 
-interface Clip { sheet: string; ms: number[]; loop: boolean; rows: string[]; worldPxPerFrame?: number }
+interface Clip { sheet: string; ms: number[]; loop: boolean; rows: string[]; worldPxPerFrame?: number; hit?: number }
 interface Build { cell: [number, number]; pivot: [number, number]; directions: string[]; clips: Record<string, Clip> }
 
 export function topdownAsset(folder: string, name: string): PixelAsset {
@@ -24,11 +24,12 @@ export function topdownAsset(folder: string, name: string): PixelAsset {
   while (asset.frames.length < total) duplicateFrame(asset, asset.frames.at(-1)!.id, 'blank');
   const layer = asset.layers[0].id;
   let at = 0;
-  asset.metadata = { pivot: { x: build.pivot[0] / w, y: build.pivot[1] / h }, actions: [] };
+  asset.metadata = { pivot: { x: build.pivot[0] / w, y: build.pivot[1] / h }, actions: [], events: [] };
   for (const [id, clip] of Object.entries(build.clips)) {
     const sheet = decodePng(readFileSync(join(folder, clip.sheet)));
     if (sheet.w !== w * clip.ms.length || sheet.h !== h * clip.rows.length) throw Error(`${clip.sheet}: kích thước không khớp topdown8.json`);
     clip.rows.forEach((direction, row) => {
+      if (clip.hit !== undefined) asset.metadata.events!.push({ frame: at + clip.hit, name: 'hit' });
       const frames = asset.frames.slice(at, at += clip.ms.length), tag = { id: uid(), name: `${id}-${direction}` };
       frames.forEach((frame, i) => {
         const data = celFor(asset, layer, frame.id, true)!.data!;
@@ -36,9 +37,10 @@ export function topdownAsset(folder: string, name: string): PixelAsset {
         frame.duration = clip.ms[i];
       });
       asset.tags.push({ ...tag, from: frames[0].id, to: frames.at(-1)!.id, direction: 'forward', loop: clip.loop });
-      // One row per action: "walk" is the walk to the east, and its travel is the ground covered in one pass.
+      // One row per action: "walk" is the walk to the east, and its travel is the ground covered in one pass. "move" is the run,
+      // since Studio's list of actions has no run.
       if (id === 'idle' && direction === 'S') asset.metadata.actions!.push({ action: 'idle', tagId: tag.id });
-      if (id === 'walk' && direction === 'E') asset.metadata.actions!.push({ action: 'walk', tagId: tag.id, travelPx: Math.round((clip.worldPxPerFrame ?? 0) * clip.ms.length) });
+      if ((id === 'walk' || id === 'run') && direction === 'E') asset.metadata.actions!.push({ action: id === 'run' ? 'move' : 'walk', tagId: tag.id, travelPx: Math.round((clip.worldPxPerFrame ?? 0) * clip.ms.length) });
     });
   }
   asset.palette = [0, ...new Set(asset.frames.flatMap(f => [...composite(asset, f.id).data]).filter(p => p & 255))];

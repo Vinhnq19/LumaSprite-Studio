@@ -76,6 +76,66 @@ public sealed class LumaTopdownPlayModeTests
         yield return null;
     }
 
+    [UnityTest]
+    public IEnumerator RunsAtItsOwnSpeedAndKeepsTheStep()
+    {
+        var actor = Spawn(Vector3.zero);
+        if (actor.run.Length == 0) Assert.Ignore("This character has no run.");
+        actor.Move = Keys[2];
+        actor.Advance(actor.walk[2].StartOf(3) / 1000f + 0.001f);
+        actor.Run = true;
+        actor.Advance(0.001f);
+        Assert.IsTrue(actor.Running);
+        Assert.AreEqual("run-E", actor.Current.name);
+        Assert.AreEqual(3, actor.Frame, "goes on from the same part of the step");
+        float from = actor.transform.position.x;
+        for (int i = 0; i < 60; i++) actor.Advance(1 / 60f);
+        Assert.AreEqual(actor.runPixelsPerSecond / actor.ppu, actor.transform.position.x - from, 1.1f / actor.ppu);
+        actor.Run = false;
+        actor.Advance(0.001f);
+        Assert.AreEqual("walk-E", actor.Current.name);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator AttacksOnceInEveryDirection()
+    {
+        for (int d = 0; d < 8; d++)
+        {
+            var actor = Spawn(Vector3.zero);
+            if (actor.attack.Length == 0) Assert.Ignore("This character has no attack.");
+            var cut = actor.attack[d];
+            int hits = 0;
+            float at = -1, time = 0;
+            actor.Hit += () => { hits++; at = time; };
+            actor.Move = Keys[d];
+            actor.Run = true;
+            Assert.IsTrue(actor.Attack());
+            Assert.IsFalse(actor.Attack(), "one at a time");
+            Assert.AreEqual(cut, actor.Current, "strikes the way it was going");
+            for (; time < cut.Total / 1000f - 0.015f;)
+            {
+                time += 0.01f;
+                actor.Advance(0.01f);
+                Assert.IsTrue(actor.Attacking);
+                Assert.AreEqual(Vector2.zero, (Vector2)actor.transform.position, "stands still");
+            }
+            Assert.AreEqual(1, hits);
+            Assert.AreEqual(cut.StartOf(cut.hit) / 1000f, at, 0.011f, "lands with its frame");
+            actor.Advance(0.03f);
+            Assert.IsFalse(actor.Attacking);
+            Assert.IsTrue(actor.Running, "runs on");
+
+            actor.Move = Vector2.zero;
+            actor.Attack();
+            actor.Advance(5);
+            Assert.AreEqual(2, hits, "a long frame still lands the blow");
+            Assert.AreEqual("idle-" + LumaTopdownActor.Directions[d], actor.Current.name);
+            UnityEngine.Object.DestroyImmediate(actor.gameObject);
+        }
+        yield return null;
+    }
+
     /// <summary>Writes a picture of the 8 directions as Unity draws them, two screen pixels to one of the sprite.</summary>
     [UnityTest]
     public IEnumerator DrawsAllDirections()

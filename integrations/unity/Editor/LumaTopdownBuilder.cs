@@ -3,7 +3,8 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>One prefab for each character whose clips are "idle-S" ... "walk-SW", as scripts/topdown8-studio.ts names them (T24).</summary>
+/// <summary>One prefab for each character whose clips are "idle-S" ... "walk-SW", as scripts/topdown8-studio.ts names them (T24).
+/// "run" and "attack" are taken when all 8 directions are there.</summary>
 public static class LumaTopdownBuilder
 {
     /// <summary>Size of the feet in sheet pixels, and how far their centre lies above the pivot.</summary>
@@ -23,7 +24,11 @@ public static class LumaTopdownBuilder
             LumaTopdownActor.Clip[] Clips(LumaClipData[] set) => set.Select(c => new LumaTopdownActor.Clip
             {
                 name = c.name, frames = c.frames.Select(f => sprites[f.name]).ToArray(), ms = c.frames.Select(f => Math.Max(1, f.durationMs)).ToArray(),
+                hit = c.frames.FindIndex(f => f.events.Contains("hit")),
             }).ToArray();
+            LumaTopdownActor.Clip[] Extra(string action) => Set(action) is var set && set.All(c => c != null && c.frames.Count > 0) ? Clips(set) : new LumaTopdownActor.Clip[0];
+            // The action is the clip to the east; its travel is the ground covered in one pass.
+            float Speed(string action, LumaTopdownActor.Clip[] set) => set.Length == 8 && ch.actions.Find(a => a.action == action) is { } travel ? travel.travelPx * 1000f / set[2].Total : 0;
             string folder = root + "/TopdownPrefabs", path = folder + "/" + ch.id + ".prefab";
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(root, "TopdownPrefabs");
             var go = new GameObject(ch.id);
@@ -42,9 +47,10 @@ public static class LumaTopdownBuilder
                 actor.ppu = manifest.ppu;
                 actor.idle = Clips(idle);
                 actor.walk = Clips(walk);
-                // The "walk" action is the walk to the east; its travel is the ground covered in one pass.
-                var travel = ch.actions.Find(a => a.action == "walk");
-                actor.pixelsPerSecond = travel == null ? 0 : travel.travelPx * 1000f / walk[2].TotalDurationMs;
+                actor.run = Extra("run");
+                actor.attack = Extra("attack");
+                actor.pixelsPerSecond = Speed("walk", actor.walk);
+                actor.runPixelsPerSecond = Speed("move", actor.run);
                 var image = new GameObject("Body");
                 image.transform.SetParent(go.transform, false);
                 actor.body = image.AddComponent<SpriteRenderer>();

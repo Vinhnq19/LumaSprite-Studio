@@ -144,3 +144,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: kiếm ngắn là lựa chọn của Claude vì Owner chưa nói vũ khí. Ở hướng N, kiếm khuất sau đầu giữa nhát chém.
 - State: waiting-owner — chờ chấm chạy và chém. Chưa push.
 - Next: Owner duyệt thì đưa vào Studio (`--into`) và cho `LumaTopdownActor` phát `run`, `attack`.
+
+## 2026-12-22 11:25 · Claude · T29 (đóng T28)
+- Done: Owner duyệt chạy và chém. Dự án Studio Courier lên r3 (208 khung, 32 clip). `LumaTopdownActor` có `Run`, `Attack()`, sự kiện `Hit`, `Ahead()`; khung trúng đòn đi từ hồ sơ khớp qua Studio tới Unity. Sân thử: Shift chạy, J chém, thùng vỡ. Bản chơi: `out/review/topdown-courier-v3/play/LumaTopdown.exe`.
+- Checks: Studio khớp bản duyệt, 0 pixel lệch. Unity EditMode 1/1, PlayMode 12/12. Phím thật: chạy 100 px mỗi giây với Shift trái và phải, chém vỡ thùng, Esc thoát. `npm test` 493 ca, 491 đạt, 0 lỗi, 2 TODO. Typecheck đạt.
+- Notes: gửi phím giả cho Unity phải dùng mã Shift trái (0xA0) hoặc phải (0xA1), mã chung 0x10 bị bỏ qua. Thùng vỡ vẫn chặn đường vì trạng thái `broken` chưa có hộp va chạm riêng trong Studio.
+- State: done. Chưa push. Asset vẫn chờ Owner duyệt và chọn giấy phép trong Sản xuất.
+- Next: Owner chọn: kẻ địch và máu, hoặc nhân vật top-down thứ hai để thử workflow, hoặc push.

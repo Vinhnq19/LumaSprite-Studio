@@ -20,8 +20,11 @@ public sealed class LumaTopdownImportTests
         Assert.AreEqual(ch.id, actor.assetId);
         Assert.AreEqual(receipt.Manifest.ppu, actor.ppu);
         Assert.Greater(actor.pixelsPerSecond, 0);
-        foreach (var (set, action) in new[] { (actor.idle, "idle"), (actor.walk, "walk") })
+        if (actor.run.Length > 0) Assert.Greater(actor.runPixelsPerSecond, actor.pixelsPerSecond);
+        foreach (var cut in actor.attack) Assert.GreaterOrEqual(cut.hit, 0, cut.name + " says when it lands");
+        foreach (var (set, action) in new[] { (actor.idle, "idle"), (actor.walk, "walk"), (actor.run, "run"), (actor.attack, "attack") })
         {
+            if (set.Length == 0 && !ch.clips.Any(c => c.name.StartsWith(action + "-"))) continue; // run and attack are optional
             Assert.AreEqual(8, set.Length);
             for (int d = 0; d < 8; d++)
             {
