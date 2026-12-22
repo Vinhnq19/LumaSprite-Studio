@@ -125,6 +125,8 @@ Dùng cho nhân vật mới: thêm `"style": "soft"` vào hồ sơ. Không ghi t
 
 ## 5. Dựng, kiểm, giao
 
+Trước khi giao, đối chiếu `docs/ART_STANDARD.md` và chạy `node scripts/art-check.ts "out/review/<tên>"`.
+
 ```powershell
 & $py -I $td build "$run/<tên>.json" --out "out/review/<tên>"
 ```

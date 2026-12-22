@@ -172,6 +172,8 @@ node $cli review master --sizes $sizes --out "$run/out"
 
 ## 5. Giao kết quả
 
+Trước khi giao, đối chiếu `docs/ART_STANDARD.md`.
+
 Tổng hợp cả concept đã dùng và PNG cuối ở 1× và phóng lớn trên nền sáng, tối, kèm số màu và % pixel lẻ từng size vào `out/review/<tên>-sheet.png`. Ghi report.md trong thư mục chạy và trả sheet cuối, bảng size / màu / % pixel lẻ / đạt kỹ thuật, mặc định, lý do chọn concept, chiều cao master, thay đổi nhóm màu, vùng sửa tay từng size, lỗi và điểm cần xem lại. Chủ dự án là người duyệt thẩm mỹ duy nhất. Không import vào LumaSprite, ghi đè asset hay commit sprite trước khi được duyệt.
 
 ## 6. Clip nhiều frame (một bảng màu chung)

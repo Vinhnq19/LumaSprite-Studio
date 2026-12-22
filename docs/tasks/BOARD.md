@@ -51,3 +51,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T34 | Cách vẽ mới cho tay chân và viền top-down, sửa tay cầm kiếm courier | Claude · 2026-12-22 | done: owner chose the new look (`"style": "soft"`); courier r4 and miner r2 in Studio; Unity 13/13 each |
 | T35 | Giấy phép và gói Unity chính thức cho courier, thợ mỏ | Claude · 2026-12-22 | done: all rights reserved like the other project art; courier r5 and miner r3 approved in Studio, non-draft packages exported |
 | T36 | Tóc, khăn, balô, râu trễ nhịp; đứng 6 tư thế | Claude · 2026-12-22 | done: owner kept the rhythm in use (T34); trial and patch kept in `out/review/topdown-lag` |
+| T37 | Bảng quy chuẩn hình chung và lệnh kiểm | Claude · 2026-12-22 | done: `docs/ART_STANDARD.md`, `scripts/art-check.ts`, 5 tests; eight characters measured, approved ones listed as exceptions |

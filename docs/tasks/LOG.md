@@ -213,3 +213,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: courier v4 và thợ mỏ v2 dựng lại giống từng byte bản đang dùng. Mã trở về đúng T34.
 - State: done. Studio và gói chính thức giữ bản T35. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-22 13:42 · Claude · T37
+- Done: Owner yêu cầu làm bảng quy chuẩn chung và học từ họa sĩ (AdamCYounis). Đọc lời thoại 5 video Pixel Art Class cùng bài của skeddles, cure, SLYNYRD. Thêm `docs/ART_STANDARD.md` (luật và nguồn), `assets/art-standard.json` (ngưỡng, ngoại lệ), `scripts/art-check.ts`, `test/art-check.test.ts`. `AGENTS.md`, `sprite-pipeline`, `topdown-character` trỏ tới bảng.
+- Checks: `npm test` 498 ca, 496 đạt, 0 lỗi, 2 TODO. Typecheck đạt. `art-check` đạt với 8 nhân vật, trong đó 7 dùng ngoại lệ vì đã duyệt.
+- State: done. Chưa push.
+- Next: T38.

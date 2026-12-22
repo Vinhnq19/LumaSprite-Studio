@@ -1,0 +1,41 @@
+{
+  "limits": {
+    "innerInk": 5,
+    "openOutline": 0,
+    "lone": 8,
+    "colours": 26,
+    "twinColours": 0,
+    "rareColours": 0
+  },
+  "twinDistance": 8,
+  "rarePixels": 1,
+  "topdown": {
+    "Courier": "out/review/topdown-courier-v4",
+    "Thợ mỏ": "out/review/topdown-miner-v2"
+  },
+  "exceptions": {
+    "Ông lái đò": {
+      "twinColours": "Owner duyệt ở T16E"
+    },
+    "Cóc đầm": {
+      "innerInk": "Owner duyệt ở T16E, hình nhỏ 48×40"
+    },
+    "Forest Ranger": {
+      "lone": "Owner duyệt ở T13",
+      "twinColours": "Owner duyệt ở T13"
+    },
+    "Balanced Knight": {
+      "lone": "Owner duyệt ở T10"
+    },
+    "Balanced Knight (chạy)": {
+      "innerInk": "Owner chọn giữ clip này ở T10",
+      "lone": "Owner chọn giữ clip này ở T10"
+    },
+    "Courier": {
+      "rareColours": "Owner duyệt ở T34"
+    },
+    "Thợ mỏ": {
+      "twinColours": "Owner duyệt ở T34"
+    }
+  }
+}

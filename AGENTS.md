@@ -37,6 +37,8 @@ task file, not in LOG.md.
   poses, sheets or native frames, and `topdown-character` for characters that move in 8 directions. Clean pixels with
   `scripts/pixel-harmony.ts`. No nearest-neighbour resizing, no upscaling of pixelized art, no paid image/video APIs,
   no local AI models.
+- **Art standard:** new characters follow [`docs/ART_STANDARD.md`](docs/ART_STANDARD.md). Run `node scripts/art-check.ts` before the owner
+  reviews them. Never change approved art to fit it; record an exception in `assets/art-standard.json` instead.
 - Generated sprites stay in `.cache/` (gitignored) and review sheets in `out/review/` until the owner approves.
 - **Commits:** one commit per finished task, straight to `main`, message ends with the attribution line your
   tool requires. Do not push unless the owner asks.
