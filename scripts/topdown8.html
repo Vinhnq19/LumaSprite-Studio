@@ -3,14 +3,14 @@
 <style>
 body{margin:0;background:#1d2326;color:#e8e6df;font:15px/1.5 system-ui;padding:20px;max-width:1040px}
 canvas{image-rendering:pixelated;display:block;border-radius:6px;max-width:100%}
-.bar{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}label{display:flex;gap:6px;align-items:center}
+.bar{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}label[hidden]{display:none!important}label{display:flex;gap:6px;align-items:center}
 </style>
 <h1 style="font-size:20px">Nhân vật top-down 8 hướng</h1>
 <p>Bấm vào sân rồi giữ WASD hoặc phím mũi tên, hai phím cùng lúc để đi chéo.</p>
 <canvas id="play" width="320" height="180" tabindex="0" style="width:960px"></canvas>
 <div class="bar">
 <label>Tốc độ <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1"><span id="rv">1×</span></label>
-<label><input id="same" type="checkbox"> Đi dọc nhanh bằng đi ngang (chân sẽ trượt)</label>
+<label id="sameLabel"><input id="same" type="checkbox"> Đi dọc nhanh bằng đi ngang (chân sẽ trượt)</label>
 <span id="info"></span></div>
 <h2 style="font-size:16px">Đi tại chỗ, đủ 8 hướng</h2>
 <canvas id="all"></canvas>
@@ -41,6 +41,7 @@ function tick(now){
   q.fillStyle='#7f9a6a';q.fillRect(0,0,all.width,H);D.forEach((d,i)=>draw(q,'walk',d,now*rate,i*W+PX,PY));
   rv.textContent=rate+'×';info.textContent='Hướng: '+dir;requestAnimationFrame(tick);
 }
+sameLabel.hidden=META.clips.walk.groundPxPerSecond.horizontal===META.clips.walk.groundPxPerSecond.vertical;
 const rateEl=document.getElementById('rate'),same=document.getElementById('same'),rv=document.getElementById('rv'),info=document.getElementById('info');
 Promise.all(Object.entries(SHEETS).map(([k,s])=>{img[k]=new Image();img[k].src=s;return img[k].decode()})).then(()=>requestAnimationFrame(tick));
 </script></html>

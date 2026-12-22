@@ -22,8 +22,8 @@ public sealed class LumaTopdownActor : MonoBehaviour
     public Clip[] idle, walk;
     /// <summary>Ground pixels a second when walking sideways. At this speed planted feet do not slide.</summary>
     public float pixelsPerSecond;
-    /// <summary>How much shorter a step up or down the screen is, "depth" in the character's profile. 1 walks as fast in every direction, but feet slide.</summary>
-    [Range(0.1f, 1f)] public float depth = 0.5f;
+    /// <summary>How much shorter a step up or down the screen is, "depth" in the character's profile. Feet only stand still when both are the same. 1 walks as fast in every direction.</summary>
+    [Range(0.1f, 1f)] public float depth = 1f;
     /// <summary>Speeds up the walk and its clip together.</summary>
     [Min(0.1f)] public float rate = 1f;
     public bool readKeyboard = true;

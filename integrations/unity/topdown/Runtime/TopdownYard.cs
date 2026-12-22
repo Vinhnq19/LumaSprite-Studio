@@ -8,7 +8,6 @@ public sealed class TopdownYard : MonoBehaviour
     public GameObject map, hero;
     public Vector2Int size = new Vector2Int(320, 224), start = new Vector2Int(120, 48);
 
-    static readonly float[] Rates = { 1f, 1.5f, 2f };
     LumaTopdownActor actor;
     RenderTexture view;
     GUIStyle text;
@@ -56,8 +55,6 @@ public sealed class TopdownYard : MonoBehaviour
 
     void Update()
     {
-        for (int i = 0; i < Rates.Length; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) actor.rate = Rates[i];
-        if (Input.GetKeyDown(KeyCode.V)) actor.depth = actor.depth < 1 ? 1f : 0.5f;
         if (Input.GetKeyDown(KeyCode.R)) Restart();
         if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
         if (trace) Trace();
@@ -66,7 +63,7 @@ public sealed class TopdownYard : MonoBehaviour
     /// <summary>For the key check: one line in the player log whenever something but the position changes.</summary>
     void Trace()
     {
-        string now = $"{actor.Current.name} blocked={actor.Blocked} rate={actor.rate} depth={actor.depth}";
+        string now = $"{actor.Current.name} blocked={actor.Blocked}";
         if (now == traced) return;
         traced = now;
         var at = actor.transform.position * actor.ppu;
@@ -81,6 +78,6 @@ public sealed class TopdownYard : MonoBehaviour
         GUI.DrawTexture(picture, view, ScaleMode.StretchToFill, false);
         text ??= new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
         GUI.Label(new Rect(0, Screen.height - Bar, Screen.width, Bar),
-            $"WASD hoặc phím mũi tên: đi    1 2 3: tốc độ ({actor.rate:0.#}×)    V: đi dọc {(actor.depth < 1 ? "chậm bằng nửa đi ngang" : "nhanh bằng đi ngang")}    R: về chỗ cũ    Esc: thoát", text);
+            "WASD hoặc phím mũi tên: đi    R: về chỗ cũ    Esc: thoát", text);
     }
 }

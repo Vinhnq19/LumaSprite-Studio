@@ -131,3 +131,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: gửi phím thật vào cửa sổ game: đủ 8 hướng, dừng ở vách và mép phải, phím 3, V, R, Esc chạy đúng. Unity EditMode 1/1, PlayMode 10/10. Typecheck và `topdown8-studio.test.ts` đạt; không chạy lại toàn bộ test Node vì chỉ đổi script sân thử. Dựng lần hai từng lỗi vì script chép lồng thư mục, đã sửa.
 - State: waiting-owner — chờ Owner chơi thử và chọn tốc độ. Chưa push.
 - Next: chốt tốc độ và kiểu đi dọc, rồi làm clip chạy và tấn công.
+
+## 2026-12-22 11:11 · Claude · T27 (đóng T26)
+- Done: Owner chơi thử, chọn tốc độ 1,5× và đi dọc nhanh bằng đi ngang. Dựng lại walk với `depth` 1, 60 ms mỗi khung. Đặt `depth` 1 làm mặc định trong `LumaTopdownActor` và skill. Sân thử bỏ phím đổi tốc độ. Bản mới: `out/review/topdown-courier-v2` (có `play/LumaTopdown.exe`), hồ sơ `.cache/sprites/topdown-test/courier-v2.json`. Bản đã duyệt và dự án Studio Courier giữ nguyên.
+- Checks: `topdown8.py build` đạt: trượt chân 0 px khi đi dọc và ngang, 0,9 px khi đi chéo (làm tròn pixel), lề ít nhất 2 px. Phím thật: 8 hướng, dừng ở vách và mép. Unity EditMode 1/1, PlayMode 10/10. Không chạy lại test Node (không đổi TypeScript).
+- State: waiting-owner — bước dọc dài hơn bản đã duyệt, chờ Owner xem. Chưa push.
+- Next: Owner duyệt thì đưa v2 vào Studio, rồi làm clip chạy và tấn công.

@@ -61,14 +61,14 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 
 ```json
 {
- "canvas": [64, 72], "offset": [0, 4], "pivot": [32, 63], "depth": 0.5,
+ "canvas": [64, 72], "offset": [0, 4], "pivot": [32, 63], "depth": 1,
  "colours": {"line": "#..", "sleeve": "#..", "sleeve_dark": "#..", "skin": "#..", "skin_dark": "#..", "cloth": "#..", "cloth_dark": "#.."},
  "far": {"#màu": "#màu tối hơn một bậc, cho tay chân phía xa"},
  "arm": {"length": 10, "radius": 2.3, "cuff": 0.8},
  "leg": {"spread": 5, "hip": 11, "radius": 2.6, "toe": 1},
  "clips": {
   "idle": {"ms": [260, 180, 260, 180], "bob": [0, 0, 1, 1], "arm_bob": [0, 0, 0, 1]},
-  "walk": {"ms": [90, 90, 90, 90, 90, 90, 90, 90], "stride": 6, "lift": 3, "arm": 4, "bob": [1, 0, 0, 0, 1, 0, 0, 0]}
+  "walk": {"ms": [60, 60, 60, 60, 60, 60, 60, 60], "stride": 6, "lift": 3, "arm": 4, "bob": [1, 0, 0, 0, 1, 0, 0, 0]}
  },
  "views": {
   "S":  {"still": "still/00.png", "body": "body/S.png",  "boot": [23, 53, 30, 59], "mid": [31.5, 59], "arms": [{"side": "right", "shoulder": [21, 34], "layer": "over"}, {"side": "left", "shoulder": [42, 34], "layer": "over"}]},
@@ -81,7 +81,7 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 ```
 
 - `boot`: khung `x0, y0, x1, y1` của một chiếc giày trên still, gồm cả viền, là chiếc bên trái ở S và N, chiếc gần ở các góc khác.
-- `depth`: tỉ lệ thu chiều sâu mặt đất. 0.5 nghĩa là bước dọc ngắn bằng nửa bước ngang.
+- `depth`: bước dọc dài bằng bao nhiêu phần bước ngang. Owner chọn ngày 22/12/2026: `1` (đi dọc nhanh bằng đi ngang) và tốc độ 50 px mỗi giây (bước 6, 60 ms mỗi khung).
 - `walk_spread` ở SE và NE phải hẹp. Để rộng như lúc đứng thì chân gần che hết chân xa ở lúc bước dài nhất.
 - Pivot X phải là số nguyên. Thiếu chỗ thì mở canvas, không thu nhỏ người.
 
@@ -95,7 +95,7 @@ Ra `idle.png`, `walk.png` (mỗi hàng một hướng: S, SE, E, NE, N, NW, W, S
 
 Lệnh thoát lỗi khi có màu lạ, mảnh rời, hở viền, pixel lẻ trên 8%, hai khung liền nhau giống hệt, còn dưới 2 px lề, hoặc bàn chân đang chạm đất trượt quá 1 px. **Số đo đạt chưa đủ:** mở `walk-view.png`, xem từng khung của SE và NE (hai chân phải thấy được khi bước dài nhất), tay có rời vai không, chỗ tay vừa rời có lộ mảng sai không.
 
-Trong game, dời nhân vật đúng `groundPxPerSecond` thì chân không trượt. Muốn nhanh hơn thì tăng tốc độ phát clip cùng tỉ lệ. Nếu game cho đi dọc nhanh bằng đi ngang, bàn chân sẽ trượt khi đi dọc: tăng `depth` hoặc chấp nhận.
+Trong game, dời nhân vật đúng `groundPxPerSecond` thì chân không trượt. Muốn nhanh hơn thì tăng tốc độ phát clip cùng tỉ lệ. Với `depth` 1, tốc độ đi dọc và đi ngang bằng nhau.
 
 Báo cáo cho Owner: đường dẫn `index.html`, bảng số đo, phần sửa tay, điểm chưa làm. Owner chấm.
 
@@ -107,7 +107,7 @@ node scripts/topdown8-studio.ts "out/review/<tên>" --name "<Tên>" --id <mã xu
 
 Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng một tag (`idle-S` … `walk-SW`), có collection và mã xuất. Không ghi đè dự án trùng tên. Asset để "chưa duyệt" và giấy phép "Chưa rõ", nên gói là bản nháp (`-draft`). Owner duyệt trong Sản xuất rồi mới xuất bản chính.
 
-Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 0.5) thì chân mới không trượt. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
+Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 1) thì chân mới không trượt. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
 
 **Va chạm.** Bàn chân là một hình viên nhộng 16×6 px quanh pivot. Nhân vật dừng trước ô chặn của bản đồ, hộp va chạm của đạo cụ và nhân vật `LumaTopdownActor` khác, đi chéo thì trượt dọc theo cạnh. Bỏ qua trigger và sàn một chiều của game nhìn ngang. `obstacles` chọn lớp vật lý được chặn, `Blocked` cho biết bước vừa rồi có vướng, `Teleport` đặt nhân vật tới chỗ mới. Lớp bản đồ phải bật va chạm và ô phải là "solid" trong Studio.
 

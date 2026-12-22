@@ -21,6 +21,7 @@
 | **Agents propose edits, owner accepts** (T16A2) | One layer per handover, pixels only. The owner's later pixels are kept unless the owner chooses the draft. |
 | **Character proportions** (2026-12-19, T16E) | New side-view adults follow the ferryman's proportions at 56 px hat to sole (ferryman 60, Ranger ~53): head with hat ~1/3 height, face ≥ 8 px high and 9 px wide. Approved characters keep their size. Choose canvas separately with 2 px free after the widest frame; enlarge canvas, never shrink the figure. See `sprite-pipeline` skill, "Chuẩn tỉ lệ nhân vật". |
 | **T17C limb drawing** (2026-12-20) | New characters draw limbs from joints (`sprite-pipeline` skill, section 8; reference rig in [`docs/tasks/T17C/rig.py`](tasks/T17C/rig.py)). |
+| **Top-down walk** (2026-12-22, T26) | 50 px a second (1.5x the first trial), as fast up and down as sideways: `depth` 1 in the profile and in `LumaTopdownActor`. |
 | **Unity game bar** (2026-12-20) | Good enough to show; faults that do not affect the task may stay. |
 | **Licences** (2026-12-20) | Code: MIT with Commons Clause (use and change freely, do not sell it), [`LICENSE`](../LICENSE). Project art and sounds: all rights reserved, [`LICENSE-ART.md`](../LICENSE-ART.md). Knight base and old RPG props: CC0. Set origin and licence per asset and never guess one; a new asset stays `"Chưa rõ"` until the owner decides. |
 | **Antigravity routing** (2026-12-20) | Call Antigravity only through `agy_task.py` with small packets. Codex Sol takes over only when the weekly quota is gone. |
