@@ -1,7 +1,8 @@
-# Imports a package made by scripts/topdown8-studio.ts into a real Unity project, then walks the character in 8 directions.
+# Imports a package into a real Unity project, then walks the character in 8 directions.
+# With the package of scripts/topdown8-yard.ts it also tests walls, props and drawing order; with one of topdown8-studio.ts those are skipped.
 param(
   [Parameter(Mandatory)][string]$Zip,
-  [string]$Out = '.cache/t24',
+  [string]$Out = '.cache/t25',
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,7 @@ try {
   [IO.File]::WriteAllText("$project/Packages/manifest.json", (@{ dependencies = $packages } | ConvertTo-Json))
   foreach ($folder in 'Runtime', 'Editor') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $assets -Recurse -Force }
   # Only the top-down tests: the other tests need their own packages.
-  foreach ($file in 'EditMode/E8EditMode.asmdef', 'EditMode/LumaTopdownImportTests.cs', 'PlayMode/E8PlayMode.asmdef', 'PlayMode/LumaTopdownPlayModeTests.cs') {
+  foreach ($file in 'EditMode/E8EditMode.asmdef', 'EditMode/LumaTopdownImportTests.cs', 'PlayMode/E8PlayMode.asmdef', 'PlayMode/LumaTopdownPlayModeTests.cs', 'PlayMode/LumaTopdownYardTests.cs') {
     $dest = Join-Path $assets "Tests/$file"
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Tests/$file") -Destination $dest -Force
@@ -47,7 +48,7 @@ try {
       Write-Output "$($case.result) $($case.name)"
       if ($case.failure) { Write-Output $case.failure.message.InnerText }
     }
-    if ($run.result -ne 'Passed' -or [int]$run.passed -eq 0 -or $run.passed -ne $run.total) { throw "$mode $($run.result) $($run.passed)/$($run.total): $log" }
+    if ([int]$run.failed -gt 0 -or [int]$run.passed -eq 0) { throw "$mode $($run.result) $($run.passed)/$($run.total): $log" }
     Write-Output "$mode PASS $($run.passed)/$($run.total)"
   }
 } finally { $env:LUMA_TOPDOWN_ZIP = $null; $env:LUMA_TOPDOWN_SHOT = $null; Pop-Location }

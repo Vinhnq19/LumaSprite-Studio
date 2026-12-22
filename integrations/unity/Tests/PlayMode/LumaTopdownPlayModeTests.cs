@@ -14,6 +14,14 @@ public sealed class LumaTopdownPlayModeTests
 {
     static readonly Vector2[] Keys = { new Vector2(0, -1), new Vector2(1, -1), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(-1, 1), new Vector2(-1, 0), new Vector2(-1, -1) };
 
+    /// <summary>A character left in the scene would stand in the way of the next test.</summary>
+    [TearDown]
+    public void Clear()
+    {
+        foreach (var actor in UnityEngine.Object.FindObjectsByType<LumaTopdownActor>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(actor.gameObject);
+        foreach (var camera in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(camera.gameObject);
+    }
+
     static LumaTopdownActor Spawn(Vector3 at)
     {
         string path = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(p => p.Contains("/TopdownPrefabs/"));
@@ -47,7 +55,7 @@ public sealed class LumaTopdownPlayModeTests
             actor.Move = Vector2.zero;
             actor.Advance(0.01f);
             Assert.AreEqual("idle-" + LumaTopdownActor.Directions[d], actor.Current.name, "stands facing the way it walked");
-            UnityEngine.Object.Destroy(actor.gameObject);
+            UnityEngine.Object.DestroyImmediate(actor.gameObject);
         }
         yield return null;
     }
@@ -64,7 +72,7 @@ public sealed class LumaTopdownPlayModeTests
         actor.Advance(0.001f);
         Assert.AreEqual("walk-NE", actor.Current.name);
         Assert.AreEqual(frame, actor.Frame);
-        UnityEngine.Object.Destroy(actor.gameObject);
+        UnityEngine.Object.DestroyImmediate(actor.gameObject);
         yield return null;
     }
 

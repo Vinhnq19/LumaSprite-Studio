@@ -119,3 +119,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: Unity 6000.3.21f1: EditMode 1/1, PlayMode 3/3 (clip, tốc độ và vị trí ở 8 hướng, rẽ hướng giữ nhịp chân, ảnh chụp). `npm test` 493 ca, 491 đạt, 0 lỗi, 2 TODO. Typecheck đạt. Đã mở dự án trong Studio. Chưa dựng lại game Mistfen; chưa thử phím bấm thật trong Unity.
 - State: done. Chưa push. Asset chưa duyệt trong Sản xuất, giấy phép "Chưa rõ", nên gói là bản nháp.
 - Next: Owner duyệt asset và chọn giấy phép trong Sản xuất, rồi chọn clip tiếp theo (chạy, tấn công) hoặc va chạm và thứ tự vẽ theo Y.
+
+## 2026-12-22 10:54 · Claude · T25
+- Done: Owner bảo làm va chạm trước. `LumaTopdownActor` có chân 16×6 px, dừng và trượt theo ô chặn, đạo cụ và nhân vật khác, tự thoát khi kẹt trong vật. `LumaTopdownSort` vẽ theo chân; trình nhập gắn cho đạo cụ có hộp va chạm, chỉ trong gói có nhân vật top-down. Sân thử `scripts/topdown8-yard.ts`.
+- Checks: Unity 6000.3.21f1: EditMode 1/1, PlayMode 10/10. Lần chạy đầu hỏng 1 test vì test vẽ hình bỏ quên nhân vật trong cảnh, đã dọn cảnh sau mỗi test. Node 493 ca, 491 đạt, 0 lỗi, 2 TODO. Typecheck đạt. Chưa dựng lại game Mistfen (gói của game không có nhân vật top-down nên đường mới không chạy). Chưa thử phím bấm thật.
+- State: done. Chưa push.
+- Next: Owner chọn: clip chạy và tấn công, hoặc bản chơi thử top-down trên máy.

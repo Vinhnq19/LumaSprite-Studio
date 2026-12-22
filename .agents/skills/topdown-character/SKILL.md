@@ -107,9 +107,18 @@ node scripts/topdown8-studio.ts "out/review/<tên>" --name "<Tên>" --id <mã xu
 
 Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng một tag (`idle-S` … `walk-SW`), có collection và mã xuất. Không ghi đè dự án trùng tên. Asset để "chưa duyệt" và giấy phép "Chưa rõ", nên gói là bản nháp (`-draft`). Owner duyệt trong Sản xuất rồi mới xuất bản chính.
 
-Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 0.5) thì chân mới không trượt. Chưa có va chạm và thứ tự vẽ theo Y, game tự thêm. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
+Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 0.5) thì chân mới không trượt. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
 
-Kiểm: `pwsh -File integrations/unity/run-topdown.ps1 -Zip <gói>` (mỗi lần một Unity Editor).
+**Va chạm.** Bàn chân là một hình viên nhộng 16×6 px quanh pivot. Nhân vật dừng trước ô chặn của bản đồ, hộp va chạm của đạo cụ và nhân vật `LumaTopdownActor` khác, đi chéo thì trượt dọc theo cạnh. Bỏ qua trigger và sàn một chiều của game nhìn ngang. `obstacles` chọn lớp vật lý được chặn, `Blocked` cho biết bước vừa rồi có vướng, `Teleport` đặt nhân vật tới chỗ mới. Lớp bản đồ phải bật va chạm và ô phải là "solid" trong Studio.
+
+**Trước hay sau.** Ai có chân thấp hơn trên màn hình thì vẽ đè lên. Khi gói có nhân vật top-down, trình nhập tự gắn `LumaTopdownSort` cho đạo cụ có hộp va chạm. Đạo cụ không có hộp va chạm (thảm, vết bẩn) luôn nằm dưới chân. Phần cao của tường và mái đặt ở lớp bản đồ "overhead". Tự thêm vật vào cảnh thì gắn `LumaTopdownSort` và đặt sorting order 10. Camera giữ cách sắp mặc định.
+
+Kiểm:
+
+```powershell
+node scripts/topdown8-yard.ts "out/review/<tên>" --id <mã xuất>   # sân thử có tường, ao, rương, thùng, cây
+pwsh -File integrations/unity/run-topdown.ps1 -Zip .cache/t25/yard.zip   # mỗi lần một Unity Editor
+```
 
 ## Chưa có
 
