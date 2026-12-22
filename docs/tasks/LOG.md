@@ -237,3 +237,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: giải mã bốn GIF, mọi khung khớp hình đã duyệt, thời lượng khớp bản cũ.
 - State: done.
 - Next: T40, sao lưu và push.
+
+## 2026-12-22 14:35 · Claude · T40
+- Done: bản sao lưu `D:/LumaSprite-Backup/LumaSprite-sao-luu-2026-12-22-b.zip`, cùng danh sách loại trừ của T21 và T31, có courier v6, thợ mỏ v4 và mã tới T39. Giữ hai bản trước. Sửa hướng dẫn trong gói: `LumaMarsh.exe` chỉ có ở bản 2026-12-20.
+- Checks: khôi phục thử bằng `khoi-phuc.ps1`: 12.227 tệp đúng mã kiểm, giờ 11 thư mục nháp đúng, không có hình Warrior, typecheck và `art-check` đạt, courier v6 và thợ mỏ v4 dựng lại giống từng byte, hai dự án Studio mở được và còn dấu duyệt. Đã xóa thư mục thử.
+- State: done. Đẩy `main` lên GitHub.
+- Next: Owner chọn việc tiếp theo. Ba bản sao lưu đều nằm trên ổ D, nên chép một bản sang nơi khác.
