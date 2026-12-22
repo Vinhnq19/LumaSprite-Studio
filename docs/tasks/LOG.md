@@ -101,3 +101,15 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: phần đã xóa chỉ còn trong `LumaSprite-sao-luu-2026-12-20.zip`, đừng ghi đè tệp đó.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-22 10:15 · Claude, Codex · T23
+- Done: Owner yêu cầu thử khả năng làm nhân vật top-down đi 8 hướng, thiếu thì thêm workflow. Thử đường cũ: `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn, `sculta_bake` báo lỗi khi gọi hướng chéo; `animate.ts` không có preset đi bộ, preset `run` cần 4 key mỗi hướng. Codex ImageGen tạo một ảnh concept 5 góc; Forge và pixel-harmony làm sạch 1:1. Thêm `scripts/topdown8.py` (`views`, `stills`, `build`), trang xem `scripts/topdown8.html`, skill `topdown-character` ở cả `.claude` và `.agents`. Bản thử "courier" 57 px, ô 64×72: idle 4 khung, walk 8 khung, 8 hướng, ở `.cache/sprites/topdown-test` và `out/review/topdown-courier`.
+- Checks: `topdown8.py build`: 22 màu, 0 px hở viền, 0 mảnh rời, pixel lẻ tối đa 4,0%, trượt chân tối đa 0,9 px, lề ít nhất 5 px. Trang xem: 8 tổ hợp phím ra đúng 8 hướng. Typecheck đạt. `npm test` 492 ca, 490 đạt, 0 lỗi, 2 TODO. Chưa thử nhập Studio hay Unity.
+- State: waiting-owner — chờ Owner chấm hình và chuyển động. Chưa commit.
+- Next: Owner mở `out/review/topdown-courier/index.html`. Nếu duyệt thì commit (skill trong `.agents` cần `git add -f`), rồi chọn clip tiếp theo hoặc đường nhập Studio/Unity.
+
+## 2026-12-22 10:33 · Claude · T23
+- Done: Owner duyệt bản thử courier (idle và walk, 8 hướng). Commit skill, script và trang xem.
+- Checks: không đổi mã sau lần kiểm trước.
+- State: done. Chưa push. Hình, hồ sơ khớp và script vẽ thân của courier chỉ có trên máy, ở `.cache/sprites/topdown-test` (nguồn) và `out/review/topdown-courier` (bản duyệt), đừng xóa khi dọn dữ liệu.
+- Next: Owner chọn việc tiếp theo: nhập courier vào Studio/Unity, hoặc thêm clip chạy và tấn công.

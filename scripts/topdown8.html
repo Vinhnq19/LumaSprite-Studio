@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Nhân vật top-down 8 hướng</title>
+<style>
+body{margin:0;background:#1d2326;color:#e8e6df;font:15px/1.5 system-ui;padding:20px;max-width:1040px}
+canvas{image-rendering:pixelated;display:block;border-radius:6px;max-width:100%}
+.bar{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}label{display:flex;gap:6px;align-items:center}
+</style>
+<h1 style="font-size:20px">Nhân vật top-down 8 hướng</h1>
+<p>Bấm vào sân rồi giữ WASD hoặc phím mũi tên, hai phím cùng lúc để đi chéo.</p>
+<canvas id="play" width="320" height="180" tabindex="0" style="width:960px"></canvas>
+<div class="bar">
+<label>Tốc độ <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1"><span id="rv">1×</span></label>
+<label><input id="same" type="checkbox"> Đi dọc nhanh bằng đi ngang (chân sẽ trượt)</label>
+<span id="info"></span></div>
+<h2 style="font-size:16px">Đi tại chỗ, đủ 8 hướng</h2>
+<canvas id="all"></canvas>
+<script>
+const META=/*META*/, SHEETS=/*SHEETS*/;
+const [W,H]=META.cell,[PX,PY]=META.pivot,D=META.directions,img={};
+const at=(c,t)=>{const ms=META.clips[c].ms;t%=ms.reduce((a,b)=>a+b);let i=0;while(t>=ms[i])t-=ms[i++];return i};
+const draw=(g,c,d,t,x,y)=>g.drawImage(img[c],at(c,t)*W,D.indexOf(d)*H,W,H,Math.round(x)-PX,Math.round(y)-PY,W,H);
+const keys=new Set(),play=document.getElementById('play'),g=play.getContext('2d'),all=document.getElementById('all'),q=all.getContext('2d');
+all.width=W*8;all.height=H;all.style.width=W*16+'px';
+const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
+addEventListener('keydown',e=>{if(map[e.code]){keys.add(map[e.code]);if(document.activeElement===play)e.preventDefault()}});
+addEventListener('keyup',e=>keys.delete(map[e.code]));addEventListener('blur',()=>keys.clear());
+let x=160,y=110,dir='S',t=0,last=0;
+function tick(now){
+  const dt=Math.min(50,now-last),rate=+rateEl.value;last=now;
+  const dx=keys.has('r')-keys.has('l'),dy=keys.has('d')-keys.has('u'),walk=!!(dx||dy),v=META.clips.walk.groundPxPerSecond;
+  if(walk){
+    const k=dx&&dy?Math.SQRT1_2:1,s=dt/1000*rate*k,vy=same.checked?v.horizontal:v.vertical;
+    x=Math.max(16,Math.min(304,x+dx*v.horizontal*s));y=Math.max(62,Math.min(172,y+dy*vy*s));
+    dir=(dy<0?'N':dy>0?'S':'')+(dx>0?'E':dx<0?'W':'');
+  }
+  t=walk===tick.walk?t+dt*(walk?rate:1):0;tick.walk=walk;
+  g.fillStyle='#7f9a6a';g.fillRect(0,0,320,180);g.fillStyle='#76915f';
+  for(let j=0;j<12;j++)for(let i=0;i<20;i++)if(i+j&1)g.fillRect(i*16,j*16,16,16);
+  g.fillStyle='rgba(20,25,20,.35)';g.beginPath();g.ellipse(Math.round(x),Math.round(y)-2,11,4,0,0,7);g.fill();
+  draw(g,walk?'walk':'idle',dir,t,x,y);
+  q.fillStyle='#7f9a6a';q.fillRect(0,0,all.width,H);D.forEach((d,i)=>draw(q,'walk',d,now*rate,i*W+PX,PY));
+  rv.textContent=rate+'×';info.textContent='Hướng: '+dir;requestAnimationFrame(tick);
+}
+const rateEl=document.getElementById('rate'),same=document.getElementById('same'),rv=document.getElementById('rv'),info=document.getElementById('info');
+Promise.all(Object.entries(SHEETS).map(([k,s])=>{img[k]=new Image();img[k].src=s;return img[k].decode()})).then(()=>requestAnimationFrame(tick));
+</script></html>

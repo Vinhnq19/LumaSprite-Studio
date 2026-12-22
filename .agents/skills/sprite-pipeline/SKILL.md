@@ -7,7 +7,7 @@ description: Tạo sprite nhân vật pixel art từ một mô tả, nhiều kí
 
 Gọi một lần, ví dụ `$sprite-pipeline subject="young male ranger, green hood, leather armor, brown boots, short bow" name=forest-ranger sizes=32,64,128`. Trong Claude Code dùng `/sprite-pipeline` với cùng đầu vào.
 
-Chạy liền mạch, không hỏi giữa chừng. Mặc định `view=side` (cũng có `top-down`), `sizes=32,64`, tên slug ASCII từ nhân vật, subject từ mô tả hoặc "young fantasy traveler". Ghi các mặc định. Chỉ dừng khi cùng một bước lỗi hai lần liên tiếp. Sau lỗi đầu, đọc lỗi, sửa nguyên nhân và thử lại vào thư mục mới. Nếu lỗi lần hai, ghi bước, lỗi, đường dẫn và kết quả dở vào report. Dấu hiệu hình ảnh cần sửa dẫn tới bước sửa bên dưới. Không lặp vô hạn.
+Nhân vật nhìn từ trên xuống cần di chuyển nhiều hướng: dùng skill `topdown-character`. Chạy liền mạch, không hỏi giữa chừng. Mặc định `view=side` (cũng có `top-down`), `sizes=32,64`, tên slug ASCII từ nhân vật, subject từ mô tả hoặc "young fantasy traveler". Ghi các mặc định. Chỉ dừng khi cùng một bước lỗi hai lần liên tiếp. Sau lỗi đầu, đọc lỗi, sửa nguyên nhân và thử lại vào thư mục mới. Nếu lỗi lần hai, ghi bước, lỗi, đường dẫn và kết quả dở vào report. Dấu hiệu hình ảnh cần sửa dẫn tới bước sửa bên dưới. Không lặp vô hạn.
 
 ## Chuẩn bị
 

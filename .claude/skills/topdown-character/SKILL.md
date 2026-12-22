@@ -1,0 +1,104 @@
+---
+name: topdown-character
+description: Tạo nhân vật pixel art nhìn từ trên xuống (top-down, 3/4), đi và đứng đủ 8 hướng, từ một mô tả. Dùng một concept 5 góc, pixel-harmony và bộ khớp scripts/topdown8.py. Dùng sprite-pipeline cho nhân vật nhìn ngang hoặc ảnh tĩnh một góc.
+---
+
+# topdown-character
+
+Ví dụ: `/topdown-character subject="young courier, red scarf, blue tunic, leather backpack" name=courier`.
+
+Vẽ 5 góc S, SE, E, NE, N. Ba góc NW, W, SW là bản lật gương, trễ nửa chu kỳ để cùng một chân dẫn ở mọi hướng. Đầu và thân chép nguyên pixel từ concept đã làm sạch. Tay chân do mã vẽ từ một bộ khớp chung, chiếu theo góc quay, nên nhịp bước khớp nhau giữa các hướng.
+
+Theo luật chung của `sprite-pipeline` (công cụ tạo ảnh được phép, không API trả phí, không phóng to, không nearest). Dữ liệu chạy ở `.cache/sprites/<tên>/`, bản giao ở `out/review/<tên>/`. Chỉ Owner chấm mỹ thuật. Không commit hay nhập vào Studio trước khi được duyệt.
+
+```powershell
+$run='.cache/sprites/courier'
+$forge='D:/LumaSprite-Tools/Agent-Sprite-Forge'
+$py="$forge/.venv/Scripts/python.exe"
+$td='scripts/topdown8.py'
+```
+
+## 1. Concept: một ảnh, 5 góc
+
+Gọi Codex ImageGen như mục "Gọi tạo ảnh" của `sprite-pipeline`, đúng một ảnh khổ ngang, không ảnh tham chiếu. Tạo 5 góc trong **một** ảnh để giữ cùng thiết kế và cùng cỡ.
+
+```text
+pixel art sprite sheet, each pixel a clear square block, 1px dark outline, flat #FF00FF background, big flat shapes, max 3 tones per material.
+One game character drawn five times in a single horizontal row, same size, same feet line, wide empty space between the figures. Each figure is about 100 pixels tall.
+Character: {subject}. No weapon. Left-right symmetric outfit.
+Camera: high three-quarter top-down view as in classic top-down action RPGs, camera tilted down about 40 degrees, the top of the head clearly visible, legs foreshortened. About 3 heads tall, large readable head, clear eyes.
+The five figures show the same neutral standing pose turned in 45 degree steps, from left to right:
+1 facing the viewer (south), 2 turned to the lower right (south-east), 3 facing right in profile (east), 4 turned to the upper right, seen from behind (north-east), 5 seen from behind (north).
+No ground shadow, gradients, anti-aliasing, texture noise, text, labels or grid lines.
+```
+
+Kiểm: đúng 5 người, đúng thứ tự, góc 2–4 đều quay sang **phải**, đồ mặc đối xứng. Sai thì tạo lại. Đồ lệch một bên (kiếm, túi đeo chéo) sẽ đổi bên khi lật gương. Nhân vật như vậy cần 8 góc riêng, bộ dựng chưa hỗ trợ, phải báo Owner.
+
+## 2. Làm sạch, giữ tỉ lệ 1:1
+
+```powershell
+& $py "$forge/skills/generate2dsprite/scripts/pixel_look.py" master --image "$run/concept.png" --proportions blocks --colors 32 --output-dir "$run/master"
+& $py -I $td views "$run/master/master.png" --out "$run/views"
+node scripts/pixel-harmony.ts analyze "$run/views" --out "$run/views/materials.json"
+# Nhóm lại vật liệu như bước 3 của sprite-pipeline. Nhóm tự động hay gộp tóc, da và da thuộc làm một.
+node scripts/pixel-harmony.ts render-clip "$run/views" --materials "$run/views/materials.json" --sizes <số do views in ra> --margin 4 --out "$run/render"
+& $py -I $td stills "$run/render/<số đó>" --like "$run/views" --out "$run/still"
+```
+
+Đưa **cả hàng** vào Forge một lần để 5 góc chung một lưới. `views` in ra cỡ render giữ 1:1. `stills` dừng nếu hình bị co giãn. Cỡ nhân vật là số hàng ImageGen thực vẽ (người mẫu yêu cầu 100, ra 57). Muốn cỡ khác thì tạo lại concept.
+
+## 3. Thân không tay chân
+
+Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa lưới, `from-grid` ra `body/<góc>.png`, cùng canvas với still.
+
+- Xóa hai tay và mọi thứ dưới gấu áo. Đóng gấu áo bằng một hàng viền.
+- Vẽ phần tay đang che: áo tông tối, dây đeo, thắt lưng. Lúc vung tay chỗ này sẽ lộ.
+- Kiểm nét thừa của bàn tay cũ quanh gấu áo.
+
+## 4. Hồ sơ khớp
+
+`$run/<tên>.json`, đường dẫn tính từ thư mục chứa file. Tọa độ theo still, `offset` dời lên canvas đích. Số dưới đây là của người mẫu cao 57 px, dùng làm điểm bắt đầu.
+
+```json
+{
+ "canvas": [64, 72], "offset": [0, 4], "pivot": [32, 63], "depth": 0.5,
+ "colours": {"line": "#..", "sleeve": "#..", "sleeve_dark": "#..", "skin": "#..", "skin_dark": "#..", "cloth": "#..", "cloth_dark": "#.."},
+ "far": {"#màu": "#màu tối hơn một bậc, cho tay chân phía xa"},
+ "arm": {"length": 10, "radius": 2.3, "cuff": 0.8},
+ "leg": {"spread": 5, "hip": 11, "radius": 2.6, "toe": 1},
+ "clips": {
+  "idle": {"ms": [260, 180, 260, 180], "bob": [0, 0, 1, 1], "arm_bob": [0, 0, 0, 1]},
+  "walk": {"ms": [90, 90, 90, 90, 90, 90, 90, 90], "stride": 6, "lift": 3, "arm": 4, "bob": [1, 0, 0, 0, 1, 0, 0, 0]}
+ },
+ "views": {
+  "S":  {"still": "still/00.png", "body": "body/S.png",  "boot": [23, 53, 30, 59], "mid": [31.5, 59], "arms": [{"side": "right", "shoulder": [21, 34], "layer": "over"}, {"side": "left", "shoulder": [42, 34], "layer": "over"}]},
+  "SE": {"still": "still/01.png", "body": "body/SE.png", "boot": [24, 53, 32, 59], "mid": [31.5, 59], "walk_spread": 0.5, "arms": [{"side": "left", "shoulder": [39, 33], "layer": "under", "far": true}, {"side": "right", "shoulder": [25, 35], "layer": "over"}]},
+  "E":  {"still": "still/02.png", "body": "body/E.png",  "boot": [27, 53, 37, 59], "mid": [31.5, 59], "arms": [{"side": "left", "shoulder": [31, 35], "layer": "under", "far": true}, {"side": "right", "shoulder": [30, 35], "layer": "over"}]},
+  "NE": {"still": "still/03.png", "body": "body/NE.png", "boot": [30, 53, 39, 59], "mid": [31.5, 59], "walk_spread": 0.5, "arms": [{"side": "left", "shoulder": [25, 35], "layer": "under", "far": true}, {"side": "right", "shoulder": [37, 35], "layer": "over"}]},
+  "N":  {"still": "still/04.png", "body": "body/N.png",  "boot": [23, 53, 30, 59], "mid": [31.5, 59], "arms": [{"side": "left", "shoulder": [21, 34], "layer": "under"}, {"side": "right", "shoulder": [42, 34], "layer": "under"}]}
+ }
+}
+```
+
+- `boot`: khung `x0, y0, x1, y1` của một chiếc giày trên still, gồm cả viền, là chiếc bên trái ở S và N, chiếc gần ở các góc khác.
+- `depth`: tỉ lệ thu chiều sâu mặt đất. 0.5 nghĩa là bước dọc ngắn bằng nửa bước ngang.
+- `walk_spread` ở SE và NE phải hẹp. Để rộng như lúc đứng thì chân gần che hết chân xa ở lúc bước dài nhất.
+- Pivot X phải là số nguyên. Thiếu chỗ thì mở canvas, không thu nhỏ người.
+
+## 5. Dựng, kiểm, giao
+
+```powershell
+& $py -I $td build "$run/<tên>.json" --out "out/review/<tên>"
+```
+
+Ra `idle.png`, `walk.png` (mỗi hàng một hướng: S, SE, E, NE, N, NW, W, SW), GIF, `index.html` để điều khiển bằng WASD, và `topdown8.json` (pivot, thời lượng, tốc độ mặt đất).
+
+Lệnh thoát lỗi khi có màu lạ, mảnh rời, hở viền, pixel lẻ trên 8%, hai khung liền nhau giống hệt, còn dưới 2 px lề, hoặc bàn chân đang chạm đất trượt quá 1 px. **Số đo đạt chưa đủ:** mở `walk-view.png`, xem từng khung của SE và NE (hai chân phải thấy được khi bước dài nhất), tay có rời vai không, chỗ tay vừa rời có lộ mảng sai không.
+
+Trong game, dời nhân vật đúng `groundPxPerSecond` thì chân không trượt. Muốn nhanh hơn thì tăng tốc độ phát clip cùng tỉ lệ. Nếu game cho đi dọc nhanh bằng đi ngang, bàn chân sẽ trượt khi đi dọc: tăng `depth` hoặc chấp nhận.
+
+Báo cáo cho Owner: đường dẫn `index.html`, bảng số đo, phần sửa tay, điểm chưa làm. Owner chấm.
+
+## Chưa có
+
+Chạy, tấn công, vũ khí, đồ mặc lệch bên. Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.
