@@ -125,18 +125,25 @@ class Rig:
         x = near(fx - (pw - 1) / 2 + leg.get('toe', 0) * math.sin(yaw))
         y = near(fy) - ph + 1
         hip = (hx, floor + spread * 0.5 - leg['hip'] + dy)
-        cloth, _, dx = self.capsule(hip, (fx, min(y + 1, self.h)), leg['radius'])
-        cloth &= self.yy <= y + 1
         layer = np.zeros_like(grid)
-        layer[self.ring(cloth) & (self.yy <= y + 1)] = self.ink['line']
-        layer[cloth] = self.ink['cloth']
-        layer[cloth & (dx >= leg['radius'] - 1.2)] = self.ink['cloth_dark']
+        self.thigh_and_shin(layer, hip, (fx, min(y + 1, self.h)), y, d)
         self.blit(layer, piece, x, y)
         if far:
-            self.shade(layer, layer[:, :, 3] > 0)
+            self.away(layer)
         m = layer[:, :, 3] > 0
         grid[m] = layer[m]
         return x, y + ph - 1
+
+    def thigh_and_shin(self, layer, hip, ankle, y, d):
+        r = self.p['leg']['radius']
+        cloth, _, dx = self.capsule(hip, ankle, r)
+        cloth &= self.yy <= y + 1
+        layer[self.ring(cloth) & (self.yy <= y + 1)] = self.ink['line']
+        layer[cloth] = self.ink['cloth']
+        layer[cloth & (dx >= r - 1.2)] = self.ink['cloth_dark']
+
+    def away(self, layer):
+        self.shade(layer, layer[:, :, 3] > 0)
 
     def lean(self, d, px):
         """The body with its head (everything above the neck row) moved towards where it faces."""
@@ -325,6 +332,171 @@ class Rig:
         return out
 
 
+class SoftRig(Rig):
+    """Profile "style": "soft". Limbs taper, bend at the elbow and knee, and are lit from the upper left in every direction.
+    Ink stays on the outside of the figure and around the eyes; where parts meet inside it, a dark tone of the material is used."""
+    def __init__(self, path):
+        super().__init__(path)
+        self.light = 1  # -1 while drawing a view that will be mirrored, so that it is lit from the upper left afterwards
+        tones = {tuple(int(v) for v in c) for d in YAW for g in (self.body[d], self.boot[d]) for c in g[g[:, :, 3] > 0]}
+        tones |= {c for k, c in self.ink.items() if not k.startswith('trail')} | set(self.far.values())
+        given = {rgba(a): rgba(b) for a, b in self.p.get('seam', {}).items()}
+        self.seam = {c: given.get(c) or self.darker(c, tones) for c in tones if c != self.ink['line']}
+        self.metal = {self.ink[k] for k in ('steel', 'steel_dark', 'guard', 'wood', 'trail', 'trail_dark') if k in self.ink}
+        self.tool, self.chin = np.zeros((self.h, self.w), bool), 0
+        self.face = {self.ink['skin'], self.ink['skin_dark']} | {rgba(c) for c in self.p.get('face', [])}
+
+    def darker(self, c, tones):
+        """The tone of the palette closest to a 45% darker version of this one. Ink when there is none."""
+        want = [v * 0.55 for v in c[:3]]
+        found = [t for t in tones if luma(t) < luma(c) * 0.8]
+        return min(found, key=lambda t: sum((a - b) ** 2 for a, b in zip(t, want)), default=self.ink['line'])
+
+    def limb(self, a, b, r0, r1):
+        """A capsule that tapers from r0 to r1, and how much each pixel faces the light (-1 to 1)."""
+        vx, vy = b[0] - a[0], b[1] - a[1]
+        t = np.clip(((self.xx - a[0]) * vx + (self.yy - a[1]) * vy) / (vx * vx + vy * vy or 1e-6), 0, 1)
+        dx, dy, r = self.xx - a[0] - t * vx, self.yy - a[1] - t * vy, r0 + (r1 - r0) * t
+        return dx * dx + dy * dy <= r * r, (-0.62 * self.light * dx - 0.78 * dy) / r
+
+    def tone(self, layer, mask, facing, name):
+        layer[mask] = self.ink[name]
+        for part, key in ((facing < -0.38, name + '_dark'), (facing > 0.55, name + '_light')):
+            if key in self.ink:
+                layer[clusters(mask & part, 4)] = self.ink[key]
+
+    def away(self, layer):
+        """The far limb: no light tone, everything one step darker."""
+        for name in ('sleeve', 'skin', 'cloth'):
+            if name + '_light' in self.ink:
+                layer[np.all(layer == self.ink[name + '_light'], axis=2)] = self.ink[name]
+        self.shade(layer, layer[:, :, 3] > 0)
+
+    def arm(self, grid, d, arm, swing, dy, bend=0, reach=None):
+        k, yaw = self.p['depth'], math.radians(YAW[d])
+        length, r = self.p['arm']['length'], self.p['arm']['radius']
+        sx, sy = arm['shoulder'][0] + self.off[0], arm['shoulder'][1] + self.off[1] + dy
+
+        def at(forward, down):
+            return sx + forward * math.sin(yaw) + arm.get('out', 0), sy + down + forward * math.cos(yaw) * k
+        if reach:  # a hand put somewhere by an attack; the elbow hangs a little
+            elbow, hand = ((sx + reach[0]) / 2, (sy + reach[1]) / 2 + 1.5), reach
+        else:
+            turn = math.radians(max(bend, 14 if swing > 0 else 4))
+            a = math.asin(max(-1, min(1, swing / length))) - (0 if bend else turn / 3)
+            ef, ed = length / 2 * math.sin(a), length / 2 * math.cos(a)
+            elbow, hand = at(ef, ed), at(ef + length / 2 * math.sin(a + turn), ed + length / 2 * math.cos(a + turn))
+            hand = near(hand[0]), near((hand[1] + elbow[1]) / 2 if bend and math.cos(yaw) < -0.9 else hand[1])
+        upper, f1 = self.limb((sx, sy), elbow, r + 0.35, r)
+        lower, f2 = self.limb(elbow, hand, r, r - 0.35)
+        fist, f3 = self.limb(hand, hand, r + 0.15, r + 0.15)
+        layer, sleeve = np.zeros_like(grid), upper | lower
+        self.tone(layer, sleeve, np.where(upper, f1, np.minimum(f2, 0.5)), 'sleeve')  # the light tone stays on the upper arm
+        layer[self.ring(fist) & sleeve] = self.ink['sleeve_dark']
+        self.tone(layer, fist, f3, 'skin')
+        if arm.get('far'):
+            self.away(layer)
+        # No line over the shoulder where it lies on the body: the sleeve belongs to the coat.
+        joined = ((self.xx - sx) ** 2 + (self.yy - sy) ** 2 <= (r + 1.6) ** 2) & (self.yy <= sy + 0.5) & (grid[:, :, 3] > 0)
+        layer[self.ring(sleeve | fist) & ~joined] = self.ink['line']
+        m = layer[:, :, 3] > 0
+        grid[m] = layer[m]
+
+    def thigh_and_shin(self, layer, hip, ankle, y, d):
+        """Both parts together are 12% longer than the standing leg, so the knee bends forward when the foot comes closer."""
+        r, forward = self.p['leg']['radius'], math.sin(math.radians(YAW[d]))
+        whole = 1.12 * (self.p['leg']['hip'] - self.boot[d].shape[0] + 2)
+        vx, vy = ankle[0] - hip[0], ankle[1] - hip[1]
+        n = math.hypot(vx, vy) or 1e-6
+        out = min(3.5, math.sqrt(max(0, whole * whole - n * n)) / 2) * forward
+        knee = (hip[0] + ankle[0]) / 2 + out * vy / n, (hip[1] + ankle[1]) / 2 - out * vx / n
+        thigh, f1 = self.limb(hip, knee, r + 0.2, r)
+        shin, f2 = self.limb(knee, ankle, r, r - 0.3)
+        cloth = (thigh | shin) & (self.yy <= y + 1)
+        layer[self.ring(cloth) & (self.yy <= y + 1)] = self.ink['line']
+        self.tone(layer, cloth, np.where(shin, f2, f1), 'cloth')
+
+    def held(self, grid, before):
+        self.tool |= np.any(grid != before, axis=2)
+
+    def blade(self, grid, *rest):
+        before = grid.copy()
+        super().blade(grid, *rest)
+        self.held(grid, before)
+
+    def pick(self, grid, *rest):
+        before = grid.copy()
+        super().pick(grid, *rest)
+        self.held(grid, before)
+
+    def frame(self, d, clip, i):
+        c, self.tool[:] = self.p['clips'][clip], False
+        lean = c.get('lean', 0)
+        lean = lean[i] if isinstance(lean, list) else lean
+        # The last row in which ink next to skin belongs to the face. It moves with the head.
+        self.chin = self.p['neck'] + self.off[1] + 3 + c['bob'][i] + max(0, near(lean * math.cos(math.radians(YAW[d])) / 2))
+        grid, info = super().frame(d, clip, i)
+        return grid, {**info, 'ink': inner_ink(grid, self.ink['line'], self.tool)}
+
+    def close(self, grid):
+        super().close(grid)
+        solid, ink, src = grid[:, :, 3] > 0, np.all(grid == self.ink['line'], axis=2), grid.copy()
+        pad = np.pad(solid, 1)
+        inside = solid & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+        done = []
+        for y, x in zip(*np.nonzero(inside & ink)):
+            around = [tuple(int(v) for v in src[b, a]) for b in (y - 1, y, y + 1) for a in (x - 1, x, x + 1) if solid[b, a] and not ink[b, a]]
+            if not around or (self.tool[y, x] and self.metal & set(around)) or (y <= self.chin and self.face & set(around)):
+                continue  # weapons, eyes and the face keep their ink
+            grid[y, x] = min((self.seam[c] for c in around if c in self.seam), key=luma, default=self.ink['line'])
+            done.append((y, x))
+        for y, x in done:  # a seam pixel left alone takes the tone beside it
+            beside = [tuple(int(v) for v in grid[b, a]) for b, a in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))]
+            if tuple(int(v) for v in grid[y, x]) not in beside:
+                grid[y, x] = min((c for c in beside if c != self.ink['line']), key=luma, default=self.ink['line'])
+
+    def clip(self, d, clip):
+        self.light = -1 if d in MIRROR else 1
+        return super().clip(d, clip)
+
+
+def luma(c):
+    return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
+
+
+def clusters(mask, least):
+    """The mask without its 4-connected parts smaller than `least` pixels, which would read as noise."""
+    out, left = mask.copy(), set(zip(*np.nonzero(mask)))
+    while left:
+        part, todo = [], [left.pop()]
+        while todo:
+            y, x = todo.pop()
+            part.append((y, x))
+            for n in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if n in left:
+                    left.remove(n)
+                    todo.append(n)
+        if len(part) < least:
+            for p in part:
+                out[p] = False
+    return out
+
+
+def inner_ink(g, line, tool=False):
+    """Share of the figure that is ink away from its outside edge. A weapon keeps its outline, so its pixels do not count."""
+    solid = g[:, :, 3] > 0
+    pad = np.pad(solid, 1)
+    inside = solid & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    return (inside & ~np.asarray(tool) & np.all(g == line, axis=2)).sum() / solid.sum()
+
+
+def load_rig(path):
+    style = json.loads(Path(path).read_text(encoding='utf-8')).get('style', 'plain')
+    if style not in ('plain', 'soft'):
+        raise SystemExit(f'unknown style {style}: use plain or soft')
+    return SoftRig(path) if style == 'soft' else Rig(path)
+
+
 def pieces(mask, ignore):
     """Connected parts of the figure. A part made of ignored pixels alone does not count."""
     left, count = set(zip(*np.nonzero(mask))), 0
@@ -345,9 +517,9 @@ def check(rig, clips):
     """Technical checks only. How the art looks is for the owner to judge."""
     line, bad, rows = np.array(rig.ink['line']), [], []
     allowed = {tuple(c) for d in YAW for g in (rig.body[d], rig.boot[d]) for c in g[g[:, :, 3] > 0]}
-    allowed |= set(rig.ink.values()) | set(rig.far.values())
+    allowed |= set(rig.ink.values()) | set(rig.far.values()) | set(getattr(rig, 'seam', {}).values())
     for (clip, d), frames in clips.items():
-        lone, edge, gap = [], 99, 0
+        lone, dark, edge, gap = [], [], 99, 0
         for i, (g, info) in enumerate(frames):
             m = g[:, :, 3] > 0
             ys, xs = np.nonzero(m)
@@ -364,6 +536,7 @@ def check(rig, clips):
             mid = pad[1:-1, 1:-1]
             near = [pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]
             lone.append((m & ~np.any([np.all(n == mid, axis=2) for n in near], axis=0)).sum() / m.sum())
+            dark.append(info.get('ink', inner_ink(g, line)))
             open_ = np.any([n[:, :, 3] == 0 for n in near], axis=0)
             gap += int((m & open_ & ~np.all(g == line, axis=2)).sum())
             if len(frames) > 1 and rig.p['clips'][clip].get('stride') and np.array_equal(g, frames[(i + 1) % len(frames)][0]):
@@ -374,6 +547,8 @@ def check(rig, clips):
             bad.append(f'{clip} {d}: {gap} outline px open')
         if max(lone) > 0.08:
             bad.append(f'{clip} {d}: lone px {max(lone):.1%}')
+        if isinstance(rig, SoftRig) and sum(dark) / len(dark) > 0.06:
+            bad.append(f'{clip} {d}: inner ink {sum(dark) / len(dark):.1%}, soft style allows 6%')
         slip, spec = 0.0, rig.p['clips'][clip]
         if spec.get('stride'):
             step, yaw = 2 * spec['stride'] / spec.get('duty', 0.5) / len(frames), math.radians(YAW[MIRROR.get(d, d)])
@@ -385,7 +560,7 @@ def check(rig, clips):
                         slip = max(slip, *(abs(b['at'][k] - a['at'][k] - want[k]) for k in (0, 1)))
             if slip > 1:
                 bad.append(f'{clip} {d}: planted foot slips {slip:.1f} px')
-        rows.append(f'{clip:5} {d:2}  free {edge:2} px  lone max {max(lone):.1%}  open outline {gap}  foot slip {slip:.1f} px')
+        rows.append(f'{clip:5} {d:2}  free {edge:2} px  lone max {max(lone):.1%}  inner ink {sum(dark) / len(dark):.1%}  open outline {gap}  foot slip {slip:.1f} px')
     return rows, bad
 
 
@@ -519,7 +694,7 @@ def main():
         return realign(a.input, a.like, out)
     if a.command == 'cut':
         return cut_bodies(a.input, out)
-    rig = Rig(a.input)
+    rig = load_rig(a.input)
     clips = {(c, d): rig.clip(d, c) for c in rig.p['clips'] for d in ORDER}
     meta = {'cell': [rig.w, rig.h], 'pivot': rig.p['pivot'], 'directions': ORDER, 'clips': {}}
     for c, spec in rig.p['clips'].items():

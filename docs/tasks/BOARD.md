@@ -48,3 +48,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T31 | Sao lưu mới, dọn dữ liệu tạm, push | Claude · 2026-12-22 | done: backup 216 MB restored and checked, 923 MB to 426 MB, main pushed |
 | T32 | Courier trên README | Claude · 2026-12-22 | done: four GIFs in both READMEs, local Unity build removed |
 | T33 | Rà và sửa AGENTS.md, các skill | Claude · 2026-12-22 | done: 8 of 10 findings fixed, hand-editing rule for 40 px and under kept by the owner |
+| T34 | Cách vẽ mới cho tay chân và viền top-down, sửa tay cầm kiếm courier | Claude · 2026-12-22 | done: owner chose the new look (`"style": "soft"`); courier r4 and miner r2 in Studio; Unity 13/13 each |

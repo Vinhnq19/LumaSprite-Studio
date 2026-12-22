@@ -183,3 +183,15 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: Owner giữ luật sửa tay ảnh từ 40 px trở xuống. Chưa sửa: con số "about 10 tests fail" của Codex trong `AGENTS.md` cần đo lại trong Codex; trường `note` của `assets/motion-presets/run.json` còn nhắc cách làm key cũ.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-22 13:00 · Claude · T34
+- Done: Owner yêu cầu đánh giá toàn dự án rồi bảo bắt đầu sửa mục 1 và 2 của `out/review/chat-luong-2/BAO-CAO.md`. `scripts/topdown8.py` có thêm cách vẽ `"style": "soft"` (`SoftRig`): tay chân thuôn, khuỷu, đầu gối, sáng từ trên-trái ở mọi hướng, mực bên trong đổi sang tông tối của vật liệu. Hồ sơ mới `.cache/sprites/topdown-test/courier-v4.json` (bật `near_arm`, hết mất tay khi đánh ngang) và `.cache/sprites/miner/miner-v2.json`. Hình ở `out/review/topdown-courier-v4`, `out/review/topdown-miner-v2`. Skill `topdown-character` cập nhật cả hai bản.
+- Checks: hai hồ sơ đã duyệt dựng lại giống từng byte (8 sheet, 2 `topdown8.json`). Bản mới đạt mọi bước kiểm, 208 khung mỗi nhân vật. Mực bên trong khi đi: courier 10,4% còn 2,9%, thợ mỏ 15,9% còn 3,5%. Pixel lẻ cao nhất: courier 4,7% còn 4,1%, thợ mỏ 4,1% thành 4,8%. Mỗi nhân vật thêm một màu. `test/topdown8-studio.test.ts` (dùng sheet giả, không gọi `topdown8.py`) và typecheck đạt; không chạy toàn bộ `npm test` vì chỉ đổi Python và văn bản. `topdown8.py` vẫn chưa có test tự động. Chưa chạy Unity.
+- State: waiting-owner. Chưa commit, chưa đưa vào Studio hay Unity.
+- Next: Owner chọn trong `out/review/topdown-soft/index.html`. Nếu duyệt: commit, đưa hai bản vào Studio bằng `topdown8-studio.ts --into`, rồi làm nhịp trễ của tóc, khăn, balô.
+
+## 2026-12-22 13:13 · Claude · T34
+- Done: Owner chọn bản mới (22/12/2026, trong chat). Đưa vào hai dự án Studio sẵn có bằng `topdown8-studio.ts --into`: Courier r4, Thợ mỏ r2, giữ asset, mã xuất, tên clip và nhịp. Gói Unity mới: `out/review/topdown-courier-v4/courier-unity.zip`, `out/review/topdown-miner-v2/miner-unity.zip` (còn là bản nháp). Theo lời Owner, xóa dữ liệu tạm của đợt này: `.cache/t34`, log test, mã thử trong `out/review/chat-luong-2`. Giữ hai bản duyệt trước (`topdown-courier-v3`, `topdown-miner`).
+- Checks: 416 khung trong Studio khớp bản duyệt, 0 pixel lệch. `npm test` 493 ca, 491 đạt, 0 lỗi, 2 TODO. Unity EditMode 1/1 và PlayMode 12/12 với mỗi nhân vật, không sửa mã Unity.
+- State: done. Chưa push. GIF courier trong README vẫn là bản cũ. Bản sao lưu 2026-12-22 chưa có courier v4 và thợ mỏ v2.
+- Next: tóc, khăn, balô, râu trễ nhịp và idle nhiều tư thế hơn (mục 4 của `out/review/chat-luong-2/BAO-CAO.md`), khi Owner bảo làm.
