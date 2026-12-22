@@ -46,3 +46,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T29 | Chạy và chém trong Studio và Unity | Claude · 2026-12-22 | done: Studio r3 with 32 clips, Unity actor runs, attacks and reports the hit; Unity 13/13 |
 | T30 | Nhân vật top-down thứ hai: thợ mỏ lùn | Codex (concept), Claude · 2026-12-22 | done: owner approved the miner, in Studio; new `cut` command and pickaxe; Unity 13/13 |
 | T31 | Sao lưu mới, dọn dữ liệu tạm, push | Claude · 2026-12-22 | done: backup 216 MB restored and checked, 923 MB to 426 MB, main pushed |
+| T32 | Courier trên README | Claude · 2026-12-22 | done: four GIFs in both READMEs, local Unity build removed |

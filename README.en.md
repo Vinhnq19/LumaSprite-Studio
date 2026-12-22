@@ -16,7 +16,11 @@ The scene above was built entirely in the Studio: auto-tiling terrain, stilt hou
 | **Marsh blacksmith** · 64×64 | ![Idle](docs/brand/smith-idle.gif) | ![Run](docs/brand/smith-run.gif) | ![Jump](docs/brand/smith-jump.gif) |
 | **Bog toad** · 48×40 | ![Hop](docs/brand/bog-toad-move.gif) | ![Hit](docs/brand/bog-toad-react.gif) | ![Defeat](docs/brand/bog-toad-defeat.gif) |
 | **Forest Ranger** · 96×64 | ![Idle](docs/brand/ranger-idle.gif) | ![Run](docs/brand/ranger-run.gif) | ![Attack](docs/brand/ranger-attack.gif) |
+| **Courier** · 96×96, top-down | ![Walk](docs/brand/courier-walk.gif) | ![Run](docs/brand/courier-run.gif) | ![Attack](docs/brand/courier-attack.gif) |
 
+![The courier walking in 8 directions](docs/brand/courier-8-directions.gif)
+
+- **Top-down characters** stand, walk, run, and attack in 8 directions, made from one concept picture with 5 views. Arms and legs are drawn from one shared set of joints, so the steps match in every direction. The Unity import gives you a playable character with collision that is drawn in front of or behind things correctly. How it is made (in Vietnamese): the [`topdown-character`](.claude/skills/topdown-character/SKILL.md) skill.
 - **Characters** have foot points, hand points, hitboxes, and events attached per frame. In Unity they walk, talk, and take hits, with the planted foot drifting no more than 1 px between frames.
 - **Props** have states: doors, chests, and lanterns toggle when triggered.
 - **Terrain** picks edges and corners automatically, with slopes, half-steps, and collision.

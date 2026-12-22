@@ -170,3 +170,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: khôi phục thử bằng `khoi-phuc.ps1`: 11.574 tệp đúng mã kiểm, giờ các thư mục nháp đúng, typecheck đạt, courier và thợ mỏ dựng lại giống từng byte. Dữ liệu cục bộ 923 MB còn 426 MB.
 - State: done. Đẩy `main` lên GitHub.
 - Next: Owner chọn: kẻ địch và máu với thợ mỏ, hoặc duyệt hai asset trong Sản xuất để xuất bản chính.
+
+## 2026-12-22 12:02 · Claude · T32
+- Done: Owner yêu cầu đưa courier lên README trên GitHub và xóa bản chơi Unity, chỉ giữ trang web. Thêm `docs/brand/courier-*.gif` (đi, chạy, chém, dải 8 hướng) vào `README.md` và `README.en.md`, ghi quyền hình trong `LICENSE-ART.md` và `THIRD_PARTY_NOTICES.md`. Xóa `out/review/topdown-courier-v3/play` (còn trong bản sao lưu 2026-12-22, dựng lại bằng `run-topdown.ps1 -Play`).
+- Checks: giải mã GIF, đường bao từng khung khớp hình đã duyệt. Không đổi mã nên không chạy lại test.
+- State: done. Đã push.
+- Next: Owner chọn việc tiếp theo.

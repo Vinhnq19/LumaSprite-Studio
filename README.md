@@ -16,7 +16,11 @@ Cảnh trên dựng hoàn toàn trong Studio: địa hình tự ghép ô, nhà s
 | **Thợ rèn đầm** · 64×64 | ![Đứng thở](docs/brand/smith-idle.gif) | ![Chạy](docs/brand/smith-run.gif) | ![Nhảy](docs/brand/smith-jump.gif) |
 | **Cóc đầm** · 48×40 | ![Nhảy](docs/brand/bog-toad-move.gif) | ![Trúng đòn](docs/brand/bog-toad-react.gif) | ![Gục](docs/brand/bog-toad-defeat.gif) |
 | **Forest Ranger** · 96×64 | ![Đứng](docs/brand/ranger-idle.gif) | ![Chạy](docs/brand/ranger-run.gif) | ![Đánh](docs/brand/ranger-attack.gif) |
+| **Courier** · 96×96, nhìn từ trên xuống | ![Đi](docs/brand/courier-walk.gif) | ![Chạy](docs/brand/courier-run.gif) | ![Chém](docs/brand/courier-attack.gif) |
 
+![Courier đi đủ 8 hướng](docs/brand/courier-8-directions.gif)
+
+- **Nhân vật top-down** đứng, đi, chạy và đánh đủ 8 hướng từ một ảnh mẫu 5 góc. Tay chân vẽ từ một bộ khớp chung nên nhịp bước khớp nhau ở mọi hướng. Nhập vào Unity là có sẵn nhân vật điều khiển được, có va chạm và được vẽ đúng trước hay sau vật. Cách làm: skill [`topdown-character`](.claude/skills/topdown-character/SKILL.md).
 - **Nhân vật** có điểm chân, điểm tay, hộp trúng đòn và sự kiện gắn theo từng khung. Trong Unity chúng đi dạo, nói chuyện, trúng đòn, chân trụ lệch không quá 1 px giữa hai khung.
 - **Đạo cụ** có trạng thái: cửa, rương, đèn bấm là đổi.
 - **Địa hình** tự chọn cạnh và góc, có dốc, nửa bậc và va chạm.
