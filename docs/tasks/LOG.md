@@ -164,3 +164,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 208 khung, 32 clip, 0 pixel lệch so với bản duyệt.
 - State: done. Chưa push. Asset chờ Owner duyệt và chọn giấy phép trong Sản xuất. Nguồn hình chỉ có trên máy: `.cache/sprites/miner`, `.cache/sprites/topdown-test`, `out/review/topdown-*`, `projects/`; bản sao lưu 2026-12-20 chưa có các phần này.
 - Next: Owner chọn: sao lưu mới, kẻ địch và máu, hoặc push.
+
+## 2026-12-22 11:47 · Claude · T31
+- Done: Owner yêu cầu sao lưu, dọn dẹp rồi push. Bản mới `LumaSprite-sao-luu-2026-12-22.zip` nằm cạnh bản 2026-12-20 (giữ cả hai), cùng cách đóng và cùng danh sách loại trừ của T21. Xóa dữ liệu tạm của T24 đến T30, hai bản thử courier v1 và v2 đã bị v3 thay (v1, v2 còn trong bản sao lưu, trừ bản chơi .exe).
+- Checks: khôi phục thử bằng `khoi-phuc.ps1`: 11.574 tệp đúng mã kiểm, giờ các thư mục nháp đúng, typecheck đạt, courier và thợ mỏ dựng lại giống từng byte. Dữ liệu cục bộ 923 MB còn 426 MB.
+- State: done. Đẩy `main` lên GitHub.
+- Next: Owner chọn: kẻ địch và máu với thợ mỏ, hoặc duyệt hai asset trong Sản xuất để xuất bản chính.

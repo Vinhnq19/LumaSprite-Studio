@@ -64,7 +64,7 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 - **Source:** `integrations/unity/marsh`, `integrations/unity/measure` (Runtime and Editor are used by `marsh`), and `scripts/mistfen-*`.
 - **Build & test:** `pwsh -NoProfile -File integrations/unity/marsh/run-marsh.ps1 -Areas`. Requires Unity `6000.3.21f1` and local data in `.cache/t16c` through `.cache/t17` (not in git, so a fresh clone cannot build the game).
 - **Play build:** `.cache/t17/play/LumaMarsh.exe`. **One Unity Editor at a time** (the PC is short of RAM).
-- **Backup:** the local data (`.cache`, `out`, `projects`, character media) is in no repository. The owner keeps `LumaSprite-sao-luu-2026-12-20.zip` outside the repo, with a git bundle, checksums and `khoi-phuc.ps1`. Restore with that script only: the game build takes the newest `draft-*` folder by its time, which a plain unzip loses. It holds Ranger art, so it is never published. Make a new one after work that adds local sources.
+- **Backup:** the local data (`.cache`, `out`, `projects`, character media) is in no repository. The owner keeps `LumaSprite-sao-luu-2026-12-20.zip` outside the repo, with a git bundle, checksums and `khoi-phuc.ps1`. Restore with that script only: the game build takes the newest `draft-*` folder by its time, which a plain unzip loses. It holds Ranger art, so it is never published. The newest is `LumaSprite-sao-luu-2026-12-22.zip` (top-down characters and their Studio projects, restored and checked). Keep both: only the older one holds the files deleted in T22. Make a new one after work that adds local sources.
 - **What the game build needs locally** (checked 2026-12-20 by a rebuild from an empty Unity project): the source drafts `.cache/t16c/draft-7lnWBf`, `t16d/draft-tMAbWj` and `layers`, `t16e/draft-mlVO4c`, `t16f/draft-Fto4my`, `t16g/draft-6dae7C` with `fix`, `wav` and `picks.json`, and `t17/draft-2ZaNZv` with `wav`, `picks.json` and `boats.json`, plus `out/review`. Old takes, reference videos and listening pages were deleted in T22 and exist only in the zip of 2026-12-20, so never overwrite that zip. After a build, `.cache/t17/unity` (about 1.3 GB) may be deleted.
 - **Browser build:** `run-marsh.ps1 -Areas -Web` writes `.cache/t17/play-web` (needs Web Build Support in the Unity Hub). The page is `integrations/unity/marsh/web/index.html`. The published copy is the single commit of the branch `gh-pages`, served at https://vinhnq19.github.io/LumaSprite-Studio/. The owner approved publishing this build with its Ranger art and sounds (2026-12-20).
 - **Release:** pushing a tag `v*` runs `.github/workflows/release.yml`, which publishes `docs/releases/<tag>.md`.
@@ -74,7 +74,7 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 
 ## 6. Next steps (where to resume)
 
-T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) and T22 (local data cleanup) are done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) T22 (local data cleanup), and T23 to T31 (top-down characters: courier and miner, Unity actor, new backup) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
 - Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.
