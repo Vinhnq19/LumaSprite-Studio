@@ -158,3 +158,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: khi đi chéo, bàn chân sau của thợ mỏ gần như khuất dưới quần vì chân ngắn.
 - State: waiting-owner — chờ Owner chấm hình và chuyển động. Chưa push.
 - Next: Owner duyệt thì tạo dự án Studio cho thợ mỏ. Có thể dùng làm kẻ địch hoặc NPC đầu tiên.
+
+## 2026-12-22 11:36 · Claude · T30
+- Done: Owner duyệt thợ mỏ. Tạo dự án Studio `projects/b2e4e664-ad9d-4224-8e3e-3d006c42d7d4` và gói `out/review/topdown-miner/miner-unity.zip`.
+- Checks: 208 khung, 32 clip, 0 pixel lệch so với bản duyệt.
+- State: done. Chưa push. Asset chờ Owner duyệt và chọn giấy phép trong Sản xuất. Nguồn hình chỉ có trên máy: `.cache/sprites/miner`, `.cache/sprites/topdown-test`, `out/review/topdown-*`, `projects/`; bản sao lưu 2026-12-20 chưa có các phần này.
+- Next: Owner chọn: sao lưu mới, kẻ địch và máu, hoặc push.

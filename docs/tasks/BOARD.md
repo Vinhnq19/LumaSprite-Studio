@@ -44,4 +44,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T27 | Nhịp chân courier theo tốc độ đã chọn | Claude · 2026-12-22 | done: owner approved walk v2, 50 px/s in every direction; Studio project updated |
 | T28 | Courier chạy và chém | Claude · 2026-12-22 | done: owner approved run (100 px/s) and sword cut in 8 directions |
 | T29 | Chạy và chém trong Studio và Unity | Claude · 2026-12-22 | done: Studio r3 with 32 clips, Unity actor runs, attacks and reports the hit; Unity 13/13 |
-| T30 | Nhân vật top-down thứ hai: thợ mỏ lùn | Codex (concept), Claude · 2026-12-22 | waiting-owner: 4 clips in 8 directions with the same tool, new `cut` command and pickaxe; Unity 13/13 |
+| T30 | Nhân vật top-down thứ hai: thợ mỏ lùn | Codex (concept), Claude · 2026-12-22 | done: owner approved the miner, in Studio; new `cut` command and pickaxe; Unity 13/13 |
