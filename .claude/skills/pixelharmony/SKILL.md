@@ -1,6 +1,6 @@
 ---
 name: pixelharmony
-description: Clean an AI-generated, pixelized sprite master (remove colour noise, rebuild outline, material ramps) and export it at 32/48/64/... px. Use after pixelizing an ImageGen concept, before importing into LumaSprite.
+description: Standalone Python version of pixel harmony, for cleaning a pixelized sprite master outside the LumaSprite Studio repository. Inside this repository use sprite-pipeline, which runs scripts/pixel-harmony.ts.
 ---
 
 # pixelharmony

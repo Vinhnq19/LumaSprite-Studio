@@ -64,8 +64,6 @@ Viết hồ sơ khớp (mục 4) trước, thêm `cut` vào từng góc rồi ch
 - `fill`: chỗ tay đè lên thân được vá bằng màu bên cạnh, nhìn về phía `side`. Mỗi dòng là `[hàng, cột trái, cột phải]`. Góc S và N thường không cần.
 - `erase`: xóa mẩu thừa. Còn sót thì sửa lưới bằng `to-grid` và `from-grid`.
 
-Người mẫu thứ hai (thợ mỏ, T30) cắt cả 5 góc bằng lệnh này, không sửa lưới tay.
-
 ## 4. Hồ sơ khớp
 
 `$run/<tên>.json`, đường dẫn tính từ thư mục chứa file. Tọa độ theo still, `offset` dời lên canvas đích. Số dưới đây là của người mẫu cao 57 px, dùng làm điểm bắt đầu.

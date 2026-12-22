@@ -176,3 +176,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: giải mã GIF, đường bao từng khung khớp hình đã duyệt. Không đổi mã nên không chạy lại test.
 - State: done. Đã push.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-22 12:14 · Claude · T33
+- Done: Owner duyệt áp dụng 8 bản sửa từ lần rà `/claude-api prompt-audit` (báo cáo `out/review/prompt-audit/bao-cao.md`). `AGENTS.md` trỏ đủ ba skill. `sprite-pipeline`: mục 7 chỉ còn cho idle hoặc key đã duyệt, bỏ "vòng mù", nêu rõ khi nào dừng chờ Owner. `sprite-animation`: gate dùng Python của Forge, số riêng của Balanced Knight sang `references/balanced-knight.md`. `pixelharmony` ghi rõ là bản dùng ngoài repo. Bản `.agents` khớp bản `.claude`.
+- Checks: so từng dòng, chuyển tệp không mất nội dung. Lệnh gate `noise` mới chạy được ở cả hai thư mục trên sheet Ranger idle, lệnh cũ báo thiếu NumPy. Typecheck đạt, test liên quan đạt (tests 20). Không chạy toàn bộ test vì chỉ đổi văn bản.
+- Notes: Owner giữ luật sửa tay ảnh từ 40 px trở xuống. Chưa sửa: con số "about 10 tests fail" của Codex trong `AGENTS.md` cần đo lại trong Codex; trường `note` của `assets/motion-presets/run.json` còn nhắc cách làm key cũ.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo.

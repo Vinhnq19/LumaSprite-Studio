@@ -33,8 +33,10 @@ task file, not in LOG.md.
   and never let an agent judge its own work. Technical checks (colours, lone-pixel %, outline) are allowed.
 - **Warrior-V1.3 is licensed.** Never commit or upload its pixels. Derived numbers only in the repo.
   Codex never opens or views Warrior images.
-- **Sprites:** use the `sprite-pipeline` skill and `scripts/pixel-harmony.ts`. No nearest-neighbour resizing,
-  no upscaling of pixelized art, no paid image/video APIs, no local AI models.
+- **Sprites:** use `sprite-pipeline` for stills and side-view characters, `sprite-animation` for clips from Blender
+  poses, sheets or native frames, and `topdown-character` for characters that move in 8 directions. Clean pixels with
+  `scripts/pixel-harmony.ts`. No nearest-neighbour resizing, no upscaling of pixelized art, no paid image/video APIs,
+  no local AI models.
 - Generated sprites stay in `.cache/` (gitignored) and review sheets in `out/review/` until the owner approves.
 - **Commits:** one commit per finished task, straight to `main`, message ends with the attribution line your
   tool requires. Do not push unless the owner asks.

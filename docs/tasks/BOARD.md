@@ -47,3 +47,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T30 | Nhân vật top-down thứ hai: thợ mỏ lùn | Codex (concept), Claude · 2026-12-22 | done: owner approved the miner, in Studio; new `cut` command and pickaxe; Unity 13/13 |
 | T31 | Sao lưu mới, dọn dữ liệu tạm, push | Claude · 2026-12-22 | done: backup 216 MB restored and checked, 923 MB to 426 MB, main pushed |
 | T32 | Courier trên README | Claude · 2026-12-22 | done: four GIFs in both READMEs, local Unity build removed |
+| T33 | Rà và sửa AGENTS.md, các skill | Claude · 2026-12-22 | done: 8 of 10 findings fixed, hand-editing rule for 40 px and under kept by the owner |

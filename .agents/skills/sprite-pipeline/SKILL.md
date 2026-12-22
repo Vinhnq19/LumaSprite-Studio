@@ -7,7 +7,7 @@ description: Tạo sprite nhân vật pixel art từ một mô tả, nhiều kí
 
 Gọi một lần, ví dụ `$sprite-pipeline subject="young male ranger, green hood, leather armor, brown boots, short bow" name=forest-ranger sizes=32,64,128`. Trong Claude Code dùng `/sprite-pipeline` với cùng đầu vào.
 
-Nhân vật nhìn từ trên xuống cần di chuyển nhiều hướng: dùng skill `topdown-character`. Chạy liền mạch, không hỏi giữa chừng. Mặc định `view=side` (cũng có `top-down`), `sizes=32,64`, tên slug ASCII từ nhân vật, subject từ mô tả hoặc "young fantasy traveler". Ghi các mặc định. Chỉ dừng khi cùng một bước lỗi hai lần liên tiếp. Sau lỗi đầu, đọc lỗi, sửa nguyên nhân và thử lại vào thư mục mới. Nếu lỗi lần hai, ghi bước, lỗi, đường dẫn và kết quả dở vào report. Dấu hiệu hình ảnh cần sửa dẫn tới bước sửa bên dưới. Không lặp vô hạn.
+Nhân vật nhìn từ trên xuống cần di chuyển nhiều hướng: dùng skill `topdown-character`. Với ảnh tĩnh, chạy liền mạch tới sheet giao, không hỏi giữa chừng. Với clip, dừng ở các bước chờ Owner duyệt trong mục 8. Mặc định `view=side` (cũng có `top-down`), `sizes=32,64`, tên slug ASCII từ nhân vật, subject từ mô tả hoặc "young fantasy traveler". Ghi các mặc định. Chỉ dừng khi cùng một bước lỗi hai lần liên tiếp. Sau lỗi đầu, đọc lỗi, sửa nguyên nhân và thử lại vào thư mục mới. Nếu lỗi lần hai, ghi bước, lỗi, đường dẫn và kết quả dở vào report. Dấu hiệu hình ảnh cần sửa dẫn tới bước sửa bên dưới. Không lặp vô hạn.
 
 ## Chuẩn bị
 
@@ -131,7 +131,7 @@ Kiểm tra đủ từng master-N.png và mã thoát. `skip` do thiếu độ ph�
 
 Giới hạn mỗi vật liệu ở ba bậc và một điểm sáng có chủ ý, giữ giới hạn chặt hơn cho chibi. Dùng bậc tối cùng vật liệu cho đường nối. Chỉ dùng mực bên trong để tách các khối che nhau. Với cụm cùng màu 1–3 px theo bốn hướng, ưu tiên nối với mảng cùng chất liệu lớn nhất kề bên. Giữ mắt và điểm lóe có chức năng, ghi tọa độ và lý do, không ép tỷ lệ pixel lẻ về 0.
 
-Với bảng màu T10, kiểm thêm bằng `python -I -B .agents/skills/sprite-animation/scripts/gate.py noise <PNG> --cell-w <rộng> --cell-h <cao>` từ gốc repo. Với Claude có thể dùng đường dẫn tương ứng dưới `.claude/`. N1 đo cụm bốn hướng, khác phép đo điểm lẻ của review. Xem `docs/lessons/animation.md` và dùng skill `sprite-animation` cho clip dựng từ Blender.
+Với bảng màu T10, kiểm thêm bằng `& $py -I -B .agents/skills/sprite-animation/scripts/gate.py noise <PNG> --cell-w <rộng> --cell-h <cao>` từ gốc repo. Với Claude có thể dùng đường dẫn tương ứng dưới `.claude/`. N1 đo cụm bốn hướng, khác phép đo điểm lẻ của review. Xem `docs/lessons/animation.md` và dùng skill `sprite-animation` cho clip dựng từ Blender.
 
 Mỗi lần render chỉ tạo sheet của nhóm vừa chạy. Sau khi đủ PNG của các nhóm, chạy `node $cli review master --sizes $sizes --out "$run/out"` để xem chung trước khi sửa.
 
@@ -187,14 +187,16 @@ node $cli render-clip $clip --materials "$clip/materials.json" --sizes $sizes --
 
 Kết quả `<out>/<size>/NN.png`, `durations.json` và `sheet.png`. Bảng màu dựng từ số màu của mọi frame, cùng tỉ lệ và vị trí, nên phần không đổi giữ đúng pixel giữa các frame. Kiểm tra số màu chung in ra cuối mỗi size, xem sheet ở 1× và phóng lớn. Sửa grid từng frame như bước 4 nếu cần, nhưng sửa giống nhau ở những vùng không chuyển động.
 
-## 7. Animation cho mọi nhân vật (`scripts/animate.ts`)
+## 7. Idle từ một master, hoặc clip đã có key được duyệt (`scripts/animate.ts`)
 
-Một lệnh dùng chung cho mọi nhân vật: tự tách bộ phận, áp một preset chuyển động có sẵn, xuất clip một bảng màu. Không vẽ lại và không resample: mọi pixel của frame là bản sao pixel của key, chỉ dời nguyên khối theo pixel nguyên, chỗ khớp được kéo giãn để không hở.
+Nhân vật mới cần chạy, nhảy hoặc đánh: dùng mục 8. Không dùng công cụ tạo ảnh để làm khung chuyển động, công cụ đó chỉ dành cho concept và master.
+
+Lệnh này tự tách bộ phận, áp một preset chuyển động có sẵn, xuất clip một bảng màu. Không vẽ lại và không resample: mọi pixel của frame là bản sao pixel của key, chỉ dời nguyên khối theo pixel nguyên, chỗ khớp được kéo giãn để không hở.
 
 Preset nằm ở `assets/motion-presets/` (`idle`, `run`, `attack`), là dữ liệu JSON: mỗi frame có `key`, `ms` và độ dời theo bộ phận chung `body`, `head`, `arm`, `tail` (lông vũ, tóc), `cape`, `legs`. Đơn vị dời = 1 px cho mỗi 40 px chiều cao nhân vật (64 px → 2, 128 px → 3), `dx > 0` luôn là về phía trước nên preset tự lật khi nhân vật quay trái.
 
 - `idle` cần 1 key: master. Thân lên trước, đầu và tay trễ một frame, đuôi và áo choàng trễ thêm một frame. Chân đứng yên.
-- `run` cần 4 key, `attack` cần 3 key (thứ tự ghi trong `note` của preset). Làm key bằng `pixel_look.py ask-pose`/`pose` từ master, căn chung canvas, đặt vào thư mục `NN.png`. Preset chỉ thêm nhịp nhún, độ trễ và quán tính, dáng chân lấy từ key.
+- `run` cần 4 key, `attack` cần 3 key (thứ tự ghi trong `note` của preset). Chỉ dùng khi đã có key được duyệt, căn chung canvas trong thư mục `NN.png`. Preset chỉ thêm nhịp nhún, độ trễ và quán tính, dáng chân lấy từ key.
 
 ```powershell
 $anim="$run/anim-idle"
@@ -208,7 +210,7 @@ node scripts/animate.ts "$run/standard/master/master.png" --size 42 --margin 1 -
 
 Với run hoặc attack, thay đường dẫn master bằng thư mục key và `--preset run` hoặc `attack`, tách bộ phận cho từng key (`parts-NN.txt`). Nếu đầu vào đã là frame ở size đích (grid đã sửa tay), bỏ `--size` và `--materials`.
 
-Lệnh in số màu, % pixel lẻ, số lỗ kín và số mảnh rời của từng frame so với key, và dừng lỗi khi có màu mới, hai frame liền nhau giống hệt, hoặc frame bị **TORN** (một bộ phận tách khỏi phần đứng yên): sửa nhãn ở chỗ đó rồi chạy lại. Kết quả `NN.png`, `NN.txt`, `durations.json`, `sheet.png` dùng thẳng cho `stage-still.ts` và vòng mù. Muốn đổi nhịp thì sao chép preset thành file mới và truyền `--preset <file.json>`; chỉ đổi theo kết quả vòng mù của chủ dự án, không theo cảm nhận của agent.
+Lệnh in số màu, % pixel lẻ, số lỗ kín và số mảnh rời của từng frame so với key, và dừng lỗi khi có màu mới, hai frame liền nhau giống hệt, hoặc frame bị **TORN** (một bộ phận tách khỏi phần đứng yên): sửa nhãn ở chỗ đó rồi chạy lại. Kết quả `NN.png`, `NN.txt`, `durations.json`, `sheet.png` dùng thẳng cho `stage-still.ts` và trang duyệt. Muốn đổi nhịp thì sao chép preset thành file mới và truyền `--preset <file.json>`; chỉ đổi theo ý chủ dự án trên trang duyệt, không theo cảm nhận của agent.
 
 ## 8. Nhân vật mới có chạy và nhảy: dựng theo khớp (bài học T17C, 20/12/2026)
 
