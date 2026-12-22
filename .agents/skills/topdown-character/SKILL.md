@@ -49,11 +49,22 @@ node scripts/pixel-harmony.ts render-clip "$run/views" --materials "$run/views/m
 
 ## 3. Thân không tay chân
 
-Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa lưới, `from-grid` ra `body/<góc>.png`, cùng canvas với still.
+Viết hồ sơ khớp (mục 4) trước, thêm `cut` vào từng góc rồi chạy:
 
-- Xóa hai tay và mọi thứ dưới gấu áo. Đóng gấu áo bằng một hàng viền.
-- Vẽ phần tay đang che: áo tông tối, dây đeo, thắt lưng. Lúc vung tay chỗ này sẽ lộ.
-- Kiểm nét thừa của bàn tay cũ quanh gấu áo.
+```powershell
+& $py -I $td cut "$run/<tên>.json" --out "$run"   # ghi body/<góc>.png và bodies.png để xem
+```
+
+```json
+"cut": {"seeds": [[20, 39], [20, 47], [33, 56]], "hem": 52, "fill": [[33, 20, 38], [53, 20, 38]], "side": "right", "erase": [[15, 30, 20, 33]]}
+```
+
+- `seeds`: một điểm trong mỗi mảng màu của tay áo, bàn tay và giày. Lệnh lan trong cùng một màu, nên mảng khác màu cần điểm riêng.
+- `hem`: hàng cuối của thân. Mọi thứ bên dưới bị xóa, viền tự khép.
+- `fill`: chỗ tay đè lên thân được vá bằng màu bên cạnh, nhìn về phía `side`. Mỗi dòng là `[hàng, cột trái, cột phải]`. Góc S và N thường không cần.
+- `erase`: xóa mẩu thừa. Còn sót thì sửa lưới bằng `to-grid` và `from-grid`.
+
+Người mẫu thứ hai (thợ mỏ, T30) cắt cả 5 góc bằng lệnh này, không sửa lưới tay.
 
 ## 4. Hồ sơ khớp
 
@@ -83,6 +94,9 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 - `boot`: khung `x0, y0, x1, y1` của một chiếc giày trên still, gồm cả viền, là chiếc bên trái ở S và N, chiếc gần ở các góc khác.
 - `depth`: bước dọc dài bằng bao nhiêu phần bước ngang. Owner chọn ngày 22/12/2026: `1` (đi dọc nhanh bằng đi ngang) và tốc độ 50 px mỗi giây (bước 6, 60 ms mỗi khung).
 - `walk_spread` ở SE và NE phải hẹp. Để rộng như lúc đứng thì chân gần che hết chân xa ở lúc bước dài nhất.
+- Đầu nhảy qua lại khi quay hướng: `views` căn theo bàn chân, nên người to ngang bị lệch. Dời still để tâm đầu của 5 góc thẳng hàng trước khi viết hồ sơ.
+- Chân ngắn thì bước ngắn. Thợ mỏ dùng `stride` 4, 50 ms: đi 40, chạy 80 px mỗi giây. Bước dài làm chân sau khuất sau bụng.
+- `out` ở từng tay đẩy bàn tay ra ngoài, cho người vai rộng.
 - Pivot X phải là số nguyên. Thiếu chỗ thì mở canvas, không thu nhỏ người.
 
 ### Chạy và chém (thêm vào `clips`)
@@ -97,6 +111,7 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 - `duty` là phần chu kỳ bàn chân chạm đất, dưới 0.5 thì có pha bay. Muốn chạy nhanh thì giảm `duty`, đừng tăng `stride`: bước quá dài làm chân kéo giãn khi chạy lên xuống. `air` vung chân thêm trên không, chỉ thấy khi nhìn ngang.
 - Chém cần `"sword": {"blade": 17, "arm": 8, "tilt": 0.75}` và màu `steel`, `steel_dark`, `guard`, `trail`, `trail_dark`. `sweep` là góc kiếm mỗi khung: 0 thẳng phía trước, 90 bên phải nhân vật.
 - Thêm `"hit": 2` vào `attack`: khung kiếm chạm (đếm từ 0). Studio lưu thành sự kiện `hit`.
+- Cuốc chim: `"sword": {"kind": "pick", "blade": 17, "head": 9, "arm": 11, "tilt": 0.75, "near_arm": true}` và màu `wood` thay `guard`. `near_arm` giữ tay gần luôn thấy khi vũ khí ra sau người, nên bật cho nhân vật mới.
 - Góc nào kiếm khuất sau người thì đặt `sweep` riêng trong `views`, và `raise` để nâng tay. Mẫu: E `[120, 70, -5, -35, -40, -25]`, NE `[120, 75, 0, -15, -20, -10]` với `raise` 5, N `raise` 12.
 
 ## 5. Dựng, kiểm, giao

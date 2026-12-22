@@ -151,3 +151,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Notes: gửi phím giả cho Unity phải dùng mã Shift trái (0xA0) hoặc phải (0xA1), mã chung 0x10 bị bỏ qua. Thùng vỡ vẫn chặn đường vì trạng thái `broken` chưa có hộp va chạm riêng trong Studio.
 - State: done. Chưa push. Asset vẫn chờ Owner duyệt và chọn giấy phép trong Sản xuất.
 - Next: Owner chọn: kẻ địch và máu, hoặc nhân vật top-down thứ hai để thử workflow, hoặc push.
+
+## 2026-12-22 11:33 · Claude, Codex · T30
+- Done: Owner bảo làm nhân vật thứ hai, Claude chọn: thợ mỏ già lùn, đánh bằng cuốc chim. Mục đích là thử workflow dùng lại được không. Codex ImageGen vẽ concept 5 góc, một lần là dùng được. `topdown8.py` thêm lệnh `cut` (tách thân khỏi tay và giày, vá phần bị che) và vũ khí `pick`, `near_arm`. Bản thử: `out/review/topdown-miner/index.html`, nguồn `.cache/sprites/miner`.
+- Checks: `build` đạt: 21 màu, 0 mảnh rời, 0 hở viền, chân trượt tối đa 0,8 px. Bốn clip của courier dựng lại không đổi pixel nào. Unity EditMode 1/1, PlayMode 12/12 với thợ mỏ, không sửa mã Unity. Không chạy lại test Node (không đổi TypeScript).
+- Notes: khi đi chéo, bàn chân sau của thợ mỏ gần như khuất dưới quần vì chân ngắn.
+- State: waiting-owner — chờ Owner chấm hình và chuyển động. Chưa push.
+- Next: Owner duyệt thì tạo dự án Studio cho thợ mỏ. Có thể dùng làm kẻ địch hoặc NPC đầu tiên.

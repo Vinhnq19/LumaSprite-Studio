@@ -2,6 +2,7 @@
 # Needs Pillow and numpy. Profile format and full steps: skill topdown-character.
 #   topdown8.py views  <master.png> --out <views>             cut one row of five figures (S SE E NE N), one canvas
 #   topdown8.py stills <render-clip folder> --like <views> --out <stills>   put the rendered views back on that canvas
+#   topdown8.py cut    <profile.json> --out <folder>          paint the bodies without arms and boots, from "cut" in each view
 #   topdown8.py build  <profile.json> --out <folder>          sheets, GIFs, index.html, checks
 # Head and body are copied pixel for pixel from the views. Arms and legs are drawn from joints. West views are mirrored.
 import argparse, base64, json, math, sys
@@ -166,6 +167,24 @@ class Rig:
         m = layer[:, :, 3] > 0
         grid[m] = layer[m]
 
+    def pick(self, grid, hand, way, across, spec):
+        """A pickaxe: a wooden shaft and a curved steel head that points along the cut."""
+        tip = hand[0] + way[0] * spec['blade'], hand[1] + way[1] * spec['blade']
+        wood, _, _ = self.capsule((hand[0] - way[0] * 4, hand[1] - way[1] * 4), tip, 1.0)
+        steel = np.zeros((self.h, self.w), bool)
+        for side in (1, -1):
+            mid = tip[0] + across[0] * side * 4, tip[1] + across[1] * side * 4
+            end = tip[0] + across[0] * side * spec['head'] - way[0] * 3, tip[1] + across[1] * side * spec['head'] - way[1] * 3
+            steel |= self.capsule(tip, mid, 1.5)[0] | self.capsule(mid, end, 1.0)[0]
+        layer = np.zeros_like(grid)
+        layer[self.ring(wood)] = self.ink['line']
+        layer[wood] = self.ink['wood']
+        layer[self.ring(steel)] = self.ink['line']
+        layer[steel] = self.ink['steel']
+        layer[steel & ((self.xx - tip[0]) * way[0] + (self.yy - tip[1]) * way[1] < -0.3)] = self.ink['steel_dark']
+        m = layer[:, :, 3] > 0
+        grid[m] = layer[m]
+
     def strike(self, d, i, c):
         """One frame of a flat cut around the body. `sweep` is the angle of the sword: 0 ahead, 90 to the character's right."""
         yaw, spec, view = math.radians(YAW[d]), self.p['sword'], self.p['views'][d]
@@ -190,10 +209,16 @@ class Rig:
         hand = near(hand[0]), near(hand[1])
         grid = np.zeros((self.h, self.w, 4), np.uint8)
         front = out[1] > -0.05
+        # The near arm stays in sight when the weapon goes behind the body.
+        over = spec.get('near_arm') and not front and arms['right']['layer'] == 'over'
 
         def weapon():
-            self.blade(grid, hand, out, spec)
-            self.arm(grid, d, {**arms['right'], 'far': False}, 0, dy, reach=hand)
+            if spec.get('kind') == 'pick':
+                self.pick(grid, hand, out, way(deg + 90), spec)
+            else:
+                self.blade(grid, hand, out, spec)
+            if not over:
+                self.arm(grid, d, {**arms['right'], 'far': False}, 0, dy, reach=hand)
         left = arms['left']
         if left['layer'] == 'under':
             self.arm(grid, d, left, c['off_arm'][i], dy)
@@ -210,8 +235,10 @@ class Rig:
             self.arm(grid, d, left, c['off_arm'][i], dy)
         if front:
             weapon()
+        if over:
+            self.arm(grid, d, {**arms['right'], 'far': False}, 0, dy, reach=hand)
         self.close(grid)
-        sword = np.any([np.all(grid == self.ink[k], axis=2) for k in ('steel', 'steel_dark', 'guard')], axis=0)
+        sword = np.any([np.all(grid == self.ink[k], axis=2) for k in ('steel', 'steel_dark', 'guard', 'wood') if k in self.ink], axis=0)
         sword |= self.ring(sword)
         if c['trail'][i]:
             self.trail(grid, hand_at, way, sweep[i - 1], deg, spec, sword)
@@ -387,6 +414,79 @@ def cut_views(master, out, canvas):
     print(f'keep 1:1 -> render-clip --sizes {max(tall, wide) + 8} --margin 4')
 
 
+def cut_bodies(path, out):
+    """Bodies without limbs. "seeds" are points inside every sleeve, hand and boot. What they cover is taken out up to its outline;
+    inside "fill" (rows of [y, left, right], straight lines between them) the gap takes the pixel beside it, looking to "side".
+    Nothing stays under row "hem" or in an "erase" box."""
+    base, p = Path(path).resolve().parent, json.loads(Path(path).read_text(encoding='utf-8'))
+    line = np.array(rgba(p['colours']['line']))
+    sheet = []
+    for d in YAW:
+        v, c = p['views'][d], p['views'][d]['cut']
+        g = np.array(Image.open(base / v['still']).convert('RGBA'))
+        h, w = g.shape[:2]
+        solid, ink = g[:, :, 3] > 0, np.all(g == line, axis=2)
+        gone = np.zeros((h, w), bool)
+        for x, y in c['seeds']:
+            if not solid[y, x] or ink[y, x]:
+                raise SystemExit(f'{d}: seed {x},{y} is not on a limb')
+            todo, colour = [(y, x)], tuple(g[y, x])
+            while todo:
+                a, b = todo.pop()
+                if 0 <= a < h and 0 <= b < w and tuple(g[a, b]) == colour and not gone[a, b]:
+                    gone[a, b] = True
+                    todo += [(a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)]
+        wide = lambda m: np.any([np.pad(m, 1)[1 + i:h + 1 + i, 1 + j:w + 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)], axis=0)
+        # Knuckles and shading inside a limb: small spots of another colour that touch nothing but it.
+        left = set(zip(*np.nonzero(solid & ~ink & ~gone)))
+        while left:
+            spot, todo = [], [left.pop()]
+            while todo:
+                a, b = todo.pop()
+                spot.append((a, b))
+                for n in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if n in left:
+                        left.remove(n)
+                        todo.append(n)
+            if len(spot) <= 6 and any(gone[a + i, b + j] for a, b in spot for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                for a, b in spot:
+                    gone[a, b] = True
+        kept = solid & ~ink & ~gone
+        rows = c.get('fill', [])
+        box = np.zeros((h, w), bool)
+        if rows:
+            ys = [q[0] for q in rows]
+            for y in range(ys[0], ys[-1] + 1):
+                box[y, near(np.interp(y, ys, [q[1] for q in rows])):near(np.interp(y, ys, [q[2] for q in rows])) + 1] = True
+        rim = ink & wide(gone)  # the outline of a limb; where it also borders the body it stays, unless the gap is painted
+        gone |= rim & (~wide(kept) | box)
+        out_g = g.copy()
+        out_g[gone] = 0
+        step = 1 if c.get('side') == 'right' else -1
+        for y, x in zip(*np.nonzero(gone & box)):
+            n = x
+            while 0 <= n < w and gone[y, n]:
+                n += step
+            if 0 <= n < w and solid[y, n]:
+                out_g[y, x] = g[y, n + step] if ink[y, n] and 0 <= n + step < w and solid[y, n + step] else g[y, n]
+        out_g[c['hem'] + 1:] = 0
+        for x0, y0, x1, y1 in c.get('erase', []):
+            out_g[y0:y1 + 1, x0:x1 + 1] = 0
+        body = (out_g[:, :, 3] > 0) & ~np.all(out_g == line, axis=2)
+        out_g[(out_g[:, :, 3] > 0) & ~body & ~wide(body)] = 0  # lines that border nothing any more
+        pad = np.pad(body, 1)
+        ring = (pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]) & (out_g[:, :, 3] == 0)
+        out_g[ring] = line
+        (base / v['body']).parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(out_g).save(base / v['body'])
+        sheet.append(Image.fromarray(np.concatenate([g, out_g], axis=0)))
+    view = Image.new('RGBA', (sum(i.width for i in sheet), sheet[0].height), (127, 154, 106, 255))
+    for n, i in enumerate(sheet):
+        view.alpha_composite(i, (n * i.width, 0))
+    view.resize((view.width * 4, view.height * 4), Image.Resampling.NEAREST).save(out / 'bodies.png')
+    print('look at', out / 'bodies.png')
+
+
 def realign(src, like, out):
     for i in range(5):
         a, b = (Image.open(Path(f) / f'{i:02d}.png').convert('RGBA') for f in (src, like))
@@ -402,7 +502,7 @@ def realign(src, like, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('command', choices=['views', 'stills', 'build'])
+    ap.add_argument('command', choices=['views', 'stills', 'cut', 'build'])
     ap.add_argument('input')
     ap.add_argument('--out', required=True)
     ap.add_argument('--like')
@@ -417,6 +517,8 @@ def main():
         if not a.like:
             ap.error('stills needs --like <views folder>')
         return realign(a.input, a.like, out)
+    if a.command == 'cut':
+        return cut_bodies(a.input, out)
     rig = Rig(a.input)
     clips = {(c, d): rig.clip(d, c) for c in rig.p['clips'] for d in ORDER}
     meta = {'cell': [rig.w, rig.h], 'pivot': rig.p['pivot'], 'directions': ORDER, 'clips': {}}
