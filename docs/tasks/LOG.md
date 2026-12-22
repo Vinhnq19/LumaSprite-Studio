@@ -137,3 +137,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: `topdown8.py build` đạt: trượt chân 0 px khi đi dọc và ngang, 0,9 px khi đi chéo (làm tròn pixel), lề ít nhất 2 px. Phím thật: 8 hướng, dừng ở vách và mép. Unity EditMode 1/1, PlayMode 10/10. Không chạy lại test Node (không đổi TypeScript).
 - State: waiting-owner — bước dọc dài hơn bản đã duyệt, chờ Owner xem. Chưa push.
 - Next: Owner duyệt thì đưa v2 vào Studio, rồi làm clip chạy và tấn công.
+
+## 2026-12-22 11:16 · Claude · T28 (đóng T27)
+- Done: Owner duyệt nhịp đi v2. Cập nhật dự án Studio Courier lên r2 bằng `topdown8-studio.ts --into` (mới). `topdown8.py` thêm chạy (`duty`, `air`, `elbow`, `lean`) và chém kiếm (`sweep`, `sword`, vệt chém). Bản thử: `out/review/topdown-courier-v3/index.html`, hồ sơ `.cache/sprites/topdown-test/courier-v3.json`, ô 96×96.
+- Checks: Studio r2 khớp bản đã duyệt, 0 pixel lệch. `topdown8.py build` đạt: 25 màu, 0 mảnh rời, 0 hở viền, chân chạy trượt tối đa 0,5 px. Idle và walk đã duyệt giữ nguyên từng pixel. Trang xem: đi 50, chạy 100 px mỗi giây, đánh xong về đứng. Nhập thử Studio: 208 khung, 32 tag. Typecheck và `topdown8-studio.test.ts` đạt; không chạy lại toàn bộ test Node và Unity.
+- Notes: kiếm ngắn là lựa chọn của Claude vì Owner chưa nói vũ khí. Ở hướng N, kiếm khuất sau đầu giữa nhát chém.
+- State: waiting-owner — chờ chấm chạy và chém. Chưa push.
+- Next: Owner duyệt thì đưa vào Studio (`--into`) và cho `LumaTopdownActor` phát `run`, `attack`.

@@ -85,6 +85,19 @@ Với từng góc: `node scripts/pixel-harmony.ts to-grid still/NN.png`, sửa l
 - `walk_spread` ở SE và NE phải hẹp. Để rộng như lúc đứng thì chân gần che hết chân xa ở lúc bước dài nhất.
 - Pivot X phải là số nguyên. Thiếu chỗ thì mở canvas, không thu nhỏ người.
 
+### Chạy và chém (thêm vào `clips`)
+
+```json
+"run": {"ms": [50, 50, 50, 50, 50, 50, 50, 50], "stride": 5, "duty": 0.25, "air": 5, "lift": 6, "arm": 5, "elbow": 70, "lean": 2, "bob": [0, 1, -1, -2, 0, 1, -1, -2]},
+"attack": {"loop": false, "ms": [50, 40, 40, 70, 80, 80], "sweep": [120, 70, -10, -70, -80, -60], "trail": [0, 1, 1, 1, 0, 0],
+  "step": [0, 2, 4, 4, 3, 0], "lean": [-1, 1, 2, 2, 1, 0], "off_arm": [2, 0, -3, -4, -3, -1], "bob": [0, 0, 1, 1, 1, 0]}
+```
+
+- Cả hai cần canvas lớn hơn: mẫu dùng `"canvas": [96, 96], "offset": [16, 9], "pivot": [48, 68]` cho mọi clip, và `"neck": 30` (hàng nối đầu với thân trên still, dùng cho `lean`).
+- `duty` là phần chu kỳ bàn chân chạm đất, dưới 0.5 thì có pha bay. Muốn chạy nhanh thì giảm `duty`, đừng tăng `stride`: bước quá dài làm chân kéo giãn khi chạy lên xuống. `air` vung chân thêm trên không, chỉ thấy khi nhìn ngang.
+- Chém cần `"sword": {"blade": 17, "arm": 8, "tilt": 0.75}` và màu `steel`, `steel_dark`, `guard`, `trail`, `trail_dark`. `sweep` là góc kiếm mỗi khung: 0 thẳng phía trước, 90 bên phải nhân vật.
+- Góc nào kiếm khuất sau người thì đặt `sweep` riêng trong `views`, và `raise` để nâng tay. Mẫu: E `[120, 70, -5, -35, -40, -25]`, NE `[120, 75, 0, -15, -20, -10]` với `raise` 5, N `raise` 12.
+
 ## 5. Dựng, kiểm, giao
 
 ```powershell
@@ -105,7 +118,7 @@ Báo cáo cho Owner: đường dẫn `index.html`, bảng số đo, phần sửa
 node scripts/topdown8-studio.ts "out/review/<tên>" --name "<Tên>" --id <mã xuất> --zip "out/review/<tên>/<tên>-unity.zip" --source "<nguồn hình>"
 ```
 
-Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng một tag (`idle-S` … `walk-SW`), có collection và mã xuất. Không ghi đè dự án trùng tên. Asset để "chưa duyệt" và giấy phép "Chưa rõ", nên gói là bản nháp (`-draft`). Owner duyệt trong Sản xuất rồi mới xuất bản chính.
+Tạo **dự án Studio mới** trong `projects/`: một asset, mỗi hướng một tag (`idle-S` … `walk-SW`), có collection và mã xuất. Không ghi đè dự án trùng tên. Đổi hình của nhân vật đã có thì dùng `--into <mã dự án>` thay cho `--name`: giữ nguyên asset và mã xuất, bản cũ còn trong lịch sử. Asset để "chưa duyệt" và giấy phép "Chưa rõ", nên gói là bản nháp (`-draft`). Owner duyệt trong Sản xuất rồi mới xuất bản chính.
 
 Trong Unity: chép `integrations/unity/Runtime` và `Editor` vào `Assets/`, dùng **LumaSprite → Import Studio Package...**. Trình nhập tạo sẵn `TopdownPrefabs/<mã xuất>.prefab` với `LumaTopdownActor`. Kéo vào cảnh là đi được bằng WASD hoặc phím mũi tên (Input Manager cũ). Muốn điều khiển bằng mã thì tắt `readKeyboard` và gán `Move`. `rate` tăng tốc độ đi cùng nhịp chân. `depth` phải bằng `depth` trong hồ sơ khớp (mặc định 1) thì chân mới không trượt. Đừng sửa thẳng prefab, vì lần nhập sau ghi đè; hãy tạo Prefab Variant.
 
@@ -123,4 +136,4 @@ pwsh -File integrations/unity/run-topdown.ps1 -Zip .cache/t25/yard.zip -Play   #
 
 ## Chưa có
 
-Chạy, tấn công, vũ khí, đồ mặc lệch bên. Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.
+Đồ mặc lệch bên. Ở NW, W, SW kiếm nằm ở tay trái vì là bản lật gương. Unity chưa phát `run` và `attack` (mới có trong hình và trang xem). Lệnh cũ `sculta_bake` và rig 2D chỉ có 4 hướng với hiệp sĩ dựng sẵn; `animate.ts` không có preset đi bộ và cần 4 key cho mỗi hướng.

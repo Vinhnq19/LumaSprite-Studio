@@ -1,6 +1,7 @@
 // Puts the sheets of `scripts/topdown8.py build` into a new Studio project: one asset, one tag per clip and direction
 // ("walk-SE"), and a Production collection. Then writes the Unity package. Pixels are copied, nothing is scaled.
 // The asset stays unapproved, so the package is a draft until the owner approves it in Production.
+// With --into <project id> it replaces the pictures and clips of that character in its project instead; the old revision stays in the history.
 //   node scripts/topdown8-studio.ts <build folder> --name Courier --id courier [--root projects] [--zip <file>] [--source <text>]
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -54,6 +55,17 @@ export function topdownDocument(asset: PixelAsset, exportId: string, source: str
   return doc;
 }
 
+/** The same asset (ID, export ID, place in the library) with new frames and clips. An approval no longer matches the new pictures. */
+export function replaceTopdown(store: PixelStore, projectId: string, exportId: string, folder: string): PixelDocument {
+  const doc = store.load(projectId, true), row = doc.studio?.production?.assets.find(a => a.exportId === exportId);
+  const at = doc.assets.findIndex(a => a.id === row?.assetId);
+  if (at < 0) throw Error(`Dự án ${projectId} không có nhân vật với mã xuất “${exportId}”.`);
+  const fresh = topdownAsset(folder, doc.assets[at].name);
+  fresh.id = doc.assets[at].id;
+  doc.assets[at] = fresh;
+  return store.save(doc.id, doc.revision, doc, 'Cập nhật nhân vật top-down');
+}
+
 export function exportTopdown(store: PixelStore, doc: PixelDocument): Buffer {
   const result = productionRequest({ mode: 'production', operation: 'unity-package', root: store.root, projectId: doc.id, revision: doc.revision, collectionId: 'topdown', draft: true });
   recordExport(store.dir(doc.id), result, createHash('sha256').update(result.data).digest('hex'), new Date());
@@ -61,12 +73,13 @@ export function exportTopdown(store: PixelStore, doc: PixelDocument): Buffer {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { positionals: [folder], values } = parseArgs({ allowPositionals: true, options: { name: { type: 'string' }, id: { type: 'string' }, root: { type: 'string', default: 'projects' }, zip: { type: 'string' }, source: { type: 'string', default: 'Chưa rõ' } } });
-  if (!folder || !values.name || !values.id) throw Error('Cần: <thư mục build> --name <tên> --id <mã xuất>');
+  const { positionals: [folder], values } = parseArgs({ allowPositionals: true, options: { name: { type: 'string' }, into: { type: 'string' }, id: { type: 'string' }, root: { type: 'string', default: 'projects' }, zip: { type: 'string' }, source: { type: 'string', default: 'Chưa rõ' } } });
+  if (!folder || !values.id || !values.name === !values.into) throw Error('Cần: <thư mục build> --id <mã xuất>, và --name <tên dự án mới> hoặc --into <mã dự án>');
   mkdirSync(values.root, { recursive: true });
-  const store = new PixelStore(values.root), same = store.list().find(p => p.name === values.name);
+  const store = new PixelStore(values.root), same = values.into ? undefined : store.list().find(p => p.name === values.name);
   if (same) throw Error(`Đã có dự án “${same.name}” (${same.id}). Đổi --name, script này không ghi đè.`);
-  const doc = store.create(values.name, 1, 1, 0, topdownDocument(topdownAsset(folder, values.name), values.id, values.source));
+  const doc = values.into ? replaceTopdown(store, values.into, values.id, folder)
+    : store.create(values.name!, 1, 1, 0, topdownDocument(topdownAsset(folder, values.name!), values.id, values.source));
   console.log(`dự án ${doc.id}: ${doc.assets[0].frames.length} khung, ${doc.assets[0].tags.length} tag, ${doc.assets[0].palette.length - 1} màu`);
   if (values.zip) {
     mkdirSync(dirname(values.zip), { recursive: true });

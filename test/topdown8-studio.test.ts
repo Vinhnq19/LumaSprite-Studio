@@ -9,7 +9,7 @@ import { encodePng } from '../src/node/studio/png.ts';
 import { groupDocumentAssets } from '../src/studio/asset-library.ts';
 import { composite } from '../src/studio/pixel/model.ts';
 import { Img } from '../src/studio/raster.ts';
-import { exportTopdown, topdownAsset, topdownDocument } from '../scripts/topdown8-studio.ts';
+import { exportTopdown, replaceTopdown, topdownAsset, topdownDocument } from '../scripts/topdown8-studio.ts';
 import { unzipTestStored } from './fixtures/image-assertions.ts';
 
 const rows = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'], W = 8, H = 10;
@@ -44,5 +44,14 @@ test('top-down sheets become one asset with a clip per direction, and a draft Un
     assert.deepEqual(ch.pivotPx, { x: 4, y: 8 });
     assert.deepEqual(ch.clips.map((c: { name: string }) => c.name), asset.tags.map(t => t.name));
     assert.deepEqual(ch.actions.find((a: { action: string }) => a.action === 'walk'), { action: 'walk', clip: 'walk-E', travelPx: 12 });
+
+    // New sheets go into the same asset.
+    const walk = new Img(W * 4, H * 8, new Uint32Array(W * 4 * H * 8).fill(0x204060ff));
+    writeFileSync(join(dir, 'walk.png'), encodePng(walk));
+    const next = replaceTopdown(store, saved.id, 'tester', dir);
+    assert.equal(next.assets[0].id, asset.id);
+    assert.equal(next.revision, saved.revision + 1);
+    const stored = store.load(saved.id, true).assets[0]; // what a save returns has no pixels in it
+    assert.equal(composite(stored, stored.frames[20].id).data[0], 0x204060ff);
   } finally { await rm(dir, { recursive: true, force: true, maxRetries: 5 }); }
 });

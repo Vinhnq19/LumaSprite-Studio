@@ -6,39 +6,43 @@ canvas{image-rendering:pixelated;display:block;border-radius:6px;max-width:100%}
 .bar{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}label[hidden]{display:none!important}label{display:flex;gap:6px;align-items:center}
 </style>
 <h1 style="font-size:20px">Nhân vật top-down 8 hướng</h1>
-<p>Bấm vào sân rồi giữ WASD hoặc phím mũi tên, hai phím cùng lúc để đi chéo.</p>
+<p>Bấm vào sân rồi giữ WASD hoặc phím mũi tên, hai phím cùng lúc để đi chéo.<span id="more"></span></p>
 <canvas id="play" width="320" height="180" tabindex="0" style="width:960px"></canvas>
 <div class="bar">
 <label>Tốc độ <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1"><span id="rv">1×</span></label>
 <label id="sameLabel"><input id="same" type="checkbox"> Đi dọc nhanh bằng đi ngang (chân sẽ trượt)</label>
 <span id="info"></span></div>
-<h2 style="font-size:16px">Đi tại chỗ, đủ 8 hướng</h2>
-<canvas id="all"></canvas>
+<h2 style="font-size:16px">Tại chỗ, đủ 8 hướng</h2>
+<div id="rows"></div>
 <script>
 const META=/*META*/, SHEETS=/*SHEETS*/;
 const [W,H]=META.cell,[PX,PY]=META.pivot,D=META.directions,img={};
 const at=(c,t)=>{const ms=META.clips[c].ms;t%=ms.reduce((a,b)=>a+b);let i=0;while(t>=ms[i])t-=ms[i++];return i};
 const draw=(g,c,d,t,x,y)=>g.drawImage(img[c],at(c,t)*W,D.indexOf(d)*H,W,H,Math.round(x)-PX,Math.round(y)-PY,W,H);
-const keys=new Set(),play=document.getElementById('play'),g=play.getContext('2d'),all=document.getElementById('all'),q=all.getContext('2d');
-all.width=W*8;all.height=H;all.style.width=W*16+'px';
+const keys=new Set(),play=document.getElementById('play'),g=play.getContext('2d');
+const moving=Object.keys(META.clips).filter(c=>c!=='idle'),names={walk:'Đi',run:'Chạy',attack:'Đánh'};
+const rows=moving.map(c=>{const p=document.createElement('p'),v=document.createElement('canvas');p.textContent=names[c]||c;v.width=W*8;v.height=H;v.style.width=W*16+'px';document.getElementById('rows').append(p,v);return [c,v.getContext('2d')]});
+const total=c=>META.clips[c].ms.reduce((a,b)=>a+b),HIT=!!META.clips.attack,RUN=!!META.clips.run;
+document.getElementById('more').textContent=(RUN?' Giữ Shift để chạy.':'')+(HIT?' Bấm J để đánh.':'');
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
-addEventListener('keydown',e=>{if(map[e.code]){keys.add(map[e.code]);if(document.activeElement===play)e.preventDefault()}});
-addEventListener('keyup',e=>keys.delete(map[e.code]));addEventListener('blur',()=>keys.clear());
-let x=160,y=110,dir='S',t=0,last=0;
+addEventListener('keydown',e=>{if(e.key==='Shift')fast=true;if(e.code==='KeyJ'&&HIT&&!e.repeat&&hit<0)hit=0;if(map[e.code]){keys.add(map[e.code]);if(document.activeElement===play)e.preventDefault()}});
+addEventListener('keyup',e=>{keys.delete(map[e.code]);if(e.key==='Shift')fast=false});addEventListener('blur',()=>{keys.clear();fast=false});
+let x=160,y=110,dir='S',t=0,last=0,fast=false,hit=-1;
 function tick(now){
   const dt=Math.min(50,now-last),rate=+rateEl.value;last=now;
-  const dx=keys.has('r')-keys.has('l'),dy=keys.has('d')-keys.has('u'),walk=!!(dx||dy),v=META.clips.walk.groundPxPerSecond;
+  const dx=keys.has('r')-keys.has('l'),dy=keys.has('d')-keys.has('u'),walk=!!(dx||dy)&&hit<0,gait=fast&&RUN?'run':'walk',v=META.clips[gait].groundPxPerSecond;
+  if(hit>=0&&(hit+=dt)>=total('attack'))hit=-1;
   if(walk){
     const k=dx&&dy?Math.SQRT1_2:1,s=dt/1000*rate*k,vy=same.checked?v.horizontal:v.vertical;
     x=Math.max(16,Math.min(304,x+dx*v.horizontal*s));y=Math.max(62,Math.min(172,y+dy*vy*s));
     dir=(dy<0?'N':dy>0?'S':'')+(dx>0?'E':dx<0?'W':'');
   }
-  t=walk===tick.walk?t+dt*(walk?rate:1):0;tick.walk=walk;
+  const now_=walk?gait:'idle';t=now_===tick.clip?t+dt*(walk?rate:1):0;tick.clip=now_;
   g.fillStyle='#7f9a6a';g.fillRect(0,0,320,180);g.fillStyle='#76915f';
   for(let j=0;j<12;j++)for(let i=0;i<20;i++)if(i+j&1)g.fillRect(i*16,j*16,16,16);
   g.fillStyle='rgba(20,25,20,.35)';g.beginPath();g.ellipse(Math.round(x),Math.round(y)-2,11,4,0,0,7);g.fill();
-  draw(g,walk?'walk':'idle',dir,t,x,y);
-  q.fillStyle='#7f9a6a';q.fillRect(0,0,all.width,H);D.forEach((d,i)=>draw(q,'walk',d,now*rate,i*W+PX,PY));
+  draw(g,hit>=0?'attack':now_,dir,hit>=0?hit:t,x,y);
+  for(const [c,q] of rows){q.fillStyle='#7f9a6a';q.fillRect(0,0,W*8,H);const cut=META.clips[c].loop?now*rate:Math.min(now%(total(c)+500),total(c)-1);D.forEach((d,i)=>draw(q,c,d,cut,i*W+PX,PY))}
   rv.textContent=rate+'×';info.textContent='Hướng: '+dir;requestAnimationFrame(tick);
 }
 sameLabel.hidden=META.clips.walk.groundPxPerSecond.horizontal===META.clips.walk.groundPxPerSecond.vertical;

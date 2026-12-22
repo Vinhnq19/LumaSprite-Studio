@@ -22,12 +22,12 @@ def near(v):
     return math.floor(v + 0.5)  # round() sends .5 to even numbers and makes steps uneven
 
 
-def foot_path(p, stride, lift):
-    """Forward position and height of a foot. First half on the ground, moving back at a constant speed."""
+def foot_path(p, stride, lift, duty=0.5):
+    """Forward position and height of a foot. It is on the ground for `duty` of the cycle (under half: a run), moving back at a constant speed."""
     p %= 1.0
-    if p < 0.5:
-        return stride * (1 - 4 * p), 0.0
-    q = (p - 0.5) * 2
+    if p < duty:
+        return stride * (1 - 2 * p / duty), 0.0
+    q = (p - duty) / (1 - duty)
     return -stride * math.cos(math.pi * q), lift * math.sin(math.pi * q)
 
 
@@ -74,14 +74,27 @@ class Rig:
         for a, b in self.far.items():
             grid[mask & np.all(grid == a, axis=2)] = b
 
-    def arm(self, grid, d, arm, swing, dy):
+    def arm(self, grid, d, arm, swing, dy, bend=0, reach=None):
         k, yaw = self.p['depth'], math.radians(YAW[d])
         L, r = self.p['arm']['length'], self.p['arm']['radius']
         sx, sy = arm['shoulder'][0] + self.off[0], arm['shoulder'][1] + self.off[1] + dy
-        drop = math.sqrt(L * L - swing * swing)
-        hx = near(sx + swing * math.sin(yaw) + arm.get('out', 0))
-        hy = near(sy + drop + swing * math.cos(yaw) * k)
-        whole, t, dx = self.capsule((sx, sy), (hx, hy), r)
+        def at(forward, down):
+            return sx + forward * math.sin(yaw) + arm.get('out', 0), sy + down + forward * math.cos(yaw) * k
+        if reach:  # a hand put somewhere by an attack
+            whole, t, dx = self.capsule((sx, sy), reach, r)
+        elif bend:  # upper arm and forearm of half the length each
+            a, b = math.asin(swing / L), math.asin(swing / L) + math.radians(bend)
+            ef, ed = L / 2 * math.sin(a), L / 2 * math.cos(a)
+            elbow, hand = at(ef, ed), at(ef + L / 2 * math.sin(b), ed + L / 2 * math.cos(b))
+            hand = near(hand[0]), near((hand[1] + elbow[1]) / 2 if math.cos(yaw) < -0.9 else hand[1])
+            one, t1, dx1 = self.capsule((sx, sy), elbow, r)
+            two, t2, dx2 = self.capsule(elbow, hand, r)
+            if math.cos(yaw) < -0.1:
+                two &= ~one  # the forearm points away from the viewer, behind the upper arm
+            whole, t, dx = one | two, np.where(two, 0.5 + t2 / 2, t1 / 2), np.where(two, dx2, dx1)
+        else:
+            hx, hy = at(swing, math.sqrt(L * L - swing * swing))
+            whole, t, dx = self.capsule((sx, sy), (near(hx), near(hy)), r)
         layer = np.zeros_like(grid)
         layer[self.ring(whole)] = self.ink['line']
         layer[whole] = self.ink['sleeve']
@@ -124,40 +137,144 @@ class Rig:
         grid[m] = layer[m]
         return x, y + ph - 1
 
+    def lean(self, d, px):
+        """The body with its head (everything above the neck row) moved towards where it faces."""
+        body = self.body[d]
+        if not px:
+            return body
+        yaw, neck = math.radians(YAW[d]), self.p['neck'] + self.off[1]
+        x, y = near(px * math.sin(yaw)), max(0, near(px * math.cos(yaw) / 2))
+        out = body.copy()
+        out[:neck] = 0
+        self.blit(out, body[:neck], x, y)
+        return out
+
+    def blade(self, grid, hand, way, spec):
+        """A sword from the hand outwards. `way` is its direction on the screen, shorter when it points into the picture."""
+        tip = hand[0] + way[0] * spec['blade'], hand[1] + way[1] * spec['blade']
+        steel, _, _ = self.capsule(hand, tip, 1.1)
+        layer = np.zeros_like(grid)
+        layer[self.ring(steel)] = self.ink['line']
+        layer[steel] = self.ink['steel']
+        n = math.hypot(*way) or 1
+        ux, uy = way[0] / n, way[1] / n
+        side = (self.xx - hand[0]) * -uy + (self.yy - hand[1]) * ux
+        layer[steel & (side > 0.3)] = self.ink['steel_dark']
+        guard, _, _ = self.capsule((hand[0] + ux * 3 - uy * 2.5, hand[1] + uy * 3 + ux * 2.5), (hand[0] + ux * 3 + uy * 2.5, hand[1] + uy * 3 - ux * 2.5), 0.8)
+        layer[self.ring(guard)] = self.ink['line']
+        layer[guard] = self.ink['guard']
+        m = layer[:, :, 3] > 0
+        grid[m] = layer[m]
+
+    def strike(self, d, i, c):
+        """One frame of a flat cut around the body. `sweep` is the angle of the sword: 0 ahead, 90 to the character's right."""
+        yaw, spec, view = math.radians(YAW[d]), self.p['sword'], self.p['views'][d]
+        arms = {a['side']: a for a in view['arms']}
+        dy, foot = c['bob'][i], c['step'][i]
+        shoulder = arms['right']['shoulder'][0] + self.off[0], arms['right']['shoulder'][1] + self.off[1] + dy
+        raised = view.get('raise', 0)
+
+        def way(deg):
+            a = math.radians(deg)
+            return (math.sin(yaw) * math.cos(a) - math.cos(yaw) * math.sin(a),
+                    (math.cos(yaw) * math.cos(a) + math.sin(yaw) * math.sin(a)) * spec['tilt'])
+
+        def hand_at(deg):
+            w = way(deg)
+            # The hand passes in front of the chest, so it circles a point between the shoulder and the middle of the body.
+            cx = shoulder[0] + (view['mid'][0] + self.off[0] - shoulder[0]) * 0.5
+            return cx + w[0] * spec['arm'], shoulder[1] + 4 - raised + w[1] * spec['arm']
+        sweep = view.get('sweep', c['sweep'])
+        deg = sweep[i]
+        hand, out = hand_at(deg), way(deg)
+        hand = near(hand[0]), near(hand[1])
+        grid = np.zeros((self.h, self.w, 4), np.uint8)
+        front = out[1] > -0.05
+
+        def weapon():
+            self.blade(grid, hand, out, spec)
+            self.arm(grid, d, {**arms['right'], 'far': False}, 0, dy, reach=hand)
+        left = arms['left']
+        if left['layer'] == 'under':
+            self.arm(grid, d, left, c['off_arm'][i], dy)
+        if not front:
+            weapon()
+        diagonal = d not in 'SN'
+        legs = [(math.sin(yaw) * side * 10 + math.cos(yaw) * pos, side, pos) for side, pos in ((1, -foot), (-1, foot))]
+        for _, side, pos in sorted(legs):
+            self.leg(grid, d, side, pos, 0, dy, diagonal and math.sin(yaw) * side < 0, bool(foot))
+        body = np.roll(self.lean(d, c['lean'][i]), dy, axis=0)
+        m = body[:, :, 3] > 0
+        grid[m] = body[m]
+        if left['layer'] == 'over':
+            self.arm(grid, d, left, c['off_arm'][i], dy)
+        if front:
+            weapon()
+        self.close(grid)
+        sword = np.any([np.all(grid == self.ink[k], axis=2) for k in ('steel', 'steel_dark', 'guard')], axis=0)
+        sword |= self.ring(sword)
+        if c['trail'][i]:
+            self.trail(grid, hand_at, way, sweep[i - 1], deg, spec, sword)
+        return grid, {}
+
+    def trail(self, grid, hand_at, way, start, end, spec, sword):
+        """A thin arc behind the tip, thickest at the sword and broken near its tail. In front of the body only when it passes in front."""
+        solid = grid[:, :, 3] > 0
+        for n in range(161):
+            q = n / 160
+            if 0.18 < q < 0.26:
+                continue
+            deg = start + (end - start) * q
+            hand, w = hand_at(deg), way(deg)
+            for r in np.arange(0, 0.5 + 3.5 * q, 0.5):
+                x, y = near(hand[0] + w[0] * (spec['blade'] + 1 - r)), near(hand[1] + w[1] * (spec['blade'] + 1 - r))
+                if 0 <= x < self.w and 0 <= y < self.h and not sword[y, x] and (w[1] > 0 or not solid[y, x]):
+                    grid[y, x] = self.ink['trail' if r < 0.5 + 2 * q else 'trail_dark']
+
+    def close(self, grid):
+        """The outline where parts meet."""
+        solid = grid[:, :, 3] > 0
+        inside = solid & ~np.all(grid == self.ink['line'], axis=2)
+        grid[self.ring(inside) & ~solid] = self.ink['line']
+
     def frame(self, d, clip, i):
         c = self.p['clips'][clip]
+        if 'sweep' in c:
+            return self.strike(d, i, c)
         n = len(c['ms'])
         grid = np.zeros((self.h, self.w, 4), np.uint8)
         dy = c['bob'][i]
         feet, legs = {}, []
+        air = c.get('air', 0) * math.sin(math.radians(YAW[d]))
         for side, name in ((1, 'right'), (-1, 'left')):
             phase = i / n + (0 if side == 1 else 0.5)
-            pos, up = foot_path(phase, c['stride'], c['lift']) if c.get('stride') else (0.0, 0.0)
+            pos, up = foot_path(phase, c['stride'], c['lift'], c.get('duty', 0.5)) if c.get('stride') else (0.0, 0.0)
+            q = (phase % 1 - c.get('duty', 0.5)) / (1 - c.get('duty', 0.5))
+            if air and q > 0:  # in the air the leg kicks back and reaches out, shown sideways only
+                pos -= air * math.sin(2 * math.pi * q)
             feet[name] = (side, pos, up)
             legs.append((math.sin(math.radians(YAW[d])) * side * 10 + math.cos(math.radians(YAW[d])) * pos, name))
         arms = self.p['views'][d]['arms']
 
         def swing(a):
             return -c.get('arm', 0) * feet[a['side']][1] / c['stride'] if c.get('stride') else 0.0
-        ady = c.get('arm_bob', c['bob'])[i]
+        ady, bend = c.get('arm_bob', c['bob'])[i], c.get('elbow', 0)
         for a in arms:
             if a['layer'] == 'under':
-                self.arm(grid, d, a, swing(a), ady)
+                self.arm(grid, d, a, swing(a), ady, bend)
         info = {}
         diagonal = d not in 'SN'
         for depth, name in sorted(legs):
             side, pos, up = feet[name]
             far = diagonal and math.sin(math.radians(YAW[d])) * side < 0
             info[name] = {'at': self.leg(grid, d, side, pos, up, dy, far, bool(c.get('stride'))), 'down': up == 0}
-        body = np.roll(self.body[d], dy, axis=0)
+        body = np.roll(self.lean(d, c.get('lean', 0)), dy, axis=0)
         m = body[:, :, 3] > 0
         grid[m] = body[m]
         for a in arms:
             if a['layer'] == 'over':
-                self.arm(grid, d, a, swing(a), ady)
-        solid = grid[:, :, 3] > 0
-        inside = solid & ~np.all(grid == self.ink['line'], axis=2)
-        grid[self.ring(inside) & ~solid] = self.ink['line']  # close the outline where parts meet
+                self.arm(grid, d, a, swing(a), ady, bend)
+        self.close(grid)
         return grid, info
 
     def clip(self, d, clip):
@@ -181,17 +298,19 @@ class Rig:
         return out
 
 
-def pieces(mask):
+def pieces(mask, ignore):
+    """Connected parts of the figure. A part made of ignored pixels alone does not count."""
     left, count = set(zip(*np.nonzero(mask))), 0
     while left:
-        count += 1
-        todo = [left.pop()]
+        todo, solid = [left.pop()], False
         while todo:
             y, x = todo.pop()
+            solid |= not ignore[y, x]
             for n in [(y + a, x + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]:
                 if n in left:
                     left.remove(n)
                     todo.append(n)
+        count += solid
     return count
 
 
@@ -205,11 +324,15 @@ def check(rig, clips):
         for i, (g, info) in enumerate(frames):
             m = g[:, :, 3] > 0
             ys, xs = np.nonzero(m)
+            trail = np.any([np.all(g == rig.ink[t], axis=2) for t in ('trail', 'trail_dark') if t in rig.ink] or [np.zeros_like(m)], axis=0)
             edge = min(edge, xs.min(), ys.min(), rig.w - 1 - xs.max(), rig.h - 1 - ys.max())
             if set(map(tuple, g[m])) - allowed:
                 bad.append(f'{clip} {d} {i}: new colour')
-            if pieces(m) != 1:
-                bad.append(f'{clip} {d} {i}: {pieces(m)} loose pieces')
+            # The arc of a cut has no outline and may float, but it can also lie over the body.
+            loose = pieces(m, trail)
+            m &= ~trail
+            if loose != 1:
+                bad.append(f'{clip} {d} {i}: {loose} loose pieces')
             pad = np.pad(g, ((1, 1), (1, 1), (0, 0)))
             mid = pad[1:-1, 1:-1]
             near = [pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]
@@ -226,7 +349,7 @@ def check(rig, clips):
             bad.append(f'{clip} {d}: lone px {max(lone):.1%}')
         slip, spec = 0.0, rig.p['clips'][clip]
         if spec.get('stride'):
-            step, yaw = 4 * spec['stride'] / len(frames), math.radians(YAW[MIRROR.get(d, d)])
+            step, yaw = 2 * spec['stride'] / spec.get('duty', 0.5) / len(frames), math.radians(YAW[MIRROR.get(d, d)])
             want = (-step * math.sin(yaw), -step * math.cos(yaw) * rig.p['depth'])
             for name in ('right', 'left'):
                 for i in range(len(frames)):
@@ -304,9 +427,9 @@ def main():
             for i, (g, _) in enumerate(clips[c, d]):
                 sheet.paste(Image.fromarray(g), (i * rig.w, r * rig.h))
         sheet.save(out / f'{c}.png')
-        m = {'sheet': f'{c}.png', 'ms': spec['ms'], 'loop': True, 'rows': ORDER}
+        m = {'sheet': f'{c}.png', 'ms': spec['ms'], 'loop': spec.get('loop', True), 'rows': ORDER}
         if spec.get('stride'):  # ground speed at which planted feet do not slide
-            step = 4 * spec['stride'] / n
+            step = 2 * spec['stride'] / spec.get('duty', 0.5) / n
             m['worldPxPerFrame'] = step
             m['groundPxPerSecond'] = {'horizontal': round(step * 1000 * n / sum(spec['ms']), 1),
                                       'vertical': round(step * rig.p['depth'] * 1000 * n / sum(spec['ms']), 1)}
