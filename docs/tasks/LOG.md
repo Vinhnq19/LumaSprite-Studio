@@ -201,3 +201,15 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: hai asset ở trạng thái `approved`, gói ghi `draft: false`, mở được. Hình giống gói nháp đã chạy Unity ở T34, không chạy lại Unity.
 - State: done. Chưa push.
 - Next: T36.
+
+## 2026-12-22 13:24 · Claude · T36
+- Done: `scripts/topdown8.py` chế độ `soft` có thêm `parts` và `lag`: mảnh rời đi theo thân chậm 1–2 khung, lệch tối đa 1 px. Hồ sơ mới `.cache/sprites/topdown-test/courier-v5.json`, `.cache/sprites/miner/miner-v3.json`; hình ở `out/review/topdown-courier-v5`, `out/review/topdown-miner-v3`. Idle từ 4 khung (3 tư thế) lên 6 khung (6 tư thế). Courier đi giữ mỗi mức nhún hai khung thay vì một.
+- Checks: bốn hồ sơ cũ (courier v3, v4, thợ mỏ v1, v2) dựng lại giống từng byte. Hai bản mới đạt mọi bước kiểm; số màu không đổi (26, 22); pixel lẻ cao nhất 4,4% và 4,8%. Pixel đổi rồi trả lại ngay (A-B-A) mỗi khung: courier đi 84,6 còn 15,5, đứng 8,9 còn 2,0; thợ mỏ đứng 16,1 còn 1,3, đi 16,0 thành 18,6. Chưa chạy Unity và `npm test`.
+- State: waiting-owner. Chưa commit, Studio vẫn giữ bản T35.
+- Next: Owner chọn trong `out/review/topdown-lag/index.html`. Nếu duyệt: đưa vào Studio bằng `--into`, ghi giấy phép và duyệt lại (đổi hình làm mất dấu duyệt), chạy Unity vì idle đổi từ 4 lên 6 khung, rồi commit.
+
+## 2026-12-22 13:28 · Claude · T36
+- Done: Owner xem và chọn giữ nhịp đang dùng (22/12/2026, trong chat), không nêu lý do. Gỡ `parts` và `lag` khỏi `scripts/topdown8.py` và skill. Bản thử nằm trong `out/review/topdown-lag`: `nhip-tre.patch` (mã, skill), hai hồ sơ, hình courier v5 và thợ mỏ v3.
+- Checks: courier v4 và thợ mỏ v2 dựng lại giống từng byte bản đang dùng. Mã trở về đúng T34.
+- State: done. Studio và gói chính thức giữ bản T35. Chưa push.
+- Next: Owner chọn việc tiếp theo.
