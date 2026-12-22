@@ -99,7 +99,7 @@ Viết hồ sơ khớp (mục 4) trước, thêm `cut` vào từng góc rồi ch
 
 ### Cách vẽ `soft` (Owner duyệt 22/12/2026, T34)
 
-Dùng cho nhân vật mới: thêm `"style": "soft"` vào hồ sơ. Không ghi thì vẽ kiểu cũ (`plain`), để hồ sơ trước T34 dựng ra giống từng pixel. Làm hồ sơ mới thay vì sửa hồ sơ đã duyệt. Mẫu: `courier-v4.json`, `miner-v2.json` trong `.cache/sprites`.
+Dùng cho nhân vật mới: thêm `"style": "soft"` vào hồ sơ. Không ghi thì vẽ kiểu cũ (`plain`), để hồ sơ trước T34 dựng ra giống từng pixel. Làm hồ sơ mới thay vì sửa hồ sơ đã duyệt. Mẫu: `topdown-test/courier-v6.json`, `miner/miner-v4.json` trong `.cache/sprites`.
 
 - Tay chân thuôn, có khuỷu và đầu gối, sáng từ trên-trái ở cả 8 hướng (hướng tây cũng vậy, dù là bản lật). Chỗ nối vai không kẻ viền.
 - Mực chỉ ở viền ngoài, quanh mắt, mặt và vũ khí. Chỗ khác bên trong đổi sang tông tối của vật liệu. Lệnh tự chọn tông tối trong bảng màu. Muốn chỉ định thì thêm `"seam": {"#màu": "#tông tối"}`.
@@ -107,6 +107,13 @@ Dùng cho nhân vật mới: thêm `"style": "soft"` vào hồ sơ. Không ghi t
 - `colours` có thể thêm `sleeve_light`, `skin_light`, `cloth_light`. Ưu tiên màu đã có trong bảng.
 - Bước kiểm có thêm mực bên trong trung bình mỗi clip ≤ 6%, không tính vũ khí. Trượt thì xem `seam` và `face` trước, đừng nới ngưỡng.
 - Luôn bật `near_arm` cho vũ khí. Thiếu nó, courier v3 mất tay cầm kiếm ở khung 3–6 khi đánh ngang.
+
+**Hình khối (Owner duyệt 22/12/2026, T38).** Chỉ có ở `soft`.
+
+- `form`: tô mũ, tóc, râu, áo thành khối tròn sáng từ trên-trái. Mỗi mục có `colours` (màu thay thế), `base`, `light`, `dark`, `light_share`, `dark_share` và khung theo góc: `"helmet": {"colours": ["#918f89"], "base": "#85848a", "light": "#b0afad", "dark": "#5d5b62", "light_share": 0.18, "dark_share": 0.24, "views": {"S": [20, 13, 46, 26]}}`. Khung là hộp bao của vật thể, không phải của mảng màu.
+- `recolour`: đổi màu ở mọi góc, dùng để gộp màu cặn. `patch`: sửa từng pixel `[x, y, màu]` theo góc.
+- `shine`: ngưỡng điểm sáng trên tay chân, thấp hơn thì sáng nhiều hơn (mặc định 0.55).
+- `roll`: bàn chân đặt xuống bằng gót, rời đất bằng mũi khi nhìn ngang và chéo.
 
 ### Chạy và chém (thêm vào `clips`)
 

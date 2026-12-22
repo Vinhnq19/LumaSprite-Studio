@@ -121,6 +121,7 @@ class Rig:
         piece = self.boot[d]
         if d in 'SN' and rx > 0:
             piece = piece[:, ::-1]
+        piece = self.foot(piece, pos, up)
         ph, pw = piece.shape[:2]
         x = near(fx - (pw - 1) / 2 + leg.get('toe', 0) * math.sin(yaw))
         y = near(fy) - ph + 1
@@ -133,6 +134,9 @@ class Rig:
         m = layer[:, :, 3] > 0
         grid[m] = layer[m]
         return x, y + ph - 1
+
+    def foot(self, piece, pos, up):
+        return piece
 
     def thigh_and_shin(self, layer, hip, ankle, y, d):
         r = self.p['leg']['radius']
@@ -337,14 +341,62 @@ class SoftRig(Rig):
     Ink stays on the outside of the figure and around the eyes; where parts meet inside it, a dark tone of the material is used."""
     def __init__(self, path):
         super().__init__(path)
+        self.repaint()
+        self.now = {}
         self.light = 1  # -1 while drawing a view that will be mirrored, so that it is lit from the upper left afterwards
         tones = {tuple(int(v) for v in c) for d in YAW for g in (self.body[d], self.boot[d]) for c in g[g[:, :, 3] > 0]}
         tones |= {c for k, c in self.ink.items() if not k.startswith('trail')} | set(self.far.values())
+        tones |= {rgba(f[k]) for f in self.p.get('form', {}).values() for k in ('base', 'light', 'dark') if k in f}
         given = {rgba(a): rgba(b) for a, b in self.p.get('seam', {}).items()}
         self.seam = {c: given.get(c) or self.darker(c, tones) for c in tones if c != self.ink['line']}
         self.metal = {self.ink[k] for k in ('steel', 'steel_dark', 'guard', 'wood', 'trail', 'trail_dark') if k in self.ink}
         self.tool, self.chin = np.zeros((self.h, self.w), bool), 0
         self.face = {self.ink['skin'], self.ink['skin_dark']} | {rgba(c) for c in self.p.get('face', [])}
+        self.lit = {light: {d: self.model(d, light) for d in YAW} for light in (1, -1)} if 'form' in self.p else {}
+
+    def repaint(self):
+        """Colours swapped everywhere ("recolour"), then single pixels of a body ("patch": [x, y, colour] on the still)."""
+        swap = [(rgba(a), rgba(b)) for a, b in self.p.get('recolour', {}).items()]
+        for pictures in (self.body, self.boot):
+            for g in pictures.values():
+                before = g.copy()
+                for a, b in swap:
+                    g[np.all(before == a, axis=2)] = b
+        for d, pixels in self.p.get('patch', {}).items():
+            for x, y, c in pixels:
+                self.body[d][y + self.off[1], x + self.off[0]] = rgba(c)
+
+    def model(self, d, light):
+        """The body with every "form" shaded as a rounded volume lit from above and the left. Most of it keeps the base tone;
+        the share of light and dark is fixed, so that a small form does not turn into stripes."""
+        g = self.body[d].copy()
+        for spec in self.p['form'].values():
+            if d not in spec['views']:
+                continue
+            x0, y0, x1, y1 = spec['views'][d]
+            cx, cy = (x0 + x1) / 2 + self.off[0], (y0 + y1) / 2 + self.off[1]
+            nx, ny = (self.xx - cx) / ((x1 - x0) / 2 + 0.5), (self.yy - cy) / ((y1 - y0) / 2 + 0.5)
+            own = (np.abs(nx) <= 1) & (np.abs(ny) <= 1) & np.any([np.all(self.body[d] == rgba(c), axis=2) for c in spec['colours']], axis=0)
+            if not own.any():
+                raise SystemExit(f'{d}: a form has no pixels in its box')
+            facing = -0.45 * light * nx - 0.75 * ny + 0.5 * np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1))
+            low, high = np.quantile(facing[own], [spec.get('dark_share', 0.2), 1 - spec.get('light_share', 0.14)])
+            g[own] = rgba(spec['base'])
+            if 'dark' in spec:
+                g[clusters(own & (facing < low), 4)] = rgba(spec['dark'])
+            if 'light' in spec:
+                g[clusters(own & (facing > high), 4)] = rgba(spec['light'])
+        return g
+
+    def foot(self, piece, pos, up):
+        """Seen from the side a foot lands on its heel and leaves on its toe: the other end is 1 px higher."""
+        reach = pos / self.now['stride'] if self.now.get('stride') and self.p.get('roll') else 0
+        if abs(reach) < 0.6 or self.side < 0.5:
+            return piece
+        half, out = piece.shape[1] // 2, piece.copy()
+        part = slice(half, None) if reach > 0 else slice(0, half)
+        out[:-1, part], out[-1, part] = piece[1:, part], 0
+        return out
 
     def darker(self, c, tones):
         """The tone of the palette closest to a 45% darker version of this one. Ink when there is none."""
@@ -361,7 +413,7 @@ class SoftRig(Rig):
 
     def tone(self, layer, mask, facing, name):
         layer[mask] = self.ink[name]
-        for part, key in ((facing < -0.38, name + '_dark'), (facing > 0.55, name + '_light')):
+        for part, key in ((facing < -0.38, name + '_dark'), (facing > self.p.get('shine', 0.55), name + '_light')):
             if key in self.ink:
                 layer[clusters(mask & part, 4)] = self.ink[key]
 
@@ -431,6 +483,7 @@ class SoftRig(Rig):
 
     def frame(self, d, clip, i):
         c, self.tool[:] = self.p['clips'][clip], False
+        self.now, self.side = c, math.sin(math.radians(YAW[d]))
         lean = c.get('lean', 0)
         lean = lean[i] if isinstance(lean, list) else lean
         # The last row in which ink next to skin belongs to the face. It moves with the head.
@@ -457,6 +510,7 @@ class SoftRig(Rig):
 
     def clip(self, d, clip):
         self.light = -1 if d in MIRROR else 1
+        self.body = self.lit.get(self.light, self.body)
         return super().clip(d, clip)
 
 
@@ -517,7 +571,7 @@ def check(rig, clips):
     """Technical checks only. How the art looks is for the owner to judge."""
     line, bad, rows = np.array(rig.ink['line']), [], []
     allowed = {tuple(c) for d in YAW for g in (rig.body[d], rig.boot[d]) for c in g[g[:, :, 3] > 0]}
-    allowed |= set(rig.ink.values()) | set(rig.far.values()) | set(getattr(rig, 'seam', {}).values())
+    allowed |= set(rig.ink.values()) | set(rig.far.values()) | set(getattr(rig, 'seam', {}).values()) | set(getattr(rig, 'seam', {}))
     for (clip, d), frames in clips.items():
         lone, dark, edge, gap = [], [], 99, 0
         for i, (g, info) in enumerate(frames):

@@ -10,8 +10,8 @@
   "twinDistance": 8,
   "rarePixels": 1,
   "topdown": {
-    "Courier": "out/review/topdown-courier-v4",
-    "Thợ mỏ": "out/review/topdown-miner-v2"
+    "Courier": "out/review/topdown-courier-v6",
+    "Thợ mỏ": "out/review/topdown-miner-v4"
   },
   "exceptions": {
     "Ông lái đò": {
@@ -30,12 +30,6 @@
     "Balanced Knight (chạy)": {
       "innerInk": "Owner chọn giữ clip này ở T10",
       "lone": "Owner chọn giữ clip này ở T10"
-    },
-    "Courier": {
-      "rareColours": "Owner duyệt ở T34"
-    },
-    "Thợ mỏ": {
-      "twinColours": "Owner duyệt ở T34"
     }
   }
 }

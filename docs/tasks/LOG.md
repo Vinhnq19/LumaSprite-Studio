@@ -219,3 +219,15 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: `npm test` 498 ca, 496 đạt, 0 lỗi, 2 TODO. Typecheck đạt. `art-check` đạt với 8 nhân vật, trong đó 7 dùng ngoại lệ vì đã duyệt.
 - State: done. Chưa push.
 - Next: T38.
+
+## 2026-12-22 13:42 · Claude · T38
+- Done: sửa thử theo `docs/ART_STANDARD.md`. `scripts/topdown8.py` chế độ `soft` thêm `form`, `recolour`, `patch`, `shine`, `roll`. Hồ sơ `.cache/sprites/topdown-test/courier-v6.json`, `.cache/sprites/miner/miner-v4.json`; hình ở `out/review/topdown-courier-v6`, `out/review/topdown-miner-v4`. Courier: tóc và áo có khối, khóa balô và thắt lưng đổi từ màu da sang vàng (Claude chọn). Thợ mỏ: mũ và râu tách màu, áo có khối, viền đen tuyền đổi sang `#13111a`. Nhịp giữ nguyên như Owner chọn ở T36.
+- Checks: bốn hồ sơ cũ dựng lại giống từng byte. Hai bản mới đạt mọi bước kiểm và `art-check` không cần ngoại lệ. Courier 26 còn 24 màu, thợ mỏ 22 thành 23. Chưa chạy Unity.
+- State: waiting-owner. Chưa commit, Studio vẫn giữ bản T35.
+- Next: Owner chọn trong `out/review/topdown-form/index.html`. Nếu duyệt: đưa vào Studio, ghi lại giấy phép và duyệt, xuất gói, chạy Unity, đổi đường dẫn trong `assets/art-standard.json` và bỏ hai ngoại lệ, rồi commit.
+
+## 2026-12-22 14:20 · Claude · T38
+- Done: Owner chọn bản mới (22/12/2026, trong chat). Hai dự án Studio lên Courier r7, Thợ mỏ r5, đã ghi duyệt, giấy phép giữ như T35. Gói chính thức: `out/review/topdown-courier-v6/courier-unity-chinh-thuc.zip`, `out/review/topdown-miner-v4/miner-unity-chinh-thuc.zip`; gói trong thư mục courier v4 và thợ mỏ v2 đã cũ. `assets/art-standard.json` trỏ tới bản mới, bỏ hai ngoại lệ. Xóa `.cache/t38`.
+- Checks: 416 khung trong Studio khớp hình đã chọn, 0 pixel lệch. Unity EditMode 1/1 và PlayMode 12/12 với mỗi nhân vật, không sửa mã Unity. `art-check` đạt cả 8 nhân vật. Typecheck, `art-check.test.ts`, `topdown8-studio.test.ts` đạt; `npm test` đầy đủ chạy ở T37 (496/498, 2 TODO).
+- State: done. Chưa push. GIF courier trong README vẫn là bản cũ. Bản sao lưu 2026-12-22 chưa có courier v6 và thợ mỏ v4.
+- Next: Owner chọn việc tiếp theo.
