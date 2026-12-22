@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Quang Vinh. Giữ mọi quyền.
 
-**Phần này gồm:** Forest Ranger, ông lái đò, cóc đầm, thợ rèn đầm, courier, bộ Mistfen (địa hình, nhà sàn, đạo cụ, nền, giao diện, hiệu ứng, tiếng), mọi hình trong `docs/brand/`, kể cả khi dữ liệu hình nằm trong tệp mã như `src/studio/pixel/ranger-sample.ts`, `mistfen-samples.ts`, `smith-sample.ts`, `src/studio/mistfen-props.ts`, `assets/tilesets/mistfen/` và `docs/tasks/T17C/`.
+**Phần này gồm:** Forest Ranger, ông lái đò, cóc đầm, thợ rèn đầm, courier, thợ mỏ, bộ Mistfen (địa hình, nhà sàn, đạo cụ, nền, giao diện, hiệu ứng, tiếng), mọi hình trong `docs/brand/`, kể cả khi dữ liệu hình nằm trong tệp mã như `src/studio/pixel/ranger-sample.ts`, `mistfen-samples.ts`, `smith-sample.ts`, `src/studio/mistfen-props.ts`, `assets/tilesets/mistfen/` và `docs/tasks/T17C/`.
 
 **Bạn được:** xem, mở và chỉnh thử các hình này trong LumaSprite Studio trên máy của bạn, và giữ chúng trong bản sao của repo này.
 

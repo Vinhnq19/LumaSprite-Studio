@@ -195,3 +195,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 416 khung trong Studio khớp bản duyệt, 0 pixel lệch. `npm test` 493 ca, 491 đạt, 0 lỗi, 2 TODO. Unity EditMode 1/1 và PlayMode 12/12 với mỗi nhân vật, không sửa mã Unity.
 - State: done. Chưa push. GIF courier trong README vẫn là bản cũ. Bản sao lưu 2026-12-22 chưa có courier v4 và thợ mỏ v2.
 - Next: tóc, khăn, balô, râu trễ nhịp và idle nhiều tư thế hơn (mục 4 của `out/review/chat-luong-2/BAO-CAO.md`), khi Owner bảo làm.
+
+## 2026-12-22 13:24 · Claude · T35
+- Done: Owner bảo chọn giấy phép tương tự các hình khác. Trong Studio mọi asset khác đều để "Chưa rõ", nên lấy theo `LICENSE-ART.md`: tác giả Quang Vinh, giấy phép "Khác", ghi chú "Giữ mọi quyền, xem LICENSE-ART.md". Thêm thợ mỏ vào `LICENSE-ART.md`. Ghi duyệt cho hình Owner đã chọn ở T34 (Courier r5, Thợ mỏ r3). Gói chính thức: `out/review/topdown-courier-v4/courier-unity-chinh-thuc.zip`, `out/review/topdown-miner-v2/miner-unity-chinh-thuc.zip`.
+- Checks: hai asset ở trạng thái `approved`, gói ghi `draft: false`, mở được. Hình giống gói nháp đã chạy Unity ở T34, không chạy lại Unity.
+- State: done. Chưa push.
+- Next: T36.
