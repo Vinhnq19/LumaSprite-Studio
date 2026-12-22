@@ -1,8 +1,10 @@
 # Imports a package into a real Unity project, then walks the character in 8 directions.
 # With the package of scripts/topdown8-yard.ts it also tests walls, props and drawing order; with one of topdown8-studio.ts those are skipped.
+# -Play builds that yard as a Windows game instead (WASD) and runs no tests.
 param(
   [Parameter(Mandatory)][string]$Zip,
   [string]$Out = '.cache/t25',
+  [switch]$Play,
   [string]$Editor = 'D:/Unity/Unity Hub/6000.3.21f1/Editor/Unity.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -29,6 +31,24 @@ try {
     $dest = Join-Path $assets "Tests/$file"
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Tests/$file") -Destination $dest -Force
+  }
+
+  if ($Play) {
+    foreach ($part in 'Runtime', 'Editor') {
+      [IO.Directory]::CreateDirectory("$assets/Topdown$part") | Out-Null # copying onto a folder that exists would nest it
+      Copy-Item -Path (Join-Path $PSScriptRoot "topdown/$part/*") -Destination "$assets/Topdown$part" -Force
+    }
+    $log = Join-Path $results 'build.log'
+    $exe = Join-Path $results 'play/LumaTopdown.exe'
+    [IO.Directory]::CreateDirectory((Split-Path $exe)) | Out-Null
+    $job = Start-Process -FilePath $Editor -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -nographics -quit -projectPath `"$project`" -executeMethod TopdownBuild.Build -luma-zip `"$package`" -luma-out `"$exe`" -logFile `"$log`""
+    if (-not $job.WaitForExit(1500000)) { Stop-Process -Id $job.Id -Force; throw "Unity timed out: $log" }
+    if ($job.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -Pattern 'LUMA_TOPDOWN_BUILD_PASS' -Quiet)) {
+      Select-String -LiteralPath $log -Pattern 'error CS|Exception' | Select-Object -First 20 | ForEach-Object Line
+      throw "Build failed (exit $($job.ExitCode)): $log"
+    }
+    Write-Output "BUILD PASS $exe"
+    return
   }
 
   $env:LUMA_TOPDOWN_ZIP = $package

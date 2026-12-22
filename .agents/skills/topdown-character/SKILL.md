@@ -118,6 +118,7 @@ Kiểm:
 ```powershell
 node scripts/topdown8-yard.ts "out/review/<tên>" --id <mã xuất>   # sân thử có tường, ao, rương, thùng, cây
 pwsh -File integrations/unity/run-topdown.ps1 -Zip .cache/t25/yard.zip   # mỗi lần một Unity Editor
+pwsh -File integrations/unity/run-topdown.ps1 -Zip .cache/t25/yard.zip -Play   # dựng sân thử thành .exe để tự bấm phím
 ```
 
 ## Chưa có

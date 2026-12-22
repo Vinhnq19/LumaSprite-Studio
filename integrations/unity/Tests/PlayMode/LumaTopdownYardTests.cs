@@ -143,12 +143,12 @@ public sealed class LumaTopdownYardTests
             for (int i = 0; i < 30; i++) one.Advance(1 / 60f);
         }
         UnityEngine.Object.DestroyImmediate(actor.gameObject);
-        const int W = 960, H = 576;
+        const int W = 960, H = 672;
         var camera = new GameObject("Camera").AddComponent<Camera>();
         camera.transform.SetParent(yard.transform);
         camera.orthographic = true;
-        camera.orthographicSize = 3;
-        camera.transform.position = new Vector3(5, 3, -10);
+        camera.orthographicSize = 3.5f;
+        camera.transform.position = new Vector3(5, 3.5f, -10);
         var target = new RenderTexture(W, H, 24);
         camera.targetTexture = target;
         yield return null;

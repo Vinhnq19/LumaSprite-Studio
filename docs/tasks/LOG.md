@@ -125,3 +125,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: Unity 6000.3.21f1: EditMode 1/1, PlayMode 10/10. Lần chạy đầu hỏng 1 test vì test vẽ hình bỏ quên nhân vật trong cảnh, đã dọn cảnh sau mỗi test. Node 493 ca, 491 đạt, 0 lỗi, 2 TODO. Typecheck đạt. Chưa dựng lại game Mistfen (gói của game không có nhân vật top-down nên đường mới không chạy). Chưa thử phím bấm thật.
 - State: done. Chưa push.
 - Next: Owner chọn: clip chạy và tấn công, hoặc bản chơi thử top-down trên máy.
+
+## 2026-12-22 11:04 · Claude · T26
+- Done: Owner bảo dựng bản chơi thử. `integrations/unity/topdown` (cảnh chơi, lệnh dựng), `run-topdown.ps1 -Play`. Vách của sân thử dày 4 ô để đầu nhân vật không bị cắt. Bản chơi: `out/review/topdown-courier/play/LumaTopdown.exe`.
+- Checks: gửi phím thật vào cửa sổ game: đủ 8 hướng, dừng ở vách và mép phải, phím 3, V, R, Esc chạy đúng. Unity EditMode 1/1, PlayMode 10/10. Typecheck và `topdown8-studio.test.ts` đạt; không chạy lại toàn bộ test Node vì chỉ đổi script sân thử. Dựng lần hai từng lỗi vì script chép lồng thư mục, đã sửa.
+- State: waiting-owner — chờ Owner chơi thử và chọn tốc độ. Chưa push.
+- Next: chốt tốc độ và kiểu đi dọc, rồi làm clip chạy và tấn công.
