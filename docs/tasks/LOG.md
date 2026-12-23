@@ -243,3 +243,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: khôi phục thử bằng `khoi-phuc.ps1`: 12.227 tệp đúng mã kiểm, giờ 11 thư mục nháp đúng, không có hình Warrior, typecheck và `art-check` đạt, courier v6 và thợ mỏ v4 dựng lại giống từng byte, hai dự án Studio mở được và còn dấu duyệt. Đã xóa thư mục thử.
 - State: done. Đẩy `main` lên GitHub.
 - Next: Owner chọn việc tiếp theo. Ba bản sao lưu đều nằm trên ổ D, nên chép một bản sang nơi khác.
+
+## 2026-12-23 17:51 · Claude · T41
+- Done: Owner chọn thêm phép đo đầu và cổ sau khi đọc repo nb3-pixel-character-craft (MIT, chỉ lấy ý tưởng, không chép mã). `scripts/art-check.ts` căn đầu của hai khung liền nhau rồi đo phần pixel đổi và độ lệch ngang so với ngực, chỉ ở idle, walk, run, talk. Ngưỡng nhắc ở `headLook` trong `assets/art-standard.json` (trên 20%, từ 1 px). Không làm lệnh trượt. Thêm `--cell` để kiểm sheet nhìn ngang. Cập nhật `docs/ART_STANDARD.md` và hai bản skill `sprite-animation`: thêm bước này vì N1–N4 xét từng khung nên không thấy lỗi giữa hai khung.
+- Checks: lỗi gài thử lệch 1 px và nhấp nháy đều được nhắc (có test). Trên hình đã duyệt chỉ nhắc Ranger idle (2 cặp khung) và Knight Run (cả 8 cặp); courier, thợ mỏ, ông lái đò, thợ rèn không bị nhắc. Typecheck đạt, `npm test` 497/499, 2 TODO, 0 lỗi.
+- State: done. Chưa push. Không sửa hình nào. Cóc đầm không được đo vì không có clip mang bốn tên trên.
+- Next: Owner chọn việc tiếp theo.

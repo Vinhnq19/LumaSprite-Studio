@@ -1,6 +1,6 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-22 after T40. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-23 after T41. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 > History before the cleanup is preserved at git tag `truoc-don-dep`.
 
 ## 1. Decisions that bind future work
@@ -75,7 +75,7 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 
 ## 6. Next steps (where to resume)
 
-T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) T22 (local data cleanup), T23 to T33 (top-down characters: courier and miner, Unity actor, backup) and T34 to T40 (their new look, licences, the art standard, new backup) are done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) T22 (local data cleanup), T23 to T33 (top-down characters: courier and miner, Unity actor, backup) and T34 to T40 (their new look, licences, the art standard, new backup) and T41 (head and neck reminders in `art-check`) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
 - Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.

@@ -45,6 +45,8 @@ $gate='.agents/skills/sprite-animation/scripts/gate.py'
 
 `noise` chạy G0 và N1–N4 cho số khung bất kỳ, không cần mắt hay khớp. Đặt `--cell-w 96` với Attack. Các chế độ T10 `run`, `jump`, `air`, `staged` chạy thêm G và R/J cho 8, 10, 8, 14 khung. Luôn truyền bảng màu và với Jump truyền JSON mảng theo thứ tự Blender, trường `frame` (14–17 cho A, 21–28 cho B), `knee_deg_NF`, `ankle_row_NF` (cặp gần/xa), `hip_x` cho B. J12 đo trung bình x mắt trừ x hông của Jump trừ Fall. Mã thoát khác 0 hoặc số không hữu hạn là lỗi. Chế độ noise chưa kiểm nhịp các clip khác. Thêm cổng riêng khi bắt đầu từng clip.
 
+Với Idle, Walk, Run, Talk, chạy thêm `node scripts/art-check.ts --cell 64x64 "$out/run.png"` (tên file là tên clip). Dòng "nên xem lại" chỉ ra khung có đầu nhấp nháy hoặc trượt khỏi ngực. Mở đúng các khung đó mà xem, không coi là trượt và không sửa clip đã duyệt vì nó.
+
 ### Chuyển tiếp và duyệt từng clip
 
 - Với Idle, kiểm phần màu dưới cằm và từng cánh tay ở mọi khung. Loại viền và các lớp che khuất rồi đo số cột màu của cùng một tay nối hai hàng kề nhau. Một hình liền alpha vẫn có thể trông như bị cắt. Khi thở, thử giữ khuỷu gần sườn, cho cổ tay theo sau vai và so trước/sau cùng nhịp. Chọn vùng đo theo nhân vật. Ghi số khung và phiên bản vào phiếu.

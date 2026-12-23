@@ -9,6 +9,10 @@
   },
   "twinDistance": 8,
   "rarePixels": 1,
+  "headLook": {
+    "changed": 20,
+    "neck": 1
+  },
   "topdown": {
     "Courier": "out/review/topdown-courier-v6",
     "Thợ mỏ": "out/review/topdown-miner-v4"

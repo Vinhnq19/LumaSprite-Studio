@@ -7,6 +7,7 @@ Ngưỡng nằm trong [`assets/art-standard.json`](../assets/art-standard.json).
 ```powershell
 node scripts/art-check.ts                                  # mọi nhân vật
 node scripts/art-check.ts out/review/<tên>                 # một bản dựng top-down
+node scripts/art-check.ts --cell 64x64 idle.png run.png    # sheet nhìn ngang, tên file là tên clip
 ```
 
 ## Bảng luật
@@ -34,6 +35,7 @@ node scripts/art-check.ts out/review/<tên>                 # một bản dựng
 | Bàn chân (nhìn ngang, chéo) | Đặt xuống bằng gót, rời đất bằng mũi | [1e] |
 | Bước | Khoảng dịch của bàn chân giữa các khung đều nhau | [1e], dự án |
 | Giữa 5 góc | Chiều dài, bề dày tay chân, nhịp đầu và vai giống nhau. Xếp các góc thành vòng quay để soát | [1e], [4] |
+| Đầu và cổ | Trong clip lặp (`idle`, `walk`, `run`, `talk`), đầu chỉ nên dời theo người, không nhấp nháy, không trượt khỏi thân. Lệnh kiểm in "nên xem lại" khi đầu đổi quá 20% pixel giữa hai khung liền nhau hoặc lệch ngang so với ngực từ 1 px. Chỉ là lời nhắc: tóc, khăn, lông mũ có thể đổi có chủ ý (T41) | dự án |
 | Nhịp | Giữ lâu ở hai đầu động tác, nhanh ở giữa. Đều tăm tắp trông như máy | [4] |
 | Chi tiết | Đẹp khi đứng yên mà thành nhiễu khi chạy thì bỏ | [4] |
 | Tóc, khăn, balô trễ nhịp | Không dùng cho courier và thợ mỏ: Owner đã xem và không chọn (T36) | Owner |

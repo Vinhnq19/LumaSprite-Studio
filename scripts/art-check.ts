@@ -1,9 +1,10 @@
 // Measures every character against assets/art-standard.json (the rules and their reasons: docs/ART_STANDARD.md).
 // Technical checks only: whether the art is good is for the owner to say.
 //   node scripts/art-check.ts [--json <file>] [<topdown8 build folder> ...]
+//   node scripts/art-check.ts --cell 64x64 <idle.png> [<run.png> ...]   side-view sheets of one character; the file name is the clip name
 // Without folders it checks the characters of the repository and those of "topdown" in the standard that exist on this computer.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { decodePng } from '../src/node/studio/png.ts';
@@ -15,11 +16,11 @@ import { channels, luma8, toHex } from '../src/studio/raster.ts';
 
 export interface Frame { w: number; h: number; data: Uint32Array }
 /** `effects`: a weapon and its trail are drawn into the clip. A weapon keeps its outline over the body and a trail has none, so lines are not counted. */
-export interface Clip { character: string; name: string; frames: Frame[]; effects?: boolean }
+export interface Clip { character: string; name: string; frames: Frame[]; effects?: boolean; view?: string }
 /** `doubleOutline` has no limit: approved art has thick spots on hats and plumes. */
 export interface Values { innerInk: number; openOutline: number; lone: number; colours: number; twinColours: number; rareColours: number; doubleOutline: number }
 export type Measure = keyof Values;
-interface Standard { limits: Partial<Record<Measure, number>>; twinDistance: number; rarePixels: number; topdown: Record<string, string>; exceptions: Record<string, Partial<Record<Measure, string>>> }
+interface Standard { limits: Partial<Record<Measure, number>>; twinDistance: number; rarePixels: number; headLook: { changed: number; neck: number }; topdown: Record<string, string>; exceptions: Record<string, Partial<Record<Measure, string>>> }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
@@ -91,6 +92,64 @@ export function measure(clips: readonly Clip[], twinDistance: number, rarePixels
   return { values, line: toHex(line), notes };
 }
 
+export interface HeadStep { from: number; to: number; changed: number; neck: number }
+interface Box { x: number; y: number; w: number; h: number }
+
+/** Where `box` of `a` went in `b`: the whole-pixel move with the fewest changed pixels. A px of movement must win `toll` per cent, so noise does not look like a jump. */
+function follow(a: Frame, box: Box, b: Frame, reach: number, toll = 0): { dx: number; dy: number; changed: number } {
+  let best = { dx: 0, dy: 0, changed: 100 }, least = Infinity;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    let union = 0, differ = 0;
+    for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) {
+      const p = at(a, x, y), q = at(b, x + dx, y + dy);
+      if (!solid(p) && !solid(q)) continue;
+      union++;
+      if (p !== q) differ++;
+    }
+    const changed = union ? 100 * differ / union : 100, cost = changed + (toll + 0.001) * (Math.abs(dx) + Math.abs(dy));
+    if (cost < least) { best = { dx, dy, changed }; least = cost; }
+  }
+  return best;
+}
+
+/**
+ * Compares the head of neighbouring frames after taking its movement out, in the clips where a head should hold still in itself.
+ * `changed`: per cent of head pixels that differ. `neck`: how many px the head moved sideways against the chest.
+ * The head is the top third of the first frame, found again in the others. This says where to look and is never a verdict:
+ * hair, a plume or a scarf may change on purpose.
+ */
+export function headSteps({ name, frames }: Clip): HeadStep[] {
+  const body = frames.length > 1 && /^(idle|walk|run|talk)/i.test(name) ? bounds(frames[0], 0, frames[0].h) : undefined;
+  if (!body) return [];
+  const head = bounds(frames[0], body.y, body.y + Math.round(body.h / 3))!;
+  const places = frames.map(f => follow(frames[0], head, f, Math.round(body.h / 4)));
+  // The last frame is followed by the first; with two frames that is the same pair again.
+  return frames.slice(frames.length > 2 ? 0 : 1).map((_, i) => {
+    const j = (i + 1) % frames.length, here = { ...head, x: head.x + places[i].dx, y: head.y + places[i].dy };
+    const move = follow(frames[i], here, frames[j], 8, 2);
+    const chest = follow(frames[i], { ...here, y: here.y + here.h, h: Math.round(body.h / 5) }, frames[j], 8, 2);
+    return { from: i + 1, to: j + 1, changed: move.changed, neck: Math.abs(move.dx - chest.dx) };
+  });
+}
+
+/** One line for each clip with frames the owner should look at again. */
+export function headNotes(clips: readonly Clip[], look: Standard['headLook']): string[] {
+  return clips.flatMap(clip => {
+    const steps = headSteps(clip).filter(s => s.changed > look.changed || s.neck >= look.neck);
+    if (!steps.length) return [];
+    const list = steps.map(s => `${s.from}→${s.to} (đầu đổi ${Math.round(s.changed)}%${s.neck ? `, lệch cổ ${s.neck} px` : ''})`);
+    return [`${clip.name}${clip.view ? `-${clip.view}` : ''}: khung ${list.join(', ')}`];
+  });
+}
+
+function bounds(f: Frame, top: number, bottom: number): Box | undefined {
+  let x0 = f.w, x1 = -1, y0 = f.h, y1 = -1;
+  for (let y = top; y < bottom; y++) for (let x = 0; x < f.w; x++) if (solid(at(f, x, y))) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  return x1 < 0 ? undefined : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
 /** The run list of the sample files: a letter is a palette colour, '.' is clear, a number repeats it. */
 function unpack(px: string, w: number, h: number, palette: readonly number[]): Frame {
   const data = new Uint32Array(w * h);
@@ -120,7 +179,14 @@ function cut(file: string, w: number, h: number): Frame[][] {
 export function topdownClips(character: string, folder: string): Clip[] {
   const build = JSON.parse(readFileSync(join(folder, 'topdown8.json'), 'utf8')) as { cell: [number, number]; clips: Record<string, { sheet: string; hit?: number }> };
   return Object.entries(build.clips).flatMap(([name, clip]) => cut(join(folder, clip.sheet), ...build.cell)
-    .map(frames => ({ character, name, frames, effects: clip.hit !== undefined })));
+    .map((frames, row) => ({ character, name, frames, effects: clip.hit !== undefined, view: ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'][row] })));
+}
+
+export function sheetClip(file: string, w: number, h: number): Clip {
+  const sheet = decodePng(readFileSync(file));
+  if (sheet.w % w || sheet.h % h) throw new Error(`${file} rộng ${sheet.w}×${sheet.h}, không chia hết cho ô ${w}×${h}`);
+  const name = basename(file).replace(/\.png$/i, '');
+  return { character: 'Sheet', name, frames: cut(file, w, h).flat(), effects: /^attack/i.test(name) };
 }
 
 export function repositoryClips(standard: Standard): Clip[] {
@@ -146,21 +212,25 @@ const LABEL: Record<Measure, string> = {
 
 export function report(clips: readonly Clip[], standard: Standard) {
   return [...new Set(clips.map(c => c.character))].map(character => {
-    const result = measure(clips.filter(c => c.character === character), standard.twinDistance, standard.rarePixels);
+    const own = clips.filter(c => c.character === character);
+    const result = measure(own, standard.twinDistance, standard.rarePixels);
     const over = (Object.keys(standard.limits) as Measure[]).filter(k => result.values[k] > standard.limits[k]!);
     const allowed = standard.exceptions[character] ?? {};
-    return { character, ...result, failed: over.filter(k => !allowed[k]), excused: over.filter(k => allowed[k]) };
+    return { character, ...result, look: headNotes(own, standard.headLook), failed: over.filter(k => !allowed[k]), excused: over.filter(k => allowed[k]) };
   });
 }
 
 function main(): void {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { json: { type: 'string' } } });
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { json: { type: 'string' }, cell: { type: 'string' } } });
+  const cell = values.cell?.match(/^(\d+)x(\d+)$/);
+  if (values.cell !== undefined && !(cell && +cell[1] && +cell[2] && positionals.length)) throw new Error('Cần --cell <rộng>x<cao> và ít nhất một sheet PNG, ví dụ: --cell 64x64 run.png');
   const standard = readStandard();
-  const rows = report(positionals.length ? positionals.flatMap(folder => topdownClips(folder, folder)) : repositoryClips(standard), standard);
+  const rows = report(cell ? positionals.map(file => sheetClip(file, +cell[1], +cell[2])) : positionals.length ? positionals.flatMap(folder => topdownClips(folder, folder)) : repositoryClips(standard), standard);
   for (const row of rows) {
     console.log(`${row.failed.length ? 'LỆCH' : 'đạt '} ${row.character}  viền ${row.line}`);
     console.log(`     ${(Object.keys(LABEL) as Measure[]).map(k => `${LABEL[k]} ${+row.values[k].toFixed(1)}${row.failed.includes(k) ? ' (!)' : row.excused.includes(k) ? ' (ngoại lệ)' : ''}`).join(' · ')}`);
     for (const note of row.notes) console.log(`     - ${note}`);
+    for (const note of row.look) console.log(`     ? nên xem lại ${note}`);
   }
   if (values.json) writeFileSync(values.json, JSON.stringify(rows, null, 2) + '\n');
   process.exitCode = rows.some(row => row.failed.length) ? 1 : 0;

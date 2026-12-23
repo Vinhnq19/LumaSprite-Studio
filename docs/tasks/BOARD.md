@@ -55,3 +55,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T38 | Hình khối, ánh sáng, bàn chân cho courier và thợ mỏ | Claude · 2026-12-22 | done: owner chose the new look; courier r7 and miner r5 approved in Studio, official packages exported, Unity 13/13 each |
 | T39 | GIF courier mới trên README | Claude · 2026-12-22 | done: four GIFs redrawn from courier v6 in the same frames and timing |
 | T40 | Sao lưu mới, push | Claude · 2026-12-22 | done: `LumaSprite-sao-luu-2026-12-22-b.zip`, 217 MB, restored and checked; main pushed |
+| T41 | Nhắc khung có đầu nhấp nháy hoặc lệch cổ | Claude · 2026-12-23 | done: `scripts/art-check.ts` compares neighbouring frames of looping clips and takes side-view sheets with `--cell`; reminders only |
