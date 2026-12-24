@@ -133,3 +133,20 @@ Ghi lại để không ai tìm lại lần nữa.
 
 **Không mở được:** Animation Mentor, Physiopedia, PMC (chặn truy cập tự động), Source Gaming (báo lỗi 406), Medium (bài của Thomas Palef và Beau Blyth), trang blog Skullgirls cũ (nội dung trống), Saint11 (trang chỉ hiện khi chạy mã, chưa đọc được bài nào).
 **Tìm mà không có:** video người thật quỳ chống kiếm; người thật đứng thở thế chiến đấu; bài dạy riêng về trúng đòn hay chết trong pixel art.
+
+## Bổ sung: lực và độ rướn của đòn kiếm (24/12/2026)
+
+Đã tự mở và xem trong trình phát, theo mốc. Chỉ học dáng và nhịp, không chép hình. **[Đ]** là số đo trên hình, sai số vài phần trăm.
+
+| Nguồn | Xem gì | Rút ra |
+|---|---|---|
+| Slynyrd, [Pixelblog 56](https://www.slynyrd.com/blog/2025/5/23/pixelblog-56-top-down-character-attack-animation), 2D 8 hướng nhìn từ trên | Hàng nhìn ngang của kiếm và búa | Hai chân dang 55% chiều cao, đường gót sau tới đầu nghiêng 24°, hạ người 6% [Đ]. Ở hướng S, chân dang sang hai bên. Kiếm 100, 50, 50, 50, 100, 50 ms; búa 250, 50, 50, 50, 300, 100 ms |
+| Opimation, [3 Hit Combo Attack](https://www.youtube.com/watch?v=fjQFsUl9UGI) | 7:10–11:15 dáng chính; 11:15 hông; 16:42 phóng đại | Hông đúng thì mọi thứ mới đúng; vai và hông xoay ngược nhau; đẩy dáng quá người thật |
+| Matthew Thomas-Robinson, [bộ đòn cho game](https://www.youtube.com/watch?v=I0yv0hdr7aU) | 1:12–1:15 combo một tay; 0:48–0:50 nhảy bổ | Chân dang hơn nửa chiều cao, tay kia văng ra. Đáp xuống quỳ một gối, tay chống giáo: mẫu người thật cho cú gục chống kiếm |
+| [Zelda TOTK, cú nhảy bổ](https://www.youtube.com/watch?v=dgfjBL1DVEQ) | 0:37,4–0:38,6 | Bay khoảng 0,4–0,5 giây; ở đỉnh hai chân xoạc, kiếm kéo sau lưng; đáp xuống thân gần nằm ngang, giữ từ 0,4 giây |
+| Zhang, Chu, Hong, [cú lao đấu kiếm](https://ojs.ub.uni-konstanz.de/cpa/article/view/4053/3752) | Bảng 1 | Mũi chân cách nhau 206–238 cm ở người cao 158–164 cm (1,3–1,5 lần); chạm đích sau 0,54–0,70 giây |
+| Choi và cộng sự, [nhát bổ iaido](https://ojs.ub.uni-konstanz.de/cpa/article/view/2008/1874) | Phần trọng tâm | Người giỏi dời trọng tâm xa và nhanh hơn người mới khoảng 600 mm/s |
+| [Science and Fiction, cách chém](https://science-and-fiction.org/swordfighting/cuts.html) (trang cá nhân) | Toàn trang | Lực đến từ hông xoay; bước càng dài thì hông càng khó xoay nhanh |
+| [Tobikomi men](https://www.youtube.com/watch?v=Y2RUU1h6Ru0), kendo | 0:04–0:30 | Nhảy vào chém là lao tới, người thẳng, đầu gần như giữ độ cao |
+
+**Kiểm cú nhảy:** thời gian bay và độ cao phải khớp nhau. Quy 57 px thành người cao 1,75 m: bay 180 ms chỉ cao 1,3 px, 300 ms là 3,6 px, 400 ms là 6,4 px. Game được phép cao hơn, nhưng chênh cả chục lần thì nhìn như bị giật lên.
