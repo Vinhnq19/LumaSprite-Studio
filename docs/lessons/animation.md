@@ -1,56 +1,162 @@
 # Bài học animation
 
-Ghi một dòng cho mỗi lỗi chủ dự án nêu sau khi chốt clip. Các mốc dưới đây dùng dáng đứng H = 47 px. Số đo giúp tìm lỗi. Chủ dự án quyết định mỹ thuật.
+Gộp ngày 24/12/2026 từ bảng lỗi cũ và bản nghiên cứu `animation-guide.md`. Đây là file duy nhất cần đọc trước khi làm clip.
 
-| Triệu chứng | Nguyên nhân | Số đo hoặc cổng | Sửa tại nguồn |
+- Nguồn, video tham khảo và điều khoản sử dụng: [animation-sources.md](animation-sources.md). Mã [N…], [R…] trỏ sang đó.
+- Vũ khí, vệt chém, combo, sheet Unity cho nhân vật 8 hướng: [topdown.md](topdown.md).
+- **[Đ]** là số đo được. **[S]** là suy luận, chưa thử. Số đo chỉ để tìm lỗi, chủ dự án quyết định mỹ thuật.
+
+## 1. Mười điều phải nhớ
+
+1. **Thử bản thô trước.** 3–5 dáng chính, chỉnh nhịp, đưa chủ dự án xem, rồi mới vẽ thêm.
+2. **Khung phụ đặt sát dáng chính** (15–25% hoặc 75–85% quãng đường), không đặt ở giữa. Trừ đi, chạy và thở [N16, N17, N18, N20].
+3. **Giữ dáng chính lâu, lướt đoạn chuyển.** Ít khung đúng chỗ hơn nhiều khung [N18, N1].
+4. **Khung đầu đổi dáng rõ, khung cuối không trườn về thế đứng** [N6, N18].
+5. **Thân đi trước, tay và vũ khí theo sau, tóc và vải cuối cùng.** Không cho mọi phần bắt đầu hoặc dừng cùng lúc [N19, N22, N23].
+6. **Dừng gấp thì lố 1 px rồi lùi lại.** Không dùng cho nhát chém [N2, N18].
+7. **Bóng đen ở cỡ thật phải đọc được.** Nhân vật nhỏ thì dáng mạnh hơn thật [N4, N28].
+8. **Chân trụ đứng yên**, trượt không quá 1 px.
+9. **Mặt giữ nguyên từng pixel.** Pixel chớp kéo mắt khỏi động tác [N19, N10].
+10. **Kiểm cả mối nối**, không chỉ bên trong clip: đầu, cuối, vòng lặp, clip này sang clip kia.
+
+## 2. Quy trình cho mỗi clip
+
+- [ ] 1. Ghi bốn dòng: dáng chính, khung chạm, tổng thời lượng, lúc được cắt sang động tác khác.
+- [ ] 2. Xem 1–2 video mẫu, chỉ ghi nhịp và thứ tự bộ phận. Không tải, không đồ lại.
+- [ ] 3. Dựng dáng chính ở hướng E và S. Đòn đánh thì vẽ đường mũi kiếm trước. Xem bóng đen, S và N khó đọc nhất.
+- [ ] 4. Chỉnh nhịp chỉ bằng cách giữ dáng lâu hay ngắn.
+- [ ] 5. **Chủ dự án xem lần 1:** GIF cũ và mới cạnh nhau, tốc độ thật và chậm 3 lần. Chỉ hỏi dáng và nhịp.
+- [ ] 6. Thêm khung phụ. Bỏ thử từng khung, không mất gì thì bỏ hẳn.
+- [ ] 7. Làm đủ các hướng, kiểm hướng lật.
+- [ ] 8. Thêm tóc, vải. Đổi thân sau bước này là phải làm lại chúng.
+- [ ] 9. Đo: nhiễu, trượt chân, cổ tay, mũi kiếm, khung cuối so với thế đứng.
+- [ ] 10. Thêm vệt, lửa, bụi. Thử trong game: đứng → clip → đứng, dừng khi trúng, cắt giữa chừng.
+- [ ] 11. **Chủ dự án xem lần 2**, duyệt xong mới sang clip kế.
+
+## 3. Cơ thể
+
+Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
+
+| Phần | Luật |
+|---|---|
+| Hông | Dồn sang chân chịu lực. Thấp nhất ngay **sau** khi chân chạm đất |
+| Ngực, vai | Đi: xoay ngược hông, ±1 px là đủ. Chạy: không bắt buộc ngược hẳn [N42] |
+| Đầu | Đi và chạy: đi cùng thân, để trễ sẽ nhiễu. Trúng đòn, chạm đất, quỵ: trễ một khung |
+| Tay | Khuỷu phải gập, cẳng tay trễ một khung. Tay không cầm kiếm kéo về hông hoặc ngực, tránh đường kiếm [S] |
+| Chân | Gập gối để đỡ lực. Hai chân lệch nửa chu kỳ và luôn tách nhau được. Gót chạm trước, một khung sau mới phẳng [S] |
+
+**Chạy:** nhún 2 px ở nhân vật 60 px, thấp nhất giữa lúc chống chân, cao nhất giữa lúc bay. Mỗi chân chạm đất khoảng 27–30% chu kỳ [Đ, N31].
+
+**Hướng S và N:** chuyển động đi về phía người xem nên khó thấy. Hạ người và chúi nhiều hơn; ủng trước to và sáng hơn, ủng sau nhỏ và tối hơn; mặt xoay 1 px theo kiếm [N21, N29]. Hai cách sau chạm vào hình đã duyệt, phải hỏi trước.
+
+## 4. Tóc và trang phục
+
+- **Gốc đi cùng chỗ nó dính vào, ngọn tới sau.** Mỗi đoạn chạy theo đoạn ngay trên nó [N35, N37, N40].
+- **Mảnh ngắn trễ một khung.** Mảnh dài: giữa trễ một, ngọn trễ hai khung ở clip 50 ms; khung từ 100 ms trở lên thì một là đủ [S].
+- **Vẽ một đường cong cho một lọn trước**, đẹp rồi mới nhân ra cả mái. Các lọn ngắn trễ cùng nhau, lệch nhịp là đâm vào nhau.
+- **Chạy:** đầu xuống thì tóc còn ở trên. Ở S và N, tóc lắc ngang một lần mỗi vòng, không phải mỗi bước [N36, N43].
+- **Dừng gấp:** gốc dừng, một khung sau ngọn vượt lên xa nhất, rồi bật ngược, rồi lắng. Khung cuối nên cách chỗ nghỉ của `idle` không quá 1 px [S].
+- **Vải:** trên dừng thì dưới mới bắt đầu. Kéo lên thì vải căng xuống, đừng cho phồng khi không có gió [N39].
+
+| Loại | Cách chuyển động | Mép dưới, ở 60 px [S] |
+|---|---|---|
+| Da, vải dày (áo kiếm sĩ) | Đi thành mảng, vượt đà một lần | 1–2 px, không vẽ sóng |
+| Khăn cổ, áo choàng | Cong chữ S, sóng chạy từ gốc ra mép | 2–4 px |
+| Dải mỏng | Bay lâu, dễ nhiễu | 3–6 px, chỉ một dải |
+| Kim loại, bao kiếm | Đi cùng người | 0 |
+
+**Không tự áp cho mọi nhân vật.** Ở T36, chủ dự án không chọn bản có tóc, khăn, balô, râu trễ cho courier và thợ mỏ, dù bản đó ít pixel chớp hơn.
+
+## 5. Đòn đánh
+
+- **Hông và ngực tới trước kiếm một khung; chân trước cắm đúng khung chạm** [N8, N19, N22, N45].
+- **Kiếm chém xuyên:** ở khung giữ, mũi còn nhích 1–2 px. Đòn bổ xuống đất thì dừng hẳn, chìm sâu nhất một khung **sau** khi chạm, rồi nảy 1 px [N7, N25, N26].
+- **Khung giữ là chỗ để tóc và áo trôi tiếp** trong lúc thân đứng yên [S].
+- **Đòn của người chơi:** ít lấy đà, chạm quanh 150–200 ms, đòn nặng tới 400 ms. Quái thì lấy đà dài để kịp né [N19].
+- **Cả đòn đi trên một đường quay.** Đảo chiều giữa chừng làm thành nhiều động tác rời.
+- **Dừng hình khi trúng làm trong game**, không vẽ vào sheet. Thử 2–3 khung ở 60 fps cho đòn nhẹ, 5–6 cho đòn nặng; lửa và bụi vẫn chạy [N13, N15, S].
+
+## 6. Kiếm sĩ mồi lửa: từng clip
+
+Trạng thái ngày 24/12/2026. Hồ sơ ở `D:\Emberwatch\art\ember-swordsman`.
+
+| Clip | Nhịp (ms) | Điều cần giữ | Trạng thái |
 |---|---|---|---|
-| Hurt cần thêm trọng lượng | Vai, đầu và tay đổi nhịp cùng lúc khi gập và hồi | Kiểm H3, H4 cùng hai mối nối Idle. H1/H2 đo biên hình và độ lệch đầu, vẫn trượt ở B được duyệt. | Cho vai lùi trước cằm, hạ hông sớm, tay theo sau khi thân nhấc. So các bản ở cùng thời lượng. |
-| Mắt cá cố định nhưng viền giày nhảy | Nét cẳng chân chạm vào vùng giày | Vòng 1 của T11 lệch một pixel tại (40,48) ở khung 2 khi so cả dải y48–53 với Idle | Dời gối xa từ x40 về x39 tại nguồn và chiếu lại. Đo cả RGBA sau khi khử nhiễu. |
-| Chân sau trông như đứng yên khi chạy | Mắt cá đi gần ngang, thiếu chuyển hướng ủng khi thu gót | Qua 4 khung thu chân, biên độ dọc của Ranger tăng từ 2 px lên 11 px ở Run R2 được duyệt | Tách dáng đạp, thu gót và đưa chân về trước. So hai bên lệch nửa chu kỳ rồi kiểm dải đế sau khi bù dịch chuyển nền. |
-| Run lò cò | Hai pha bay đơn, nhún quá sâu | T09 chỉ bay 4 và 8, đầu đổi 9 px · R3 R4 R4b R6 | Hạ hông, cho hai chân rời đất cùng lúc ở 2–3 và 6–7, thấp nhất khi vừa đáp 4 và 8. |
-| Đứng thẳng khép chân giữa bước | Chân gần và xa chồng khi đi qua nhau | Bề ngang chân nhỏ nhất 7 px · R5c R7 | Giữ gối gập suốt chu kỳ, bề ngang 30% dưới ≥ 0,38 H. |
-| Jump thả một chân thẳng hoặc chân sau văng xa | Đặt đích bàn chân quá thấp hoặc quá xa hông | T09 khung 4 và 7 cao 1 H · J6 J7 J9 J10 | Sửa khớp Blender, gối ≤160°, mắt cá lệch ≤3 px, hình bay ≤0,94 H. |
-| Fall trùng Jump | Dùng một dáng rồi chỉ thay khăn | J11 đo chênh góc gối trung bình, J12 đo lùi x mắt trừ x hông | Tách 3–2–3, xoay qua đỉnh, nâng tay khi rơi, tăng góc ≥20° và lùi ≥3 px. |
-| Giật giữa hai đoạn hoặc khi lặp | Chỉ kiểm bên trong từng đoạn | J8 từng cặp, J8b hai mối lặp, 7–25% | So cả hai biên và mối nối, chỉnh khớp và độ trễ khăn. Không áp G8 cho khung bay. |
-| Nhảy thiếu lực nén hoặc hụt đỉnh | Lẫn dịch chuyển thế giới với tư thế trong ô | J1 J2 J3 của bản 10 khung | Đo riêng nén, độ cao chân cộng dịch chuyển và tiếp đất. Giữ chân y=53 khi chạm. |
-| Màu vụn, giáp đổi bậc | Quá nhiều bậc và chia nhỏ từng mảng | Run gốc N1 27,37–32,10%, N3 31,22–34,58%, N4 có #222344 | Ghim thang theo vật liệu, gộp cụm nhỏ cùng chất liệu, bỏ #222344, kiểm từng khung. |
-| Viền dày trong thân và chân | Dùng màu viền cho cả đường nối cùng khối | N2 Run gốc 39,19–41,46%, G4 G6 kiểm biên và cụm tối | Chỉ tách khối che nhau bằng mực, dùng bậc tối của vật liệu ở đường nối cùng khối. |
-| Phần bay đạt mà bản ghép vẫn trượt | Bỏ qua nén và đáp khi đo màu | N2 B vòng 3 ở khung 3 và 12 là 28,41% và 28,21% | Kiểm cả sheet 14 khung. Vòng bổ sung đổi 3 và 2 pixel nét trong, giữ alpha và khớp, còn 27,94% và 27,88%. |
-| Ép pixel lẻ về 0 làm mất mắt hoặc ánh kim | Đồng nhất điểm nhấn và hạt rời | G2 G3 đo 8 hướng, G5 đo mảnh alpha, N1 đo cụm 4 hướng | Giữ điểm có chức năng, ghi tọa độ và lý do. Tách mắt và ánh mũ khỏi thao tác gộp, vẫn tính trong N1. |
-| Idle cứng | Đầu, thân và phụ kiện cùng nhịp | T03 chủ dự án phản hồi, kiểm mốc chân và chênh lệch khung | Giữ chân, lệch pha tay, đầu và vải, xem cả vòng lặp ở 1×. |
-| Cằm có vẻ rời thân dù alpha kín | Nét viền cắt ngang vùng cổ | A khung 4–5 có 4/6 pixel mực ở hàng y19 | Nối mảng dưới cằm với khăn rồi kiểm dải màu giữa cổ qua cả vòng. |
-| Cánh tay như bị cắt, găng văng ra khi thở | Chỗ nối tay xa có lúc thắt còn 1 px, khuỷu và găng dịch ngang lệch pha | R4 đo sau khi bỏ viền và áo choàng, tay gần nối ít nhất 3 px, tay xa 2 px | Giữ khuỷu sát sườn, găng theo sau theo chiều dọc. Đo theo từng lớp, soi riêng vùng tay. |
-| Idle thiếu tự nhiên dù đạt cổng | Nhịp lặp ngắn và nhiều bộ phận đổi cùng lúc | A2 và B2 lặp trong 600 ms, đổi tối đa 51,66% và 57,95% | Tách nhịp ngực, vai, tay và khăn. So bằng thời gian thực. |
-| Chi tiết giáp chớp màu qua khung | Cụm nhỏ đổi bậc khi bộ phận khác che cạnh | Breath có 13 lượt A → B → A, N1 tối đa 7,21% | Gắn cụm màu theo khớp, đo lại cùng vùng sau căn chỉnh. B8 còn 0 lượt và 1,46%. |
-| GIF đứng yên quá lâu | Khung nghỉ chiếm 44% vòng lặp | B8 giữ 1.100 ms trên 2.500 ms | Giữ tám tư thế đã duyệt. Rút khung đầu xuống 200 ms, giải mã kiểm từng pixel, lịch phát và biên 8 → 1. |
-| Attack 1–5 trông như nhiều động tác rời | Góc chiếu đảo chiều giữa các khóa lấy đà | v3 đảo 2 lần, v6 còn 0 | Dựng trên một đường chuyển động, kiểm góc liên tục của khớp sau khi chiếu. |
-| Vệt Attack nhảy vị trí | Vẽ hai cung độc lập cho khung 6–7 | v3 trùng 0 vị trí, v6 trùng 417/441 pixel khung 6 | Dùng chung đường dẫn, kéo dài phần đầu và giảm sáng phần sau. Kiểm cả cặp ngoài A2. |
-| Màu và chi tiết Attack lệch Idle | Cùng bảng màu nhưng chia mảng thép, đai và khăn khác nhau | So B8 tại 1×, 848 vị trí đổi RGB qua 9 khung, 0 đổi alpha hoặc vệt | Giữ nguyên phép chiếu v6, sửa bậc vật liệu theo từng lớp và xuất mặt nạ chênh lệch để duyệt. |
-| Attack cần chỉnh thêm chi tiết | Các mặt thép, găng và viền vai chưa phân rõ cùng hệ màu | Vòng finish-2 đổi 1.012 vị trí RGB, giữ alpha và vệt | Tách mặt sáng, tối theo trục cục bộ và giữ đường biên của từng lớp đã khóa. |
-| Crouch khó tách các mảng khi hạ thấp | Găng, ngực và gối dồn về cùng vùng | C1 C2 giữ cao 32 px ở 2–4 và rộng 30 px | Đổi góc khuỷu, thu tay về trước ngực, giữ đai và mép vai rõ khi các lớp giao nhau. |
-| Dash và Slide dừng đột ngột | Nhịp gốc kết thúc ngay khi thân dựng lên | BR1 BR2 đo nén và hồi ở ba khung nối | Hãm chân, dồn vai, cho khăn theo sau, tách lớp bụi và gió để đối chiếu thân. |
-| Death lồi đầu gối ở 8–11 | Giữ gối xa cao cố định y=33, miếng giáp nhô khỏi chân | Bản duyệt hạ gối tới y=44, D4 đạt, D3 trượt | Duỗi chân dần và thu miếng giáp theo hướng chân. Ghi ngoại lệ riêng của clip, giữ D3 gốc. |
-| Run và Jump giật, tay như sắp đứt khỏi thân (thợ rèn T17C bản 1) | Chỉ có 3–4 mảnh tay chân vẽ rời rồi đổi qua lại, mỗi mảnh mang viền đen riêng | Đếm số tư thế tay khác nhau trong clip. 10/22 khung hở viền, số pixel lẻ vẫn đạt nên không báo được lỗi này | Dựng tay chân theo khớp vai, khuỷu, hông, gối, nội suy qua từng khung. Không vẽ đường ngăn trong bán kính 4,5 px quanh vai |
-| Viền thân vuông vức | Mảnh thân có cạnh đứng dài và đường đen dọc bên trong | Tìm cạnh đứng thẳng dài hơn 5 hàng ở biên thân | Vẽ mảnh thân không viền, để mã vẽ một viền quanh cả người sau cùng. Đường ngăn trong thân dùng tông tối của chính vật liệu |
-| Đứng như ngồi xổm | Tổng chiều dài đùi và cẳng chân gấp đôi khoảng hông tới cổ chân | Bản lỗi dài 15 px trên khoảng cách 8 px | Lấy tổng dài hơn khoảng cách lúc đứng 10–25% |
-| Mảng tạp dề thành cục nâu nhô sau lưng | Tạp dề vẽ vòng hết lưng, tĩnh thì tay che, chạy thì lộ | Xem thân không có tay | Tạp dề chỉ phủ mặt trước, sau lưng là áo và quần |
+| `walk` | (70, 60, 70) × 4 = 800 | Nhún 1 px, đầu không lắc ngang, phần rời trễ một khung | Duyệt ở v16 |
+| `run` | 60 × 8 = 480 | Nhún 2 px, đầu đi cùng thân, tóc có quán tính | Duyệt ở v19 |
+| `hurt` | 100, 50, 50, 100, 50 = 350 | Dáng mạnh nhất ở khung 0, khung cuối còn thấp | Duyệt ở v19 |
+| `dash` | 50, 50, 100, 50, 100, 50, 50 = 450 | Đi ngay từ khung 0, cú hãm giữ 100 ms, bụi và vệt gió | Duyệt ở v19 |
+| `attack1` | 50, 90, 40, **50**, 90, 90, 60, 50, 50 = 570 | Kiếm, vệt, nhịp của v14 | Kiếm duyệt ở v14; thân sớm và tóc trễ đang thử ở v20 |
+| `attack2` | 50, 70, 40, **50**, 90, 80, 60, 50, 50 = 540 | Như trên; tháo thế vặn của đòn 1 | Như trên |
+| `attack3` | 60, 120, 60, 80, 40, **50**, 140, 120, 90, 70, 60, 60 = 950 | Như trên; chân và kiếm cùng chạm | Như trên |
+| `death` | 80, 90, 70, 100, 140, 160, 180, 200, 500 = 1520 | Quỳ một gối, chống kiếm | Duyệt ở v14, chưa làm lại |
+| `idle` | 120 × 8, hai khung 110 = 940 | Chân không đổi pixel nào | Chưa rõ đã duyệt v16 chưa |
 
-## Quyết định cần giữ
+Số in đậm là khung chạm.
 
-- Phiếu T10-Finish-2-owner.json ngày 14/12/2026 duyệt màu và chi tiết Attack, duyệt toàn bộ Crouch, Dash, Slide và Death trong `finish-2`. Riêng Hurt cần đổi dáng. Duyệt Death không thay đổi ngưỡng đo chiều cao cho các clip sau.
+**Còn muốn thử** [S]:
 
-- T10-Attack-v6-owner.json duyệt động tác v6 ngày 14/12/2026. Phần sửa màu và năm clip tiếp theo chờ chủ dự án xem.
+- **`death`:** thêm một khung để kiếm cắm trước, gối chạm sau. Nhịp 100 × 5, 200, 100, 100, 200, 100 = 1200 ms. Sụp theo thứ tự hông, ngực, đầu; than tắt cuối cùng. Từ lúc cắm, mũi kiếm không đổi pixel nào.
+- **`idle`:** thở chậm hơn, 240, 120, 120, 120, 240, 120, 120, 120 = 1200 ms, giữ ở hai đầu.
+- **Phần rời của đòn đánh:** vạt áo `attack1` theo khung 0–8 là 0, trước 1, sau 2, sau 2, trước 1, 0, trước 1, trước 1, 0; tóc cùng nhịp, tối đa 3 px. `attack2` văng ngược chiều xoay hông rồi theo chiều chém. `attack3`: bật lên thì rủ xuống 2, rơi thì hất lên 1–2, khung 6 rủ xuống 1, khung 7 về chỗ nghỉ.
+- **Đòn đánh ở 20 fps:** ở 16 fps, khung 40 và 90 ms cùng thành một ô 62,5 ms nên mất tương phản. Dùng bội số của 50 ms thì giữ được, nhưng `attack3` phải tách làm hai file. Chờ chủ dự án quyết.
 
-- Phiếu T10-Idle-8-owner.json ngày 14/12/2026 duyệt B8 và yêu cầu rút khoảng nghỉ. Lịch phát mới dài 1.600 ms. Giữ kết quả I1 và I4 cũ của bài sáu khung cho đối chiếu.
+Ràng buộc khi xuất: ô 160 px, rộng tối đa 2048 px, tức 12 ô mỗi hàng. `PLAN` trong `tools/unity_sheets.py` phải khớp số khung mới.
 
-- Phiếu T10 ngày 14/12/2026 giữ Run bản đã duyệt và duyệt Jump B trước vòng bổ sung. Không tự thay Run bằng bản giảm nhiễu dù các cổng mới đạt. Vòng bổ sung tách riêng để chủ dự án duyệt.
-- Ngày 14/12/2026 chủ dự án duyệt Jump B vòng 4 trong chat. Kiểm tra bản ghép và giữ đối chiếu alpha đã xác nhận sửa đúng 5 pixel nét trong ở hai khung trượt. Áp dụng cách kiểm phạm vi này cho các clip sau khi chỉ sửa màu.
-- Dùng `sprite-animation/scripts/gate.py` trong thư mục skill của từng agent. Sau mỗi clip được duyệt, ghi nhận phiên bản cụ thể, cập nhật hai bản skill cùng lúc nếu bài học áp dụng lại được và ghi thay đổi vào LOG.
-- Chủ dự án đã chọn `hurt-3/B` ngày 14/12/2026 qua chat. Giữ cả kết quả H1, H2 trượt. `hurt-refine/v2` trong nguồn T11 đang chờ chọn riêng.
-- Mốc 1 T11 ngày 14/12/2026 đã duyệt `hurt-refine/v2` và Forest Ranger `standing-01` qua chat. Dùng v2 trong mẫu mới, giữ ngoại lệ H1, H2 cùng B gốc để so sánh. Chưa có quyết định về clip Ranger.
-- Khớp chân chạm nhưng đế Run hụt 1 px → mẫu ủng kết thúc sớm → đo y57 thay vì y58 → đổi neo ủng rồi so hàng đế ở cặp 4→5 và 8→1 theo tốc độ dịch thế giới.
-- Hai tư thế Idle trùng nhau dù màu đạt → chuyển 11 khớp bỏ qua chuyển động phụ → đo Δ RGBA ở cả mối nối → chỉnh riêng lông mũ, gấu áo và pha chớp mắt, giữ nguyên khung mẫu.
-- Phiếu T11-Ranger-R2-owner.json chọn Run B (art R2). Ngày 15/12/2026 chủ dự án duyệt Idle R4 trong chat, 16 khung, 2.620 ms. Hurt được đánh giá ngang nhau, giữ cả hai bản.
-- T13 được duyệt ngày 15/12/2026. Đầu gối Crouch vượt sàn → chuyển nguyên độ gập giữa hai tỉ lệ → đo hàng thấp nhất y59 thay vì y58 → sửa vị trí gối ở nguồn và chiếu lại. Cung sáng Attack bị vụn → quá nhiều dải mỏng ở đầu cung → N1 khung 6 là 18,38% → gom màu rồi kiểm cả sheet.
-- Khi nối clip, đo bước dịch đầu và điểm đặt chân theo pivot rồi cho chủ dự án so với ghép trực tiếp. Idle → Attack tăng từ 1,41 lên 2,24 px với nhịp hạ người đã được duyệt. Không tối ưu riêng số đo hoặc lấy duyệt từng clip thay duyệt trong game.
-- T36 ngày 22/12/2026: chủ dự án giữ nhịp T34 của courier và thợ mỏ, không chọn bản có tóc, khăn, balô, râu trễ 1–2 khung và idle 6 tư thế, dù số pixel nhấp nháy của bản đó thấp hơn ở phần lớn clip. Số đo này không thay được mắt chủ dự án. Không tự thêm nhịp trễ cho hai nhân vật này.
+## 7. Lỗi đã gặp
+
+Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong ngoặc tròn như (J6) là cổng kiểm của `sprite-animation`, không phải mã nguồn.
+
+### Dáng và chuyển động
+
+| Triệu chứng | Nguyên nhân | Cách sửa và số đo |
+|---|---|---|
+| Chạy lò cò | Nhún quá sâu, chỉ một chân bay | Hạ hông, hai chân cùng rời đất, thấp nhất khi vừa đáp (R3, R4, R4b, R6) |
+| Đứng thẳng khép chân giữa bước | Hai chân chồng nhau khi đi qua | Giữ gối gập, bề ngang phần chân ≥ 0,38 H (R5c, R7) |
+| Chân sau như đứng yên | Mắt cá đi gần ngang | Tách dáng đạp, thu gót, đưa chân. Biên độ dọc từ 2 lên 11 px |
+| Nhảy thả một chân thẳng, chân sau văng xa | Đích bàn chân quá thấp hoặc quá xa | Gối ≤ 160°, mắt cá lệch ≤ 3 px, hình bay ≤ 0,94 H (J6, J7, J9, J10) |
+| Rơi giống nhảy | Dùng một dáng, chỉ thay khăn | Tay nâng khi rơi, góc khớp khác ≥ 20°, lùi ≥ 3 px (J11, J12) |
+| Nhảy thiếu lực | Lẫn dịch chuyển thế giới với dáng trong ô | Đo riêng nén, độ cao và tiếp đất (J1–J3) |
+| Trúng đòn thiếu trọng lượng | Vai, đầu, tay đổi cùng lúc | Vai lùi trước cằm, hạ hông sớm, tay theo sau |
+| Đứng thở cứng | Mọi phần đổi cùng lúc, vòng 600 ms | Lệch pha ngực, vai, tay, vải; giữ chân |
+| Đứng yên quá lâu | Khung nghỉ 1.100 ms, 44% vòng lặp | Rút còn 200 ms |
+| Lướt, trượt dừng đột ngột | Clip hết ngay khi thân dựng lên | Thêm cú hãm, dồn vai, vải theo sau |
+| Giật khi lặp hoặc nối clip | Chỉ kiểm bên trong từng đoạn | So hai biên và mối nối (J8, J8b), đo bước dịch đầu và chân |
+| Đứng như ngồi xổm | Đùi cộng cẳng chân dài gấp đôi khoảng hông tới cổ chân | Chỉ dài hơn 10–25% |
+| Đi quá nhanh, tay chân cứng | Khung ngắn, khuỷu không gập | Xem `topdown.md` |
+
+### Hình và màu
+
+| Triệu chứng | Nguyên nhân | Cách sửa và số đo |
+|---|---|---|
+| Tay như sắp đứt khỏi thân | Mảnh tay vẽ rời, mỗi mảnh có viền riêng | Dựng theo khớp vai, khuỷu; không vẽ đường ngăn trong 4,5 px quanh vai. Số pixel lẻ không báo được lỗi này |
+| Tay xa thắt lại, găng văng khi thở | Khuỷu và găng dịch ngang lệch pha | Khuỷu sát sườn, găng theo chiều dọc. Đo từng lớp |
+| Cằm rời thân | Viền cắt ngang cổ | Nối mảng dưới cằm với khăn |
+| Viền dày hoặc vuông trong thân | Dùng màu viền cho đường nối cùng khối | Chỉ dùng mực ở chỗ khối che nhau, vẽ một viền quanh cả người sau cùng |
+| Giày nhảy dù mắt cá đứng yên, hoặc đế hụt 1 px | Cẳng chân chạm vùng giày; ủng neo sai | Sửa gối hoặc neo ủng ở nguồn, đo hàng đế qua mọi cặp khung |
+| Gối vượt sàn hoặc lồi khi gục | Chép nguyên độ gập sang tỉ lệ khác, giữ gối cố định | Hạ gối và duỗi chân dần, đo hàng thấp nhất |
+| Dáng thấp khó đọc | Găng, ngực, gối dồn một chỗ | Thu tay về trước ngực, giữ rõ đai và mép vai |
+| Mảng tạp dề nhô sau lưng | Vẽ vòng hết lưng, chạy mới lộ | Xem thân không có tay |
+| Màu vụn, chi tiết giáp chớp | Quá nhiều bậc màu, cụm nhỏ đổi bậc khi bị che | Ghim thang màu theo vật liệu, gắn cụm màu theo khớp |
+| Mất mắt hoặc ánh kim khi khử nhiễu | Gom cả điểm nhấn lẫn hạt rời | Tách điểm có chức năng ra, ghi tọa độ và lý do |
+| Vệt chém nhảy chỗ hoặc vụn | Hai cung vẽ độc lập, nhiều dải mỏng | Dùng chung một đường dẫn, kéo đầu, làm mờ đuôi, gom màu |
+| Màu đòn đánh lệch với thế đứng | Cùng bảng màu nhưng chia mảng khác | Giữ phép chiếu, sửa bậc màu theo từng lớp |
+| Phần bay đạt mà cả clip trượt | Chỉ đo một đoạn | Kiểm cả sheet sau khi ghép |
+
+## 8. Quyết định của chủ dự án
+
+- **Nhân vật giáp (T10, 14/12/2026):** duyệt Attack v6 (động tác) và màu `finish-2`; Crouch, Dash, Slide, Death trong `finish-2`; Idle B8, vòng 1.600 ms; Jump B vòng 4; Run giữ bản đã duyệt, không tự thay bằng bản giảm nhiễu.
+- **Hurt:** chọn `hurt-3/B`, sau đó duyệt `hurt-refine/v2` (T11), dùng v2 cho mẫu mới. Giữ ngoại lệ H1, H2 và B gốc để so.
+- **Ngoại lệ không phải luật mới:** Death được duyệt dù trượt D3; ngưỡng cho clip sau không đổi.
+- **Forest Ranger (T11):** duyệt `standing-01`, Run B (R2), Idle R4 (16 khung, 2.620 ms). Hurt ngang nhau, giữ cả hai.
+- **T13** duyệt ngày 15/12/2026. **T36:** courier và thợ mỏ giữ nhịp T34, không tự thêm nhịp trễ.
+- **Nối clip:** không tối ưu riêng số đo, không lấy duyệt từng clip thay duyệt trong game. Idle → Attack được duyệt dù bước dịch đầu tăng từ 1,41 lên 2,24 px.
+- **Sau mỗi clip được duyệt:** ghi đúng phiên bản; bài học dùng lại được thì cập nhật cả hai bản skill và ghi LOG.
+
+## 9. Câu hỏi còn mở
+
+1. Đòn đánh có chuyển sang 20 fps và tách `attack3` làm hai file không?
+2. `idle` v16 đã duyệt chưa, có muốn thở chậm hơn không?
+3. Có tự quay được 5 giây quỳ chống gậy, góc ngang và chính diện, làm mẫu cho `death` không? Không tìm được video nào như vậy.
+4. Hướng S và N: cho thử ủng to nhỏ, sáng tối và mặt xoay 1 px không?
+5. Có hỏi Endless Reference về quyền dùng cho gói trả tiền không?

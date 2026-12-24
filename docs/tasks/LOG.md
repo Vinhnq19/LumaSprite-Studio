@@ -291,3 +291,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: phiên nghiên cứu báo đã mở được cả 60 link. Chỉ thêm tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: chạy, trúng đòn, lướt theo tài liệu đã dựng ở `D:\Emberwatch` (v17), chờ Owner duyệt.
+
+## 2026-12-24 19:08 · Claude · T46
+- Done: Owner yêu cầu gộp bài học animation và bỏ trùng lặp. `docs/lessons/animation.md` là file duy nhất cần đọc trước khi làm clip; nguồn và video mẫu ở `docs/lessons/animation-sources.md`; bỏ `docs/lessons/animation-guide.md`. Có thêm phần cơ thể, tóc, trang phục.
+- Checks: 74/75 link mở được, link MoCap Online trả 403. Chỉ sửa tài liệu nên không chạy `npm test`.
+- State: done.
+- Next: Owner thử tóc và vạt áo trễ cho ba đòn đánh ở `D:\Emberwatch` (v20).
