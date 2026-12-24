@@ -297,3 +297,21 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 74/75 link mở được, link MoCap Online trả 403. Chỉ sửa tài liệu nên không chạy `npm test`.
 - State: done.
 - Next: Owner thử tóc và vạt áo trễ cho ba đòn đánh ở `D:\Emberwatch` (v20).
+
+## 2026-12-24 20:54 · Claude · T46
+- Done: Owner yêu cầu nghiên cứu nốt ba mảng thiếu và mở rộng ra workflow chung, nhân vật nhìn ngang. `docs/lessons/animation.md` thêm quy trình cho cả nhân vật, mục lửa/khói/nổ/bụi, mục chuyển tiếp và đổi hướng, danh sách phần chưa nghiên cứu. File mới `docs/lessons/sideview.md`. Thêm nguồn N46–N64 và video R11.
+- Checks: mã nguồn không thiếu, không thừa; bảng đều cột; 101/102 link mở được, MoCap Online trả 403. Chỉ sửa tài liệu nên không chạy `npm test`.
+- State: done, chưa commit.
+- Next: thử bảng chuyển tiếp 8 hướng và quy tắc lửa trên kiếm sĩ; các chỗ ghi [S] chưa ai thử.
+
+## 2026-12-24 · Claude · T46
+- Done: Owner yêu cầu tách phần thuộc concept riêng. `docs/lessons/concept-fire.md` giữ cách vẽ lửa, từng clip của kiếm sĩ mồi lửa và câu hỏi còn mở của nhân vật này. `docs/lessons/animation.md` chỉ còn luật chung; các mục 9–11 cũ thành 8–10.
+- Checks: đối chiếu từng dòng với bản trước khi tách, mã nguồn và link nội bộ đủ. Chỉ sửa tài liệu nên không chạy `npm test`.
+- State: done, chưa commit.
+- Next: concept khác thì thêm file `concept-<tên>.md` cùng kiểu.
+
+## 2026-12-24 · Claude · T45, T46
+- Done: Owner chốt kiếm sĩ mồi lửa v26 và yêu cầu gom bài học, có đọc lại phiên nghiên cứu. `docs/lessons/animation.md` thêm luật rướn, lấy đà, nhảy bổ, gục. `docs/lessons/topdown.md` thêm mục dáng rộng ở 8 hướng, dáng nằm, cách kiểm và dọn bản cũ. `docs/lessons/concept-fire.md` cập nhật bảng clip theo v26 và bỏ câu hỏi đã có lời giải. `docs/lessons/animation-sources.md` thêm video nhảy bổ hai tay. Commit gồm cả phần của phiên nghiên cứu chưa commit: `sideview.md`, `concept-fire.md`.
+- Checks: mã nguồn, link nội bộ và cột bảng đủ. Chỉ sửa tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: script Editor tự cắt sheet và chạy thử trong Unity, chờ Owner quyết.

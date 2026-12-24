@@ -1,9 +1,11 @@
 # Bài học animation
 
-Gộp ngày 24/12/2026 từ bảng lỗi cũ và bản nghiên cứu `animation-guide.md`. Đây là file duy nhất cần đọc trước khi làm clip.
+Gộp ngày 24/12/2026 từ bảng lỗi cũ và bản nghiên cứu `animation-guide.md`. Đọc file này trước khi làm clip, cho mọi dự án. Sau đó mở thêm đúng một file theo góc nhìn.
 
 - Nguồn, video tham khảo và điều khoản sử dụng: [animation-sources.md](animation-sources.md). Mã [N…], [R…] trỏ sang đó.
-- Vũ khí, vệt chém, combo, sheet Unity cho nhân vật 8 hướng: [topdown.md](topdown.md).
+- Nhìn từ trên, 8 hướng (vũ khí, vệt chém, combo, sheet Unity): [topdown.md](topdown.md).
+- Nhìn ngang (đi, chạy, nhảy, tường, quay đầu): [sideview.md](sideview.md).
+- Concept lửa, gồm kiếm sĩ mồi lửa: [concept-fire.md](concept-fire.md).
 - **[Đ]** là số đo được. **[S]** là suy luận, chưa thử. Số đo chỉ để tìm lỗi, chủ dự án quyết định mỹ thuật.
 
 ## 1. Mười điều phải nhớ
@@ -19,12 +21,32 @@ Gộp ngày 24/12/2026 từ bảng lỗi cũ và bản nghiên cứu `animation-
 9. **Mặt giữ nguyên từng pixel.** Pixel chớp kéo mắt khỏi động tác [N19, N10].
 10. **Kiểm cả mối nối**, không chỉ bên trong clip: đầu, cuối, vòng lặp, clip này sang clip kia.
 
-## 2. Quy trình cho mỗi clip
+## 2. Quy trình
+
+### Cho cả nhân vật, dùng cho mọi dự án
+
+| Bước | Làm gì | Xong khi |
+|---|---|---|
+| 1. Chốt đầu bài | Góc nhìn, số hướng, chiều cao, cỡ ô theo dáng dài nhất, tốc độ di chuyển, công cụ xuất, giới hạn sheet | Ghi thành một trang |
+| 2. Danh sách clip | Mỗi clip một dòng: việc cần cho người chơi hiểu, tổng ms, ms tới lúc chạm, lặp hay không, cắt được từ khung nào, nối sang clip nào [N52, N55] | Chủ dự án duyệt danh sách |
+| 3. Hình nộm | Dáng đứng, đi hoặc chạy trước, vì hai clip này định giọng cho cả bộ [N33, N58]. Rồi dáng chính thô của **mọi** clip, chưa tô chi tiết [N55] | Xem được cả bộ, dù còn xấu |
+| 4. Đưa vào game | Cho hình nộm chạy, nhảy, đánh thật. Sửa nhịp, bỏ khung, đổi cả danh sách nếu cần [N56, N57] | Điều khiển thấy ăn tay |
+| 5. Một clip mẫu | Làm trọn một clip tới bản cuối để biết mất bao lâu và lỗi gì | Chủ dự án duyệt |
+| 6. Làm hàng loạt | Từng clip theo mục dưới. Vẽ chi tiết sau cùng | Mỗi clip được duyệt |
+| 7. Hiệu ứng | Lửa, bụi, vệt thành file riêng nếu phải ở lại chỗ cũ khi người đi tiếp | Tắt đi vẫn đọc được động tác |
+| 8. Ghép và bàn giao | Kiểm mọi cặp nối trong danh sách, xuất, cắt thử, ghi bài học | Chạy trong game thật |
+
+- **Bước 3 và 4 rẻ nhất để sai.** Klei giao cho người thiết kế cả bộ chạy, nhảy, đánh ở bản thô rồi mới dọn nét [N55]. Croak đi từ hộp xám, bản rất thô, chơi thử, rồi mới dọn nét và tô [N57].
+- **Hộp vuông không đủ để thử.** Epic thử bằng khối hộp và không ai đọc được trạng thái. Thay bằng hình người thô thì hiểu ngay [N56].
+- **Đừng đánh bóng bản thử.** Đòn đánh cần nhiều dáng hơn mới thử được, dáng đứng thì một khung là đủ [N56].
+- **Chia đòn thành ba đoạn có tên** (trước, đánh, sau) để game rẽ nhánh giữa chừng [N55].
+
+### Cho mỗi clip
 
 - [ ] 1. Ghi bốn dòng: dáng chính, khung chạm, tổng thời lượng, lúc được cắt sang động tác khác.
-- [ ] 2. Xem 1–2 video mẫu, chỉ ghi nhịp và thứ tự bộ phận. Không tải, không đồ lại.
+- [ ] 2. Xem 1–2 video mẫu, chỉ ghi nhịp và thứ tự bộ phận. Không tải, không đồ lại. Với động tác mới, **gửi chủ dự án xem video kèm mốc giây trước khi dựng**.
 - [ ] 3. Dựng dáng chính ở hướng E và S. Đòn đánh thì vẽ đường mũi kiếm trước. Xem bóng đen, S và N khó đọc nhất.
-- [ ] 4. Chỉnh nhịp chỉ bằng cách giữ dáng lâu hay ngắn.
+- [ ] 4. Chỉnh nhịp chỉ bằng cách giữ dáng lâu hay ngắn. Đo dáng thô so với mẫu theo **phần trăm chiều cao**: hai chân dang, độ ngả, độ hạ người.
 - [ ] 5. **Chủ dự án xem lần 1:** GIF cũ và mới cạnh nhau, tốc độ thật và chậm 3 lần. Chỉ hỏi dáng và nhịp.
 - [ ] 6. Thêm khung phụ. Bỏ thử từng khung, không mất gì thì bỏ hẳn.
 - [ ] 7. Làm đủ các hướng, kiểm hướng lật.
@@ -41,7 +63,7 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 |---|---|
 | Hông | Dồn sang chân chịu lực. Thấp nhất ngay **sau** khi chân chạm đất |
 | Ngực, vai | Đi: xoay ngược hông, ±1 px là đủ. Chạy: không bắt buộc ngược hẳn [N42] |
-| Đầu | Đi và chạy: đi cùng thân, để trễ sẽ nhiễu. Trúng đòn, chạm đất, quỵ: trễ một khung |
+| Đầu | Đi và chạy: đi cùng thân, để trễ sẽ nhiễu. Trúng đòn, chạm đất, gục: trễ một khung |
 | Tay | Khuỷu phải gập, cẳng tay trễ một khung. Tay không cầm kiếm kéo về hông hoặc ngực, tránh đường kiếm [S] |
 | Chân | Gập gối để đỡ lực. Hai chân lệch nửa chu kỳ và luôn tách nhau được. Gót chạm trước, một khung sau mới phẳng [S] |
 
@@ -60,7 +82,7 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 
 | Loại | Cách chuyển động | Mép dưới, ở 60 px [S] |
 |---|---|---|
-| Da, vải dày (áo kiếm sĩ) | Đi thành mảng, vượt đà một lần | 1–2 px, không vẽ sóng |
+| Da, vải dày | Đi thành mảng, vượt đà một lần | 1–2 px, không vẽ sóng |
 | Khăn cổ, áo choàng | Cong chữ S, sóng chạy từ gốc ra mép | 2–4 px |
 | Dải mỏng | Bay lâu, dễ nhiễu | 3–6 px, chỉ một dải |
 | Kim loại, bao kiếm | Đi cùng người | 0 |
@@ -73,37 +95,61 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 - **Kiếm chém xuyên:** ở khung giữ, mũi còn nhích 1–2 px. Đòn bổ xuống đất thì dừng hẳn, chìm sâu nhất một khung **sau** khi chạm, rồi nảy 1 px [N7, N25, N26].
 - **Khung giữ là chỗ để tóc và áo trôi tiếp** trong lúc thân đứng yên [S].
 - **Đòn của người chơi:** ít lấy đà, chạm quanh 150–200 ms, đòn nặng tới 400 ms. Quái thì lấy đà dài để kịp né [N19].
+- **Phần thu đòn chiếm nhiều thời gian nhất**, nên phải kể tiếp cú đánh chứ không chỉ quay về thế đứng. Smash để chạm ở khoảng 1/4 tới 1/3 tổng thời lượng [N54].
 - **Cả đòn đi trên một đường quay.** Đảo chiều giữa chừng làm thành nhiều động tác rời.
+- **Rướn:** ở khung chạm, hai chân dang khoảng 55% chiều cao, gót sau tới đầu ngả 25–35°. Bản dang 26% bị chê là chưa khác gì, 42% vẫn còn thiếu [Đ].
+- **Lấy đà là vặn, không chỉ co.** Ngực và hông xoay ngược nhau một khung trước khi chém.
+- **Vũ khí bắt đầu từ sau người** thì đường chém và vệt dài gần gấp đôi so với bắt đầu từ thế dựng đứng.
+- **Đòn nhảy bổ:** lao tới chứ không bật lên. Thời gian bay phải tương xứng độ cao: bay 180 ms mà chân nhấc 16 px thì như bị giật; 300 ms với 8–9 px thì ổn ở nhân vật 57 px. Dáng trên không phải là dáng được giữ lâu nhất trong lúc bay.
 - **Dừng hình khi trúng làm trong game**, không vẽ vào sheet. Thử 2–3 khung ở 60 fps cho đòn nhẹ, 5–6 cho đòn nặng; lửa và bụi vẫn chạy [N13, N15, S].
 
-## 6. Kiếm sĩ mồi lửa: từng clip
+### Gục
 
-Trạng thái ngày 24/12/2026. Hồ sơ ở `D:\Emberwatch\art\ember-swordsman`.
+- Mỗi khung chỉ một việc: trúng đòn, bám hoặc chống, lịm, đổ, chạm đất, nằm im, tắt. Hai việc trong một khung thì đọc thành một cú rơi.
+- Lịm dần bằng 2–3 khung **dài** (170–200 ms) hạ dần; đổ thì **ngắn** (70 ms); chạm đất nảy 2 px rồi mới yên.
+- Vũ khí đã cắm xuống đất thì không đổi pixel nào nữa, dù người đổ.
+- Hỏi trước: quỳ, chống hay nằm hẳn. Ở kiếm sĩ mồi lửa, chủ dự án đổi từ quỳ chống kiếm sang nằm đất và bỏ nhịp gượng dậy.
 
-| Clip | Nhịp (ms) | Điều cần giữ | Trạng thái |
+## 6. Hiệu ứng: khói, nổ, bụi
+
+Lửa, than, tia lửa: xem [concept-fire.md](concept-fire.md).
+
+**Nghĩ từng hạt, không nghĩ cả đám.** Mỗi hạt sinh ra, đi, nhỏ dần, tắt. Vẽ xong một hạt mới vẽ hạt kế [N46, N47].
+
+| Loại | Hình và chuyển động | Màu | Nhịp |
 |---|---|---|---|
-| `walk` | (70, 60, 70) × 4 = 800 | Nhún 1 px, đầu không lắc ngang, phần rời trễ một khung | Duyệt ở v16 |
-| `run` | 60 × 8 = 480 | Nhún 2 px, đầu đi cùng thân, tóc có quán tính | Duyệt ở v19 |
-| `hurt` | 100, 50, 50, 100, 50 = 350 | Dáng mạnh nhất ở khung 0, khung cuối còn thấp | Duyệt ở v19 |
-| `dash` | 50, 50, 100, 50, 100, 50, 50 = 450 | Đi ngay từ khung 0, cú hãm giữ 100 ms, bụi và vệt gió | Duyệt ở v19 |
-| `attack1` | 50, 90, 40, **50**, 90, 90, 60, 50, 50 = 570 | Kiếm, vệt, nhịp của v14 | Kiếm duyệt ở v14; thân sớm và tóc trễ đang thử ở v20 |
-| `attack2` | 50, 70, 40, **50**, 90, 80, 60, 50, 50 = 540 | Như trên; tháo thế vặn của đòn 1 | Như trên |
-| `attack3` | 60, 120, 60, 80, 40, **50**, 140, 120, 90, 70, 60, 60 = 950 | Như trên; chân và kiếm cùng chạm | Như trên |
-| `death` | 80, 90, 70, 100, 140, 160, 180, 200, 500 = 1520 | Quỳ một gối, chống kiếm | Duyệt ở v14, chưa làm lại |
-| `idle` | 120 × 8, hai khung 110 = 940 | Chân không đổi pixel nào | Chưa rõ đã duyệt v16 chưa |
+| Khói | Phình to, rồi bị **ăn từ dưới lên** và mỏng đi | Hai, ba bậc, sáng ở mặt gần nguồn sáng | Chậm |
+| Nổ | Một khung tối, một khung trắng, tia nhọn, rồi tan | Tâm nóng nhất | Ít nhất 4 khung; phần sáng tắt nhanh, khói tắt chậm [N46] |
+| Bụi chân | Quả tròn lớn dần, dời lên hoặc ra sau, rồi biến mất trong hai khung | Một đến hai bậc | Khoảng 5 khung × 75 ms [N49] |
 
-Số in đậm là khung chạm.
+- **Đừng xé vụn quá sớm.** Vỡ nhiều mảnh là thành nhiễu [N46].
+- **Vòng lặp:** hạt chưa tắt ở khung cuối thì đi tiếp ở khung đầu. Các hạt bắt đầu ở khung khác nhau [N46, N47].
+- **Che chỗ lặp:** cho hiệu ứng, thân, áo có chu kỳ khác nhau. Khi chung một sheet thì chu kỳ con phải chia hết số khung [N46, S].
+- **Một vụ nổ to** là nhiều quả nhỏ giống nhau, mỗi quả trễ một khung và lệch chỗ [N49].
 
-**Còn muốn thử** [S]:
+## 7. Chuyển tiếp và đổi hướng
 
-- **`death`:** thêm một khung để kiếm cắm trước, gối chạm sau. Nhịp 100 × 5, 200, 100, 100, 200, 100 = 1200 ms. Sụp theo thứ tự hông, ngực, đầu; than tắt cuối cùng. Từ lúc cắm, mũi kiếm không đổi pixel nào.
-- **`idle`:** thở chậm hơn, 240, 120, 120, 120, 240, 120, 120, 120 = 1200 ms, giữ ở hai đầu.
-- **Phần rời của đòn đánh:** vạt áo `attack1` theo khung 0–8 là 0, trước 1, sau 2, sau 2, trước 1, 0, trước 1, trước 1, 0; tóc cùng nhịp, tối đa 3 px. `attack2` văng ngược chiều xoay hông rồi theo chiều chém. `attack3`: bật lên thì rủ xuống 2, rơi thì hất lên 1–2, khung 6 rủ xuống 1, khung 7 về chỗ nghỉ.
-- **Đòn đánh ở 20 fps:** ở 16 fps, khung 40 và 90 ms cùng thành một ô 62,5 ms nên mất tương phản. Dùng bội số của 50 ms thì giữ được, nhưng `attack3` phải tách làm hai file. Chờ chủ dự án quyết.
+**Quy tắc:** điều khiển đổi thì hình đổi ngay. Độ mượt nằm ở dáng nối, không ở việc bắt người chơi chờ [N51, N57].
 
-Ràng buộc khi xuất: ô 160 px, rộng tối đa 2048 px, tức 12 ô mỗi hàng. `PLAN` trong `tools/unity_sheets.py` phải khớp số khung mới.
+- **Khung cầu.** Bye Sweet Carole đặt vài khung na ná nhau trong đi và chạy. Khi bấm nút, game nhảy tới khung cầu gần nhất rồi đổi clip [N51]. Khi lập danh sách, đánh dấu khung cầu của từng vòng lặp.
+- **Mọi clip chuyển tiếp phải cắt được.** Cú dừng bắt chờ hết mới cho đi lại là lỗi hay gặp [N53].
+- **Khung cho phép cắt phải trông như đã sẵn sàng**, nếu không người chơi thấy mình bấm hụt [N54].
 
-## 7. Lỗi đã gặp
+| Nối | Cách làm [S], trừ chỗ có nguồn |
+|---|---|
+| Đứng → đi | Vào thẳng khung một chân đã nhấc. Đừng vào khung hai chân xa nhất, chân sẽ như trượt ra |
+| Đi ↔ chạy | Giữ cùng pha chân: đang ở nửa vòng đi thì vào nửa vòng chạy. Không quay về khung 0 |
+| Chạy → đứng | Đổi ở khung cầu. Muốn có đà thì thêm 1–2 khung hãm, cắt được |
+| Đổi 45° | Đổi hàng ngay, **giữ nguyên số khung** của vòng đi hoặc chạy |
+| Đổi 180° khi đứng | Qua một khung hướng ở giữa, khoảng 50 ms |
+| Đổi 180° khi chạy | Hạ thấp, đặt chân hãm, rồi đổi. Nhân vật nhìn ngang: xem `sideview.md` |
+| Đánh → đi | Cắt từ khung nối, bỏ đoạn tra kiếm |
+
+- **Người thật quay đầu khi chạy** mất khoảng 1 giây, từ lúc hãm tới lúc chạy lại; thấp nhất gần giữa, khi thân đang xoay ngang [Đ, R11]. Game phải ép ngắn hơn nhiều. Giữ thứ tự: hãm, hạ người, xoay, đạp.
+- **Nhả hai phím không cùng lúc** làm nhân vật đi chéo quay về hướng thẳng trong tích tắc. Đợi hướng ổn định vài khung hình rồi mới đổi hướng đứng [N53, S].
+- **Unity:** tắt `Has Exit Time`, đặt `Transition Duration` bằng 0. Để mặc định thì nhân vật chờ hết vòng mới đổi [N59].
+
+## 8. Lỗi đã gặp
 
 Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong ngoặc tròn như (J6) là cổng kiểm của `sprite-animation`, không phải mã nguồn.
 
@@ -123,6 +169,8 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 | Lướt, trượt dừng đột ngột | Clip hết ngay khi thân dựng lên | Thêm cú hãm, dồn vai, vải theo sau |
 | Giật khi lặp hoặc nối clip | Chỉ kiểm bên trong từng đoạn | So hai biên và mối nối (J8, J8b), đo bước dịch đầu và chân |
 | Đứng như ngồi xổm | Đùi cộng cẳng chân dài gấp đôi khoảng hông tới cổ chân | Chỉ dài hơn 10–25% |
+| Sửa xong mà chủ dự án thấy chưa khác | Chỉnh vài pixel theo cảm tính, không mở video mẫu | Đo bản hiện tại và mẫu bằng cùng một thước, sửa vào chỗ lệch nhiều nhất |
+| Cú nhảy như bị giật lên | Nhấc cao mà bay quá ngắn | Hạ độ cao, kéo dài thời gian bay, tăng quãng tiến |
 | Đi quá nhanh, tay chân cứng | Khung ngắn, khuỷu không gập | Xem `topdown.md` |
 
 ### Hình và màu
@@ -143,20 +191,25 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 | Màu đòn đánh lệch với thế đứng | Cùng bảng màu nhưng chia mảng khác | Giữ phép chiếu, sửa bậc màu theo từng lớp |
 | Phần bay đạt mà cả clip trượt | Chỉ đo một đoạn | Kiểm cả sheet sau khi ghép |
 
-## 8. Quyết định của chủ dự án
+## 9. Quyết định của chủ dự án
 
 - **Nhân vật giáp (T10, 14/12/2026):** duyệt Attack v6 (động tác) và màu `finish-2`; Crouch, Dash, Slide, Death trong `finish-2`; Idle B8, vòng 1.600 ms; Jump B vòng 4; Run giữ bản đã duyệt, không tự thay bằng bản giảm nhiễu.
 - **Hurt:** chọn `hurt-3/B`, sau đó duyệt `hurt-refine/v2` (T11), dùng v2 cho mẫu mới. Giữ ngoại lệ H1, H2 và B gốc để so.
 - **Ngoại lệ không phải luật mới:** Death được duyệt dù trượt D3; ngưỡng cho clip sau không đổi.
 - **Forest Ranger (T11):** duyệt `standing-01`, Run B (R2), Idle R4 (16 khung, 2.620 ms). Hurt ngang nhau, giữ cả hai.
 - **T13** duyệt ngày 15/12/2026. **T36:** courier và thợ mỏ giữ nhịp T34, không tự thêm nhịp trễ.
+- **Kiếm sĩ mồi lửa (24/12/2026):** chốt v26, từng clip xem [concept-fire.md](concept-fire.md).
 - **Nối clip:** không tối ưu riêng số đo, không lấy duyệt từng clip thay duyệt trong game. Idle → Attack được duyệt dù bước dịch đầu tăng từ 1,41 lên 2,24 px.
 - **Sau mỗi clip được duyệt:** ghi đúng phiên bản; bài học dùng lại được thì cập nhật cả hai bản skill và ghi LOG.
 
-## 9. Câu hỏi còn mở
+## 10. Câu hỏi còn mở và phần chưa nghiên cứu
 
-1. Đòn đánh có chuyển sang 20 fps và tách `attack3` làm hai file không?
-2. `idle` v16 đã duyệt chưa, có muốn thở chậm hơn không?
-3. Có tự quay được 5 giây quỳ chống gậy, góc ngang và chính diện, làm mẫu cho `death` không? Không tìm được video nào như vậy.
-4. Hướng S và N: cho thử ủng to nhỏ, sáng tối và mặt xoay 1 px không?
-5. Có hỏi Endless Reference về quyền dùng cho gói trả tiền không?
+1. Có hỏi Endless Reference về quyền dùng cho gói trả tiền không?
+
+**Chưa nghiên cứu**, để khi làm gói cần tới:
+
+- Vũ khí khác: giáo, cung, phép. Búa mới có một bộ nhịp ở [N7].
+- Quái bốn chân: mới có điểm bắt đầu ở [N46]. Coi như hai người đi nối đuôi nhau, lệch nhịp một chút; đầu theo cặp chân trước, trễ hơn.
+- Người to ngang và người mặc áo dài.
+- Leo thang, bơi, bắn súng khi đang chạy, nhặt và mang đồ.
+- Chuyển tiếp 8 hướng: không tìm được nguồn nào có số. Bảng ở mục 7 phải thử trong game.
