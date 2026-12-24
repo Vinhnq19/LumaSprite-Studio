@@ -267,3 +267,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: dựng lại v11 sau khi dọn, sáu sheet giống từng byte; bộ khớp của Emberwatch dựng lại courier v6 và miner v4 giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp (`chop`, `smears`, `art`, `point`, `back`) vào `scripts/topdown8.py`.
+
+## 2026-12-24 16:31 · Claude · T45
+- Done: Owner chốt kiếm sĩ mồi lửa v14 và cho dọn v11 đến v13 (đã vào Thùng rác). `docs/lessons/topdown.md` trỏ sang v14, thêm bài học về vỏ kiếm, combo, gục chống kiếm và sheet Unity.
+- Checks: dựng lại v14 sau khi dọn, 10 sheet và 14 sheet Unity giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py`.
