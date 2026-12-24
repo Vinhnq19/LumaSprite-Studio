@@ -1,6 +1,6 @@
 # LumaSprite-Studio — Handoff
 
-> Updated 2026-12-24 after T42. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
+> Updated 2026-12-24 after T43. Goal: an app where **AI agents create game-quality pixel art** (characters, animation, tiles) exported to Unity.
 > History before the cleanup is preserved at git tag `truoc-don-dep`.
 
 ## 1. Decisions that bind future work
@@ -18,7 +18,7 @@
 | **Mistfen look** (T16B) | Cold fog palette; concept A for colour, grass and soil; concept B for water edges, reeds and wood. |
 | **House and props** (T16C) | Stilt house in silver-grey wood with a mossy thatch roof. Doors face the viewer and open on a key press. New Mistfen props; older props stay as they are. |
 | **Mistfen atmosphere** (T16D) | Concept A: flooded cypress forest. Backdrop layers are their own assets, exported as backdrop, never props. Night copies come only from the style profile's `nightPalette`; warm window and lamp colours keep their day colour. Rain starts off. Animated water is a separate 4-frame, 250 ms tileset; old water tiles keep their IDs. |
-| **Agents propose edits, owner accepts** (T16A2) | One layer per handover, pixels only. The owner's later pixels are kept unless the owner chooses the draft. |
+| **Agents propose edits, owner accepts** (T16A2) | One layer per handover, pixels only for agents. The owner may also change frame durations on the Animation desk (2026-12-24, T43). The owner's later pixels are kept unless the owner chooses the draft. |
 | **Character proportions** (2026-12-19, T16E) | New side-view adults follow the ferryman's proportions at 56 px hat to sole (ferryman 60, Ranger ~53): head with hat ~1/3 height, face ≥ 8 px high and 9 px wide. Approved characters keep their size. Choose canvas separately with 2 px free after the widest frame; enlarge canvas, never shrink the figure. See `sprite-pipeline` skill, "Chuẩn tỉ lệ nhân vật". |
 | **T17C limb drawing** (2026-12-20) | New characters draw limbs from joints (`sprite-pipeline` skill, section 8; reference rig in [`docs/tasks/T17C/rig.py`](tasks/T17C/rig.py)). |
 | **Top-down walk** (2026-12-22, T26) | 50 px a second (1.5x the first trial), as fast up and down as sideways: `depth` 1 in the profile and in `LumaTopdownActor`. Run 100 px a second; short sword that shows only in the attack (T28). |
@@ -75,7 +75,7 @@ Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
 
 ## 6. Next steps (where to resume)
 
-T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) T22 (local data cleanup), T23 to T33 (top-down characters: courier and miner, Unity actor, backup) and T34 to T40 (their new look, licences, the art standard, new backup) and T41 (head and neck reminders in `art-check`) and T42 (the Animation desk opens the chosen tag of the open character) are done. Nothing is planned; **the owner names the next task.**
+T18 (cleanup), T19 (licences, map tools for agents), T20 (English Studio and README) T21 (backup, browser demo, v1.1.0) T22 (local data cleanup), T23 to T33 (top-down characters: courier and miner, Unity actor, backup) and T34 to T40 (their new look, licences, the art standard, new backup) and T41 (head and neck reminders in `art-check`) and T42 (the Animation desk opens the chosen tag of the open character) and T43 (frame durations there) are done. Nothing is planned; **the owner names the next task.**
 
 Open points:
 - Assets inside local Studio projects still say `"Chưa rõ"` in their licence field.

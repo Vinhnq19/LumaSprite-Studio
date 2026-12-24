@@ -77,7 +77,7 @@ export async function propose(h: Awaited<ReturnType<typeof handOver>>, run: Laye
   await h.call(h.path + '/merge/accept', { candidateId: job.steps[0].candidateId, revision: before?.revision ?? 0, planKey, decision: { take: 'clean' } });
 }
 export const draftOf = (s: StudioRun, run: LayerRun, clipId: string) =>
-  s.studio<{ origin: SourceOrigin; before: number[][]; after: number[][] }>(`/api/studio/agent-draft?${new URLSearchParams({ project: run.projectId, clip: clipId })}`);
+  s.studio<{ origin: SourceOrigin; before: number[][]; after: number[][]; ms: { before: number[]; after: number[] } }>(`/api/studio/agent-draft?${new URLSearchParams({ project: run.projectId, clip: clipId })}`);
 export const snapshotOf = (a: PixelAsset) => JSON.stringify({ ...a, cels: undefined, layers: a.layers.map(l => ({ ...l, cels: a.frames.map(f => l.cels[f.id] ? Array.from(celFor(a, l.id, f.id)!.data!) : null) })) });
 
 async function main(kind: string, agent: string) {

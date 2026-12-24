@@ -278,9 +278,12 @@ function paintTiled(shown:readonly number[]){
   $('edges').textContent=`Pixel đổi ở mép: trên ${count((_,y)=>y===0)} · phải ${count(x=>x===w-1)} · dưới ${count((_,y)=>y===h-1)} · trái ${count(x=>x===0)}`;
 }
 
+/** Clip and frame whose duration is being typed. A save that ends meanwhile must not wipe the number. */
+let typing='';
+const here=()=>base.id+'#'+index;
 function refresh(){
   const f=frame();
-  input('ms').value=String(f.ms);
+  if(typing!==here()){typing='';input('ms').value=String(f.ms)}
   input('ms').disabled=button('timing').disabled=!!work.motion.travel;
   button('undo').disabled=!stack.edits.length;
   button('redo').disabled=syncHooks?!stack.bridgeRedoCount:!stack.redo.length;
@@ -633,6 +636,7 @@ function init(){
   previewOverlay=undefined; // it belongs to the clip being left, which may have another frame size
   base=db[id];[w,h]=base.motion.canvas;
   document.body.classList.toggle('still',!!base.origin);$('tile-view').hidden=!base.origin?.tile;
+  $('timing-row').hidden=!!base.origin&&base.motion.count===1;
   stack=ensureHistory(id);work=replay(base,draftFor(base,stack.edits));
   $('label').textContent=w+'×'+h+' · '+base.hash.slice(0,8);
   input('loop').checked=work.motion.end==='loop';
@@ -835,7 +839,8 @@ $('return').onclick=async()=>{
   if(!stack.edits.length){msg('Bản nháp chưa có thay đổi nào để đưa về.',true);return}
   location.href=o.studio+'/#'+new URLSearchParams({'agent-draft':id,project:o.projectId});
 };
-$('timing').onclick=()=>commit({op:'time',frame:index+1,ms:input('ms').valueAsNumber});
+input('ms').oninput=()=>{typing=here()};
+$('timing').onclick=()=>{typing='';commit({op:'time',frame:index+1,ms:input('ms').valueAsNumber})};
 $('play').onclick=toggle;$('next').onclick=()=>seek(index+1);$('prev').onclick=()=>seek(index-1);
 $('drop').onclick=()=>{deselect();paint();notify('selection')};
 $('remember-region').onclick=()=>{

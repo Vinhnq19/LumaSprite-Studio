@@ -1,6 +1,6 @@
 // T16A2: gives the open layer to agents, and takes their draft back as one undo step.
 import { withLanguage } from '../i18n/language.ts';
-import { applyReturn, planReturn, returnNewBytes, returnUnlinks, type ReturnPlan } from '../../src/studio/agent-return.ts';
+import { applyReturn, planReturn, returnNewBytes, returnTimes, returnUnlinks, type DraftTimes, type ReturnPlan } from '../../src/studio/agent-return.ts';
 import { composite, type Cel, type PixelDocument } from '../../src/studio/pixel/model.ts';
 import type { Img } from '../../src/studio/raster.ts';
 import type { SourceOrigin } from '../../src/workbench/animation-edit.ts';
@@ -8,7 +8,7 @@ import type { Session } from './session.ts';
 
 /** Undo keeps 64 MiB and drops a step that does not fit. */
 const UNDO_BYTES = 56 * 1024 * 1024;
-interface Draft { origin: SourceOrigin; before: number[][]; after: number[][] }
+interface Draft { origin: SourceOrigin; before: number[][]; after: number[][]; ms: DraftTimes }
 interface Options { session: Session; painter: { selection?: Uint8Array; floating?: unknown; draw(): void }; open(projectId: string, assetId: string, layerId: string, frameId: string): Promise<void>; notice(text: string): void }
 
 export const agentDialog = `<dialog id="animation-tag-dialog"><form id="animation-tag-form"><h2>Chọn động tác để chỉnh</h2><label>Động tác<select id="animation-tag"></select></label>
@@ -16,8 +16,8 @@ export const agentDialog = `<dialog id="animation-tag-dialog"><form id="animatio
 <dialog id="agent-return-dialog"><form id="agent-return-form"><h2>Nhận bản nháp từ agent</h2><p id="agent-return-target"></p>
 <div class="import-compare"><figure><canvas id="agent-return-before"></canvas><figcaption>Hiện tại</figcaption></figure><figure><canvas id="agent-return-after"></canvas><figcaption>Sau khi nhận</figcaption></figure></div>
 <label id="agent-return-frame-row">Khung<select id="agent-return-frame"></select></label>
-<label id="agent-return-conflict-row"><input id="agent-return-take" type="checkbox"><span id="agent-return-conflicts"></span></label>
-<p id="agent-return-info" role="status"></p><div class="row"><button id="agent-return-apply" type="submit">Nhận vào layer</button><button id="agent-return-close" type="button">Để sau</button></div></form></dialog>`;
+<label id="agent-return-conflict-row"><input id="agent-return-take" type="checkbox"><span id="agent-return-conflicts"></span><span id="agent-return-time-conflicts"></span></label>
+<p id="agent-return-info" role="status"></p><p id="agent-return-times" role="status"></p><div class="row"><button id="agent-return-apply" type="submit">Nhận vào layer</button><button id="agent-return-close" type="button">Để sau</button></div></form></dialog>`;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 async function json<T>(path: string, init?: RequestInit): Promise<T> {
@@ -111,17 +111,18 @@ export class AgentHandoff {
   }
   private async load(draft: Draft, current: () => boolean): Promise<boolean> {
     const { origin } = draft, { session } = this.o;
-    const changed = origin.frames.filter((_, i) => draft.after[i].some((v, p) => v !== draft.before[i][p]));
+    const painted = origin.frames.filter((_, i) => draft.after[i].some((v, p) => v !== draft.before[i][p]));
+    const changed = origin.frames.filter((f, i) => draft.ms.after[i] !== draft.ms.before[i] || painted.includes(f));
     if (!changed.length) throw new Error('Bản nháp này chưa có thay đổi nào.');
     await this.o.open(origin.projectId, origin.assetId, origin.layerId, changed[0]);
     if (!current()) return false;
     const asset = session.doc!.assets.find(a => a.id === origin.assetId);
-    const cels = asset ? await session.readCels(origin.layerId, changed, asset) : [];
+    const cels = asset ? await session.readCels(origin.layerId, painted, asset) : [];
     if (!current()) return false;
     this.held = new Map(cels.map(c => [c.id, c.data]));
     const plan = this.plan();
-    if (!plan.changes.length) throw new Error('Bản nháp này đã nằm trong layer, không có gì để nhận.');
-    const touched = new Set(plan.changes.map(c => c.frameId));
+    if (!plan.changes.length && !plan.times.length) throw new Error('Bản nháp này đã nằm trong layer, không có gì để nhận.');
+    const touched = new Set([...plan.changes, ...plan.times].map(c => c.frameId));
     $('agent-return-target').textContent = `${asset!.name} · layer ${session.layer!.name}`;
     $<HTMLSelectElement>('agent-return-frame').replaceChildren(...asset!.frames.flatMap((f, i) => touched.has(f.id) ? [new Option(`Khung ${i + 1}`, f.id)] : []));
     $('agent-return-frame-row').hidden = touched.size < 2;
@@ -143,14 +144,14 @@ export class AgentHandoff {
     this.preview();
   }
 
-  /** The project with the held pictures filled in. Only the target asset is copied. */
+  /** The project with the held pictures filled in. Only the target asset is copied, so a preview never writes to the project. */
   private view(): PixelDocument {
     const doc = this.o.session.doc!, fill = ([id, c]: [string, Cel]): [string, Cel] => [id, { ...c, ...(!c.data && this.held.has(id) && { data: this.held.get(id) }) }];
     return { ...doc, assets: doc.assets.map(a => a.id !== this.draft!.origin.assetId ? a
-      : { ...a, cels: Object.fromEntries(Object.entries(a.cels).map(fill)), layers: a.layers.map(l => ({ ...l, cels: { ...l.cels } })) }) };
+      : { ...a, cels: Object.fromEntries(Object.entries(a.cels).map(fill)), frames: a.frames.map(f => ({ ...f })), layers: a.layers.map(l => ({ ...l, cels: { ...l.cels } })) }) };
   }
   /** Always compared with the layer as it is now, also when the dialog has been open for a while. */
-  private plan(): ReturnPlan { return planReturn(this.view(), this.draft!.origin, this.draft!.before, this.draft!.after); }
+  private plan(): ReturnPlan { return planReturn(this.view(), this.draft!.origin, this.draft!.before, this.draft!.after, this.draft!.ms); }
   private get take() { return $<HTMLInputElement>('agent-return-take').checked; }
 
   private preview(): void {
@@ -159,23 +160,28 @@ export class AgentHandoff {
     const plan = this.plan(), now = this.view(), copy = this.view(), unlink = returnUnlinks(now, plan, this.take);
     const count = applyReturn(copy, plan, this.take), of = (d: PixelDocument) => composite(d.assets.find(a => a.id === plan.assetId)!, frameId);
     show('agent-return-before', of(now)); show('agent-return-after', of(copy));
-    $('agent-return-conflict-row').hidden = !plan.conflicts;
+    const times = returnTimes(plan, this.take), late = plan.times.filter(t => t.conflict).length, time = plan.times.find(t => t.frameId === frameId);
+    $('agent-return-conflict-row').hidden = !plan.conflicts && !late;
+    $('agent-return-conflicts').hidden = !plan.conflicts; $('agent-return-time-conflicts').hidden = !late;
+    $('agent-return-time-conflicts').textContent = `Dùng thời lượng của bản nháp ở ${late} khung bạn đã đổi sau khi giao`;
+    $('agent-return-times').hidden = !plan.times.length;
+    $('agent-return-times').textContent = `${times.length} khung sẽ đổi thời lượng.${time ? ` Khung này: ${time.now} → ${times.includes(time) ? time.after : time.now} ms.` : ''}`;
     $('agent-return-conflicts').textContent = `Dùng bản nháp cả ở ${plan.conflicts} pixel bạn đã sửa sau khi giao`;
     $('agent-return-info').textContent = `${count} pixel sẽ đổi.${plan.conflicts && !this.take ? ` Giữ ${plan.conflicts} pixel của bạn.` : ''}${unlink.length ? ` ${unlink.length} khung đang dùng chung hình sẽ được tách riêng.` : ''}`;
     const tooBig = returnNewBytes(now, plan, this.take) > UNDO_BYTES;
     if (tooBig) $('agent-return-info').textContent = 'Nhận bản này sẽ tạo hình mới quá lớn nên không hoàn tác được. Giao lại trên một asset nhỏ hơn hoặc ít khung hơn.';
-    $<HTMLButtonElement>('agent-return-apply').disabled = !count || tooBig;
+    $<HTMLButtonElement>('agent-return-apply').disabled = !count && !times.length || tooBig;
   }
 
   private apply(): void {
     if (!this.draft) return;
-    const { session, painter } = this.o, plan = this.plan(), take = this.take;
+    const { session, painter } = this.o, plan = this.plan(), take = this.take, times = returnTimes(plan, take).length;
     // Before the change starts: undo keeps the difference from what it finds in memory.
     const cels = session.doc!.assets.find(a => a.id === plan.assetId)!.cels;
     for (const [id, data] of this.held) if (cels[id]) cels[id].data ??= data;
     let count = 0;
     session.change('Nhận bản nháp agent', () => { count = applyReturn(session.doc!, plan, take); });
     this.dialog.close(); painter.draw();
-    this.o.notice(`Đã nhận ${count} pixel vào layer. Một lần Hoàn tác là trở lại như cũ.`);
+    this.o.notice(times ? `Đã nhận ${count} pixel và thời lượng của ${times} khung. Một lần Hoàn tác là trở lại như cũ.` : `Đã nhận ${count} pixel vào layer. Một lần Hoàn tác là trở lại như cũ.`);
   }
 }

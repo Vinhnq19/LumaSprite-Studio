@@ -250,6 +250,25 @@ test('Chỉnh animation asks for a tag and opens the answer; an asset without ta
   await page.locator('#open-animation-workbench').click(); await expect(page.locator('#label')).toContainText('32×32'); await expect(page.locator('#strip button')).toHaveCount(2);
 });
 
+test('frame durations changed on the work page come back with one undo, and a later change in Studio is kept', async ({ page }) => {
+  let doc = walker(); const ms = () => asset(doc.id).frames.map(f => f.duration), was = ms();
+  await page.goto(s.app.url); await page.locator('#projects').selectOption(doc.id); await expect(page.locator('#asset-info')).toContainText('96 × 96');
+  await page.locator('#play-tag').selectOption('walk-E'); await page.locator('#open-animation-workbench').click();
+  await expect(page.locator('#state')).toContainText('Cầu nối'); await expect(page.locator('#timing-row')).toBeVisible();
+  let go = () => {}; const held = new Promise<void>(r => { go = r; }); await page.route('**/api/projects/**', async route => { if (route.request().method() !== 'GET') await held; await route.continue(); });
+  await page.locator('#ms').fill('200'); await page.locator('#timing').click(); await expect(page.locator('#read')).toContainText('200 ms');
+  // The first save is answered while the next number is being typed. It must not wipe it.
+  await page.locator('#strip button').nth(2).click(); await page.locator('#ms').fill('300'); await expect(page.locator('#state')).toContainText('r0'); go(); await expect(page.locator('#state')).toContainText('r1'); await expect(page.locator('#ms')).toHaveValue('300'); await page.locator('#timing').click(); await expect(page.locator('#state')).toContainText('r2');
+  const work = page.url(); doc = s.store.load(doc.id, true); doc.assets[0].frames[42].duration = 90; doc = s.store.save(doc.id, doc.revision, doc, 'Tab khác'); expect(page.url()).toBe(work);
+  await page.locator('#return').click(); await expect(page.locator('#agent-return-dialog')).toBeVisible();
+  await expect(page.locator('#agent-return-times')).toContainText('1 khung sẽ đổi thời lượng. Khung này: 80 → 200 ms'); await expect(page.locator('#agent-return-time-conflicts')).toContainText('1 khung'); await expect(page.locator('#agent-return-conflicts')).toBeHidden();
+  await page.locator('#agent-return-take').check(); await expect(page.locator('#agent-return-times')).toContainText('2 khung');
+  expect(await page.locator('#duration').inputValue()).toBe('80');
+  await page.locator('#agent-return-take').uncheck(); await page.locator('#agent-return-apply').click();
+  await expect.poll(ms).toEqual(was.map((v, i) => i === 40 ? 200 : i === 42 ? 90 : v));
+  await page.keyboard.press('Control+z'); await expect.poll(ms).toEqual(was.map((v, i) => i === 42 ? 90 : v));
+});
+
 test('a ping-pong tag plays there and back on the work page', async ({ page }) => {
   const doc = newDocument('Lắc', 32, 32, 0x336699ff), a = doc.assets[0]; while (a.frames.length < 4) duplicateFrame(a, a.frames[0].id, 'copy');
   a.frames.forEach(f => { f.duration = 150; }); a.tags = [{ id: 't', name: 'lắc', from: a.frames[0].id, to: a.frames[3].id, direction: 'ping-pong', loop: true }];

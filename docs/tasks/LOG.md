@@ -255,3 +255,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5": `walk-E` ra 8 khung, 100 ms mỗi khung, tô 8 pixel, đưa về chỉ khung 49-56 đổi, Hoàn tác một lần là như cũ; bản gốc trong `D:/Emberwatch` không đổi. Typecheck và build đạt, `npm test` 501/503, 2 TODO, 0 lỗi. `test:studio-ui` 111/112: `terrain-map.spec.ts:188` (độ cao dốc) trượt một lần vì quá 5 giây chờ, chạy riêng đạt 5/5 trên mã mới và 5/5 trên mã cũ.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Chưa làm: đổi thời lượng khung trong trang chỉnh (cần owner đồng ý) và đổi sang tag chưa giao ngay trong trang đó.
+
+## 2026-12-24 13:30 · Claude · T43
+- Done: Owner yêu cầu đổi thời lượng khung (24/12/2026, trong chat). Trang Chỉnh animation hiện ô "Đặt nhịp" cho layer của dự án có từ 2 khung, bước 10 ms. Bản nháp đưa về cả thời lượng: `planReturn` so ba trạng thái như với pixel, thời lượng bạn đổi ở Studio sau khi giao được giữ trừ khi chọn bản nháp. Agent vẫn không đổi được thời lượng (có test). Sửa thêm lỗi có sẵn: lần lưu trước vừa xong thì ô thời lượng đang gõ bị ghi đè. Codex rà chỉ đọc, nêu một điểm nạp hình thừa, đã sửa. Tệp chính: `src/studio/agent-return.ts`, `studio/pixel/agent-handoff.ts`, `studio/animation/editor.ts`.
+- Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5", `walk-E`: khung 49 từ 100 lên 150 ms, khung 53 từ 100 xuống 60 ms, khung khác và mọi pixel không đổi, Hoàn tác một lần là như cũ; bản gốc không đổi. Typecheck và build đạt, `npm test` 503/505, 2 TODO, 0 lỗi, `test:studio-ui` 113/113.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo. Đổi tag ngay trong trang chỉnh: owner nói chưa làm.

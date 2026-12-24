@@ -4,11 +4,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { registerTileset } from '../src/studio/map-commands.ts';
-import { applyReturn, planReturn, returnNewBytes, returnUnlinks } from '../src/studio/agent-return.ts';
+import { applyReturn, planReturn, returnNewBytes, returnTimes, returnUnlinks } from '../src/studio/agent-return.ts';
 import { celFor, duplicateFrame, newDocument, type PixelDocument } from '../src/studio/pixel/model.ts';
 import { bridgeProjectOf, layerSource } from '../src/node/studio/agent-source.ts';
 import { MAX_PROJECT_SOURCES, readProjectSources, writeProjectSource } from '../src/node/bridge/project-sources.ts';
 import { buildPrompt } from '../src/node/bridge/prompt.ts';
+import { checkLine } from '../src/workbench/agent-edit/merge.ts';
 import { draftFor, isLayerProject, replay } from '../src/workbench/animation-edit.ts';
 
 const red = 0xff0000ff, blue = 0x0000ffff;
@@ -64,7 +65,7 @@ test('Return: a layer that can no longer take the draft is refused with the reas
 test('Source: stable ID, pixels only, and a prompt without joints that separates reference colours', () => {
   const { doc, a, layer, source } = fixture(), top = { ...structuredClone(layer), id: 'top', name: 'Trên', cels: { [a.frames[0].id]: 'c2' } };
   assert.equal(layerSource(doc, a.id, layer.id, 'http://127.0.0.1:2').id, source.id, 'the Studio port does not change the ID');
-  assert.throws(() => replay(source, draftFor(source, [{ frame: 1, op: 'time', ms: 200 }])), /chỉ sửa được pixel/);
+  assert.throws(() => replay(source, draftFor(source, [{ frame: 1, op: 'time', ms: 205 }])), /bước 10/);
   assert.throws(() => replay(source, draftFor(source, [{ frame: 1, op: 'joint', name: 'handN', x: 1, y: 1 }])), /Khớp/);
   a.layers.push(top); a.cels.c2 = { id: 'c2', data: new Uint32Array(16).fill(0x123456ff) };
   const s = layerSource(doc, a.id, layer.id, 'x');
@@ -164,4 +165,24 @@ test('Return: a draft of one tag changes only its frames, also when they share a
   assert.equal(applyReturn(doc, plan), 3);
   const at = (d: PixelDocument, f: string) => Array.from(celFor(d.assets[0], layer.id, f)!.data!);
   for (const f of a.frames) if (walk.includes(f)) assert.equal(at(doc, f.id)[15], blue); else assert.deepEqual(at(doc, f.id), at(before, f.id));
+});
+
+test('Return: the owner may change durations, and one changed in Studio meanwhile is kept unless the draft is chosen', () => {
+  const { doc, a, give } = tagged(4, 3), s = give('walk-E'), walk = a.frames.slice(6, 9), was = a.frames.map(f => f.duration);
+  const draft = replay(s, draftFor(s, [{ frame: 1, op: 'time', ms: 200 }, { frame: 2, op: 'time', ms: 300 }])), of = (x: typeof s) => x.motion.frames.map(f => f.ms);
+  const plan = (d: PixelDocument) => planReturn(d, s.origin!, s.pixels, draft.pixels, { before: of(s), after: of(draft) }), ms = (d: PixelDocument) => d.assets[0].frames.map(f => f.duration);
+  const plain = copy(doc), p = plan(plain); assert.deepEqual([p.changes.length, p.times.length], [0, 2]); assert.equal(applyReturn(plain, p), 0);
+  assert.deepEqual(ms(plain), was.map((v, i) => i === 6 ? 200 : i === 7 ? 300 : v)); assert.deepEqual(plan(plain).times, []);
+  const mine = copy(doc); mine.assets[0].frames[7].duration = 90; const q = plan(mine), taken = copy(mine);
+  assert.deepEqual(q.times.map(t => [t.frameId, t.now, t.after, t.conflict]), [[walk[0].id, 160, 200, false], [walk[1].id, 90, 300, true]]);
+  assert.deepEqual([returnTimes(q).length, returnTimes(q, true).length], [1, 2]);
+  applyReturn(mine, q); applyReturn(taken, q, true); assert.deepEqual([ms(mine)[7], ms(taken)[7]], [90, 300]);
+  const cut = copy(doc); cut.assets[0].frames.splice(6, 1); assert.throws(() => plan(cut), /Khung 1/);
+});
+
+test('Agents still cannot change the durations of a layer', () => {
+  const { give } = tagged(4, 3), s = give('walk-E');
+  const snapshot = { version: 1 as const, id: 's', projectId: 'p', clipId: s.id, draft: draftFor(s, []), revision: 0, stateHash: '', scope: { frames: [1], regions: {}, protect: {} }, structure: 'sync' as const };
+  checkLine(s, snapshot, [], [{ frame: 1, op: 'paint', color: blue, points: [[1, 1]] }]);
+  assert.throws(() => checkLine(s, snapshot, [], [{ frame: 1, op: 'time', ms: 200 }]), /không cho phép đổi thời lượng/);
 });

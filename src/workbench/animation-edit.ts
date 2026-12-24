@@ -2,7 +2,7 @@ import { Img } from '../studio/raster.ts';
 import { shiftFrame, type Rect } from './layer-shift.ts';
 import type { Motion } from '../rig/retarget-motion.ts';
 
-/** Where a source was copied from. Such a source is one layer of a Studio asset: only its pixels may change. */
+/** Where a source was copied from. Such a source is one layer of a Studio asset: only its pixels and, by the owner's hand, its frame durations may change. */
 export interface SourceOrigin {
   projectId:string; projectName:string; assetId:string; assetName:string; layerId:string; layerName:string;
   /** Studio frame IDs, in source order. */
@@ -54,7 +54,6 @@ export function replay(source:Source,draft:Draft):Source {
     check(Number.isInteger(edit.frame)&&i>=0&&i<motion.count,'Sai số khung');
     const f=motion.frames[i];
     if(edit.op==='time'){
-      check(!source.origin,'Đạo cụ và tile chỉ sửa được pixel');
       check(!motion.travel,'Lịch di chuyển khóa thời lượng');
       check(Number.isInteger(edit.ms)&&edit.ms>=10&&edit.ms<=10000&&edit.ms%10===0,'Thời lượng từ 10 đến 10000 ms, bước 10');
       motion.duration+=edit.ms-f.ms;

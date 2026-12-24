@@ -186,7 +186,8 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
     if (!response.ok) throw new StudioError('Không đọc được bản nháp từ cầu nối.', 502);
     const clips = (await response.json() as { clips: Record<string, ClipRecord> }).clips;
     const edits = (Object.hasOwn(clips, clipId) ? clips[clipId].edits : []);
-    return { origin: source.origin, before: source.pixels, after: replay(source, draftFor(source, edits)).pixels };
+    const draft = replay(source, draftFor(source, edits)), ms = (s: typeof source) => s.motion.frames.map(f => f.ms);
+    return { origin: source.origin, before: source.pixels, after: draft.pixels, ms: { before: ms(source), after: ms(draft) } };
   };
 
   if (bridgeReady() && existsSync(bridgeCfg!.sourcesFile)) {

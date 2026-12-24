@@ -114,7 +114,7 @@ Muốn duyệt trước khi ghi thì giao việc ngay trong Xưởng Vẽ:
 
 Cần cài sẵn và đăng nhập công cụ dòng lệnh của agent đó.
 
-Để tự sửa một động tác, chọn nó ở ô **Tag phát** rồi bấm **Chỉnh animation**. Trang mở đúng layer và các khung của động tác đó, sửa xong thì đưa về như bước 3. Trang này chỉ sửa pixel, không đổi thời lượng khung. **Nhờ agent sửa** cũng chỉ giao động tác đang chọn, nên nhân vật trên 64 khung vẫn giao được từng động tác. Khi chưa mở dự án nào, **Chỉnh animation** mở các clip mẫu, nhưng ảnh nguồn của chúng không có trong repo.
+Để tự sửa một động tác, chọn nó ở ô **Tag phát** rồi bấm **Chỉnh animation**. Trang mở đúng layer và các khung của động tác đó, sửa xong thì đưa về như bước 3. Trang này sửa được pixel và thời lượng từng khung (ô **Đặt nhịp**, bước 10 ms). Agent thì chỉ sửa pixel. Thời lượng là của cả khung, nên đổi cho mọi layer. **Nhờ agent sửa** cũng chỉ giao động tác đang chọn, nên nhân vật trên 64 khung vẫn giao được từng động tác. Khi chưa mở dự án nào, **Chỉnh animation** mở các clip mẫu, nhưng ảnh nguồn của chúng không có trong repo.
 
 Quy trình chi tiết: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md). Các lệnh khác: `node bin/lumasprite.js --help`.
 

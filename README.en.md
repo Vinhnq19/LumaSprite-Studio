@@ -116,7 +116,7 @@ To review changes before writing, hand off the task right inside the Pixel Edito
 
 The agent's CLI tool must be installed and signed in.
 
-To edit an animation yourself, choose it in **Playback tag** and click **Animation desk**. The page opens that layer with the frames of that animation, and you send it back as in step 3. It edits pixels only, not frame durations. **Ask an agent** also hands over only the chosen animation, so characters with more than 64 frames can be handed over one animation at a time. With no project open, **Animation desk** opens the sample clips, though their source images are not in the repo.
+To edit an animation yourself, choose it in **Playback tag** and click **Animation desk**. The page opens that layer with the frames of that animation, and you send it back as in step 3. You can edit the pixels and each frame's duration there (**Set timing**, in steps of 10 ms). Agents can only edit pixels. A duration belongs to the whole frame, so it changes for every layer. **Ask an agent** also hands over only the chosen animation, so characters with more than 64 frames can be handed over one animation at a time. With no project open, **Animation desk** opens the sample clips, though their source images are not in the repo.
 
 Detailed workflow: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) (in Vietnamese). Other commands: `node bin/lumasprite.js --help`.
 
