@@ -749,20 +749,33 @@ board.onpointerup=e=>{
   }
 };
 
+/** Playing a ping-pong tag towards its first frame. */
+let back=false;
+const pingPong=()=>!!base.origin?.pingPong&&work.motion.count>2;
+/** The frame after this one. Undefined at the end of a round. */
+function following():number|undefined{
+  if(!pingPong())return index===work.motion.count-1?undefined:index+1;
+  if(index===work.motion.count-1)back=true;
+  if(back&&index<=1)return undefined;
+  return index+(back?-1:1);
+}
+const round=()=>work.motion.duration+(pingPong()?work.motion.frames.slice(1,-1).reduce((n,f)=>n+f.ms,0):0);
 function toggle(){
   if(playing){stop();paint();return}
-  if(index===work.motion.count-1&&!input('loop').checked)seek(0);
-  deselect();time=0;last=performance.now();playing=true;$('play').textContent='Ⅱ Dừng';paint();
+  if(!input('loop').checked&&(pingPong()||index===work.motion.count-1))seek(0);
+  deselect();back=false;time=0;last=performance.now();playing=true;$('play').textContent='Ⅱ Dừng';paint();
 }
 function tick(t:number){
   if(playing){
     time+=Math.max(0,t-last)*Number(select('speed').value);
     if(time>=frame().ms){
-      time%=work.motion.duration;
+      time%=round();
       while(time>=frame().ms){
         time-=frame().ms;
-        if(index===work.motion.count-1&&!input('loop').checked){stop();break}
-        index=(index+1)%work.motion.count;
+        const next=following();
+        if(next===undefined&&!input('loop').checked){stop();break}
+        if(next===undefined)back=false;
+        index=next??0;
       }
       refresh();notify('frame');
     }

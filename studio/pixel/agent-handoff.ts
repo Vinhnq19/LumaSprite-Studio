@@ -11,7 +11,9 @@ const UNDO_BYTES = 56 * 1024 * 1024;
 interface Draft { origin: SourceOrigin; before: number[][]; after: number[][] }
 interface Options { session: Session; painter: { selection?: Uint8Array; floating?: unknown; draw(): void }; open(projectId: string, assetId: string, layerId: string, frameId: string): Promise<void>; notice(text: string): void }
 
-export const agentDialog = `<dialog id="agent-return-dialog"><form id="agent-return-form"><h2>Nhận bản nháp từ agent</h2><p id="agent-return-target"></p>
+export const agentDialog = `<dialog id="animation-tag-dialog"><form id="animation-tag-form"><h2>Chọn động tác để chỉnh</h2><label>Động tác<select id="animation-tag"></select></label>
+<div class="row"><button type="submit" class="primary">Mở trang chỉnh</button><button id="animation-tag-close" type="button">Đóng</button></div></form></dialog>
+<dialog id="agent-return-dialog"><form id="agent-return-form"><h2>Nhận bản nháp từ agent</h2><p id="agent-return-target"></p>
 <div class="import-compare"><figure><canvas id="agent-return-before"></canvas><figcaption>Hiện tại</figcaption></figure><figure><canvas id="agent-return-after"></canvas><figcaption>Sau khi nhận</figcaption></figure></div>
 <label id="agent-return-frame-row">Khung<select id="agent-return-frame"></select></label>
 <label id="agent-return-conflict-row"><input id="agent-return-take" type="checkbox"><span id="agent-return-conflicts"></span></label>
@@ -54,8 +56,8 @@ export class AgentHandoff {
   private forget(): void { this.run++; this.frameRun++; this.draft = undefined; this.held = new Map(); this.shown = ''; }
   private info(e: unknown) { $('agent-return-info').textContent = e instanceof Error ? e.message : String(e); }
 
-  /** Saves, freezes the layer on the server and moves to the page where the work is given out. */
-  async give(): Promise<void> {
+  /** Saves, freezes the layer on the server and moves to the page where the work is given out. With `tagId` only the frames of that tag. */
+  async give(tagId?: string): Promise<void> {
     const { session, painter } = this.o, asset = session.asset, layer = session.layer;
     if (!session.doc || !asset || !layer) throw new Error('Mở một asset và chọn layer trước.');
     if (painter.floating) throw new Error('Đặt hoặc hủy vùng đang nổi trước khi giao.');
@@ -73,7 +75,7 @@ export class AgentHandoff {
       }
     }
     const { url } = await json<{ url: string }>('/api/studio/agent-source', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectId: session.doc.id, assetId: asset.id, layerId: layer.id, revision: session.doc.revision, ...(crop && { crop }), ...(selected && { selected }) }) });
+      body: JSON.stringify({ projectId: session.doc.id, assetId: asset.id, layerId: layer.id, revision: session.doc.revision, ...(crop && { crop }), ...(selected && { selected }), ...(tagId && { tagId }) }) });
     location.href = withLanguage(url);
   }
 

@@ -249,3 +249,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: lỗi gài thử lệch 1 px và nhấp nháy đều được nhắc (có test). Trên hình đã duyệt chỉ nhắc Ranger idle (2 cặp khung) và Knight Run (cả 8 cặp); courier, thợ mỏ, ông lái đò, thợ rèn không bị nhắc. Typecheck đạt, `npm test` 497/499, 2 TODO, 0 lỗi.
 - State: done. Chưa push. Không sửa hình nào. Cóc đầm không được đo vì không có clip mang bốn tên trên.
 - Next: Owner chọn việc tiếp theo.
+
+## 2026-12-24 13:05 · Claude · T42
+- Done: "Chỉnh animation" mở đúng layer đang chọn với các khung của tag ở ô "Tag phát", qua đường `agent-source` có sẵn (thêm `tagId`). Chưa chọn tag thì hỏi, gợi ý tag chứa khung đang mở. Asset không có tag giao cả asset. Chưa mở dự án thì vẫn mở clip mẫu. "Nhờ agent sửa" cũng theo tag đang chọn. Giới hạn 64 khung và hash tính trên các khung được giao. Tag phát ngược và ping-pong phát đúng thứ tự trong trang chỉnh. Tệp chính: `src/node/studio/agent-source.ts`, `studio/pixel/agent-handoff.ts`, `studio/pixel/app.ts`, `studio/animation/editor.ts`. Cập nhật hai README và `en.json`. Codex rà chỉ đọc, nêu một lỗi ping-pong, đã sửa.
+- Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5": `walk-E` ra 8 khung, 100 ms mỗi khung, tô 8 pixel, đưa về chỉ khung 49-56 đổi, Hoàn tác một lần là như cũ; bản gốc trong `D:/Emberwatch` không đổi. Typecheck và build đạt, `npm test` 501/503, 2 TODO, 0 lỗi. `test:studio-ui` 111/112: `terrain-map.spec.ts:188` (độ cao dốc) trượt một lần vì quá 5 giây chờ, chạy riêng đạt 5/5 trên mã mới và 5/5 trên mã cũ.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo. Chưa làm: đổi thời lượng khung trong trang chỉnh (cần owner đồng ý) và đổi sang tag chưa giao ngay trong trang đó.

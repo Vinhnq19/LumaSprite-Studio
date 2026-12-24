@@ -7,6 +7,10 @@ export interface SourceOrigin {
   projectId:string; projectName:string; assetId:string; assetName:string; layerId:string; layerName:string;
   /** Studio frame IDs, in source order. */
   frames:string[];
+  /** Name of the tag these frames belong to, when only one tag was handed over. */
+  tag?:string;
+  /** That tag plays its frames there and back. */
+  pingPong?:true;
   /** Asset size at handover, and the part of it this source covers. */
   size:[number,number]; crop:{x:number;y:number;w:number;h:number};
   /** Pixels of the crop that the owner left out of the selection. They cannot be painted. */

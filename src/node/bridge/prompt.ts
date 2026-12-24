@@ -98,7 +98,7 @@ export function buildPrompt(
   lines.push(`frameCount: ${state.motion.count} (1-based)`);
   if (source.origin) {
     const o = source.origin;
-    lines.push(`subject: layer "${o.layerName}" of "${o.assetName}", ${o.tile ? `tileset cells of ${o.tile} px. Edge pixels must still meet the neighbouring cells` : 'one still per frame'}`,
+    lines.push(`subject: layer "${o.layerName}" of "${o.assetName}", ${o.tile ? `tileset cells of ${o.tile} px. Edge pixels must still meet the neighbouring cells` : o.tag ? `the frames of its animation "${o.tag}" in playing order` : 'one still per frame'}`,
       'You edit this layer only. The other layers are shown further down for reference.');
   } else lines.push(`lockFeet: ${state.motion.lockFeet}`);
   if (state.motion.travel !== undefined) {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { draftOf, handOver, propose, studioWithBridge, snapshotOf, type LayerRun, type StudioRun } from '../../scripts/agent-layer-run.ts';
 import { readProjectSources } from '../../src/node/bridge/project-sources.ts';
 import { mistfenProject } from '../../scripts/mistfen-terrain.ts';
-import { celFor, newDocument } from '../../src/studio/pixel/model.ts';
+import { celFor, duplicateFrame, newDocument } from '../../src/studio/pixel/model.ts';
 import { buildRpgPropAsset } from '../../src/studio/rpg-props.ts';
 
 let root: string, s: StudioRun;
@@ -207,4 +207,65 @@ test('kept strokes that cannot be saved together do not stop later saves or the 
   await page.locator('[data-tool=pen]').click(); await page.locator('#palette button').nth(3).click();
   const box = (await page.locator('#board').boundingBox())!; await page.locator('#board').click({ position: { x: box.width * 8.5 / 16, y: box.height * 8.5 / 16 } });
   await expect(page.locator('#state')).toContainText('r1'); await expect(page.locator('#unsent-text')).toContainText('2048');
+});
+
+/** A top-down character: 96 frames of 96×96 in 12 tags of 8, too many to hand over at once. */
+function walker() {
+  const doc = newDocument('Kiếm sĩ', 96, 96, 0x336699ff), a = doc.assets[0], layer = a.layers[0];
+  while (a.frames.length < 96) duplicateFrame(a, a.frames.at(-1)!.id, 'copy');
+  a.frames.forEach((f, i) => { f.duration = 80 + i % 8 * 10; const cel = celFor(a, layer.id, f.id, true)!; cel.data = new Uint32Array(96 * 96); cel.data.fill(0x336699ff, 960 + i * 7, 4000); });
+  a.tags = ['idle', 'walk', 'run'].flatMap((n, i) => ['S', 'E', 'N', 'W'].map((d, j) => ({ id: `${n}-${d}`, name: `${n}-${d}`, from: a.frames[(i * 4 + j) * 8].id, to: a.frames[(i * 4 + j) * 8 + 7].id, direction: 'forward' as const, loop: true })));
+  return s.store.load(s.store.create(doc.name, 96, 96, 0, doc).id, true);
+}
+const pictures = (id: string) => { const a = asset(id); return a.frames.map(f => Array.from(celFor(a, a.layers[0].id, f.id)!.data!).join()); };
+
+test('Chỉnh animation opens the chosen tag of the open character, and its draft changes only that tag', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  const doc = walker(), before = pictures(doc.id);
+  await page.goto(s.app.url); await page.locator('#projects').selectOption(doc.id); await expect(page.locator('#asset-info')).toContainText('96 × 96');
+  await page.locator('#layer-agent').click(); await expect(page.locator('#notice')).toContainText('Chọn một động tác ở ô Tag phát');
+  // Without a tag the page asks, starting with the tag of the open frame.
+  await page.locator('#open-animation-workbench').click(); await expect(page.locator('#animation-tag')).toHaveValue('idle-S'); await expect(page.locator('#animation-tag option')).toHaveCount(12);
+  await page.locator('#animation-tag-close').click(); await expect(page.locator('#animation-tag-dialog')).toBeHidden();
+  await page.locator('#play-tag').selectOption('walk-E'); await page.locator('#open-animation-workbench').click();
+  await expect(page.locator('#label')).toContainText('96×96'); await expect(page.locator('#strip button')).toHaveCount(8); await expect(page.locator('#clip option:checked')).toContainText('walk-E');
+  await expect(page.locator('#read')).toContainText('Khung 1 / 8'); await expect(page.locator('#read')).toContainText('80 ms');
+  await page.locator('#strip button').nth(7).click(); await expect(page.locator('#read')).toContainText('150 ms');
+  await expect(page.locator('#state')).toContainText('Cầu nối');
+  await page.locator('[data-tool=pen]').click(); const box = (await page.locator('#board').boundingBox())!;
+  await page.locator('#board').click({ position: { x: box.width * 1.5 / 96, y: box.height * 1.5 / 96 } }); await expect(page.locator('#state')).toContainText('r1');
+  await page.locator('#return').click(); await expect(page.locator('#agent-return-info')).toContainText('1 pixel sẽ đổi'); await page.locator('#agent-return-apply').click();
+  await expect.poll(() => pictures(doc.id).flatMap((p, i) => p === before[i] ? [] : [i])).toEqual([5 * 8 + 7]);
+  expect(celFor(asset(doc.id), doc.assets[0].layers[0].id, doc.assets[0].frames[47].id)!.data![97]).not.toBe(0);
+  await page.keyboard.press('Control+z'); await expect.poll(() => pictures(doc.id).every((p, i) => p === before[i])).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Chỉnh animation asks for a tag and opens the answer; an asset without tags goes whole', async ({ page }) => {
+  const doc = walker(); await page.goto(s.app.url); await page.locator('#projects').selectOption(doc.id); await expect(page.locator('#asset-info')).toContainText('96 × 96');
+  await page.locator('#open-animation-workbench').click(); await page.locator('#animation-tag').selectOption('run-N'); await page.locator('#animation-tag-form button[type=submit]').click();
+  await expect(page.locator('#clip option:checked')).toContainText('run-N'); await expect(page.locator('#strip button')).toHaveCount(8);
+  const plain = newDocument('Trơn', 32, 32, 0x336699ff); duplicateFrame(plain.assets[0], plain.assets[0].frames[0].id, 'copy'); const saved = s.store.create(plain.name, 32, 32, 0, plain);
+  await page.goto(s.app.url); await page.locator('#projects').selectOption(saved.id); await expect(page.locator('#asset-info')).toContainText('32 × 32');
+  await page.locator('#open-animation-workbench').click(); await expect(page.locator('#label')).toContainText('32×32'); await expect(page.locator('#strip button')).toHaveCount(2);
+});
+
+test('a ping-pong tag plays there and back on the work page', async ({ page }) => {
+  const doc = newDocument('Lắc', 32, 32, 0x336699ff), a = doc.assets[0]; while (a.frames.length < 4) duplicateFrame(a, a.frames[0].id, 'copy');
+  a.frames.forEach(f => { f.duration = 150; }); a.tags = [{ id: 't', name: 'lắc', from: a.frames[0].id, to: a.frames[3].id, direction: 'ping-pong', loop: true }];
+  const saved = s.store.create(doc.name, 32, 32, 0, doc);
+  await page.goto(s.app.url); await page.locator('#projects').selectOption(saved.id); await page.locator('#play-tag').selectOption('t'); await page.locator('#open-animation-workbench').click();
+  await expect(page.locator('#strip button')).toHaveCount(4); await expect(page.locator('#state')).toContainText('Cầu nối');
+  await page.evaluate(() => { const read = document.querySelector('#read')!, seen: string[] = (window as any).seen = []; new MutationObserver(() => { const n = read.textContent!.match(/Khung (\d+)/)![1]; if (seen.at(-1) !== n) seen.push(n); }).observe(read, { childList: true, characterData: true, subtree: true }); });
+  const seen = () => page.evaluate(() => ((window as any).seen as string[]).join(''));
+  await page.locator('#play').click(); await expect.poll(async () => (await seen()).length).toBeGreaterThan(9);
+  expect((await seen()).replace(/^1/, '')).toMatch(/^2343212343/);
+  // Played once, it stops one frame before the first, like the Pixel Editor.
+  await page.locator('#play').click(); await page.locator('#loop').uncheck(); await page.locator('#play').click();
+  await expect(page.locator('#play')).toContainText('Phát'); await expect(page.locator('#read')).toContainText('Khung 2 / 4');
+});
+
+test('with no project open Chỉnh animation still goes to the sample page', async ({ page }) => {
+  await page.goto(s.app.url); await page.locator('#open-animation-workbench').click();
+  await expect(page).toHaveURL(new RegExp(`^http://127\\.0\\.0\\.1:(?!${new URL(s.app.url).port}/)\\d+/`)); expect(page.url()).not.toContain('project=');
 });

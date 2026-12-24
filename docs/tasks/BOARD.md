@@ -56,3 +56,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T39 | GIF courier mới trên README | Claude · 2026-12-22 | done: four GIFs redrawn from courier v6 in the same frames and timing |
 | T40 | Sao lưu mới, push | Claude · 2026-12-22 | done: `LumaSprite-sao-luu-2026-12-22-b.zip`, 217 MB, restored and checked; main pushed |
 | T41 | Nhắc khung có đầu nhấp nháy hoặc lệch cổ | Claude · 2026-12-23 | done: `scripts/art-check.ts` compares neighbouring frames of looping clips and takes side-view sheets with `--cell`; reminders only |
+| T42 | Chỉnh animation mở đúng nhân vật và động tác đang chọn | Claude · 2026-12-24 | done: the button hands over the open layer with the frames of the chosen tag, and the draft comes back to those frames only; "Nhờ agent sửa" follows the tag too |

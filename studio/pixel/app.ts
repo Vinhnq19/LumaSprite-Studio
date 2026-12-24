@@ -684,7 +684,21 @@ setInterval(() => {
 
 const handoff = new AgentHandoff({ session, painter, notice: text => { $('save-status').textContent = text; },
   open: async (id, assetId, layerId, frameId) => { await openProject(id); session.assetId = assetId; session.layerId = layerId; session.frameId = frameId; session.normalize(); await session.loadFrame(); render(); painter.fit(true); } });
-bind('layer-agent', () => handoff.give());
+bind('layer-agent', () => handoff.give(select('play-tag').value || undefined));
+// With no project open the link leads to the sample clips.
+$('open-animation-workbench').onclick = e => {
+  if (!session.doc) return;
+  e.preventDefault();
+  safe(async () => {
+    const a = session.asset, tagId = select('play-tag').value;
+    if (tagId || !a?.tags.length) return handoff.give(tagId || undefined);
+    const here = a.tags.find(t => playback(a, t.id).some(p => p.frame.id === session.frameId)) ?? a.tags[0];
+    select('animation-tag').replaceChildren(...a.tags.map(t => option(t.id, t.name))); select('animation-tag').value = here.id;
+    show('animation-tag-dialog');
+  })();
+};
+bind('animation-tag-close', () => close('animation-tag-dialog'));
+$('animation-tag-form').onsubmit = e => { e.preventDefault(); safe(async () => { const tagId = select('animation-tag').value; close('animation-tag-dialog'); select('play-tag').value = tagId; await handoff.give(tagId); })(); };
 
 const events = new EventSource('/api/studio/events');
 events.onmessage = e => {

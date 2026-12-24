@@ -112,7 +112,9 @@ Muốn duyệt trước khi ghi thì giao việc ngay trong Xưởng Vẽ:
 2. Trên trang giao việc, ghi yêu cầu và chọn Claude, Codex hoặc Antigravity. Xem đề xuất, giữ phần bạn muốn.
 3. Bấm **Đưa về Xưởng Vẽ** rồi **Nhận vào layer**. Pixel bạn vẽ sau khi giao được giữ nguyên, và một lần Hoàn tác là trở lại như cũ.
 
-Cần cài sẵn và đăng nhập công cụ dòng lệnh của agent đó. Trang **Chỉnh animation** dùng chung cách làm này cho các clip mẫu, nhưng ảnh nguồn của chúng không có trong repo.
+Cần cài sẵn và đăng nhập công cụ dòng lệnh của agent đó.
+
+Để tự sửa một động tác, chọn nó ở ô **Tag phát** rồi bấm **Chỉnh animation**. Trang mở đúng layer và các khung của động tác đó, sửa xong thì đưa về như bước 3. Trang này chỉ sửa pixel, không đổi thời lượng khung. **Nhờ agent sửa** cũng chỉ giao động tác đang chọn, nên nhân vật trên 64 khung vẫn giao được từng động tác. Khi chưa mở dự án nào, **Chỉnh animation** mở các clip mẫu, nhưng ảnh nguồn của chúng không có trong repo.
 
 Quy trình chi tiết: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md). Các lệnh khác: `node bin/lumasprite.js --help`.
 

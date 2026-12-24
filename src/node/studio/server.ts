@@ -165,11 +165,12 @@ export async function serveStudio(projectRoot: string, options: StudioOptions = 
     return info;
   };
   /** Copies a layer for agents and returns the page where the work is given out. */
-  const handLayerToAgents = async (input: { projectId?: unknown; assetId?: unknown; layerId?: unknown; revision?: unknown; crop?: unknown; selected?: unknown }): Promise<{ url: string; clipId: string }> => {
+  const handLayerToAgents = async (input: { projectId?: unknown; assetId?: unknown; layerId?: unknown; revision?: unknown; crop?: unknown; selected?: unknown; tagId?: unknown }): Promise<{ url: string; clipId: string }> => {
     const doc = store.load(String(input.projectId ?? ''), true);
     if (doc.revision !== input.revision) throw new StudioError('Dự án vừa đổi ở nơi khác. Tải lại rồi giao lại.', 409);
     if (input.selected !== undefined && !(Array.isArray(input.selected) && input.selected.length <= 1_000_000 && input.selected.every(i => Number.isInteger(i) && i >= 0))) throw new StudioError('Vùng chọn không hợp lệ.');
-    const source = layerSource(doc, String(input.assetId ?? ''), String(input.layerId ?? ''), ownOrigin, input.crop as Crop | undefined, input.selected as number[] | undefined);
+    if (input.tagId !== undefined && typeof input.tagId !== 'string') throw new StudioError('Tag không hợp lệ.');
+    const source = layerSource(doc, String(input.assetId ?? ''), String(input.layerId ?? ''), ownOrigin, input.crop as Crop | undefined, input.selected as number[] | undefined, input.tagId);
     const info = await liveBridge(), project = bridgeProjectOf(doc.id);
     writeProjectSource(bridgeCfg!.dataDir, project, source);
     const key = projectTokenOf(info.token, project), shown = new URLSearchParams({ project, key, clip: source.id });

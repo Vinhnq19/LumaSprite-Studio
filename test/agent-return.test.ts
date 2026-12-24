@@ -118,3 +118,50 @@ test('Return: a full-size draft is planned quickly, and the picture that frames 
   assert.equal(applyReturn(doc, plan), 32 * 128 * 128 - 1);
   assert.ok(performance.now() - start < 5000, `${Math.round(performance.now() - start)} ms`);
 });
+
+/** Four directions of a top-down character: `each` frames per tag, every frame its own picture. */
+function tagged(side: number, each: number, names = ['idle-S', 'walk-S', 'walk-E', 'walk-N']) {
+  const doc = newDocument('Kiếm sĩ', side, side, red), a = doc.assets[0], layer = a.layers[0];
+  while (a.frames.length < each * names.length) duplicateFrame(a, a.frames.at(-1)!.id, 'copy');
+  a.frames.forEach((f, i) => { f.duration = 100 + i * 10; const cel = celFor(a, layer.id, f.id, true)!; cel.data = new Uint32Array(side * side).fill(red); cel.data[0] = i % 2 ? blue : 0; });
+  a.tags = names.map((name, i) => ({ id: name, name, from: a.frames[i * each].id, to: a.frames[(i + 1) * each - 1].id, direction: 'forward' as const, loop: true }));
+  return { doc, a, layer, give: (tagId?: string) => layerSource(doc, a.id, layer.id, 'x', undefined, undefined, tagId) };
+}
+
+test('Source by tag: only its frames, with their timing, name and hash', () => {
+  const { a, give } = tagged(4, 3), s = give('walk-E'), own = a.frames.slice(6, 9);
+  assert.deepEqual(s.origin!.frames, own.map(f => f.id)); assert.equal(s.origin!.tag, 'walk-E');
+  assert.deepEqual([s.pixels.length, s.context!.length, s.motion.count], [3, 3, 3]);
+  assert.deepEqual(s.motion.frames.map(f => [f.index, f.ms]), own.map((f, i) => [i, f.duration])); assert.equal(s.motion.duration, 160 + 170 + 180);
+  assert.match(s.id, /^[^/]+\/walk-E · /); assert.equal(s.id.split('/').length, 2);
+  assert.equal(give('walk-E').id, s.id); assert.equal(give().origin!.frames.length, 12); assert.equal(give().origin!.tag, undefined);
+  // The same pictures in other frames are another handover.
+  own.forEach((f, i) => { f.duration = 100; a.frames[i].duration = 100; }); a.tags[0].name = 'walk-E';
+  a.frames.slice(0, 3).forEach((f, i) => { celFor(a, a.layers[0].id, f.id)!.data = celFor(a, a.layers[0].id, own[i].id)!.data!.slice(); });
+  assert.deepEqual(give('idle-S').pixels, give('walk-E').pixels); assert.notEqual(give('idle-S').hash, give('walk-E').hash);
+  assert.throws(() => give('mất'), /tag/);
+});
+
+test('Source by tag: play order and looping follow the tag, no frame twice', () => {
+  const { a, give } = tagged(4, 3), ids = a.frames.slice(0, 3).map(f => f.id), t = a.tags[0];
+  t.direction = 'reverse'; t.loop = false; assert.deepEqual(give(t.id).origin!.frames, [...ids].reverse()); assert.notEqual(give(t.id).motion.end, 'loop');
+  t.direction = 'ping-pong'; t.loop = true; assert.deepEqual(give(t.id).origin!.frames, ids); assert.equal(give(t.id).motion.end, 'loop'); assert.equal(give(t.id).origin!.pingPong, true); assert.equal(give('walk-E').origin!.pingPong, undefined);
+});
+
+test('Source by tag: limits count the frames handed over, not the whole asset', () => {
+  const big = tagged(96, 24);
+  assert.throws(() => big.give(), /64 khung.*Tag phát/); assert.equal(big.give('walk-E').pixels.length, 24);
+  const long = tagged(4, 65, ['idle-S']); assert.throws(() => long.give('idle-S'), /64 khung/);
+  const wide = tagged(128, 33, ['idle-S']); assert.throws(() => wide.give('idle-S'), /quá lớn/);
+});
+
+test('Return: a draft of one tag changes only its frames, also when they share a picture with another tag', () => {
+  const { doc, a, layer, give } = tagged(4, 3), walk = a.frames.slice(6, 9), cels = a.layers[0].cels;
+  cels[a.frames[0].id] = cels[walk[1].id]; // idle-S 1 shows the same picture as walk-E 2
+  const s = give('walk-E'), before = copy(doc), after = replay(s, draftFor(s, [1, 2, 3].map(frame => ({ frame, op: 'paint' as const, color: blue, points: [[3, 3]] as [number, number][] })))).pixels;
+  const plan = planReturn(doc, s.origin!, s.pixels, after);
+  assert.deepEqual(plan.changes.map(c => c.frameId), walk.map(f => f.id));
+  assert.equal(applyReturn(doc, plan), 3);
+  const at = (d: PixelDocument, f: string) => Array.from(celFor(d.assets[0], layer.id, f)!.data!);
+  for (const f of a.frames) if (walk.includes(f)) assert.equal(at(doc, f.id)[15], blue); else assert.deepEqual(at(doc, f.id), at(before, f.id));
+});
