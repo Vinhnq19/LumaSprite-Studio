@@ -1,6 +1,6 @@
 # Bài học nhân vật top-down 8 hướng
 
-Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 14 bản, Owner chốt v14). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v14/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `kneel`, `plant`. Ngày 24/12/2026 Owner đã chuyển `D:\Emberwatch\tools` vào Thùng rác, nên các đường dẫn `tools/…` trong bài này chỉ dùng được sau khi khôi phục thư mục đó.
+Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 14 bản, Owner chốt v14). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v14/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `kneel`, `plant`.
 
 Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã dùng và đã qua phép kiểm.
 

@@ -279,3 +279,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 37 sheet và ảnh PNG còn giữ không đổi (so mã băm). Chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Muốn đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py` thì phải khôi phục `tools` trước.
+
+## 2026-12-24 · Claude · T45 (bổ sung 2)
+- Done: Owner cho khôi phục `D:\Emberwatch\tools`, nên bỏ câu báo thiếu công cụ trong `docs/lessons/topdown.md`. `studio` vẫn ở Thùng rác.
+- Checks: dựng thử v14 bằng công cụ đã khôi phục, 34 sheet giống từng byte bản đang giữ. Chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: Owner sẽ yêu cầu sửa động tác cho mượt hơn, sau đó mới đăng itch.
