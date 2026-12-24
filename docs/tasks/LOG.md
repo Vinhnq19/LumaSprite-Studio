@@ -321,3 +321,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: phép kiểm bộ khớp và `art-check` đạt; 1.016 ô sheet khớp bản gốc; sáu hướng còn lại giống hệt v26. Trong repo chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: script Editor tự cắt sheet, hoặc gói itch, chờ Owner quyết.
+
+## 2026-12-24 · Claude · T45
+- Done: gói itch miễn phí của kiếm sĩ mồi lửa ở `D:\Emberwatch\release`, bộ đổi tên thành Kindlebound. Phiên sau đọc `D:\Emberwatch\HANDOFF.md`.
+- Checks: 1.504 sprite lẻ khớp sheet, bản không hiệu ứng cộng vệt chém đúng bằng hình đã duyệt, zip mở được. Repo chỉ đổi tài liệu nên không chạy `npm test`.
+- State: waiting-owner, Owner xem và tự đăng.
+- Next: ảnh bìa, hoặc chốt gói trả tiền 1.

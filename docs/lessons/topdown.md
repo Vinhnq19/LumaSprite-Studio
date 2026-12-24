@@ -1,6 +1,6 @@
 # Bài học nhân vật top-down 8 hướng
 
-Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 27 bản, Owner chốt v27). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v27/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`. Ý nghĩa từng khóa ghi trong `D:\Emberwatch\THIET-KE.md`, mục v15–v26.
+Rút từ kiếm sĩ mồi lửa của bộ Kindlebound, tên cũ The Emberwatch (24/12/2026, 27 bản, Owner chốt v27). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v27/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`. Ý nghĩa từng khóa ghi trong `D:\Emberwatch\THIET-KE.md`, mục v15–v26.
 
 Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã dùng và đã qua phép kiểm.
 

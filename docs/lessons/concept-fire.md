@@ -1,6 +1,6 @@
 # Concept lửa
 
-Phần chỉ dùng cho nhân vật và hiệu ứng có lửa: bộ The Emberwatch và kiếm sĩ mồi lửa. Luật chung cho mọi nhân vật nằm ở [animation.md](animation.md), luật 8 hướng ở [topdown.md](topdown.md).
+Phần chỉ dùng cho nhân vật và hiệu ứng có lửa: bộ Kindlebound (tên cũ The Emberwatch) và kiếm sĩ mồi lửa. Luật chung cho mọi nhân vật nằm ở [animation.md](animation.md), luật 8 hướng ở [topdown.md](topdown.md).
 
 - Mã [N…], [R…] trỏ sang [animation-sources.md](animation-sources.md). **[Đ]** là số đo được, **[S]** là suy luận, chưa thử.
 - Màu, câu chuyện và danh sách nhân vật: `D:\Emberwatch\THIET-KE.md`, ngoài repo.
