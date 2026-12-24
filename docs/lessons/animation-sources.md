@@ -19,7 +19,7 @@ Tách ngày 24/12/2026 từ bản nghiên cứu `animation-guide.md`. Luật rú
 | R7 | attack3 | Endless Reference, [Forward Jump](https://www.youtube.com/watch?v=s-GhHRS1PNo) | 0:04,8 thấp nhất trước khi bật; 0:07,3 đỉnh; 0:08,7 chạm; 0:10 chìm nhất |
 | R8 | attack1–3 | Matthew Thomas-Robinson, [bộ đòn cho nhân vật game](https://www.youtube.com/watch?v=I0yv0hdr7aU) | 0:48–0:50 nhảy bổ; cả video để xem cách nối đòn |
 | R9 | death, hurt | BugBilly, [Death Front & Side](https://www.youtube.com/watch?v=NU1gtdeyj0g), bài tập lớp iAnimate | 0:00,5 khựng; 0:00,8–0:01,0 quỳ một gối; tới 0:01,4 thân gập dần. Bỏ phần nằm |
-| R10 | walk | Endless Reference, [Walk Cycle Athletic Male](https://www.youtube.com/watch?v=vq9A5FD8G5w) | Đã dùng cho v16, phiên trước xem; lần này không mở lại |
+| R10 | walk | Endless Reference, [Walk Cycle Athletic Male](https://www.youtube.com/watch?v=vq9A5FD8G5w) | Đã dùng làm mẫu dáng đi |
 | R11 | quay đầu | Steve Goode, [run-turn-180](https://www.youtube.com/watch?v=t1FOhT3s49E), người thật, chính diện, xa máy | 0:41,8–0:42,9 và 0:50,0–0:51,1: hãm, hạ người, xoay ngang, đạp. Mỗi lần khoảng 1 giây [Đ] |
 | — | idle | Không có video người thật phù hợp; dùng bài viết [N14], [N9] | |
 | — | death chống kiếm | Không tìm được | Tự quay |
@@ -175,7 +175,7 @@ Ghi lại để không ai tìm lại lần nữa.
 
 ## Bổ sung: nhảy bổ hai tay, co gối (24/12/2026)
 
-Đã xem từng khung theo mốc. Chủ dự án chọn video đầu làm mẫu cho đòn 3 của kiếm sĩ mồi lửa.
+Đã xem từng khung theo mốc. Chủ dự án chọn video đầu làm mẫu cho đòn nhảy bổ hai tay.
 
 | Nguồn | Đoạn (giây) | Rút ra |
 |---|---|---|

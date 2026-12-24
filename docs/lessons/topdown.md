@@ -1,12 +1,12 @@
 # Bài học nhân vật top-down 8 hướng
 
-Rút từ kiếm sĩ mồi lửa của bộ Kindlebound, tên cũ The Emberwatch (24/12/2026, 27 bản, Owner chốt v27). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v27/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`. Ý nghĩa từng khóa ghi trong `D:\Emberwatch\THIET-KE.md`, mục v15–v26.
+Rút từ một kiếm sĩ cao 57 px, dựng tháng 12/2026. Các khóa và công cụ `tools/…` nhắc dưới đây thuộc bản mở rộng của bộ khớp nằm ngoài repo; `scripts/topdown8.py` chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`.
 
 Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã dùng và đã qua phép kiểm.
 
 ## Thứ tự nên làm
 
-1. Chốt dáng, trang phục và **mọi phụ kiện, vũ khí** ngay ở concept. Thanh kiếm đeo lưng bị quên tới v7, nên mọi clip phải dựng lại.
+1. Chốt dáng, trang phục và **mọi phụ kiện, vũ khí** ngay ở concept. Kiếm đeo lưng thêm muộn thì mọi clip phải dựng lại.
 2. Vẽ vũ khí riêng, thử ở cỡ game trong tay nhân vật, cho Owner chọn, rồi mới dựng đòn đánh. Ở đây làm ngược nên đòn chém phải dựng ba lần.
 3. Đứng và đi, chờ duyệt. Sau đó chạy, đánh, trúng đòn, lướt.
 4. Đặt khung ảnh theo tư thế dài nhất: tay duỗi thẳng cộng vũ khí cộng vệt chém. Nhân vật 60 px cầm kiếm 30 px cần 128×128, không vừa 96×96. Đòn nhảy bổ cần 144×144.
@@ -83,12 +83,10 @@ Dáng đẹp ở hướng E thường hỏng ở hướng khác. Tính đúng ph
 
 - Owner chỉ cần sheet dễ cắt và dễ nối, không cần script. Công cụ: `tools/unity_sheets.py`.
 - Mọi tệp chung ô 160×160, tâm (0,5; 0,25), mỗi hàng một hướng, rộng tối đa 2048 px (mức mặc định của Unity, rộng hơn sẽ bị thu nhỏ).
-- Lặp sẵn khung dài để mỗi tệp chỉ có một tốc độ, ghi trong tên tệp. Mọi đòn đánh cùng 20 fps (v14 là 16) nên nối được vào một clip.
+- Lặp sẵn khung dài để mỗi tệp chỉ có một tốc độ, ghi trong tên tệp. Mọi đòn đánh cùng 20 fps nên nối được vào một clip.
 - Tách đoạn tra kiếm (`_end`) khỏi đòn đánh. Hiệu ứng dùng chung ô và tâm, đặt làm con ở vị trí 0 là khớp.
 - Clip dài hơn 12 ô thì tách tại chỗ có nghĩa: đòn 3 tại khung chạm, cú gục tại lúc đổ.
 - Kiểm bằng `tools/check_unity.py`: so từng ô với khung gốc và tìm ô trống. Unity có thể bỏ ô trống khi cắt, làm lệch số thứ tự.
-- Bộ v14 đã cắt thử bằng Unity 6000.3.15f1. Bộ v26 (19 tệp) chưa mở trong Unity, và chưa bộ nào chạy trong game thật.
-- Nhiều nhân vật thì cắt tay không xuể: 9 clip × 8 hướng là 72 clip. Script Editor tự cắt là hướng đã đề xuất, chưa làm.
 - Gói Unity do Studio xuất giới hạn 8 triệu pixel khung. Bộ này là 11,3 triệu nên không xuất được bằng đường đó.
 
 ## Kiểm và làm việc cùng agent khác

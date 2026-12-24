@@ -252,78 +252,18 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 
 ## 2026-12-24 13:05 · Claude · T42
 - Done: "Chỉnh animation" mở đúng layer đang chọn với các khung của tag ở ô "Tag phát", qua đường `agent-source` có sẵn (thêm `tagId`). Chưa chọn tag thì hỏi, gợi ý tag chứa khung đang mở. Asset không có tag giao cả asset. Chưa mở dự án thì vẫn mở clip mẫu. "Nhờ agent sửa" cũng theo tag đang chọn. Giới hạn 64 khung và hash tính trên các khung được giao. Tag phát ngược và ping-pong phát đúng thứ tự trong trang chỉnh. Tệp chính: `src/node/studio/agent-source.ts`, `studio/pixel/agent-handoff.ts`, `studio/pixel/app.ts`, `studio/animation/editor.ts`. Cập nhật hai README và `en.json`. Codex rà chỉ đọc, nêu một lỗi ping-pong, đã sửa.
-- Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5": `walk-E` ra 8 khung, 100 ms mỗi khung, tô 8 pixel, đưa về chỉ khung 49-56 đổi, Hoàn tác một lần là như cũ; bản gốc trong `D:/Emberwatch` không đổi. Typecheck và build đạt, `npm test` 501/503, 2 TODO, 0 lỗi. `test:studio-ui` 111/112: `terrain-map.spec.ts:188` (độ cao dốc) trượt một lần vì quá 5 giây chờ, chạy riêng đạt 5/5 trên mã mới và 5/5 trên mã cũ.
+- Checks: thử trên bản chép một nhân vật 8 hướng: `walk-E` ra 8 khung, 100 ms mỗi khung, tô 8 pixel, đưa về chỉ khung 49-56 đổi, Hoàn tác một lần là như cũ; bản gốc không đổi. Typecheck và build đạt, `npm test` 501/503, 2 TODO, 0 lỗi. `test:studio-ui` 111/112: `terrain-map.spec.ts:188` (độ cao dốc) trượt một lần vì quá 5 giây chờ, chạy riêng đạt 5/5 trên mã mới và 5/5 trên mã cũ.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Chưa làm: đổi thời lượng khung trong trang chỉnh (cần owner đồng ý) và đổi sang tag chưa giao ngay trong trang đó.
 
 ## 2026-12-24 13:30 · Claude · T43
 - Done: Owner yêu cầu đổi thời lượng khung (24/12/2026, trong chat). Trang Chỉnh animation hiện ô "Đặt nhịp" cho layer của dự án có từ 2 khung, bước 10 ms. Bản nháp đưa về cả thời lượng: `planReturn` so ba trạng thái như với pixel, thời lượng bạn đổi ở Studio sau khi giao được giữ trừ khi chọn bản nháp. Agent vẫn không đổi được thời lượng (có test). Sửa thêm lỗi có sẵn: lần lưu trước vừa xong thì ô thời lượng đang gõ bị ghi đè. Codex rà chỉ đọc, nêu một điểm nạp hình thừa, đã sửa. Tệp chính: `src/studio/agent-return.ts`, `studio/pixel/agent-handoff.ts`, `studio/animation/editor.ts`.
-- Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5", `walk-E`: khung 49 từ 100 lên 150 ms, khung 53 từ 100 xuống 60 ms, khung khác và mọi pixel không đổi, Hoàn tác một lần là như cũ; bản gốc không đổi. Typecheck và build đạt, `npm test` 503/505, 2 TODO, 0 lỗi, `test:studio-ui` 113/113.
+- Checks: thử trên bản chép một nhân vật 8 hướng, `walk-E`: khung 49 từ 100 lên 150 ms, khung 53 từ 100 xuống 60 ms, khung khác và mọi pixel không đổi, Hoàn tác một lần là như cũ; bản gốc không đổi. Typecheck và build đạt, `npm test` 503/505, 2 TODO, 0 lỗi, `test:studio-ui` 113/113.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Đổi tag ngay trong trang chỉnh: owner nói chưa làm.
 
-## 2026-12-24 15:44 · Claude · T44
-- Done: Owner chốt kiếm sĩ mồi lửa v11 (làm ở `D:\Emberwatch`, ngoài repo) và yêu cầu ghi bài học cho dự án sau. Thêm `docs/lessons/topdown.md`; hai bản skill `topdown-character` trỏ tới tệp này. Bản v1 đến v10 trong `D:\Emberwatch` đã chuyển vào Thùng rác.
-- Checks: dựng lại v11 sau khi dọn, sáu sheet giống từng byte; bộ khớp của Emberwatch dựng lại courier v6 và miner v4 giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp (`chop`, `smears`, `art`, `point`, `back`) vào `scripts/topdown8.py`.
-
-## 2026-12-24 16:31 · Claude · T45
-- Done: Owner chốt kiếm sĩ mồi lửa v14 và cho dọn v11 đến v13 (đã vào Thùng rác). `docs/lessons/topdown.md` trỏ sang v14, thêm bài học về vỏ kiếm, combo, gục chống kiếm và sheet Unity.
-- Checks: dựng lại v14 sau khi dọn, 10 sheet và 14 sheet Unity giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py`.
-
-## 2026-12-24 · Claude · T45 (bổ sung)
-- Done: Owner cho chuyển prompt, master, concept, `studio` và `tools` của `D:\Emberwatch` vào Thùng rác. `docs/lessons/topdown.md` ghi rõ các đường dẫn `tools/…` cần khôi phục mới dùng được.
-- Checks: 37 sheet và ảnh PNG còn giữ không đổi (so mã băm). Chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: Owner chọn việc tiếp theo. Muốn đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py` thì phải khôi phục `tools` trước.
-
-## 2026-12-24 · Claude · T45 (bổ sung 2)
-- Done: Owner cho khôi phục `D:\Emberwatch\tools`, nên bỏ câu báo thiếu công cụ trong `docs/lessons/topdown.md`. `studio` vẫn ở Thùng rác.
-- Checks: dựng thử v14 bằng công cụ đã khôi phục, 34 sheet giống từng byte bản đang giữ. Chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: Owner sẽ yêu cầu sửa động tác cho mượt hơn.
-
-## 2026-12-24 · Claude · T46
-- Done: Owner yêu cầu nghiên cứu cách làm animation. Thêm `docs/lessons/animation-guide.md` (nguyên tắc chung, luật riêng cho kiếm sĩ, bảng từng clip, nguồn, câu hỏi cho Owner).
-- Checks: phiên nghiên cứu báo đã mở được cả 60 link. Chỉ thêm tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: chạy, trúng đòn, lướt theo tài liệu đã dựng ở `D:\Emberwatch` (v17), chờ Owner duyệt.
-
-## 2026-12-24 19:08 · Claude · T46
-- Done: Owner yêu cầu gộp bài học animation và bỏ trùng lặp. `docs/lessons/animation.md` là file duy nhất cần đọc trước khi làm clip; nguồn và video mẫu ở `docs/lessons/animation-sources.md`; bỏ `docs/lessons/animation-guide.md`. Có thêm phần cơ thể, tóc, trang phục.
-- Checks: 74/75 link mở được, link MoCap Online trả 403. Chỉ sửa tài liệu nên không chạy `npm test`.
+## 2026-12-24 · Claude · T44, T45, T46
+- Done: bài học rút từ một nhân vật 8 hướng và phần nghiên cứu animation: `docs/lessons/animation.md` (luật chung, quy trình), `topdown.md`, `sideview.md`, `fire.md`, `animation-sources.md`. Hai bản skill `topdown-character` trỏ tới `topdown.md`. Phần riêng của nhân vật để ngoài repo.
+- Checks: link nội bộ đủ. Chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done.
-- Next: Owner thử tóc và vạt áo trễ cho ba đòn đánh ở `D:\Emberwatch` (v20).
-
-## 2026-12-24 20:54 · Claude · T46
-- Done: Owner yêu cầu nghiên cứu nốt ba mảng thiếu và mở rộng ra workflow chung, nhân vật nhìn ngang. `docs/lessons/animation.md` thêm quy trình cho cả nhân vật, mục lửa/khói/nổ/bụi, mục chuyển tiếp và đổi hướng, danh sách phần chưa nghiên cứu. File mới `docs/lessons/sideview.md`. Thêm nguồn N46–N64 và video R11.
-- Checks: mã nguồn không thiếu, không thừa; bảng đều cột; 101/102 link mở được, MoCap Online trả 403. Chỉ sửa tài liệu nên không chạy `npm test`.
-- State: done, chưa commit.
-- Next: thử bảng chuyển tiếp 8 hướng và quy tắc lửa trên kiếm sĩ; các chỗ ghi [S] chưa ai thử.
-
-## 2026-12-24 · Claude · T46
-- Done: Owner yêu cầu tách phần thuộc concept riêng. `docs/lessons/concept-fire.md` giữ cách vẽ lửa, từng clip của kiếm sĩ mồi lửa và câu hỏi còn mở của nhân vật này. `docs/lessons/animation.md` chỉ còn luật chung; các mục 9–11 cũ thành 8–10.
-- Checks: đối chiếu từng dòng với bản trước khi tách, mã nguồn và link nội bộ đủ. Chỉ sửa tài liệu nên không chạy `npm test`.
-- State: done, chưa commit.
-- Next: concept khác thì thêm file `concept-<tên>.md` cùng kiểu.
-
-## 2026-12-24 · Claude · T45, T46
-- Done: Owner chốt kiếm sĩ mồi lửa v26 và yêu cầu gom bài học, có đọc lại phiên nghiên cứu. `docs/lessons/animation.md` thêm luật rướn, lấy đà, nhảy bổ, gục. `docs/lessons/topdown.md` thêm mục dáng rộng ở 8 hướng, dáng nằm, cách kiểm và dọn bản cũ. `docs/lessons/concept-fire.md` cập nhật bảng clip theo v26 và bỏ câu hỏi đã có lời giải. `docs/lessons/animation-sources.md` thêm video nhảy bổ hai tay. Commit gồm cả phần của phiên nghiên cứu chưa commit: `sideview.md`, `concept-fire.md`.
-- Checks: mã nguồn, link nội bộ và cột bảng đủ. Chỉ sửa tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: script Editor tự cắt sheet và chạy thử trong Unity, chờ Owner quyết.
-
-## 2026-12-24 · Claude · T45
-- Done: Owner chọn v27 của kiếm sĩ mồi lửa: hai cỡ ủng ở hướng S và N. Sheet Unity ở `D:\Emberwatch\unity\ember-swordsman` xuất lại theo v27. Bài học ghi vào `docs/lessons/topdown.md`, `animation.md`, `concept-fire.md`.
-- Checks: phép kiểm bộ khớp và `art-check` đạt; 1.016 ô sheet khớp bản gốc; sáu hướng còn lại giống hệt v26. Trong repo chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done. Chưa push.
-- Next: script Editor tự cắt sheet, chờ Owner quyết.
-
-## 2026-12-24 · Claude · T45
-- Done: kiếm sĩ mồi lửa đã đóng gói ở `D:\Emberwatch`, ngoài repo. Phiên sau đọc `HANDOFF.md` ở đó.
-- Checks: repo chỉ đổi tài liệu nên không chạy `npm test`.
-- State: done
-- Next: làm tiếp ở `D:\Emberwatch` khi Owner yêu cầu.
+- Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py`.

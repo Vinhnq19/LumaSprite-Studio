@@ -5,7 +5,7 @@ Gộp ngày 24/12/2026 từ bảng lỗi cũ và bản nghiên cứu `animation-
 - Nguồn, video tham khảo và điều khoản sử dụng: [animation-sources.md](animation-sources.md). Mã [N…], [R…] trỏ sang đó.
 - Nhìn từ trên, 8 hướng (vũ khí, vệt chém, combo, sheet Unity): [topdown.md](topdown.md).
 - Nhìn ngang (đi, chạy, nhảy, tường, quay đầu): [sideview.md](sideview.md).
-- Concept lửa, gồm kiếm sĩ mồi lửa: [concept-fire.md](concept-fire.md).
+- Vẽ lửa: [fire.md](fire.md).
 - **[Đ]** là số đo được. **[S]** là suy luận, chưa thử. Số đo chỉ để tìm lỗi, chủ dự án quyết định mỹ thuật.
 
 ## 1. Mười điều phải nhớ
@@ -69,7 +69,7 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 
 **Chạy:** nhún 2 px ở nhân vật 60 px, thấp nhất giữa lúc chống chân, cao nhất giữa lúc bay. Mỗi chân chạm đất khoảng 27–30% chu kỳ [Đ, N31].
 
-**Hướng S và N:** chuyển động đi về phía người xem nên khó thấy. Hạ người và chúi nhiều hơn; ủng trước to và sáng hơn, ủng sau nhỏ và tối hơn; mặt xoay 1 px theo kiếm [N21, N29]. Cách ủng đã thử và được chọn ở kiếm sĩ mồi lửa. Cả hai cách sau chạm vào hình đã duyệt, phải hỏi trước.
+**Hướng S và N:** chuyển động đi về phía người xem nên khó thấy. Hạ người và chúi nhiều hơn; ủng trước to và sáng hơn, ủng sau nhỏ và tối hơn; mặt xoay 1 px theo kiếm [N21, N29]. Cách ủng đã thử và được duyệt. Cả hai cách sau chạm vào hình đã duyệt, phải hỏi trước.
 
 ## 4. Tóc và trang phục
 
@@ -108,11 +108,11 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 - Mỗi khung chỉ một việc: trúng đòn, bám hoặc chống, lịm, đổ, chạm đất, nằm im, tắt. Hai việc trong một khung thì đọc thành một cú rơi.
 - Lịm dần bằng 2–3 khung **dài** (170–200 ms) hạ dần; đổ thì **ngắn** (70 ms); chạm đất nảy 2 px rồi mới yên.
 - Vũ khí đã cắm xuống đất thì không đổi pixel nào nữa, dù người đổ.
-- Hỏi trước: quỳ, chống hay nằm hẳn. Ở kiếm sĩ mồi lửa, chủ dự án đổi từ quỳ chống kiếm sang nằm đất và bỏ nhịp gượng dậy.
+- Hỏi trước: quỳ, chống hay nằm hẳn. Chủ dự án từng đổi từ quỳ chống kiếm sang nằm đất và bỏ nhịp gượng dậy.
 
 ## 6. Hiệu ứng: khói, nổ, bụi
 
-Lửa, than, tia lửa: xem [concept-fire.md](concept-fire.md).
+Lửa, than, tia lửa: xem [fire.md](fire.md).
 
 **Nghĩ từng hạt, không nghĩ cả đám.** Mỗi hạt sinh ra, đi, nhỏ dần, tắt. Vẽ xong một hạt mới vẽ hạt kế [N46, N47].
 
@@ -198,7 +198,6 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 - **Ngoại lệ không phải luật mới:** Death được duyệt dù trượt D3; ngưỡng cho clip sau không đổi.
 - **Forest Ranger (T11):** duyệt `standing-01`, Run B (R2), Idle R4 (16 khung, 2.620 ms). Hurt ngang nhau, giữ cả hai.
 - **T13** duyệt ngày 15/12/2026. **T36:** courier và thợ mỏ giữ nhịp T34, không tự thêm nhịp trễ.
-- **Kiếm sĩ mồi lửa (24/12/2026):** chốt v27, từng clip xem [concept-fire.md](concept-fire.md).
 - **Nối clip:** không tối ưu riêng số đo, không lấy duyệt từng clip thay duyệt trong game. Idle → Attack được duyệt dù bước dịch đầu tăng từ 1,41 lên 2,24 px.
 - **Sau mỗi clip được duyệt:** ghi đúng phiên bản; bài học dùng lại được thì cập nhật cả hai bản skill và ghi LOG.
 
@@ -206,7 +205,7 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 
 1. Có hỏi Endless Reference về quyền dùng làm tham khảo không?
 
-**Chưa nghiên cứu**, để khi làm gói cần tới:
+**Chưa nghiên cứu**, để khi cần tới:
 
 - Vũ khí khác: giáo, cung, phép. Búa mới có một bộ nhịp ở [N7].
 - Quái bốn chân: mới có điểm bắt đầu ở [N46]. Coi như hai người đi nối đuôi nhau, lệch nhịp một chút; đầu theo cặp chân trước, trễ hơn.
