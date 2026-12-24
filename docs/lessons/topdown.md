@@ -1,6 +1,6 @@
 # Bài học nhân vật top-down 8 hướng
 
-Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 14 bản, Owner chốt v14). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v14/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `kneel`, `plant`.
+Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 26 bản, Owner chốt v26). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v26/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `kneel`, `plant`.
 
 Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã dùng và đã qua phép kiểm.
 
@@ -58,7 +58,7 @@ Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã d
 
 - Owner chỉ cần sheet dễ cắt và dễ nối, không cần script. Công cụ: `tools/unity_sheets.py`.
 - Mọi tệp chung ô 160×160, tâm (0,5; 0,25), mỗi hàng một hướng, rộng tối đa 2048 px (mức mặc định của Unity, rộng hơn sẽ bị thu nhỏ).
-- Lặp sẵn khung dài để mỗi tệp chỉ có một tốc độ, ghi trong tên tệp. Mọi đòn đánh cùng 16 fps nên nối được vào một clip.
+- Lặp sẵn khung dài để mỗi tệp chỉ có một tốc độ, ghi trong tên tệp. Mọi đòn đánh cùng 20 fps (v14 là 16) nên nối được vào một clip.
 - Tách đoạn tra kiếm (`_end`) khỏi đòn đánh. Hiệu ứng dùng chung ô và tâm, đặt làm con ở vị trí 0 là khớp.
 - Đã cắt thử bằng Unity 6000.3.15f1: 14 tệp đúng số ô, thứ tự và tâm. Chưa chạy trong game thật.
 - Gói Unity do Studio xuất giới hạn 8 triệu pixel khung. Bộ này là 11,3 triệu nên không xuất được bằng đường đó.
