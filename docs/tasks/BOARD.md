@@ -58,3 +58,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T41 | Nhắc khung có đầu nhấp nháy hoặc lệch cổ | Claude · 2026-12-23 | done: `scripts/art-check.ts` compares neighbouring frames of looping clips and takes side-view sheets with `--cell`; reminders only |
 | T42 | Chỉnh animation mở đúng nhân vật và động tác đang chọn | Claude · 2026-12-24 | done: the button hands over the open layer with the frames of the chosen tag, and the draft comes back to those frames only; "Nhờ agent sửa" follows the tag too |
 | T43 | Đổi thời lượng khung trong trang Chỉnh animation | Claude · 2026-12-24 | done: the owner sets each frame's duration there and it comes back with the draft in one undo step; agents still edit pixels only |
+| T44 | Bài học top-down từ kiếm sĩ mồi lửa | Claude · 2026-12-24 | done: `docs/lessons/topdown.md`, linked from both copies of the `topdown-character` skill; the character itself (owner approved v11) lives in `D:\Emberwatch`, not in this repo |

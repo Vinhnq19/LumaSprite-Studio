@@ -261,3 +261,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: thử trên bản chép "Kiếm sĩ mồi lửa v5", `walk-E`: khung 49 từ 100 lên 150 ms, khung 53 từ 100 xuống 60 ms, khung khác và mọi pixel không đổi, Hoàn tác một lần là như cũ; bản gốc không đổi. Typecheck và build đạt, `npm test` 503/505, 2 TODO, 0 lỗi, `test:studio-ui` 113/113.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Đổi tag ngay trong trang chỉnh: owner nói chưa làm.
+
+## 2026-12-24 15:44 · Claude · T44
+- Done: Owner chốt kiếm sĩ mồi lửa v11 (làm ở `D:\Emberwatch`, ngoài repo) và yêu cầu ghi bài học cho dự án sau. Thêm `docs/lessons/topdown.md`; hai bản skill `topdown-character` trỏ tới tệp này. Bản v1 đến v10 trong `D:\Emberwatch` đã chuyển vào Thùng rác.
+- Checks: dựng lại v11 sau khi dọn, sáu sheet giống từng byte; bộ khớp của Emberwatch dựng lại courier v6 và miner v4 giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp (`chop`, `smears`, `art`, `point`, `back`) vào `scripts/topdown8.py`.

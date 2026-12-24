@@ -117,6 +117,8 @@ Dùng cho nhân vật mới: thêm `"style": "soft"` vào hồ sơ. Không ghi t
 
 ### Chạy và chém (thêm vào `clips`)
 
+Đọc `docs/lessons/topdown.md` từ gốc repo trước khi vẽ vũ khí hoặc đòn đánh: thứ tự làm, kiếm nối dài cẳng tay, mũi kiếm dùng chung, nhịp chém và vệt lửa đã duyệt.
+
 ```json
 "run": {"ms": [50, 50, 50, 50, 50, 50, 50, 50], "stride": 5, "duty": 0.25, "air": 5, "lift": 6, "arm": 5, "elbow": 70, "lean": 2, "bob": [0, 1, -1, -2, 0, 1, -1, -2]},
 "attack": {"loop": false, "ms": [50, 40, 40, 70, 80, 80], "sweep": [120, 70, -10, -70, -80, -60], "trail": [0, 1, 1, 1, 0, 0],

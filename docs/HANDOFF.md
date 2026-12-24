@@ -30,7 +30,7 @@
 
 ## 2. What the owner's reviews taught
 
-Full notes in [`docs/lessons/painting.md`](lessons/painting.md).
+Full notes in [`docs/lessons/painting.md`](lessons/painting.md). For 8-direction characters, weapons and attacks: [`docs/lessons/topdown.md`](lessons/topdown.md).
 
 - **Hand-painted beats rule-based polish**; matching reference numbers (compactness, fill) never makes sprites look better.
 - **Small parameter tweaks are invisible** at 1x in the filmstrip. Fix motion before value.
