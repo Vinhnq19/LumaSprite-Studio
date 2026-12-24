@@ -60,3 +60,4 @@ Old task files are preserved at git tag `truoc-don-dep`.
 | T43 | Đổi thời lượng khung trong trang Chỉnh animation | Claude · 2026-12-24 | done: the owner sets each frame's duration there and it comes back with the draft in one undo step; agents still edit pixels only |
 | T44 | Bài học top-down từ kiếm sĩ mồi lửa | Claude · 2026-12-24 | done: `docs/lessons/topdown.md`, linked from both copies of the `topdown-character` skill; the character itself (owner approved v11) lives in `D:\Emberwatch`, not in this repo |
 | T45 | Bài học top-down: combo, gục chống kiếm, sheet Unity | Claude · 2026-12-24 | done: `docs/lessons/topdown.md` follows the approved v14 of the ember swordsman |
+| T46 | Hướng dẫn làm animation, nghiên cứu từ nhiều nguồn | Claude · 2026-12-24 | done: `docs/lessons/animation-guide.md`: general rules, swordsman rules, one table per clip, sources; the timings are proposals until the owner approves them on the character |
