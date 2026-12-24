@@ -327,3 +327,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: 1.504 sprite lẻ khớp sheet, bản không hiệu ứng cộng vệt chém đúng bằng hình đã duyệt, zip mở được. Repo chỉ đổi tài liệu nên không chạy `npm test`.
 - State: waiting-owner, Owner xem và tự đăng.
 - Next: ảnh bìa, hoặc chốt gói trả tiền 1.
+
+## 2026-12-24 · Claude · T45
+- Done: ảnh trang itch trong `D:\Emberwatch\release\swordsman\page` (3 bìa tĩnh, 1 bìa động, banner, nền, 4 ảnh minh họa, `xem-thu.html`), công cụ `tools/page_art.py`, hướng dẫn đăng và trang trí trong `itch-page.md`.
+- Checks: trang mẫu mở ở 1200 và 390 px, đủ ảnh, không tràn ngang. Chỉ đổi tài liệu trong repo nên không chạy `npm test`.
+- State: waiting-owner, Owner chọn bìa và tự đăng.
+- Next: chốt gói trả tiền 1.
