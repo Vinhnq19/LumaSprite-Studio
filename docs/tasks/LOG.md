@@ -273,3 +273,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: dựng lại v14 sau khi dọn, 10 sheet và 14 sheet Unity giống từng byte. Repo chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: Owner chọn việc tiếp theo. Chưa làm: đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py`.
+
+## 2026-12-24 · Claude · T45 (bổ sung)
+- Done: Owner cho chuyển prompt, master, concept, `studio` và `tools` của `D:\Emberwatch` vào Thùng rác. `docs/lessons/topdown.md` ghi rõ các đường dẫn `tools/…` cần khôi phục mới dùng được.
+- Checks: 37 sheet và ảnh PNG còn giữ không đổi (so mã băm). Chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: Owner chọn việc tiếp theo. Muốn đưa phần mở rộng của bộ khớp vào `scripts/topdown8.py` thì phải khôi phục `tools` trước.
