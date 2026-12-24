@@ -69,7 +69,7 @@ Dựng từ hông ra: hông, chân, ngực, đầu, tay [N34].
 
 **Chạy:** nhún 2 px ở nhân vật 60 px, thấp nhất giữa lúc chống chân, cao nhất giữa lúc bay. Mỗi chân chạm đất khoảng 27–30% chu kỳ [Đ, N31].
 
-**Hướng S và N:** chuyển động đi về phía người xem nên khó thấy. Hạ người và chúi nhiều hơn; ủng trước to và sáng hơn, ủng sau nhỏ và tối hơn; mặt xoay 1 px theo kiếm [N21, N29]. Hai cách sau chạm vào hình đã duyệt, phải hỏi trước.
+**Hướng S và N:** chuyển động đi về phía người xem nên khó thấy. Hạ người và chúi nhiều hơn; ủng trước to và sáng hơn, ủng sau nhỏ và tối hơn; mặt xoay 1 px theo kiếm [N21, N29]. Cách ủng đã thử và được chọn ở kiếm sĩ mồi lửa. Cả hai cách sau chạm vào hình đã duyệt, phải hỏi trước.
 
 ## 4. Tóc và trang phục
 
@@ -198,7 +198,7 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 - **Ngoại lệ không phải luật mới:** Death được duyệt dù trượt D3; ngưỡng cho clip sau không đổi.
 - **Forest Ranger (T11):** duyệt `standing-01`, Run B (R2), Idle R4 (16 khung, 2.620 ms). Hurt ngang nhau, giữ cả hai.
 - **T13** duyệt ngày 15/12/2026. **T36:** courier và thợ mỏ giữ nhịp T34, không tự thêm nhịp trễ.
-- **Kiếm sĩ mồi lửa (24/12/2026):** chốt v26, từng clip xem [concept-fire.md](concept-fire.md).
+- **Kiếm sĩ mồi lửa (24/12/2026):** chốt v27, từng clip xem [concept-fire.md](concept-fire.md).
 - **Nối clip:** không tối ưu riêng số đo, không lấy duyệt từng clip thay duyệt trong game. Idle → Attack được duyệt dù bước dịch đầu tăng từ 1,41 lên 2,24 px.
 - **Sau mỗi clip được duyệt:** ghi đúng phiên bản; bài học dùng lại được thì cập nhật cả hai bản skill và ghi LOG.
 

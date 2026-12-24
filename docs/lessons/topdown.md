@@ -1,6 +1,6 @@
 # Bài học nhân vật top-down 8 hướng
 
-Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 26 bản, Owner chốt v26). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v26/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`. Ý nghĩa từng khóa ghi trong `D:\Emberwatch\THIET-KE.md`, mục v15–v26.
+Rút từ kiếm sĩ mồi lửa của bộ The Emberwatch (24/12/2026, 27 bản, Owner chốt v27). Mã, hồ sơ và công cụ nằm ngoài repo, ở `D:\Emberwatch`: bộ khớp `tools/topdown8.py` là bản mở rộng của `scripts/topdown8.py`, hồ sơ mẫu ở `art/ember-swordsman/v27/make_profile.py`. Repo chưa có các khóa `chop`, `smears`, `art`, `point`, `back`, `link`, `plant`, `torso`, `flat`, `diagonal`, `tuck`, `both`, `blade`, `down`. Ý nghĩa từng khóa ghi trong `D:\Emberwatch\THIET-KE.md`, mục v15–v26.
 
 Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã dùng và đã qua phép kiểm.
 
@@ -34,6 +34,7 @@ Phần "Owner nói" là ý của Owner. Phần còn lại là cách sửa đã d
 Dáng đẹp ở hướng E thường hỏng ở hướng khác. Tính đúng phối cảnh chưa đủ, phải chỉnh cho mắt đọc được.
 
 - **S và N:** bước tới thì chân sau khuất sau hông, trông như đứng một chân. Dang chân sang **hai bên** và nén khoảng cách trên dưới còn 45% (`stance`, `flat`).
+- **Ủng gần và ủng xa ở S và N:** chiếc gần người xem rộng hơn 1 px và sáng hơn, chiếc xa thấp hơn 1 px và tối hơn (`boots`). Đi và chạy đọc được chân trước, chân sau ngay trên ảnh tĩnh, nhấp nháy chỉ tăng khoảng 2%. Ở N, chân gần là chân phía sau. Hai chân ngang nhau thì dùng ủng thường.
 - **Hướng chéo:** hai chân chồng lên nhau. Trải ngang màn hình thêm 40%, nén chiều dọc còn 55%, bớt khoảng cách hai hông (`diagonal`).
 - **Co gối ở S và N:** nâng chiếc ủng phía trước lên, thả chân kia thấp xuống. Không vẽ gối chĩa ra trước vì không ai thấy.
 - **Mặt là phần phải thoáng trước tiên.** Kiếm hoặc tay che mặt thì: đưa ra trước hoặc lên cao thêm vài pixel (`reach`), hoặc vẽ sau đầu (`blade`, `arms_behind`). Tay dài thêm vài pixel không ai nhận ra, mặt bị che thì ai cũng thấy.

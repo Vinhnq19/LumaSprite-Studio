@@ -30,7 +30,7 @@ Nghĩ từng hạt: sinh ra, đi, nhỏ dần, tắt. Khói, nổ, bụi và cá
 
 ## 2. Kiếm sĩ mồi lửa: từng clip
 
-**Chủ dự án chốt cả bộ ở v26 ngày 24/12/2026.** Hồ sơ ở `D:\Emberwatch\art\ember-swordsman\v26`. Các bản cũ đã vào Thùng rác. Cột cuối ghi bản mà clip đạt dáng hiện tại.
+**Chủ dự án chốt cả bộ ở v27 ngày 24/12/2026.** Hồ sơ ở `D:\Emberwatch\art\ember-swordsman\v27`. v27 là v26 thêm hai cỡ ủng ở hướng S và N. Các bản cũ đã vào Thùng rác. Cột cuối ghi bản mà clip đạt dáng hiện tại.
 
 | Clip | Nhịp (ms) | Điều cần giữ | Từ bản |
 |---|---|---|---|
@@ -56,5 +56,5 @@ Ràng buộc khi xuất: ô 160 px, rộng tối đa 2048 px, tức 12 ô mỗi 
 
 ## 3. Câu hỏi còn mở
 
-1. `idle`: có muốn thở chậm hơn không?
-2. Hướng S và N: cho thử ủng to nhỏ, sáng tối và mặt xoay 1 px không? Phần khó đọc nhất của đòn đánh đã giải bằng cách dang chân sang hai bên.
+- `idle`: có muốn thở chậm hơn không?
+- Hướng S và N: có thử xoay mặt 1 px theo kiếm không?

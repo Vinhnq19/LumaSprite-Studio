@@ -315,3 +315,9 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Checks: mã nguồn, link nội bộ và cột bảng đủ. Chỉ sửa tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
 - Next: script Editor tự cắt sheet và chạy thử trong Unity, chờ Owner quyết.
+
+## 2026-12-24 · Claude · T45
+- Done: Owner chọn v27 của kiếm sĩ mồi lửa: hai cỡ ủng ở hướng S và N. Sheet Unity ở `D:\Emberwatch\unity\ember-swordsman` xuất lại theo v27. Bài học ghi vào `docs/lessons/topdown.md`, `animation.md`, `concept-fire.md`.
+- Checks: phép kiểm bộ khớp và `art-check` đạt; 1.016 ô sheet khớp bản gốc; sáu hướng còn lại giống hệt v26. Trong repo chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done. Chưa push.
+- Next: script Editor tự cắt sheet, hoặc gói itch, chờ Owner quyết.
