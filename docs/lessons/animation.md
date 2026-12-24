@@ -204,7 +204,7 @@ Mốc đo của nhân vật nhìn ngang dùng dáng đứng H = 47 px. Mã trong
 
 ## 10. Câu hỏi còn mở và phần chưa nghiên cứu
 
-1. Có hỏi Endless Reference về quyền dùng cho gói trả tiền không?
+1. Có hỏi Endless Reference về quyền dùng làm tham khảo không?
 
 **Chưa nghiên cứu**, để khi làm gói cần tới:
 

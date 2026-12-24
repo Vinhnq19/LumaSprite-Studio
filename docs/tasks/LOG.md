@@ -284,7 +284,7 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Done: Owner cho khôi phục `D:\Emberwatch\tools`, nên bỏ câu báo thiếu công cụ trong `docs/lessons/topdown.md`. `studio` vẫn ở Thùng rác.
 - Checks: dựng thử v14 bằng công cụ đã khôi phục, 34 sheet giống từng byte bản đang giữ. Chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
-- Next: Owner sẽ yêu cầu sửa động tác cho mượt hơn, sau đó mới đăng itch.
+- Next: Owner sẽ yêu cầu sửa động tác cho mượt hơn.
 
 ## 2026-12-24 · Claude · T46
 - Done: Owner yêu cầu nghiên cứu cách làm animation. Thêm `docs/lessons/animation-guide.md` (nguyên tắc chung, luật riêng cho kiếm sĩ, bảng từng clip, nguồn, câu hỏi cho Owner).
@@ -320,16 +320,10 @@ Older entries (up to 2026-12-20) were removed in T18. They are in the git tag `t
 - Done: Owner chọn v27 của kiếm sĩ mồi lửa: hai cỡ ủng ở hướng S và N. Sheet Unity ở `D:\Emberwatch\unity\ember-swordsman` xuất lại theo v27. Bài học ghi vào `docs/lessons/topdown.md`, `animation.md`, `concept-fire.md`.
 - Checks: phép kiểm bộ khớp và `art-check` đạt; 1.016 ô sheet khớp bản gốc; sáu hướng còn lại giống hệt v26. Trong repo chỉ đổi tài liệu nên không chạy `npm test`.
 - State: done. Chưa push.
-- Next: script Editor tự cắt sheet, hoặc gói itch, chờ Owner quyết.
+- Next: script Editor tự cắt sheet, chờ Owner quyết.
 
 ## 2026-12-24 · Claude · T45
-- Done: gói itch miễn phí của kiếm sĩ mồi lửa ở `D:\Emberwatch\release`, bộ đổi tên thành Kindlebound. Phiên sau đọc `D:\Emberwatch\HANDOFF.md`.
-- Checks: 1.504 sprite lẻ khớp sheet, bản không hiệu ứng cộng vệt chém đúng bằng hình đã duyệt, zip mở được. Repo chỉ đổi tài liệu nên không chạy `npm test`.
-- State: waiting-owner, Owner xem và tự đăng.
-- Next: ảnh bìa, hoặc chốt gói trả tiền 1.
-
-## 2026-12-24 · Claude · T45
-- Done: ảnh trang itch trong `D:\Emberwatch\release\swordsman\page` (3 bìa tĩnh, 1 bìa động, banner, nền, 4 ảnh minh họa, `xem-thu.html`), công cụ `tools/page_art.py`, hướng dẫn đăng và trang trí trong `itch-page.md`.
-- Checks: trang mẫu mở ở 1200 và 390 px, đủ ảnh, không tràn ngang. Chỉ đổi tài liệu trong repo nên không chạy `npm test`.
-- State: waiting-owner, Owner chọn bìa và tự đăng.
-- Next: chốt gói trả tiền 1.
+- Done: kiếm sĩ mồi lửa đã đóng gói ở `D:\Emberwatch`, ngoài repo. Phiên sau đọc `HANDOFF.md` ở đó.
+- Checks: repo chỉ đổi tài liệu nên không chạy `npm test`.
+- State: done
+- Next: làm tiếp ở `D:\Emberwatch` khi Owner yêu cầu.

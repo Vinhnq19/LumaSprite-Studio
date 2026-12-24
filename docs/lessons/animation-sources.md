@@ -45,7 +45,7 @@ AdamCYounis, [Pixel Art Class - Attack Animations](https://www.youtube.com/watch
 |---|---|---|
 | 1:17–3:22 | Ba pha: lấy đà, chạm, thu. Lấy đà và thu mới tạo sức nặng | Có. Bảng clip chia theo ba pha |
 | 3:36–5:17 | Điểm nối combo ngay sau chạm, điểm cho di chuyển ở đoạn thu | Có. Thêm `cancel` cạnh `link` |
-| 5:26–7:00 | Người chơi: ít lấy đà. Quái: lấy đà dài để kịp né | Có. Để dành cho gói quái sau này |
+| 5:26–7:00 | Người chơi: ít lấy đà. Quái: lấy đà dài để kịp né | Có. Để dành khi làm quái |
 | 7:38–9:55 | Vùng trúng đòn, tầm với, dịch chuyển của nhân vật | Một phần. `travel` đã có |
 | 10:43–14:33 | **Đưa 2–3 bóng đen vào game trước**, chỉnh nhịp xong mới vẽ khung giữa | **Có, điều đổi quy trình nhiều nhất** |
 | 14:44–18:55 | Chỉ vẽ nắm tay qua mọi khung, bỏ bớt khung tới khi đúng nhịp | Có. Mình vẽ đường mũi kiếm |
